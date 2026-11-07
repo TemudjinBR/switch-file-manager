@@ -2,6 +2,7 @@
 // fonte/framebuffer.
 #include "ui/about_view.h"
 #include "ui/menu_view.h"
+#include "ui/dialog.h"
 #include "ui/navigation.h"
 #include "ui/renderer.h"
 #include <cassert>
@@ -30,8 +31,9 @@ int main(int argc, char **argv) {
                                      navigation::sections.end());
     if (std::string(argv[4]) == "system")
       options = {"Atualizações", "Versão e diagnósticos"};
-    drawMenu(std::string(argv[4]) == "system" ? "Sistema" : "Menu — v0.10.14",
-             {}, options, 0, 0, menuLayout(int(options.size()), 0));
+    Dialog dialog(std::string(argv[4]) == "system" ? "Sistema" : "Menu", {}, options,
+                  0, [](const std::string& t) {return textWidth(fM,t);});
+    dialog.draw();
   }
   const uint32_t *pixels = previewPixels();
   assert(pixels[121 * W + 112] != 0); // desenho real e área de imagem

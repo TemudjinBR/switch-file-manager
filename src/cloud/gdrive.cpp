@@ -1189,6 +1189,9 @@ std::string downloadOwner() {
 }
 void downloadError(const downloads::Error& error) {
     std::string message = "etapa=" + error.stage + "; codigo=" + std::to_string(error.code) + ". " + error.message;
+    if (!error.path.empty()) message += "\nCaminho técnico: " + error.path;
+    if (error.code) message += "\nCausa: " + std::string(strerror(error.code));
+    if (error.result) message += "\nResult FS: " + std::to_string(error.result);
     ConnectionState previous = g_connectionState;
     setErr((error.kind == downloads::Kind::Storage ? "SD: " : "Download: ") + message,
            error.kind == downloads::Kind::Storage ? ErrorSource::Storage :
@@ -1298,10 +1301,10 @@ bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress
     if (!ok) downloadError(error); else { clearError(); g_connectionState = ConnectionState::Connected; }
     return ok;
 }
-bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid) {
+bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid, std::vector<downloads::Issue>* issues) {
     if (!loadCreds() || !loadAccount()) return false;
     downloads::Error error;
-    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error)) { downloadError(error); return false; }
+    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error, issues)) { downloadError(error); return false; }
     return true;
 }
 bool resumeDownload(const downloads::Job& job, Progress* progress) {

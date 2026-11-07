@@ -57,7 +57,7 @@ void loginServerStop();
 // ---- Drive
 bool listFolder(const std::string& folderId, std::vector<Item>& out);
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* pr);
-bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid);
+bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid, std::vector<downloads::Issue>* issues = nullptr);
 bool resumeDownload(const downloads::Job& job, Progress* progress);
 bool cancelDownload(const downloads::Job& job);
 bool uploadFile(const std::string& srcPath, const std::string& parentId, const std::string& name, Progress* pr);
