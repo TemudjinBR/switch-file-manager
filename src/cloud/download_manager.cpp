@@ -42,16 +42,18 @@ bool fail(Error& error, Kind kind, const std::string& stage, int code, const std
     sfm_diag::write("DRIVE_DOWNLOAD", "etapa=" + stage + " codigo=" + std::to_string(code));
     return false;
 }
-bool sd(Error& error, const char* stage, int code, const std::string& path = "", bool nativeFailure = false) {
+bool sd(Error &error, const char *stage, int code, const std::string &path = "", bool nativeFailure = false) {
     unsigned result = 0;
 #ifndef HOST_TEST
-    if (nativeFailure) result = fsdevGetLastResult();
+    if (nativeFailure)
+        result = fsdevGetLastResult();
 #else
     (void)nativeFailure;
 #endif
     fail(error, Kind::Storage, stage, code ? code : EIO,
          "Dados preservados. Consulte Downloads do Drive para o diagnóstico.");
-    error.path = path; error.result = result;
+    error.path = path;
+    error.result = result;
     return false;
 }
 uint32_t crc(uint32_t previous, const uint8_t* data, size_t length) {
@@ -111,7 +113,8 @@ bool regular(const std::string& path, uint64_t& size, Error& error, bool& presen
         if (errno == ENOENT) { present = false; return true; }
         return sd(error, "examinar-arquivo", errno, path, true);
     }
-    if (!S_ISREG(info.st_mode) || info.st_size < 0) return sd(error, "tipo-arquivo", EINVAL, path);
+    if (!S_ISREG(info.st_mode) || info.st_size < 0)
+        return sd(error, "tipo-arquivo", EINVAL, path);
     present = true; size = uint64_t(info.st_size); return true;
 }
 bool areaCheck(const std::string& root, bool create, Error& error) {
@@ -141,12 +144,116 @@ bool areaCheck(const std::string& root, bool create, Error& error) {
     if (count != ssize_t(strlen(magic)) || memcmp(value, magic, strlen(magic)) != 0) return sd(error, "validar-propriedade-area", count < 0 ? code : EINVAL);
     return true;
 }
-bool load(const std::string& dir, Job& job, Error& error) {
-    persist::Error disk;
-    std::string text;
-    if (!persist::load(dir, persist::File::Transfer, text, disk)) return sd(error, disk.stage.c_str(), disk.code);
-    if (!decode(text, job)) return sd(error, "validar-registro-download", EINVAL);
-    return true;
+bool safeDestination(const std::string &path);
+bool load(const std::string &dir, Job &job, Error &error) {
+    const std::string primary = dir + "/transfer.bin";
+    const std::string key = dir.substr(dir.find_last_of('/') + 1);
+    auto candidate = [&](const std::string &path) -> bool {
+        struct stat info {};
+        if (lstat(path.c_str(), &info) != 0)
+            return sd(error, "examinar-registro", errno, path, true);
+        if (!S_ISREG(info.st_mode) || info.st_size < 0 || uint64_t(info.st_size) > 32768)
+            return sd(error, "tipo-tamanho-registro", EINVAL, path);
+        int flags = O_RDONLY;
+#ifdef O_NOFOLLOW
+        flags |= O_NOFOLLOW;
+#endif
+        int fd = open(path.c_str(), flags);
+        if (fd < 0)
+            return sd(error, "abrir-registro", errno, path, true);
+        std::string data;
+        char buffer[4096];
+        int cause = 0;
+        for (;;) {
+            ssize_t got = read(fd, buffer, sizeof buffer);
+            if (got < 0 && errno == EINTR)
+                continue;
+            if (got < 0) {
+                cause = errno;
+                break;
+            }
+            if (!got)
+                break;
+            if (data.size() + size_t(got) > 32768) {
+                cause = EFBIG;
+                break;
+            }
+            data.append(buffer, size_t(got));
+        }
+        int closed = close(fd);
+        if (closed && !cause)
+            cause = errno;
+        if (cause)
+            return sd(error, "ler-fechar-registro", cause, path);
+        Job decoded;
+        if (!decode(data, decoded) || keyFor(decoded.owner, decoded.id, decoded.destination) != key ||
+            !safeDestination(decoded.destination))
+            return sd(error, "validar-registro-download", EINVAL, path);
+        decoded.key = key;
+        job = std::move(decoded);
+        error = {};
+        return true;
+    };
+    // A leitura nunca promove/renomeia candidatos. O chamador verifica CRC do
+    // parcial e identidade remota antes de retomar; credenciais não são tocadas.
+    if (candidate(primary))
+        return true;
+    Error primaryError = error;
+    struct Copy {
+        std::string path;
+        uint64_t slot;
+        bool backup;
+    };
+    std::vector<Copy> copies;
+    DIR *directory = opendir(dir.c_str());
+    if (!directory)
+        return sd(error, "listar-registros-download", errno, dir, true);
+    int scanError = 0;
+    for (;;) {
+        errno = 0;
+        dirent *entry = readdir(directory);
+        if (!entry) {
+            scanError = errno;
+            break;
+        }
+        std::string name = entry->d_name;
+        bool backup = name.rfind("transfer.bin.sfm-old-", 0) == 0;
+        bool temporary = name.rfind("transfer.bin.sfm-new-", 0) == 0;
+        if (!backup && !temporary)
+            continue;
+        std::string digits = name.substr(std::string("transfer.bin.sfm-old-").size());
+        if (digits.size() < 3 || digits.size() > 20 ||
+            digits.find_first_not_of("0123456789") != std::string::npos)
+            continue;
+        errno = 0;
+        uint64_t slot = strtoull(digits.c_str(), nullptr, 10);
+        if (errno == ERANGE)
+            continue;
+        if (copies.size() >= 8192) {
+            scanError = EOVERFLOW;
+            break;
+        }
+        copies.push_back({dir + "/" + name, slot, backup});
+    }
+    if (closedir(directory) != 0 && !scanError)
+        scanError = errno;
+    if (scanError)
+        return sd(error, "listar-registros-download", scanError, dir);
+    std::sort(copies.begin(), copies.end(), [](const Copy &a, const Copy &b) {
+        if (a.backup != b.backup)
+            return a.backup;
+        return a.slot > b.slot;
+    });
+    for (const auto &copy : copies)
+        if (candidate(copy.path)) {
+            job.recoveredFrom = copy.path;
+            sfm_diag::write("DRIVE_DOWNLOAD", "registro-recuperado por cópia validada; primário preservado");
+            return true;
+        }
+    error = primaryError;
+    if (primaryError.code == ENOENT && copies.empty())
+        return sd(error, "arquivo-ausente", ENOENT, dir);
+    return false;
 }
 bool save(const std::string& dir, const Job& job, Error& error) {
     if (!before("salvar-checkpoint")) return sd(error, "salvar-checkpoint", errno);
@@ -288,12 +395,16 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
     };
     auto openPartial = [&](bool create) {
         if (!create) {
-            uint64_t ignored = 0; bool present = false;
-            if (!regular(partial(dir, job.generation), ignored, error, present)) return false;
+            uint64_t ignored = 0;
+            bool present = false;
+            if (!regular(partial(dir, job.generation), ignored, error, present))
+                return false;
             if (!present) {
                 // Só recriar vazio quando o registro prova que nenhum byte foi validado.
-                if (job.offset == 0 && job.checksum == 0 && job.remote.version.empty()) create = true;
-                else return sd(error, "parcial-ausente", ENOENT, partial(dir, job.generation));
+                if (job.offset == 0 && job.checksum == 0 && job.remote.version.empty())
+                    create = true;
+                else
+                    return sd(error, "parcial-ausente", ENOENT, partial(dir, job.generation));
             }
         }
         for (unsigned slots = 0; slots < 1024; ++slots) {
@@ -302,58 +413,91 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
             flags |= O_NOFOLLOW;
 #endif
             file.value = open(partial(dir, job.generation).c_str(), flags, 0600);
-            if (file.value >= 0 || !create || errno != EEXIST) break;
-            if (job.generation == UINT64_MAX) return sd(error, "reservar-parcial", EOVERFLOW);
+            if (file.value >= 0 || !create || errno != EEXIST)
+                break;
+            if (job.generation == UINT64_MAX)
+                return sd(error, "reservar-parcial", EOVERFLOW);
             ++job.generation;
         }
         const std::string path = partial(dir, job.generation);
-        if (file.value < 0) return sd(error, "abrir-parcial", errno, path, true);
+        if (file.value < 0)
+            return sd(error, "abrir-parcial", errno, path, true);
         // Registrar a geração exclusiva antes da primeira consulta/escrita. Se falhar,
         // não apagar o parcial: a listagem aponta registro ausente/órfão.
-        if (create && !save(dir, job, error)) return false;
-        struct stat info{};
+        if (create && !save(dir, job, error))
+            return false;
+        struct stat info {};
         // fsdev_stat reabre o caminho. fstat usa FsFileGetSize no handle já aberto.
-        if (fstat(file.value, &info) != 0) return sd(error, "examinar-descritor-parcial", errno, path, true);
-        if (!S_ISREG(info.st_mode)) return sd(error, "tipo-parcial", EINVAL, path);
-        if (info.st_size < 0) return sd(error, "tamanho-descritor-parcial", EOVERFLOW, path);
-        if (uint64_t(info.st_size) < job.offset) return sd(error, "checkpoint-alem-do-parcial", ERANGE, path);
-        if (!verifyPrefix(file.value, job.offset, job.checksum, error, observer)) { error.path = path; return false; }
+        if (fstat(file.value, &info) != 0)
+            return sd(error, "examinar-descritor-parcial", errno, path, true);
+        if (!S_ISREG(info.st_mode))
+            return sd(error, "tipo-parcial", EINVAL, path);
+        if (info.st_size < 0)
+            return sd(error, "tamanho-descritor-parcial", EOVERFLOW, path);
+        if (uint64_t(info.st_size) < job.offset)
+            return sd(error, "checkpoint-alem-do-parcial", ERANGE, path);
+        if (!verifyPrefix(file.value, job.offset, job.checksum, error, observer)) {
+            error.path = path;
+            return false;
+        }
         if (uint64_t(info.st_size) > job.offset) {
             // Um sufixo não confirmado pode ser de uma interrupção anterior. Nunca
             // truncá-lo por especulação: copiar só o prefixo validado para nova geração.
             Descriptor recovered;
-            uint64_t generation=job.generation;
+            uint64_t generation = job.generation;
             std::string candidate;
-            for(unsigned slot=0;slot<1024;++slot) {
-                if(generation==UINT64_MAX)return sd(error,"reservar-recuperacao",EOVERFLOW,path);
-                candidate=partial(dir,++generation);
-                recovered.value=open(candidate.c_str(),O_RDWR|O_CREAT|O_EXCL,0600);
-                if(recovered.value>=0 || errno!=EEXIST)break;
+            for (unsigned slot = 0; slot < 1024; ++slot) {
+                if (generation == UINT64_MAX)
+                    return sd(error, "reservar-recuperacao", EOVERFLOW, path);
+                candidate = partial(dir, ++generation);
+                recovered.value = open(candidate.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+                if (recovered.value >= 0 || errno != EEXIST)
+                    break;
             }
-            if(recovered.value<0)return sd(error,"criar-recuperacao",errno,candidate,true);
-            if(lseek(file.value,0,SEEK_SET)<0)return sd(error,"posicionar-recuperacao",errno,path,true);
-            uint64_t copied=0;uint32_t sum=0;uint8_t buffer[65536];
-            while(copied<job.offset) {
-                if(observer && (!observer->bytes(0) || observer->action()==Action::Cancel))
-                    return fail(error,Kind::Protocol,"cancelado-recuperacao",0,"Recuperação cancelada; gerações preservadas");
-                ssize_t got=read(file.value,buffer,size_t(std::min<uint64_t>(sizeof buffer,job.offset-copied)));
-                if(got<0 && errno==EINTR)continue;
-                if(got<=0)return sd(error,"ler-recuperacao",got<0?errno:EIO,path,true);
-                size_t written=0;
-                while(written<size_t(got)) {
-                    ssize_t count=write(recovered.value,buffer+written,size_t(got)-written);
-                    if(count<0 && errno==EINTR)continue;
-                    if(count<=0)return sd(error,"gravar-recuperacao",count<0?errno:EIO,candidate,true);
-                    written+=size_t(count);
+            if (recovered.value < 0)
+                return sd(error, "criar-recuperacao", errno, candidate, true);
+            if (lseek(file.value, 0, SEEK_SET) < 0)
+                return sd(error, "posicionar-recuperacao", errno, path, true);
+            uint64_t copied = 0;
+            uint32_t sum = 0;
+            uint8_t buffer[65536];
+            while (copied < job.offset) {
+                if (observer && (!observer->bytes(0) || observer->action() == Action::Cancel))
+                    return fail(error, Kind::Protocol, "cancelado-recuperacao", 0,
+                                "Recuperação cancelada; gerações preservadas");
+                ssize_t got =
+                    read(file.value, buffer, size_t(std::min<uint64_t>(sizeof buffer, job.offset - copied)));
+                if (got < 0 && errno == EINTR)
+                    continue;
+                if (got <= 0)
+                    return sd(error, "ler-recuperacao", got < 0 ? errno : EIO, path, true);
+                size_t written = 0;
+                while (written < size_t(got)) {
+                    ssize_t count = write(recovered.value, buffer + written, size_t(got) - written);
+                    if (count < 0 && errno == EINTR)
+                        continue;
+                    if (count <= 0)
+                        return sd(error, "gravar-recuperacao", count < 0 ? errno : EIO, candidate, true);
+                    written += size_t(count);
                 }
-                copied+=uint64_t(got);sum=crc(sum,buffer,size_t(got));
+                copied += uint64_t(got);
+                sum = crc(sum, buffer, size_t(got));
             }
-            if(sum!=job.checksum)return sd(error,"checksum-recuperacao",EIO,candidate);
-            if(fsync(recovered.value)!=0)return sd(error,"sincronizar-recuperacao",errno,candidate,true);
-            const uint64_t previous=job.generation;job.generation=generation;
-            if(!save(dir,job,error)){job.generation=previous;return false;}
-            int old=file.value;file.value=recovered.value;recovered.value=-1;
-            if(close(old)!=0)return sd(error,"fechar-geracao-preservada",errno,path,true);
+            if (sum != job.checksum)
+                return sd(error, "checksum-recuperacao", EIO, candidate);
+            if (fsync(recovered.value) != 0)
+                return sd(error, "sincronizar-recuperacao", errno, candidate, true);
+            const uint64_t previous = job.generation;
+            job.generation = generation;
+            if (!save(dir, job, error)) {
+                job.generation = previous;
+                return false;
+            }
+            int old = file.value;
+            file.value = recovered.value;
+            recovered.value = -1;
+            if (close(old) != 0)
+                return sd(error, "fechar-geracao-preservada", errno, path, true);
         }
         return true;
     };
@@ -438,8 +582,12 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
             if (!verifyPrefix(file.value, job.offset, job.checksum, error, observer) || !checkpoint(State::Finalizing)) return false;
             notify(State::Finalizing);
             if (!before("antes-publicar")) return sd(error, "antes-publicar", errno);
-            if (close(file.value) != 0) { file.value = -1; return sd(error, "fechar-parcial", errno); }
+            const int closed = close(file.value), closeCode = errno;
+            const bool allowed = before("fechar-parcial");
+            const int cause = closed ? closeCode : (allowed ? 0 : errno);
             file.value = -1;
+            if (cause)
+                return sd(error, "fechar-parcial", cause, partial(dir, job.generation), closed != 0);
             if (!moveFinal(partial(dir, job.generation), destination, error)) return false;
             if (!before("apos-publicar")) return sd(error, "apos-publicar", errno);
             job.state = State::Completed;
@@ -527,9 +675,11 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
     return false;
 }
 
-bool list(const std::string& area, const std::string& owner, std::vector<Job>& jobs, unsigned& invalid, Error& error, std::vector<Issue>* issues) {
+bool list(const std::string &area, const std::string &owner, std::vector<Job> &jobs, unsigned &invalid,
+          Error &error, std::vector<Issue> *issues) {
     jobs.clear(); invalid = 0; error = {};
-    if (issues) issues->clear();
+    if (issues)
+        issues->clear();
     struct stat info{};
     if (lstat(area.c_str(), &info) != 0 && errno == ENOENT) return true;
     if (!areaCheck(area, false, error)) return false;
@@ -540,29 +690,55 @@ bool list(const std::string& area, const std::string& owner, std::vector<Job>& j
         errno = 0; dirent* entry = readdir(directory);
         if (!entry) { if (errno) ok = sd(error, "listar-downloads", errno); break; }
         std::string key = entry->d_name;
-        if (key.size() != 43 || key.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") != std::string::npos) continue;
+        if (key == "." || key == ".." || key == "area.txt")
+            continue;
+        if (key.size() != 43 ||
+            key.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") !=
+                std::string::npos) {
+            ++invalid;
+            if (issues)
+                issues->push_back({area + "/" + key, "material-nao-reconhecido",
+                                   "Material fora do padrão, preservado sem adoção nem exclusão.", EINVAL});
+            continue;
+        }
         Job job; Error problem;
         const std::string dir = area + "/" + key;
-        if (!load(dir, job, problem) || keyFor(job.owner, job.id, job.destination) != key || !safeDestination(job.destination)) {
+        if (!load(dir, job, problem) || keyFor(job.owner, job.id, job.destination) != key ||
+            !safeDestination(job.destination)) {
             ++invalid;
-            if (issues) issues->push_back({dir, problem.stage.empty() ? "vincular-registro" : problem.stage,
-                "Registro ausente/inválido ou órfão. Dados preservados; conteúdo não será adotado.",
-                problem.code ? problem.code : EINVAL});
+            if (issues)
+                issues->push_back(
+                    {dir, problem.stage.empty() ? "vincular-registro" : problem.stage,
+                     "Registro ausente/inválido ou órfão. Dados preservados; conteúdo não será adotado.",
+                     problem.code ? problem.code : EINVAL});
             continue;
         }
         job.key = key;
+        if (!job.recoveredFrom.empty() && issues)
+            issues->push_back({job.recoveredFrom, "registro-recuperado",
+                               "Usando cópia validada; registro primário e parciais preservados. Continuar "
+                               "verifica também CRC e versão remota.",
+                               0});
         if (job.owner != owner) {
-            if (issues) issues->push_back({dir, "outra-conta", "Tarefa de outra conta preservada; não retomar nesta sessão.", EPERM});
+            if (issues)
+                issues->push_back({dir, "outra-conta",
+                                   "Tarefa de outra conta preservada; não retomar nesta sessão.", EPERM});
             continue;
         }
         if (job.state != State::Completed) {
-            uint64_t size=0; bool present=false;
-            if (!regular(partial(dir,job.generation),size,problem,present) || !present || size<job.offset) {
+            uint64_t size = 0;
+            bool present = false;
+            if (!regular(partial(dir, job.generation), size, problem, present) || !present ||
+                size < job.offset) {
                 ++invalid;
-                if (issues) issues->push_back({dir, !problem.stage.empty() ? problem.stage :
-                    (!present ? "parcial-ausente" : "checkpoint-alem-do-parcial"),
-                    "Confira o diagnóstico ao continuar. Nenhum parcial ou registro foi excluído.",
-                    problem.code ? problem.code : (!present ? ENOENT : ERANGE)});
+                if (issues)
+                    issues->push_back(
+                        {dir,
+                         !problem.stage.empty()
+                             ? problem.stage
+                             : (!present ? "parcial-ausente" : "checkpoint-alem-do-parcial"),
+                         "Confira o diagnóstico ao continuar. Nenhum parcial ou registro foi excluído.",
+                         problem.code ? problem.code : (!present ? ENOENT : ERANGE)});
             }
             jobs.push_back(job);
         }

@@ -1,43 +1,315 @@
 """Executa main.cpp real com entrada/fonte de host e arquivos temporários."""
+
 from pathlib import Path
 import subprocess
 import tempfile
+import os
+import json
+import threading
+from urllib.parse import urlsplit, parse_qs
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class FrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp=tempfile.TemporaryDirectory(prefix='sfm-frontend-build-')
-        cls.binary=Path(cls.tmp.name)/'frontend'
-        obj=Path(cls.tmp.name)/'miniz.o'
-        subprocess.run(['gcc','-O2','-c',str(ROOT/'third_party/miniz/miniz.c'),'-o',str(obj)],check=True,capture_output=True)
-        files=['tests/host/frontend.cpp','src/ui/renderer.cpp','src/ui/menu_view.cpp','src/ui/dialog.cpp','src/ui/about_view.cpp',
-               'src/core/paths.cpp','src/storage/filesystem.cpp','src/storage/operations.cpp','src/security/path_policy.cpp',
-               'src/security/oauth.cpp','src/archives/zipx.cpp','src/network/socket_runtime.cpp','src/network/wifi_transfer.cpp',
-               'src/cloud/gdrive.cpp','src/cloud/download_manager.cpp','src/cloud/credential_store.cpp','src/diagnostics/logger.cpp',
-               'src/diagnostics/build_info.cpp','src/updates/update_core.cpp','src/updates/update_service.cpp','src/network/update_http.cpp']
-        subprocess.run(['python3',str(ROOT/'scripts/prepare.py')],check=True,capture_output=True)
-        result=subprocess.run(['g++','-std=c++17','-O1','-pthread','-DHOST_TEST','-ffunction-sections','-fdata-sections',
-                               *['-I'+str(ROOT/p) for p in ['include','tests/stubs','third_party/stb','third_party/miniz','build/generated']],
-                               *[str(ROOT/p) for p in files],str(obj),'-Wl,--gc-sections','-o',str(cls.binary)],capture_output=True,text=True)
-        if result.returncode: raise RuntimeError(result.stderr[-9000:])
+        cls.tmp = tempfile.TemporaryDirectory(prefix="sfm-frontend-build-")
+        cls.binary = Path(cls.tmp.name) / "frontend"
+        obj = Path(cls.tmp.name) / "miniz.o"
+        subprocess.run(
+            [
+                "gcc",
+                "-O2",
+                "-c",
+                str(ROOT / "third_party/miniz/miniz.c"),
+                "-o",
+                str(obj),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        files = [
+            "tests/host/frontend.cpp",
+            "src/ui/renderer.cpp",
+            "src/ui/menu_view.cpp",
+            "src/ui/dialog.cpp",
+            "src/ui/about_view.cpp",
+            "src/core/paths.cpp",
+            "src/storage/filesystem.cpp",
+            "src/storage/operations.cpp",
+            "src/security/path_policy.cpp",
+            "src/security/oauth.cpp",
+            "src/archives/zipx.cpp",
+            "src/network/socket_runtime.cpp",
+            "src/network/wifi_transfer.cpp",
+            "src/cloud/gdrive.cpp",
+            "src/cloud/download_manager.cpp",
+            "src/cloud/credential_store.cpp",
+            "src/diagnostics/logger.cpp",
+            "tests/host/download_fsdev.cpp",
+            "src/diagnostics/build_info.cpp",
+            "src/updates/update_core.cpp",
+            "src/updates/update_service.cpp",
+            "src/network/update_http.cpp",
+        ]
+        if os.environ.get("SFM_FRONTEND_BASE"):
+            baseline = subprocess.check_output(
+                ["git", "show", os.environ["SFM_FRONTEND_BASE"] + ":src/app/main.cpp"],
+                cwd=ROOT,
+            )
+            main = Path(cls.tmp.name) / "base-main.cpp"
+            main.write_bytes(baseline)
+            original = (ROOT / "tests/host/frontend.cpp").read_text()
+            front = Path(cls.tmp.name) / "frontend.cpp"
+            front.write_text(
+                original.replace('"../../src/app/main.cpp"', '"' + str(main) + '"')
+            )
+            files[0] = str(front)
+        subprocess.run(
+            ["python3", str(ROOT / "scripts/prepare.py")],
+            check=True,
+            capture_output=True,
+        )
+        result = subprocess.run(
+            [
+                "g++",
+                "-std=c++17",
+                "-O1",
+                "-pthread",
+                "-DHOST_TEST",
+                "-ffunction-sections",
+                "-fdata-sections",
+                *[
+                    "-I" + str(ROOT / p)
+                    for p in [
+                        "include",
+                        "tests/stubs",
+                        "third_party/stb",
+                        "third_party/miniz",
+                        "build/generated",
+                    ]
+                ],
+                *[str(ROOT / p) for p in files],
+                str(obj),
+                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat",
+                "-o",
+                str(cls.binary),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            raise RuntimeError(result.stderr[-9000:])
 
     @classmethod
-    def tearDownClass(cls):cls.tmp.cleanup()
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
 
-    def run_case(self,case):
-        with tempfile.TemporaryDirectory(prefix='sfm-frontend-data-') as directory:
-            folder=Path(directory)/'sdmc:/fixtures';folder.mkdir(parents=True)
-            (folder/'folder space').mkdir()
-            for name,n in [('zebra.txt',700),('alpha.zip',20),('Beta.bin',300)]:
-                (folder/name).write_bytes(b'a'*n)
-            subprocess.run([str(self.binary),case],cwd=directory,check=True,timeout=20)
+    def run_case(self, case):
+        with tempfile.TemporaryDirectory(prefix="sfm-frontend-data-") as directory:
+            folder = Path(directory) / "sdmc:/fixtures"
+            folder.mkdir(parents=True)
+            (folder / "folder space").mkdir()
+            for name, n, modified in [
+                ("zebra.txt", 700, 200),
+                ("alpha.zip", 20, 100),
+                ("Beta.bin", 300, 300),
+            ]:
+                (folder / name).write_bytes(b"a" * n)
+                os.utime(folder / name, (modified, modified))
+            before = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+            subprocess.run(
+                [str(self.binary), case], cwd=directory, check=True, timeout=20
+            )
+            self.assertEqual(
+                before,
+                {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()},
+            )
 
-    def test_back_returns_one_level_in_actual_menu_chain(self):self.run_case('hierarchy')
-    def test_long_menu_geometry_stays_inside_screen(self):self.run_case('layout-long')
-    def test_real_zl_held_then_y_dispatch_selects_all(self):self.run_case('selection-combination')
-    def test_real_sort_callback_changes_visible_file_order_without_marks(self):self.run_case('sort-size')
-    def test_real_search_hides_and_clear_restores_entries(self):self.run_case('filter-clear')
+    def test_back_returns_one_level_in_actual_menu_chain(self):
+        self.run_case("hierarchy")
+
+    def test_long_menu_geometry_stays_inside_screen(self):
+        self.run_case("layout-long")
+
+    def test_real_zl_held_then_y_dispatch_selects_all(self):
+        self.run_case("selection-combination")
+
+    def test_real_sort_callback_changes_visible_file_order_without_marks(self):
+        self.run_case("sort-size")
+
+    def test_sort_preserves_focused_identity_and_marks(self):
+        self.run_case("sort-focus")
+
+    def test_real_search_hides_and_clear_restores_entries(self):
+        self.run_case("filter-clear")
+
+    def test_all_sort_modes_and_reverse_change_real_rows(self):
+        self.run_case("sort-modes")
+
+    def test_all_advanced_selection_options_from_actual_key_sequence(self):
+        self.run_case("selection-options")
+
+    def test_plus_resets_deep_menu_without_losing_panel_selection(self):
+        self.run_case("plus-reset")
+
+    def test_actual_touch_footer_routes_menu_and_context(self):
+        self.run_case("touch-footer")
+
+    def test_actual_progress_pause_continue_cancel_buttons(self):
+        self.run_case("progress-controls")
+
+    def test_actual_minus_during_progress_refuse_then_confirm(self):
+        self.run_case("exit-progress")
+
+    def test_actual_menu_about_sort_and_error_frames_render_inside_screen(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-frame-fixture-") as directory:
+            root = Path(directory)
+            (root / "sdmc:/fixtures").mkdir(parents=True)
+            (root / "sdmc:/fixtures/Beta.bin").write_bytes(b"fixture")
+            output = Path(os.environ.get("SFM_PREVIEW_OUTPUT", directory))
+            output.mkdir(parents=True, exist_ok=True)
+            for mode in (
+                "preview-menu",
+                "preview-sort",
+                "preview-about",
+                "preview-error",
+                "preview-error-last",
+            ):
+                image = output / (mode + ".ppm")
+                subprocess.run(
+                    [str(self.binary), mode, str(image.resolve())],
+                    cwd=root,
+                    check=True,
+                    timeout=15,
+                )
+                data = image.read_bytes()
+                self.assertTrue(data.startswith(b"P6\n1280 720\n255\n"))
+                self.assertEqual(len(data.split(b"\n", 3)[3]), 1280 * 720 * 3)
+
+    def test_actual_drive_tree_one_kib_and_three_mib_with_fsdev_conflict(self):
+        content = {
+            "small": bytes(range(256)) * 4,
+            "big": (bytes(range(251)) * ((3 << 20) // 251 + 1))[: 3 << 20],
+        }
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def response(self, code, body, headers=None):
+                if isinstance(body, dict):
+                    body = json.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Length", str(len(body)))
+                for key, value in (headers or {}).items():
+                    self.send_header(key, value)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.response(
+                    200,
+                    {
+                        "access_token": "fixture-access",
+                        "refresh_token": "fixture-refresh",
+                        "expires_in": 3600,
+                    },
+                )
+
+            def do_GET(self):
+                url = urlsplit(self.path)
+                query = parse_qs(url.query)
+                if "/about" in url.path:
+                    self.response(503, {})
+                    return
+                if url.path.endswith("/files"):
+                    parent = query.get("q", [""])[0]
+                    files = (
+                        [
+                            {
+                                "id": "small",
+                                "name": "mínimo.bin",
+                                "mimeType": "application/octet-stream",
+                                "size": "1024",
+                            },
+                            {
+                                "id": "sub",
+                                "name": "sub pasta",
+                                "mimeType": "application/vnd.google-apps.folder",
+                            },
+                        ]
+                        if "'tree'" in parent
+                        else [
+                            {
+                                "id": "big",
+                                "name": "grande.bin",
+                                "mimeType": "application/octet-stream",
+                                "size": str(3 << 20),
+                            }
+                        ]
+                    )
+                    self.response(200, {"files": files})
+                    return
+                identity = url.path.rsplit("/", 1)[-1]
+                data = content[identity]
+                if "alt" not in query:
+                    self.response(
+                        200, {"id": identity, "size": str(len(data)), "version": "1"}
+                    )
+                    return
+                interval = self.headers["Range"].split("=")[1]
+                first, last = map(int, interval.split("-"))
+                last = min(last, len(data) - 1)
+                self.response(
+                    206,
+                    data[first : last + 1],
+                    {
+                        "Content-Range": f"bytes {first}-{last}/{len(data)}",
+                        "ETag": '"fixture-1"',
+                    },
+                )
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with tempfile.TemporaryDirectory(prefix="sfm-tree-fixture-") as directory:
+                root = Path(directory)
+                (root / "sdmc:/fixtures").mkdir(parents=True)
+                legacy = root / "legacy"
+                legacy.mkdir()
+                (legacy / "google.json").write_text(
+                    json.dumps(
+                        {
+                            "installed": {
+                                "client_id": "fixture-id",
+                                "client_secret": "fixture-secret",
+                            }
+                        }
+                    )
+                )
+                (legacy / "token.txt").write_text("fixture-refresh")
+                result = subprocess.run(
+                    [str(self.binary), "drive-tree", str(server.server_port)],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    env=dict(os.environ, SFM_TEST_FSDEV_EXCLUSIVE="1"),
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                tree = root / "sdmc:/fixtures/Árvore de teste"
+                self.assertEqual((tree / "mínimo.bin").read_bytes(), content["small"])
+                self.assertEqual(
+                    (tree / "sub pasta/grande.bin").read_bytes(), content["big"]
+                )
+                self.assertEqual((legacy / "token.txt").read_text(), "fixture-refresh")
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()

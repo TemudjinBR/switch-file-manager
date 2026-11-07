@@ -49,7 +49,7 @@ class DownloadManagerTests(unittest.TestCase):
         self.assertIn('state=Concluido', result.stdout)
 
     def test_descriptor_error_is_not_masked_as_size_or_generic_eio(self):
-        result = self.run_job(code=1, env={'SFM_TEST_PARTIAL_FSTAT_ERROR':'1'})
+        result = self.run_job(code=1, env={'SFM_TEST_PARTIAL_FSTAT_ERROR':'13'})
         self.assertIn('stage=examinar-descritor-parcial code=13', result.stderr)
         self.assertNotIn('stage=tamanho-parcial', result.stderr)
         listing = self.run_job(command='list')
@@ -74,6 +74,71 @@ class DownloadManagerTests(unittest.TestCase):
         result=self.run_job(code=1)
         self.assertIn('stage=parcial-ausente code=2',result.stderr)
         self.assertNotIn('tamanho-parcial',result.stderr)
+
+    def test_new_one_kib_and_several_megabytes_with_fsdev_reopen_refusal(self):
+        for mode,size in [('tiny',1024),('megabytes',3<<20)]:
+            target=self.dest.parent/(mode+' com espaço.bin')
+            self.run_job(mode,dest=target,env={'SFM_TEST_FSDEV_EXCLUSIVE':'1'})
+            self.assertEqual(target.read_bytes(),bytes((i*17+3)%251 for i in range(size)))
+
+    def test_initial_journal_failure_is_visible_orphan_and_retry_preserves_partial(self):
+        self.run_job(hook='fail=salvar-checkpoint',code=1)
+        parts={p:p.read_bytes() for p in self.area.glob('*/partial-*')}
+        listing=self.run_job(command='list')
+        self.assertIn('invalid=1',listing.stdout)
+        self.assertIn('issue=arquivo-ausente',listing.stdout)
+        self.run_job()
+        self.assertTrue(all(p.exists() and p.read_bytes()==value for p,value in parts.items()))
+        self.assertEqual(self.dest.read_bytes(),expected())
+
+    def test_invalid_journals_and_other_account_are_explained_read_only(self):
+        self.run_job('cancel',code=1)
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list-other')
+        self.assertIn('issue=outra-conta',listing.stdout)
+        self.assertNotIn('job=fixture-id',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+        for journal in self.area.glob('*/transfer.bin*'):journal.write_bytes(b'invalid-fixture')
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list')
+        self.assertIn('invalid=1',listing.stdout)
+        self.assertIn('issue=',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+
+    def test_short_partial_preserves_real_range_error_and_existing_bytes(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        part=next(p for p in self.area.glob('*/partial-*') if p.stat().st_size)
+        part.write_bytes(b'curto')
+        result=self.run_job(code=1)
+        self.assertIn('stage=checkpoint-alem-do-parcial code=34',result.stderr)
+        self.assertEqual(part.read_bytes(),b'curto')
+        self.assertFalse(self.dest.exists())
+
+    def test_close_failure_preserves_finalizing_partial_and_recovers(self):
+        result=self.run_job(hook='fail=fechar-parcial',code=1)
+        self.assertIn('stage=fechar-parcial code=5',result.stderr)
+        self.assertFalse(self.dest.exists())
+        self.run_job();self.assertEqual(self.dest.read_bytes(),expected())
+
+    def test_corrupt_latest_journal_falls_back_to_valid_copy_without_list_mutation(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        journal=next(self.area.glob('*/transfer.bin'))
+        corrupted=bytearray(journal.read_bytes());corrupted[-1]^=1;journal.write_bytes(corrupted)
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list')
+        self.assertIn('job=fixture-id',listing.stdout)
+        self.assertIn('issue=registro-recuperado',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+        self.run_job()
+        self.assertEqual(self.dest.read_bytes(),expected())
+        self.assertTrue(any(p.read_bytes()==corrupted for p in self.area.glob('*/transfer.bin*')))
+
+    def test_unknown_material_in_marked_area_is_explained_and_preserved(self):
+        self.run_job('cancel',code=1)
+        personal=self.area/'.material-externo';personal.write_bytes(b'nao-adotar-nao-apagar')
+        listing=self.run_job(command='list')
+        self.assertIn('issue=material-nao-reconhecido',listing.stdout)
+        self.assertEqual(personal.read_bytes(),b'nao-adotar-nao-apagar')
 
     def test_normal_chunks_publish_only_complete_file(self):
         result=self.run_job();self.assertEqual(self.dest.read_bytes(),expected())

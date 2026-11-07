@@ -70,7 +70,7 @@ class NavigationTests(unittest.TestCase):
         self.assertLess(code.index('wifi::stop();', code.index('g_updates.stop();')),
                         code.index('gd::netExit();', code.index('g_updates.stop();')))
         self.assertNotIn('B_CLOUD', code)
-        self.assertIn('else if (choice == 4) toggleDrive();', code)
+        self.assertRegex(code, r'else if\s*\(choice\s*==\s*4\)\s*toggleDrive\(\);')
         system = code[code.index('static void systemMenu()'):code.index('static void globalMenu() {')]
         self.assertNotIn('Sobre', system)
         self.assertNotIn('Configurações do atualizador', system)

@@ -1,8 +1,8 @@
+#include "network/socket_runtime.h"
 #include "updates/update_core.h"
-#include "wifi_transfer.h"
 #include "updates/update_http.h"
 #include "updates/update_service.h"
-#include "network/socket_runtime.h"
+#include "wifi_transfer.h"
 #include <fstream>
 #include <iostream>
 using namespace sfm::updates;
@@ -15,10 +15,12 @@ int main(int argc, char **argv) {
     if (argc < 2)
         return 2;
     std::string mode = argv[1], error;
-    if(mode=="notes") {
+    if (mode == "notes") {
         Snapshot snapshot;
-        if(argc>2)snapshot.available.notes=argv[2];
-        std::cout<<releaseNotes(snapshot);return 0;
+        if (argc > 2)
+            snapshot.available.notes = argv[2];
+        std::cout << releaseNotes(snapshot);
+        return 0;
     }
     if (mode == "compare") {
         if (argc < 4 || !version(argv[2]) || !version(argv[3]))
@@ -45,8 +47,10 @@ int main(int argc, char **argv) {
             if (command == "quit")
                 break;
             bool ok = true;
-            if(command=="net-off")sfm::net::testNetwork(false);
-            if(command=="net-on")sfm::net::testNetwork(true);
+            if (command == "net-off")
+                sfm::net::testNetwork(false);
+            if (command == "net-on")
+                sfm::net::testNetwork(true);
             if (command == "check")
                 ok = service.check(false, error);
             if (command == "download")
@@ -61,7 +65,8 @@ int main(int argc, char **argv) {
             auto p = service.prefs();
             std::cout << "ok=" << ok << " busy=" << s.busy << " ready=" << s.ready << " channel=" << p.channel
                       << " auto=" << p.automatic << " version=" << s.available.version << " state=" << s.state
-                      << " network=" << s.network << " cached=" << s.cached << " http=" << s.httpStatus << " error=" << s.error << " action=" << error << std::endl;
+                      << " network=" << s.network << " cached=" << s.cached << " http=" << s.httpStatus
+                      << " error=" << s.error << " action=" << error << std::endl;
         }
         service.stop();
         wifi::stop();

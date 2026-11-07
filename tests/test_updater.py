@@ -283,6 +283,8 @@ class UpdaterTests(unittest.TestCase):
                     if mode == "offline":
                         self.send(503, b"")
                         return
+                    if mode == "forbidden":
+                        self.send(403,b"{}");return
                     if mode == "no-release":
                         self.send(404,b"");return
                     if mode == "rate-long":
@@ -453,6 +455,12 @@ class UpdaterTests(unittest.TestCase):
         for notes in ('',' \n\t','Notas reais: ação com UTF-8. '*100):
             result=subprocess.run([str(self.binary),'notes',notes],capture_output=True,text=True,check=True)
             self.assertEqual(result.stdout,notes if notes.strip() else 'Nenhuma nota disponível para esta versão/consulta')
+
+    def test_http_403_without_rate_headers_is_access_refusal(self):
+        command=self.service(self.api_server('forbidden'))
+        command('check');result=self.wait_worker(command)
+        self.assertIn('HTTP 403; acesso recusado',result)
+        self.assertNotIn('Limite da API',result)
 
     def test_background_check_defaults_to_stable_and_respects_cooldown(self):
         command = self.service(self.api_server())

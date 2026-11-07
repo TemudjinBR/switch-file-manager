@@ -17,4 +17,5 @@ unsigned activeClients();
 unsigned directoryListings();
 unsigned fileChanges();
 std::string lastActivity();
+std::string lastTransfer();
 }

@@ -1,2 +1,4 @@
 #pragma once
-namespace sfm::ui { void drawFooter(); }
+namespace sfm::ui {
+void drawFooter();
+}

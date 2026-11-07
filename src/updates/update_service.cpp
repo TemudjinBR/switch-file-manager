@@ -1,12 +1,12 @@
 #include "updates/update_service.h"
 #include "cloud/credential_store.h"
+#include "network/socket_runtime.h"
 #include "sfm_diag.h"
 #include "updates/update_http.h"
-#include "network/socket_runtime.h"
 #include <algorithm>
 #include <cerrno>
-#include <ctime>
 #include <cstdlib>
+#include <ctime>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -19,15 +19,20 @@ Preferences Service::prefs() const {
 }
 Snapshot Service::status() const {
     Snapshot copy;
-    {std::lock_guard<std::mutex> guard(mutex);copy=current;}
-    const auto network=sfm::net::networkStatus();
-    copy.networkKnown=network.known;copy.networkAvailable=network.available;copy.network=network.detail;
-    copy.cached=!copy.busy && copy.checkedAt!=0;
+    {
+        std::lock_guard<std::mutex> guard(mutex);
+        copy = current;
+    }
+    const auto network = sfm::net::networkStatus();
+    copy.networkKnown = network.known;
+    copy.networkAvailable = network.available;
+    copy.network = network.detail;
+    copy.cached = !copy.busy && copy.checkedAt != 0;
     return copy;
 }
-std::string releaseNotes(const Snapshot& status) {
-    const auto& text=status.available.notes;
-    if(text.find_first_not_of(" \t\r\n")==std::string::npos)
+std::string releaseNotes(const Snapshot &status) {
+    const auto &text = status.available.notes;
+    if (text.find_first_not_of(" \t\r\n") == std::string::npos)
         return "Nenhuma nota disponível para esta versão/consulta";
     return text;
 }
@@ -36,7 +41,8 @@ bool Service::store(std::string &error) {
     std::string value = "{\"schema\":1,\"channel\":" + quote(preferences.channel) +
                         ",\"automatic\":" + (preferences.automatic ? "true" : "false") +
                         ",\"last_check\":" + std::to_string(preferences.lastCheck) +
-                        ",\"retry_after\":" + std::to_string(preferences.retryAfter) + ",\"pending\":" + quote(preferences.pending) + "}";
+                        ",\"retry_after\":" + std::to_string(preferences.retryAfter) +
+                        ",\"pending\":" + quote(preferences.pending) + "}";
     if (!gd::persist::save(officialDirectory, gd::persist::File::Updates, value, disk)) {
         error = "Preferencia nao gravada: " + gd::persist::describe(disk);
         return false;
@@ -60,8 +66,8 @@ void Service::initialize(std::string path, std::string ver, std::string build) {
         }
         preferences = {json.str("channel"), json.str("pending"), json.get("automatic").value == "true",
                        json.integer("last_check")};
-        if(json.get("retry_after").type==Json::Number && json.integer("retry_after")!=UINT64_MAX)
-            preferences.retryAfter=json.integer("retry_after");
+        if (json.get("retry_after").type == Json::Number && json.integer("retry_after") != UINT64_MAX)
+            preferences.retryAfter = json.integer("retry_after");
     } else if (disk.code != ENOENT) {
         current.error = "SD: preferencias inacessiveis; checagem automatica desativada";
         preferences.automatic = false;
@@ -87,29 +93,39 @@ bool Service::configure(const std::string &channel, bool automatic, std::string 
     current = {};
     return true;
 }
-bool Service::check(bool startup,std::string& error) {
-    const auto network=sfm::net::networkStatus(true);
+bool Service::check(bool startup, std::string &error) {
+    const auto network = sfm::net::networkStatus(true);
     {
         std::lock_guard<std::mutex> guard(mutex);
-        if(current.busy){error="Consulta/tarefa em andamento";return false;}
-        if(startup && !preferences.automatic){current.state="Checagem automática desativada; não consultado";return false;}
-        if(!network.available) {
-            error=network.detail+". Consulta não executada; tente novamente após voltar a rede.";
-            current.state=network.known ? "Offline; consulta não executada" : "Rede indisponível para consulta";
-            current.error=error;return false;
+        if (current.busy) {
+            error = "Consulta/tarefa em andamento";
+            return false;
         }
-        uint64_t now=uint64_t(time(nullptr)), interval=startup?86400:900;
-        uint64_t deadline=preferences.lastCheck ? preferences.lastCheck+interval : 0;
-        deadline=std::max(deadline,preferences.retryAfter);
-        current.nextCheck=deadline;
-        if(deadline && (now<preferences.lastCheck || now<deadline)) {
-            error="Aguarde o intervalo/limite de consulta (manual: 15 min; abertura: 24 h)";
-            current.state=preferences.retryAfter>now ? "Limite da API; consulta não iniciada" : "Intervalo mínimo; consulta não iniciada";
-            current.error=error;return false;
+        if (startup && !preferences.automatic) {
+            current.state = "Checagem automática desativada; não consultado";
+            return false;
+        }
+        if (!network.available) {
+            error = network.detail + ". Consulta não executada; tente novamente após voltar a rede.";
+            current.state =
+                network.known ? "Offline; consulta não executada" : "Rede indisponível para consulta";
+            current.error = error;
+            return false;
+        }
+        uint64_t now = uint64_t(time(nullptr)), interval = startup ? 86400 : 900;
+        uint64_t deadline = preferences.lastCheck ? preferences.lastCheck + interval : 0;
+        deadline = std::max(deadline, preferences.retryAfter);
+        current.nextCheck = deadline;
+        if (deadline && (now < preferences.lastCheck || now < deadline)) {
+            error = "Aguarde o intervalo/limite de consulta (manual: 15 min; abertura: 24 h)";
+            current.state = preferences.retryAfter > now ? "Limite da API; consulta não iniciada"
+                                                         : "Intervalo mínimo; consulta não iniciada";
+            current.error = error;
+            return false;
         }
         // Sem resposta HTTP não consumir cooldown: offline/DNS permite retry seguro.
     }
-    return launch(false,error);
+    return launch(false, error);
 }
 bool Service::download(std::string &error) { return launch(true, error); }
 bool Service::launch(bool download, std::string &error) {
@@ -156,40 +172,49 @@ void Service::work(bool download) {
     std::string error;
     Snapshot result = status();
     Preferences p = prefs();
-    bool ok = false;
+    bool ok = false, limited = false;
     auto read = [&](const std::string &url, uint64_t limit, std::string &text) {
         Response response;
         text.clear();
-        bool received=getHttps(
+        bool received = getHttps(
             url, limit,
             [&](const uint8_t *data, size_t n) {
                 text.append(reinterpret_cast<const char *>(data), n);
                 return !cancelled;
             },
             cancelled, response, error);
-        result.httpStatus=response.status;
-        if(response.status) {
-            const uint64_t now=uint64_t(time(nullptr));
-            result.checkedAt=now;
-            if(!download) {
+        result.httpStatus = response.status;
+        limited = limited || rateLimited(response);
+        if (response.status) {
+            const uint64_t now = uint64_t(time(nullptr));
+            result.checkedAt = now;
+            if (!download) {
                 std::lock_guard<std::mutex> guard(mutex);
-                Preferences old=preferences;
-                preferences.lastCheck=now;
-                if(response.status==403 || response.status==429) {
-                    uint64_t wait=900;
-                    const auto retry=response.headers.find("retry-after");
-                    if(retry!=response.headers.end() && !retry->second.empty() && retry->second.find_first_not_of("0123456789")==std::string::npos)
-                        wait=std::min<uint64_t>(86400,std::max<uint64_t>(900,strtoull(retry->second.c_str(),nullptr,10)));
-                    const auto reset=response.headers.find("x-ratelimit-reset");
-                    if(reset!=response.headers.end() && !reset->second.empty() && reset->second.find_first_not_of("0123456789")==std::string::npos) {
-                        uint64_t epoch=strtoull(reset->second.c_str(),nullptr,10);
-                        if(epoch>now && epoch-now<=86400)wait=std::max(wait,epoch-now);
+                Preferences old = preferences;
+                preferences.lastCheck = now;
+                if (rateLimited(response)) {
+                    uint64_t wait = 900;
+                    const auto retry = response.headers.find("retry-after");
+                    if (retry != response.headers.end() && !retry->second.empty() &&
+                        retry->second.find_first_not_of("0123456789") == std::string::npos)
+                        wait = std::min<uint64_t>(
+                            86400, std::max<uint64_t>(900, strtoull(retry->second.c_str(), nullptr, 10)));
+                    const auto reset = response.headers.find("x-ratelimit-reset");
+                    if (reset != response.headers.end() && !reset->second.empty() &&
+                        reset->second.find_first_not_of("0123456789") == std::string::npos) {
+                        uint64_t epoch = strtoull(reset->second.c_str(), nullptr, 10);
+                        if (epoch > now && epoch - now <= 86400)
+                            wait = std::max(wait, epoch - now);
                     }
-                    preferences.retryAfter=now+wait;
+                    preferences.retryAfter = now + wait;
                 }
-                result.nextCheck=std::max(preferences.retryAfter,now+900);
+                result.nextCheck = std::max(preferences.retryAfter, now + 900);
                 std::string disk;
-                if(!store(disk)){preferences=old;if(error.empty())error=disk;}
+                if (!store(disk)) {
+                    preferences = old;
+                    if (error.empty())
+                        error = disk;
+                }
             }
         }
         return received;
@@ -258,8 +283,11 @@ void Service::work(bool download) {
                         error = "Tag do manifesto diverge da Release";
                 }
             }
-        } else if(result.httpStatus==404) {
-            ok=true;result.available={};result.state="Nenhuma Release publicada neste canal";error.clear();
+        } else if (result.httpStatus == 404) {
+            ok = true;
+            result.available = {};
+            result.state = "Nenhuma Release publicada neste canal";
+            error.clear();
         }
     } else {
         Transaction transaction;
@@ -332,8 +360,12 @@ void Service::work(bool download) {
         result.busy = false;
         result.error = ok ? "" : (cancelled ? "Cancelado; NRO instalado e parciais preservados" : error);
         if (!ok) {
-            if(result.httpStatus==403 || result.httpStatus==429)result.state="Limite da API; aguarde para consultar novamente";
-            else result.state=(cancelled || download) ? "Interrompido" : "Erro de rede/consulta; nenhuma atualização instalada";
+            if (limited)
+                result.state = "Limite da API; aguarde para consultar novamente";
+            else
+                result.state = (cancelled || download)
+                                   ? "Interrompido"
+                                   : "Erro de rede/consulta; nenhuma atualização instalada";
         }
         current = std::move(result);
     }

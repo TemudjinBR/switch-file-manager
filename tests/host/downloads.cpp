@@ -7,7 +7,12 @@
 using namespace gd::downloads;
 struct Fake : Transport {
     std::string mode; unsigned fetched = 0, inspections = 0; bool changed = false;
-    std::string data() { std::string value(250000, 0); for (size_t i=0;i<value.size();++i) value[i] = char((i * 17 + (changed ? 7 : 3)) % 251); return value; }
+    std::string data() {
+        std::string value(mode == "tiny" ? 1024 : mode == "megabytes" ? (3u << 20) : 250000, 0);
+        for (size_t i = 0; i < value.size(); ++i)
+            value[i] = char((i * 17 + (changed ? 7 : 3)) % 251);
+        return value;
+    }
     bool inspect(const std::string& id, Remote& remote, Error& error) override {
         ++inspections;
         if (mode == "offline" || (mode == "cut-offline" && fetched)) { error = {Kind::Network, "offline", 100, "Ficticio"}; return false; }
@@ -54,9 +59,14 @@ int main(int argc,char**argv) {
         if(hook.rfind("fail=",0)==0)testFailure(hook.substr(5),hook.substr(5)=="espaco-livre"?ENOSPC:5);
     }
     Error error;
-    if(command=="list") {
+    if (command == "list" || command == "list-other") {
         std::vector<Job>jobs;unsigned invalid=0;
-        bool ok=list(area,"fixture-owner",jobs,invalid,error);
+        std::vector<Issue> issues;
+        bool ok = list(area, command == "list-other" ? "other-owner" : "fixture-owner", jobs, invalid, error,
+                       &issues);
+        for (const auto &issue : issues)
+            std::cout << "issue=" << issue.stage << " code=" << issue.code << " path=" << issue.path
+                      << std::endl;
         for(auto&job:jobs)std::cout<<"job="<<job.id<<" offset="<<job.offset<<" state="<<label(job.state)<<std::endl;
         std::cout<<"invalid="<<invalid<<std::endl;return ok?0:1;
     }
