@@ -1762,7 +1762,10 @@ static std::string updateMenuText() {
     std::vector<std::string> lines = {
         std::string("Instalada: ") + SFM_VERSION + " | " +
             (prefs.channel == "stable" ? "ESTAVEL" : "EXPERIMENTAL"),
+        "Rede: "+state.network,
+        state.busy ? "Consulta/tarefa: em andamento" : (state.cached ? "Consulta: resultado anterior em cache" : "Consulta: não concluída/não iniciada"),
         state.state,
+        "Última resposta HTTP: "+std::to_string(state.httpStatus),
         state.available.version.empty() ? "Sem versao disponivel"
                                         : "Disponivel: " + state.available.version + " | " +
                                               fmtSize(state.available.app.size + state.available.helper.size),
@@ -1794,8 +1797,7 @@ static void updatesMenu() {
                 message("Atualizações", wrapText(error, 48));
         }
         if (choice == 1) {
-            std::string notes =
-                status.available.notes.empty() ? "Nenhuma nota disponível para esta versão/consulta" : status.available.notes;
+            std::string notes=sfm::updates::releaseNotes(status);
             message("Notas da versão", notes);
         }
         if (choice == 2 &&

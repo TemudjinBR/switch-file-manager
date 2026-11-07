@@ -7,14 +7,19 @@ namespace sfm::updates {
 struct Preferences {
     std::string channel = "stable", pending;
     bool automatic = true;
-    uint64_t lastCheck = 0;
+    uint64_t lastCheck = 0, retryAfter = 0;
 };
 struct Snapshot {
     std::string state = "Aguardando", error;
     Manifest available;
     uint64_t done = 0, total = 0;
     bool busy = false, ready = false;
+    bool networkKnown=false, networkAvailable=false, cached=false;
+    std::string network;
+    uint64_t checkedAt=0, nextCheck=0;
+    int httpStatus=0;
 };
+std::string releaseNotes(const Snapshot& status);
 class Service {
     mutable std::mutex mutex;
     Preferences preferences;

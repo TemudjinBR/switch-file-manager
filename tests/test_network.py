@@ -116,6 +116,64 @@ class NetworkTests(unittest.TestCase):
                     ftp.sendcmd(command)
             ftp.quit()
 
+    def test_ftp_cwd_relative_absolute_spaces_pasv_epsv_and_port(self):
+        (self.root/'sdmc:/sub pasta').mkdir()
+        (self.root/'sdmc:/outra pasta').mkdir()
+        with self.server_process([self.ftp_binary]) as url:
+            for mode in ('pasv','epsv','port'):
+                ftp=self.ftp_connect(url)
+                ftp.cwd('/sub pasta')
+                self.assertEqual(ftp.pwd(),'/sub pasta')
+                if mode=='port':ftp.set_pasv(False)
+                if mode=='epsv':
+                    ftp.makepasv=lambda:(ftp.sock.getpeername()[0],ftplib.parse229(ftp.sendcmd('EPSV'),ftp.sock.getpeername())[1])
+                name=mode+' arquivo.bin'
+                self.assertTrue(ftp.storbinary('STOR '+name,io.BytesIO(b'relativo')).startswith('226'))
+                self.assertTrue(ftp.storbinary('STOR /outra pasta/'+name,io.BytesIO(b'absoluto')).startswith('226'))
+                self.assertEqual((self.root/'sdmc:/sub pasta'/name).read_bytes(),b'relativo')
+                self.assertEqual((self.root/'sdmc:/outra pasta'/name).read_bytes(),b'absoluto')
+                self.assertFalse((self.root/'sdmc:'/name).exists())
+                ftp.quit()
+
+    def test_ftp_overwrite_keeps_previous_file_as_backup(self):
+        folder=self.root/'sdmc:/sub';folder.mkdir()
+        target=folder/'keep.bin';target.write_bytes(b'original-pessoal')
+        with self.server_process([self.ftp_binary]) as url:
+            ftp=self.ftp_connect(url);ftp.cwd('/sub')
+            self.assertTrue(ftp.storbinary('STOR keep.bin',io.BytesIO(b'novo')).startswith('226'))
+            self.assertEqual(target.read_bytes(),b'novo')
+            backups=list(folder.glob('keep.bin.sfm-backup*'))
+            self.assertTrue(any(p.read_bytes()==b'original-pessoal' for p in backups))
+            ftp.quit()
+
+    def test_ftp_interrupted_upload_preserves_partial_and_destination(self):
+        import struct
+        folder=self.root/'sdmc:/sub';folder.mkdir()
+        target=folder/'keep.bin';target.write_bytes(b'original-pessoal')
+        with self.server_process([self.ftp_binary]) as url:
+            ftp=self.ftp_connect(url);ftp.cwd('/sub');ftp.voidcmd('TYPE I')
+            data=ftp.transfercmd('STOR keep.bin')
+            data.sendall(b'parcial-ficticio'*1000)
+            data.setsockopt(socket.SOL_SOCKET,socket.SO_LINGER,struct.pack('ii',1,0));data.close()
+            with self.assertRaises(ftplib.error_temp) as error:ftp.voidresp()
+            self.assertTrue(str(error.exception).startswith('426'))
+            self.assertEqual(target.read_bytes(),b'original-pessoal')
+            self.assertTrue((folder/'keep.bin.sfm-part').exists())
+            ftp.quit()
+
+    def test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized(self):
+        for stage in ('sincronizar-upload','fechar-upload'):
+            with self.subTest(stage=stage), self.server_process([self.ftp_binary,stage]) as url:
+                target=self.root/('sdmc:/'+stage+'.bin');target.write_bytes(b'original')
+                ftp=self.ftp_connect(url)
+                with self.assertRaises(ftplib.error_temp) as error:
+                    ftp.storbinary('STOR '+target.name,io.BytesIO(b'novo'))
+                self.assertTrue(str(error.exception).startswith('451'))
+                self.assertIn(stage,str(error.exception))
+                self.assertEqual(target.read_bytes(),b'original')
+                self.assertEqual(Path(str(target)+'.sfm-part').read_bytes(),b'novo')
+                ftp.quit()
+
     @contextlib.contextmanager
     def mock_drive(self, mode='normal'):
         state = {'mode': mode, 'token_requests': 0, 'requests': [], 'unauthorized': False, 'data': b'dados-drive' * 20000}

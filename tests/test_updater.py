@@ -251,6 +251,7 @@ class UpdaterTests(unittest.TestCase):
 
     def api_server(self, mode="normal", channel="stable"):
         owner = self
+        owner.requests=0
         owner.gate = threading.Event()
         owner.release = threading.Event()
         m = manifest(channel)
@@ -277,10 +278,15 @@ class UpdaterTests(unittest.TestCase):
                     pass
 
             def do_GET(self):
+                owner.requests+=1
                 if self.path.startswith("/repos/"):
                     if mode == "offline":
                         self.send(503, b"")
                         return
+                    if mode == "no-release":
+                        self.send(404,b"");return
+                    if mode == "rate-long":
+                        self.send(429,b"",{"Retry-After":"1800"});return
                     if mode == "rate":
                         self.send(429, b"", {"Retry-After": "900"})
                         return
@@ -407,6 +413,46 @@ class UpdaterTests(unittest.TestCase):
                 return result
             time.sleep(0.02)
         self.fail("Worker excedeu prazo")
+
+    def test_wifi_off_does_not_start_query_or_consume_cooldown(self):
+        command=self.service(self.api_server())
+        command('net-off')
+        result=command('check')
+        self.assertIn('ok=0',result)
+        self.assertIn('busy=0',result)
+        self.assertIn('Sem Wi-Fi',result)
+        command('net-on')
+        self.assertIn('ok=1',command('check'))
+        self.assertIn('version=1.0.1',self.wait_worker(command))
+
+    def test_cached_result_is_explicit_when_wifi_goes_off(self):
+        command=self.service(self.api_server())
+        command('check');self.wait_worker(command)
+        before=self.requests
+        command('net-off')
+        result=command('status')
+        self.assertIn('cached=1',result)
+        self.assertIn('Sem Wi-Fi',result)
+        self.assertIn('version=1.0.1',result)
+        self.assertIn('ok=0',command('check'))
+        self.assertEqual(self.requests,before)
+
+    def test_api_retry_after_is_preserved_and_blocks_early_query(self):
+        command=self.service(self.api_server('rate-long'))
+        command('check');result=self.wait_worker(command)
+        self.assertIn('HTTP 429',result)
+        stored=json.loads((self.official/'update-settings.json').read_text())
+        self.assertGreaterEqual(stored['retry_after']-stored['last_check'],1800)
+        before=self.requests
+        self.assertIn('limite',command('check'))
+        self.assertEqual(self.requests,before)
+
+    def test_no_release_and_empty_whitespace_notes_are_explicit(self):
+        command=self.service(self.api_server('no-release'))
+        command('check');self.assertIn('Nenhuma Release',self.wait_worker(command))
+        for notes in ('',' \n\t','Notas reais: ação com UTF-8. '*100):
+            result=subprocess.run([str(self.binary),'notes',notes],capture_output=True,text=True,check=True)
+            self.assertEqual(result.stdout,notes if notes.strip() else 'Nenhuma nota disponível para esta versão/consulta')
 
     def test_background_check_defaults_to_stable_and_respects_cooldown(self):
         command = self.service(self.api_server())
