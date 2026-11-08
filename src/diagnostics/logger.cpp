@@ -22,6 +22,7 @@
 #endif
 namespace sfm_diag {
 namespace {
+SessionInfo information;
 std::mutex mutex;
 std::atomic<int> lastError{0};
 Options options;
@@ -522,6 +523,7 @@ bool begin(const std::string &version, const std::string &build, const std::stri
     active = true;
     started = Clock::now();
     Time stamp = now();
+    information = {sid, version, build, path, stamp.utc, stamp.utc, stamp.offset, 0, true, !unclosed.empty()};
     if (!append(Level::Info, "APP", "sessao-inicio", 0,
                 "Switch File Manager; Inicio v" + version + "; SFM_BUILD:" + build + "; executavel=" + path +
                     "; inicio=" + stamp.utc + "; offset=" + stamp.offset +
@@ -542,6 +544,18 @@ bool begin(const std::string &version, const std::string &build, const std::stri
 }
 } // namespace
 int lastErrorCode() { return lastError.load(); }
+SessionInfo sessionInfo() {
+    std::lock_guard<std::mutex> guard(mutex);
+    auto result = information;
+    auto stamp = now();
+    result.currentUtc = stamp.utc;
+    result.offset = stamp.offset;
+    result.active = active;
+    if (active)
+        result.elapsedMs =
+            std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - started).count();
+    return result;
+}
 std::string sessionId() {
     std::lock_guard<std::mutex> guard(mutex);
     return sid;

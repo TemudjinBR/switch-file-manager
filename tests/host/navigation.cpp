@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
             assert(actions::contextualCommands(context) == before);
             (void)pane;
           }
-    assert(nav::sections.size() == 5);
+    assert(nav::sections.size() == 7);
     assert(std::string(nav::sections[4]) == "Sobre");
   } else if (test == "context") {
     for (bool cloud : {false, true}) {
@@ -66,21 +66,21 @@ int main(int argc, char **argv) {
       assert(nav::touch(x, 704) == nav::Action::None);
     }
     assert(nav::touch(912, 675) == nav::Action::Menu);
-    assert(nav::touch(1090, 675) == nav::Action::Exit);
+    assert(nav::touch(1090, 675) == nav::Action::QuickMenu);
     assert(nav::touch(557, 675) == nav::Action::Context);
   } else if (test == "preserved-controls") {
     assert(nav::buttons(k.a, 0) == nav::Action::Open);
     assert(nav::buttons(k.b, 0) == nav::Action::Up);
     assert(nav::buttons(k.l, 0) == nav::Action::Pane);
     assert(nav::buttons(k.r, 0) == nav::Action::Pane);
-    assert(nav::buttons(k.minus, 0) == nav::Action::Exit);
+    assert(nav::buttons(k.minus, 0) == nav::Action::QuickMenu);
     assert(nav::buttons(k.plus | k.minus | k.x, k.zl) == nav::Action::Menu);
     // Mapeamento real injetável: não confundir posições de bits no libnx.
     nav::Buttons real{1ull << 23, 1ull << 22, 1ull << 21,
                       1ull << 20, 1ull << 19, 1ull << 18,
                       1ull << 17, 1ull << 16, 1ull << 15};
     assert(nav::buttons(real.plus, 0, real) == nav::Action::Menu);
-    assert(nav::buttons(real.minus, 0, real) == nav::Action::Exit);
+    assert(nav::buttons(real.minus, 0, real) == nav::Action::QuickMenu);
     assert(nav::buttons(real.x, real.zl, real) == nav::Action::Properties);
   } else if (test == "safe-exit") {
     // Confirmação recusada mantém tarefas, cancelamento e pedido de menu.

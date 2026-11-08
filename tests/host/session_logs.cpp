@@ -1,6 +1,8 @@
+#include "core/paths.h"
 #include "sfm_diag.h"
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <thread>
 #include <vector>
@@ -12,7 +14,7 @@ int main(int argc, char **argv) {
     options.activeFiles = 2;
     options.repeatWindowMs = 60000;
     if (mode == "periodic")
-        options.repeatWindowMs = 1;
+        options.repeatWindowMs = 20;
     if (mode == "unknown")
         sfm_diag::testClock(1770000000, false, 0);
     if (mode == "offset")
@@ -30,8 +32,17 @@ int main(int argc, char **argv) {
         sfm_diag::event(sfm_diag::Level::Warning, "TESTE", "repetido", 2, "fixture");
         for (int i = 0; i < 5; ++i)
             sfm_diag::event(sfm_diag::Level::Warning, "TESTE", "repetido", 2, "fixture");
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
         sfm_diag::flushDue();
+        std::ifstream input(sfm::paths::kLogFile);
+        std::string text((std::istreambuf_iterator<char>(input)), {});
+        unsigned sum = 0;
+        size_t at = 0;
+        while ((at = text.find("suprimidos=", at)) != std::string::npos) {
+            sum += unsigned(atoi(text.c_str() + at + 11));
+            at += 11;
+        }
+        std::cout << "suprimidos-antes-do-fim=" << sum << std::endl;
     } else if (mode == "io-fail") {
         sfm_diag::testFailure("sincronizar", 5);
         if (sfm_diag::write("TESTE", "falha fictícia"))
@@ -67,6 +78,14 @@ int main(int argc, char **argv) {
             t.join();
     } else
         sfm_diag::write("TESTE", "evento-ficticio");
+    if (mode == "session-info") {
+        auto s = sfm_diag::sessionInfo();
+        if (s.version != "0.10.17" || s.build != "v0.10.17-ficticio" || s.id.empty() || s.startUtc.empty() ||
+            s.currentUtc.empty() || s.offset.empty() || !s.active)
+            return 9;
+        std::cout << s.version << " " << s.build << " " << s.startUtc << " " << s.currentUtc << " " << s.id
+                  << std::endl;
+    }
     if (mode == "crash")
         std::_Exit(77);
 #ifdef SFM_LOG_SESSIONS_V2

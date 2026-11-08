@@ -83,7 +83,7 @@ def package(nro, output, root=ROOT, helper=None, channel="experimental"):
         "Faça backup apenas dos NROs anteriores antes de substituí-los.\n"
         "Feche o aplicativo antes de copiar a pasta switch para a raiz do microSD pelo gerenciador Android.\n"
         "Instale também o SfmUpdateHelper.nro correspondente, no mesmo diretório oficial.\n"
-        "Primeiro teste: + Menu, X Ações, − Sair e cinco categorias no menu global.\n"
+        "Primeiro uso: Ajuda e atalhos na tela inicial; + Menu, X Ações e − Menu rápido.\n"
         "Nao copie a pasta externa do ZIP nem apague google.json, token.txt ou favoritos/historico.\n"
         "Reabra o Homebrew Menu e confira versao, build e Caminho em execucao na mesma copia.\n"
         "Atualizacoes: ESTAVEL e o padrao; EXPERIMENTAL exige escolha explicita.\n"

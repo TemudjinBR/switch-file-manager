@@ -6,7 +6,7 @@
 #endif
 
 namespace gd::persist {
-enum class File { Credentials, Token, LoginState, Account, Transfer, Updates };
+enum class File { Credentials, Token, LoginState, Account, Transfer, Updates, Favorites };
 struct Error {
     std::string stage;
     int code = 0;

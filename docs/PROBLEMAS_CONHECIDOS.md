@@ -1,5 +1,9 @@
 # Problemas conhecidos — 0.10.16 experimental
 
+## Referência corrente — 0.10.18 experimental
+
+Base PR #6 (`6c694ffb59d9282b02b041809ba1038192075e30`), branch `codex/ux-ajuda-menus-0-10-18`. [UX, implementação e limites](UX_0_10_18.md) · [Relato físico 0.10.17](RESULTADOS_FISICOS_0_10_17.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). Preservar aprovações; migração de origens legadas não foi testada no hardware. **Testes antigos 6/19 PENDENTES/SUSPENSOS**, sem convocação de reteste nesta missão. Seções de versões anteriores abaixo são históricas. Sem merge, Release ou instalação em dispositivo.
+
 ## Continuação prioritária — 0.10.17 experimental
 
 Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.

@@ -1,0 +1,308 @@
+#pragma once
+#include <string>
+#include <utility>
+#include <vector>
+namespace sfm::ui::help {
+inline bool confirmation(const std::vector<std::string> &options) {
+    return !options.empty() &&
+           (options.front() == "Cancelar" || options.front() == "Continuar no aplicativo" ||
+            options.front() == "Preservar e voltar" || options.front() == "Manter atual");
+}
+inline std::string description(const std::string &title, const std::string &option) {
+    if (title == "Tarefas pendentes")
+        return "Confira origem, destino e estado desta tarefa local. Voltar não executa a fila.";
+    if (title == "Download do Google Drive" && option == "Cancelar tarefa")
+        return "Cancela somente esta tarefa do Drive. O parcial e seus arquivos pessoais são preservados; "
+               "não cancela outras transferências.";
+    using Pair = std::pair<const char *, const char *>;
+    static const std::vector<Pair> entries = {
+        {"Confirmar", "Confirma a ação descrita nesta tela. Confira o aviso antes de prosseguir; Cancelar "
+                      "mantém o estado atual."},
+        {"Abrir o Google Drive",
+         "Abre a nuvem no painel ativo. Pode pedir conexão; o outro painel permanece como estava."},
+        {"Abrir",
+         "Abre o item ou programa indicado. Leia o aviso sobre encerrar o aplicativo antes de confirmar."},
+        {"Adicionar movimentação",
+         "Prepara movimento local entre os painéis. A origem só será retirada ao executar a tarefa."},
+        {"Analisar espaço", "Calcula os maiores itens locais, sem excluir arquivos. O cálculo pode demorar."},
+        {"Atualizar as listas", "Relê as pastas dos painéis e limpa marcações. Não exclui arquivos."},
+        {"Autorizar outra conta",
+         "Inicia a autorização de outra conta após confirmação. Uma falha preserva a autorização anterior."},
+        {"Buscar por nome", "Filtra os itens pelo nome escolhido. Não apaga o que fica oculto pelo filtro."},
+        {"Caminho do painel", "Mostra o caminho completo do painel ativo, sem alterar a pasta."},
+        {"Conferir copias",
+         "Busca NROs conhecidos por leitura. Não exclui automaticamente as cópias encontradas."},
+        {"Detalhes de tamanhos",
+         "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
+        {"Entrar com Google",
+         "Inicia a autorização da conta pelo navegador. Não compartilhe códigos ou credenciais em logs."},
+        {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
+        {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
+        {"Inverter marcação", "Inverte a seleção visível sem alterar os arquivos."},
+        {"Manter ativo", "Volta à tela anterior mantendo o servidor FTP e seus clientes conectados."},
+        {"Marcar somente arquivos",
+         "Seleciona os arquivos visíveis e deixa as pastas desmarcadas. Nenhuma operação é executada."},
+        {"Marcar somente pastas",
+         "Seleciona as pastas visíveis e deixa os arquivos desmarcados. Nenhuma operação é executada."},
+        {"Marcar todos", "Seleciona todos os itens visíveis, sem copiá-los ou apagá-los."},
+        {"Na pasta do outro painel",
+         "Usa a pasta local do painel ao lado como destino. Confira esse caminho antes de extrair."},
+        {"Na pasta do painel ativo",
+         "Usa a pasta local do painel ativo como destino. Confira os avisos de arquivos existentes."},
+        {"Nova pasta",
+         "Cria uma pasta no painel ativo com o nome escolhido. Não substitui um item existente."},
+        {"Ordenar por data", "Organiza a lista pelas datas disponíveis; não modifica os arquivos."},
+        {"Ordenar por nome", "Organiza a lista pelo nome, sem renomear arquivos."},
+        {"Ordenar por tamanho", "Organiza os tamanhos conhecidos sem alterar arquivos. Itens sem tamanho "
+                                "confiável permanecem identificados como desconhecidos."},
+        {"Ordenar por tipo", "Agrupa itens pela extensão, sem converter seu formato."},
+        {"Rápida", "Cria ZIP com compressão rápida. Os arquivos originais são preservados."},
+        {"Sem compressão",
+         "Reúne os arquivos em ZIP sem reduzir seu conteúdo. Pode ocupar mais espaço no destino."},
+        {"Cancelar", "Volta sem confirmar esta ação. Seus arquivos e configurações permanecem como estavam."},
+        {"Continuar no aplicativo",
+         "Mantém o aplicativo aberto. Nenhuma operação é cancelada por esta escolha."},
+        {"Arquivos e pastas",
+         "Copie, mova e organize arquivos. O painel ativo é a origem; o outro pode ser o destino."},
+        {"Transferências",
+         "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
+        {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
+        {"Sistema", "Consulte atualizações, versão, sessão e diagnósticos do aplicativo."},
+        {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
+        {"Ajuda e atalhos", "Abre o guia dentro do aplicativo, com exemplos e botões realmente disponíveis."},
+        {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
+                 "recuperáveis são preservados."},
+        {"Google Drive",
+         "Acesse arquivos na nuvem e gerencie sua conta. Exige internet; a integração é experimental."},
+        {"Servidor FTP", "Compartilha arquivos do microSD na rede Wi-Fi. Confira o endereço e use somente "
+                         "uma rede confiável."},
+        {"FTP",
+         "Abra o servidor, veja sua atividade ou pare o serviço. O destino é escolhido pelo cliente FTP."},
+        {"Downloads do Google Drive", "Veja somente downloads recuperáveis do Drive: continuar, cancelar ou "
+                                      "examinar registros. Não reúne FTP ou uploads."},
+        {"Atividades e direções",
+         "Explica origem, destino e estado de cada serviço. Não cria uma fila unificada."},
+        {"Fila local", "Prepara cópias e movimentos entre os painéis do microSD. É separada do Drive e não "
+                       "persiste ao sair."},
+        {"Cópias e movimentos",
+         "Prepara cópias e movimentos entre pastas do microSD. Nada é transferido até executar a fila."},
+        {"Verificar atualizações",
+         "Consulta o canal escolhido pela internet. Apenas verifica: não instala nem muda de canal."},
+        {"Canal de atualização",
+         "Escolha ESTÁVEL ou EXPERIMENTAL. A escolha é salva; não instala nenhuma versão."},
+        {"Histórico e novidades",
+         "Leia as notas da versão encontrada na última consulta. Não altera arquivos."},
+        {"Verificação automática",
+         "Ativa ou desativa a consulta ao abrir. Nenhuma atualização será instalada automaticamente."},
+        {"Gerenciar download", "Baixe um pacote verificado e escolha quando instalar ou recuperar. Toda "
+                               "instalação pede confirmação."},
+        {"Informações técnicas",
+         "Mostra rede, HTTP, bytes e detalhes para diagnóstico. Nenhuma configuração é alterada."},
+        {"Detalhes técnicos", "Mostra os códigos e caminhos completos desta operação para diagnóstico."},
+        {"Dados da sessão",
+         "Mostra versão, build, início, hora atual, fuso conhecido e identificador desta execução."},
+        {"Verificar migração", "Confere a organização dos dados e tenta concluir uma migração pendente. "
+                               "Originais e backups são preservados."},
+        {"Migração e logs",
+         "Consulte a sessão e a organização dos dados. Erros técnicos ficam disponíveis nos detalhes."},
+        {"Baixar", "Baixa os arquivos da versão escolhida e confere integridade. O aplicativo instalado "
+                   "ainda não é substituído."},
+        {"Instalar", "Pede confirmação para encerrar o aplicativo e atualizar principal e auxiliar com "
+                     "backup verificável."},
+        {"Recuperar",
+         "Pede confirmação para restaurar o par de executáveis anterior usando uma transação verificada."},
+        {"Cancelar tarefa",
+         "Solicita cancelamento da tarefa do atualizador. A versão instalada é preservada."},
+        {"ESTÁVEL", "Busca versões homologadas. É o canal padrão; esta escolha não instala atualizações."},
+        {"EXPERIMENTAL",
+         "Busca versões de teste, que podem conter falhas. Só é ativado por sua escolha explícita."},
+        {"Manter atual", "Mantém o canal configurado e volta sem mudar a preferência."},
+        {"Limpar favoritos",
+         "Apaga somente a lista de referências, após confirmação. Nunca exclui arquivos ou pastas reais."},
+        {"Limpar o histórico",
+         "Apaga somente a lista de pastas recentes, após confirmação. Não exclui as pastas."},
+        {"Limpar fila", "Descarta apenas as tarefas pendentes, após confirmação. Não apaga os arquivos de "
+                        "origem ou destino."},
+        {"Limpar",
+         "Confirme somente se deseja limpar a lista indicada. Os arquivos reais não serão apagados."},
+        {"Ver favoritos", "Escolha uma pasta favorita para visitar ou remover da lista. Não move a pasta."},
+        {"Adicionar esta pasta",
+         "Salva uma referência à pasta local atual nos favoritos. Não copia nem move arquivos."},
+        {"Remover dos favoritos",
+         "Remove somente a referência escolhida da lista. A pasta e seu conteúdo são preservados."},
+        {"Pastas recentes", "Abra uma pasta visitada nesta instalação ou limpe as referências do histórico."},
+        {"Ir para a pasta", "Abre esta pasta no painel ativo. Os arquivos não são alterados."},
+        {"Copiar", "Cria uma cópia da seleção no outro painel. A origem é preservada; confira o destino "
+                   "antes de confirmar."},
+        {"Mover", "Transfere a seleção para o outro painel. A origem é retirada após a operação; confira "
+                  "origem e destino."},
+        {"Excluir", "Apaga a seleção somente após confirmação. No microSD pode ser irreversível; no Drive "
+                    "usa a lixeira."},
+        {"Apagar", "Apaga os itens indicados após sua confirmação. Leia o aviso: arquivos no microSD podem "
+                   "não ser recuperáveis."},
+        {"Renomear",
+         "Muda somente o nome do item selecionado. Um nome já existente não é substituído automaticamente."},
+        {"Criar pasta", "Cria uma pasta no painel ativo. Escolha um nome que ainda não exista nesse local."},
+        {"Compactar", "Reúne os arquivos selecionados em um ZIP local. Os originais são preservados."},
+        {"Extrair",
+         "Abre o ZIP e grava seu conteúdo na pasta escolhida. Confira destino e eventuais conflitos."},
+        {"Informações", "Mostra detalhes do item ou da operação, sem modificar seus dados."},
+        {"Propriedades",
+         "Mostra tamanho e dados da seleção. O cálculo de pastas pode demorar e pode ser cancelado."},
+        {"Espaço ocupado",
+         "Analisa arquivos e pastas locais para mostrar os maiores itens. Não exclui nada."},
+        {"Espaço do microSD",
+         "Mostra espaço livre e capacidade informados pelo cartão, sem alterar arquivos."},
+        {"Pasta atual", "Mostra o caminho completo do painel ativo, sem alterar a pasta."},
+        {"Selecionar tudo",
+         "Marca todos os itens visíveis do painel ativo. Ainda não copia, move nem apaga nada."},
+        {"Desmarcar tudo", "Retira as marcas da seleção. Não altera arquivos."},
+        {"Seleção avançada",
+         "Escolha grupos ou padrões de nomes. A seleção prepara ações, mas não altera arquivos por si só."},
+        {"Inverter seleção",
+         "Marca o que estava desmarcado e desmarca o que estava marcado, sem alterar arquivos."},
+        {"Por nome", "Organiza a lista pelo nome. Não renomeia arquivos."},
+        {"Por tamanho", "Organiza pelos tamanhos conhecidos. Itens sem tamanho confiável permanecem "
+                        "identificados como desconhecidos."},
+        {"Por data", "Organiza a lista pela data disponível. Não modifica datas dos arquivos."},
+        {"Inverter ordem", "Troca crescente e decrescente na lista. Não altera arquivos."},
+        {"Pesquisar", "Filtra a lista pelo nome. Os itens ocultos pelo filtro não são apagados."},
+        {"Limpar busca", "Remove somente o filtro e volta a mostrar a lista completa."},
+        {"Ordenar e",
+         "Escolha ordem e busca por nome para o painel ativo. Não altera o conteúdo dos arquivos."},
+        {"Atualizar painéis", "Relê as duas pastas e limpa as marcações. Não cancela os serviços de rede."},
+        {"Favoritos e histórico",
+         "Gerencie referências de pastas favoritas e recentes. Não são cópias dos arquivos."},
+        {"Alternar microSD",
+         "Troca a origem do painel ativo entre microSD e Drive, mantendo o outro painel."},
+        {"Conectar",
+         "Abre a conexão do Google Drive. Pode exigir autorização no navegador, sem apagar arquivos."},
+        {"Reconectar", "Tenta usar a autorização já salva. Erros transitórios não apagam sua conta."},
+        {"Manter conectado",
+         "Altera a preferência de reconexão do Drive ao abrir. A autorização existente é preservada."},
+        {"Desconectar", "Encerra a sessão do Drive e bloqueia reconexão automática. Arquivos e autorização "
+                        "local são preservados."},
+        {"Trocar de conta",
+         "Pede confirmação para autorizar outra conta. Cancelar ou falhar mantém a anterior."},
+        {"Esquecer", "Remove a autorização ativa identificada após confirmação. Não apaga arquivos no Drive; "
+                     "originais da migração permanecem inativos."},
+        {"Iniciar servidor", "Pede autorização para abrir o FTP na porta 2121. Outros aparelhos da rede "
+                             "poderão acessar arquivos permitidos."},
+        {"Iniciar FTP", "Abre FTP sem senha na rede local após sua confirmação. Dados privados e instalação "
+                        "ativa são protegidos."},
+        {"Parar servidor", "Encerra o FTP; clientes ativos podem perder a conexão. Confirme antes de "
+                           "interromper transferências."},
+        {"Parar FTP",
+         "Encerra o FTP e suas conexões. Downloads do Drive usam outro serviço e não são apagados."},
+        {"Diagnóstico", "Mostra o estado técnico do serviço e códigos de erro. Não altera arquivos."},
+        {"Continuar",
+         "Prossegue com a operação indicada. Leia origem, destino e consequências antes de confirmar."},
+        {"Pausar",
+         "Pausa um download do Drive quando o gerenciador oferece esse controle. O parcial é preservado."},
+        {"Reiniciar",
+         "Recomeça o download com segurança, preservando o parcial anterior e arquivos existentes."},
+        {"Preservar e voltar",
+         "Não reinicia a transferência. Guarda o parcial existente e volta à tela anterior."},
+        {"Executar",
+         "Inicia as tarefas locais na ordem mostrada. Confira origem e destino antes de executar."},
+        {"Ver tarefas",
+         "Mostra origem, destino, direção e tipo das tarefas locais. A fila permanece separada da rede."},
+        {"Tarefas pendentes", "Veja as cópias e movimentos locais preparados, sem executá-los."},
+        {"Adicionar cópia", "Prepara uma cópia local para executar depois. Não altera os arquivos agora."},
+        {"Adicionar movimento",
+         "Prepara um movimento local. A origem só será retirada quando a tarefa for executada."},
+        {"Voltar", "Retorna apenas ao nível anterior, mantendo o aplicativo aberto."},
+        {"OK", "Fecha esta informação e retorna à tela anterior."},
+        {"Caminho em", "Mostra o caminho real informado pelo carregador para este NRO."},
+        {"Conferir cópias", "Busca cópias do aplicativo no microSD somente por leitura. Não apaga arquivos."},
+        {"Versão e", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
+        {"Atualizações",
+         "Verifique versões disponíveis e configure consultas. Instalação sempre depende de confirmação."},
+    };
+    const Pair *best = nullptr;
+    for (const auto &entry : entries)
+        if (option.rfind(entry.first, 0) == 0 &&
+            (!best || std::string(entry.first).size() > std::string(best->first).size()))
+            best = &entry;
+    if (best)
+        return best->second;
+    if (title == "Favoritos" || title == "Pastas recentes")
+        return "Escolha esta referência para abrir a pasta ou ver as ações disponíveis. Os arquivos são "
+               "preservados.";
+    if (title == "Downloads do Drive" || title == "Downloads do Google Drive")
+        return "Abra os detalhes deste download do Drive. O progresso salvo será conferido antes de "
+               "continuar.";
+    if (title == "Tarefas pendentes")
+        return "Confira origem e destino desta tarefa local. Voltar não executa a fila.";
+    if (title == "Copias do aplicativo")
+        return "Examina esta cópia por leitura e mostra versão, build e hash. Nenhum NRO é excluído.";
+    if (title == "Ajuda e atalhos")
+        return "Leia este capítulo do guia. B retorna à lista de assuntos; não modifica seus arquivos.";
+    return "Mostra as opções desta função. Leia a próxima tela; ações que alteram ou excluem dados continuam "
+           "exigindo os avisos previstos.";
+}
+inline std::vector<std::pair<std::string, std::string>> chapters() {
+    return {
+        {"Primeiros passos: dois painéis",
+         "Cada painel mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
+         "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
+         "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
+         "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações do item "
+         "escolhido ou dos itens marcados. − abre o menu rápido. Nenhuma dessas telas apaga arquivos "
+         "sozinha."},
+        {"Selecionar e organizar",
+         "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
+         "Seleção avançada; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
+         "atualização dos painéis e favoritos. Um filtro apenas esconde itens da lista; não os apaga. "
+         "Atualizar painéis limpa as marcas.\nFavoritos e histórico guardam referências a pastas. Limpar "
+         "essas listas nunca exclui as pastas reais."},
+        {"Copiar, mover e excluir",
+         "1. Escolha a origem no painel ativo. 2. Abra o destino no painel ao lado. 3. Marque os itens com Y "
+         "e use X > Copiar ou Mover.\nCopiar preserva a origem. Mover retira a origem após a transferência "
+         "local; movimento envolvendo Drive permanece bloqueado. Confira os caminhos mostrados.\nExcluir "
+         "pede confirmação com Cancelar selecionado. No microSD a exclusão pode ser irreversível; no Drive "
+         "os itens vão à lixeira. B solicita cancelamento somente nas operações que oferecem esse controle."},
+        {"ZIP: compactar e extrair",
+         "Para compactar, selecione arquivos locais e escolha X > Compactar em ZIP. Os originais são "
+         "preservados. ZIP não opera diretamente em arquivos do Drive.\nPara extrair, abra um ZIP com A ou "
+         "use Extrair ZIP no menu. Escolha a pasta local de destino. Confira os avisos de nomes "
+         "existentes.\nArquivos com senha e formatos não suportados podem ser ignorados com diagnóstico. Não "
+         "é anunciada edição de ZIP nem suporte a senhas."},
+        {"FTP pelo Wi-Fi",
+         "Abra Transferências > Servidor FTP ou use o menu rápido (−). Após autorizar, copie o endereço "
+         "exibido para o cliente FTP do Android ou computador. Porta: 2121.\nO cliente FTP escolhe a pasta "
+         "remota; ela não acompanha o painel do aplicativo. Confira origem, destino e arquivos no "
+         "cliente.\nUse uma rede confiável: o servidor não tem senha. Configurações privadas e os NROs "
+         "ativos são protegidos. Para instalar um pacote pelo leitor de SD, feche o app e desligue o console "
+         "antes de retirar o cartão. Parar FTP pode interromper clientes."},
+        {"Google Drive e downloads",
+         "Em Transferências > Google Drive e conta, conecte ou reconecte sua conta. Manter conectado "
+         "controla a reconexão ao abrir. Desconectar preserva a autorização; trocar de conta pede "
+         "confirmação.\nSD para Drive é upload; Drive para SD é download. Use Copiar com uma pasta de cada "
+         "origem nos dois painéis. Documentos nativos do Google não são baixados por este fluxo.\nDownloads "
+         "do Google Drive mostra somente tarefas desse serviço. Durante download: X pausa/continua e B "
+         "cancela. Parciais recuperáveis são preservados. FTP e uploads não fazem parte dessa lista. Não há "
+         "promessa de retomada de upload."},
+        {"Fila local",
+         "A fila prepara somente cópias e movimentos entre pastas do microSD. Adicionar uma tarefa não "
+         "altera arquivos; Executar inicia a transferência.\nConfira origem, destino e tipo em Tarefas "
+         "pendentes. Limpar fila descarta tarefas sem apagar arquivos. A fila fica apenas na memória e não é "
+         "salva ao sair.\nFTP funciona como servidor e os downloads do Drive têm recuperação própria. Essas "
+         "três estruturas não são uma fila unificada."},
+        {"Botões e toque",
+         "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações "
+         "contextuais. L/R: alternar painel.\n+: menu principal. −: menu rápido (Drive, FTP, Sair). ZL+Y: "
+         "seleção avançada. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
+         "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
+         "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
+         "confirmação."},
+        {"Atualizações, logs e migração",
+         "Sistema > Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
+         "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
+         "resultado anterior em cache não significa que uma nova consulta deu certo. Offline ou falha são "
+         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\nSistema > "
+         "Versão e diagnósticos > Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
+         "originais e backups. As fases sem total conhecido usam indicador indeterminado, sem porcentagem "
+         "inventada."}};
+}
+} // namespace sfm::ui::help

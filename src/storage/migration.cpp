@@ -22,9 +22,18 @@ struct Item {
 };
 Result result;
 Progress feedback;
+Reporter reporting;
+Phase phase;
+void emit(const std::string &name, uint64_t completed = 0, uint64_t total = 0) {
+    phase = {name, completed, total};
+    if (reporting)
+        reporting(phase);
+}
 uint64_t readBytes = 0;
 bool tick(uint64_t bytes) {
     readBytes += bytes;
+    if (reporting)
+        reporting(phase);
     return !feedback || feedback(readBytes);
 }
 #ifdef HOST_TEST
@@ -34,6 +43,7 @@ bool crashFault = false;
 unsigned writeLimit = 0;
 #endif
 bool fail(const std::string &stage, int code, const std::string &context = "") {
+    emit("Migração suspensa; dados preservados");
     result.stage = stage;
     result.code = code ? code : EIO;
     result.detail = context;
@@ -488,9 +498,17 @@ bool retireLegacyExecutables(std::string &error) {
     return true;
 }
 
-Result run(bool recheck, Progress progress) {
+Result run(bool recheck, Progress progress, Reporter reporter) {
     result = {};
     feedback = std::move(progress);
+    struct ResetCallbacks {
+        ~ResetCallbacks() {
+            reporting = {};
+            feedback = {};
+        }
+    } resetCallbacks;
+    reporting = std::move(reporter);
+    emit("Localizando dados e inventariando arquivos");
     readBytes = 0;
     const std::string root = paths::kAppRoot, cache = paths::kCacheDir,
                       backup = std::string(paths::kBackupDir) + "/migration", done = backup + "/complete.txt",
@@ -509,6 +527,7 @@ Result run(bool recheck, Progress progress) {
             return result;
         }
         result.ready = true;
+        emit("Migração concluída", 1, 1);
         return result;
     }
     if (!directory(root) || !directory(backup) || !directory(cache))
@@ -630,6 +649,7 @@ Result run(bool recheck, Progress progress) {
         else if (paths::contained(item.to, oldDownloads))
             item.to = downloadStage + item.to.substr(oldDownloads.size());
     }
+    emit("Verificando acesso e espaço no cartão");
     uint64_t needed = 0;
     for (const auto &item : items) {
         std::string target = item.to, hash;
@@ -682,9 +702,13 @@ Result run(bool recheck, Progress progress) {
     const std::string inventoryPath = backup + "/inventario-" + hashText(report) + ".txt";
     if (!exists(inventoryPath) && !put(inventoryPath, report))
         return result;
-    for (auto &item : items)
+    emit("Copiando e conferindo arquivos", 0, items.size());
+    for (auto &item : items) {
         if (!copy(item))
             return result;
+        emit("Copiando e conferindo arquivos", phase.completed + 1, items.size());
+    }
+    emit("Conferindo novamente os originais", 0, items.size());
     for (const auto &item : items) {
         std::string hash;
         uint64_t bytes;
@@ -692,7 +716,9 @@ Result run(bool recheck, Progress progress) {
             fail("inventario-mudou", ESTALE, item.from);
             return result;
         }
+        emit("Conferindo novamente os originais", phase.completed + 1, items.size());
     }
+    emit("Ativando a organização verificada");
     if (!step("antes-ativar"))
         return result;
     if (!completed && exists(stage)) {
@@ -758,6 +784,7 @@ Result run(bool recheck, Progress progress) {
     if (!exists(done) && !put(done, "SFM_MIGRATION_1\n"))
         return result;
     result.ready = true;
+    emit("Migração concluída", 1, 1);
     result.stage = "concluida";
     sfm_diag::event(sfm_diag::Level::Info, "MIGRACAO", result.stage, 0,
                     "Originais preservados; copiados=" + std::to_string(result.copied) + " iguais=" +

@@ -1,5 +1,9 @@
 # Menu global e contextual — Missão 3.6
 
+## Revisão corrente — 0.10.18 experimental
+
++ mantém Arquivos e pastas, Transferências, Organização, Sistema e Sobre, acrescentando **Ajuda e atalhos** e **Sair do aplicativo**. − abre o menu rápido; X permanece contextual; B volta um nível. Opções destacadas mostram explicações sem executar a função. Cancelar é o padrão das confirmações. [Detalhes da UX](UX_0_10_18.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). **Testes antigos 6/19 PENDENTES/SUSPENSOS.**
+
 Candidata **0.10.15 experimental**, sobre o SHA físico `46a2f1b` do PR #3. PRs #1 → #2 → #3 preservados; [resultados dos 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md). **Reteste das correções pendente**.
 
 A hierarquia agora mantém cada nível: B retorna um, + pede a raiz, − confirma saída. Corpo e opções usam páginas com largura medida, incluindo nomes dinâmicos e UTF-8. O [inventário gerado dos fontes](INVENTARIO_MENUS.md) e o teste do renderer percorrem todos os pontos, sem delegar ao proprietário uma inspeção de dezenas de telas. [Controles completos](CONTROLES.md).
@@ -8,13 +12,13 @@ A hierarquia agora mantém cada nível: B retorna um, + pede a raiz, − confirm
 
 | Contexto nos dois painéis | + Menu | X Ações |
 | --- | --- | --- |
-| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias globais | Selecione um arquivo ou pasta |
-| Um arquivo/pasta local | Cinco categorias globais | Copiar, Mover, Selecionar tudo, Excluir, Renomear, Compactar em ZIP |
-| Um ZIP local | Cinco categorias globais | Mesmas ações, com Extrair ZIP no lugar de Compactar em ZIP |
-| Vários arquivos/pastas locais | Cinco categorias globais | Copiar, Mover, Desmarcar tudo, Excluir, Compactar em ZIP |
-| Vários ZIPs locais | Cinco categorias globais | Copiar, Mover, Desmarcar tudo, Excluir, Extrair ZIP (todos os selecionados) |
-| Um item Drive | Cinco categorias globais | Copiar, Selecionar tudo, Excluir, Renomear |
-| Vários itens Drive | Cinco categorias globais | Copiar, Desmarcar tudo, Excluir |
+| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias + Ajuda e Sair | Selecione um arquivo ou pasta |
+| Um arquivo/pasta local | Cinco categorias + Ajuda e Sair | Copiar, Mover, Selecionar tudo, Excluir, Renomear, Compactar em ZIP |
+| Um ZIP local | Cinco categorias + Ajuda e Sair | Mesmas ações, com Extrair ZIP no lugar de Compactar em ZIP |
+| Vários arquivos/pastas locais | Cinco categorias + Ajuda e Sair | Copiar, Mover, Desmarcar tudo, Excluir, Compactar em ZIP |
+| Vários ZIPs locais | Cinco categorias + Ajuda e Sair | Copiar, Mover, Desmarcar tudo, Excluir, Extrair ZIP (todos os selecionados) |
+| Um item Drive | Cinco categorias + Ajuda e Sair | Copiar, Selecionar tudo, Excluir, Renomear |
+| Vários itens Drive | Cinco categorias + Ajuda e Sair | Copiar, Desmarcar tudo, Excluir |
 
 Um destaque inicial automático não equivale a foco contextual. Mover o cursor, tocar ou marcar atribui foco. Marcações têm prioridade sobre o cursor; abrir/fechar menus não as altera. Recarga por modificação externa invalida a seleção e cancela o contextual se necessário.
 
@@ -31,11 +35,11 @@ Um destaque inicial automático não equivale a foco contextual. Mover o cursor,
 | Drive oferecia Mover, rejeitado na execução | Mover remoto não é oferecido; cópia permanece |
 | Sobre usava 48×48 com paleta ampliada | Arte oficial RGB888 256×256 nativa, sem quantização |
 
-- **Arquivos e pastas:** Nova pasta, Espaço total e livre do microSD, Analisar espaço desta pasta, Caminho do painel ativo, Alternar microSD / Google Drive neste painel.
-- **Transferências:** Fila local de cópias e movimentos, Servidor FTP (Wi-Fi), Google Drive e conta, Downloads do Google Drive. São acessos reais; filas continuam independentes.
-- **Organização:** Ordenar e pesquisar, Favoritos e histórico, Atualizar painéis.
-- **Sistema:** Atualizações, Versão e diagnósticos (caminho em execução e busca somente leitura de NROs).
-- **Sobre:** nome, descrição, autor, versão/build incorporados, canal de atualizações, URL; abaixo, apoio opcional com Pix original. Não há Pix/Doação/Apoio na raiz ou Sistema.
++ **Arquivos e pastas:** Nova pasta, Espaço total e livre do microSD, Analisar espaço desta pasta, Caminho do painel ativo, Alternar microSD / Google Drive neste painel.
++ **Transferências:** Fila local de cópias e movimentos, Servidor FTP (Wi-Fi), Google Drive e conta, Downloads do Google Drive. São acessos reais; filas continuam independentes.
++ **Organização:** Ordenar e pesquisar, Favoritos e histórico, Atualizar painéis.
++ **Sistema:** Atualizações, Versão e diagnósticos (caminho em execução e busca somente leitura de NROs).
++ **Sobre:** nome, descrição, autor, versão/build incorporados, canal de atualizações, URL; abaixo, apoio opcional com Pix original. Não há Pix/Doação/Apoio na raiz ou Sistema.
 
 ## Preservação e limites
 
@@ -63,7 +67,7 @@ O checklist completo abaixo é histórico da Missão 3.6. Para esta correção u
 
 ## Evidências reproduzíveis
 
-- [Política de entrada](../include/ui/navigation.h), [contexto](../include/ui/context_actions.h), [integração](../src/app/main.cpp).
-- [Desenho do Sobre](../src/ui/about_view.cpp), [renderer](../src/ui/renderer.cpp), [gerador RGB](../scripts/generate_about_icon.py).
-- [Arte original](../assets/icon.jpg), [QR original](../assets/pix_doacoes.svg), [matriz embarcada](../include/ui/pix_qr.h).
-- [Testes executáveis](../tests/test_navigation.py), [contexto](../tests/test_context_menu.py), [relatório e prévia host](MISSAO_3_6.md).
++ [Política de entrada](../include/ui/navigation.h), [contexto](../include/ui/context_actions.h), [integração](../src/app/main.cpp).
++ [Desenho do Sobre](../src/ui/about_view.cpp), [renderer](../src/ui/renderer.cpp), [gerador RGB](../scripts/generate_about_icon.py).
++ [Arte original](../assets/icon.jpg), [QR original](../assets/pix_doacoes.svg), [matriz embarcada](../include/ui/pix_qr.h).
++ [Testes executáveis](../tests/test_navigation.py), [contexto](../tests/test_context_menu.py), [relatório e prévia host](MISSAO_3_6.md).

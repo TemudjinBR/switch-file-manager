@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.17 experimental — organização, atualização e diagnósticos</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.18 experimental — ajuda e navegação intuitiva</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,14 +19,20 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/correcao-ftp-ordenacao-0-10-16...codex/organizacao-logs-atualizacao-0-10-17">Candidata 0.10.17</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/organizacao-logs-atualizacao-0-10-17...codex/ux-ajuda-menus-0-10-18">Candidata 0.10.18</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
 ---
 
-## Revisão corrente — 0.10.17 experimental
+## Revisão corrente — 0.10.18 experimental
+
+**Ajuda e atalhos** está disponível na tela inicial e no menu. Descrições acompanham a opção destacada; **−** abre o menu rápido, com Drive, FTP e saída confirmada. Ambos analógicos navegam; B volta um nível. Atualizações começa pelas ações e distingue consulta nova, cache e falha. Limpar favoritos remove somente referências com confirmação. [Guia da revisão](docs/UX_0_10_18.md).
+
+O [relato físico da 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preserva suas aprovações, sem homologação completa. A criação da raiz foi confirmada, mas **origens legadas não foram testadas em hardware**, pois haviam sido removidas manualmente. **Testes antigos 6 e 19 permanecem PENDENTES/SUSPENSOS**; seguir somente o [checklist UX desta revisão](docs/CHECKLIST_UX_0_10_18.md). Históricos abaixo não convocam novos retestes.
+
+## Histórico — 0.10.17 experimental
 
 Uma raiz ativa: **sdmc:/switch/SwitchFileManager/**. A migração automática preserva originais e separa config, logs, downloads, backups e staging. Atualização do par principal/auxiliar após saída do aplicativo; logs completos com sessão, UTC/offset e agregação. [Política, exemplos e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). A candidata parte do PR #5; tamanho e FTP 226 da 0.10.16 ainda exigem reteste físico. Históricos abaixo continuam preservados.
 
@@ -38,15 +44,15 @@ Além das operações no microSD, reúne seleção em lote, busca, favoritos, hi
 
 **Estado atual:** o aplicativo e esta revisão continuam experimentais. “Implementado” significa que o recurso existe no código e pode ser acionado; a validação automática, a compilação e os testes físicos são evidências distintas. Consulte a [matriz de testes](docs/TESTES.md) e o [relatório da revisão](docs/RELATORIO_VALIDACAO.md).
 
-> **Estado físico mais recente:** a [0.10.15 teve 16 aprovações, duas falhas e sete não testados](docs/VALIDACAO_FISICA_0_10_15_FINAL.md). A **0.10.16 experimental** trata FTP 226 sem arquivo visível e ordenação por tamanho, preservando B e downloads/pausa/cancelamento aprovados. **Reteste físico das correções pendente**, somente itens 6 e 19. [Relatório, artefatos e checklist mínimo](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). O [contrato histórico dos 98 testes](docs/VALIDACAO_FISICA_0_10_14_FINAL.md) permanece preservado; “Falha ao salvar login no cartão SD.” é relato histórico, não uma nova pendência OAuth.
+> **Estado físico mais recente:** a [0.10.15 teve 16 aprovações, duas falhas e sete não testados](docs/VALIDACAO_FISICA_0_10_15_FINAL.md). A **0.10.16 experimental** trata FTP 226 sem arquivo visível e ordenação por tamanho, preservando B e downloads/pausa/cancelamento aprovados. **Reteste físico das correções suspenso pelo proprietário**, itens 6 e 19 não devem ser executados nesta missão. [Relatório, artefatos e checklist mínimo](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). O [contrato histórico dos 98 testes](docs/VALIDACAO_FISICA_0_10_14_FINAL.md) permanece preservado; “Falha ao salvar login no cartão SD.” é relato histórico, não uma nova pendência OAuth.
 
 ## Menu global e ações contextuais — 0.10.16 experimental
 
-**+ Menu** abre sempre as cinco categorias: **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema** e **Sobre**, em qualquer painel, com ou sem seleção.
+**+ Menu** mantém as cinco categorias: **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema** e **Sobre**, em qualquer painel, com ou sem seleção, e acrescenta **Ajuda e atalhos** e **Sair do aplicativo**.
 
 **X Ações** oferece somente comandos aplicáveis ao item ou à marcação. Sem foco escolhido nem marcações, exibe “Selecione um arquivo ou pasta”. Arquivo/pasta local: Copiar, Mover, Selecionar tudo, Excluir, Renomear e Compactar em ZIP; um ZIP oferece Extrair ZIP. Vários marcados trocam Selecionar tudo por Desmarcar tudo e não oferecem Renomear. No Drive não se oferecem Mover nem ZIP local.
 
-**− Sair** pede confirmação e aguarda o encerramento seguro. **ZL + Y** mantém seleção avançada e **ZL + X**, propriedades. **A/B/Y/L/R** e toque permanecem. Para alternar SD/Drive: **+ Menu → Arquivos e pastas → Alternar microSD / Google Drive neste painel**. A conta também está em Transferências.
+**− Menu rápido** oferece Google Drive, FTP e Sair. A saída pede confirmação e aguarda o encerramento seguro. **ZL + Y** mantém seleção avançada e **ZL + X**, propriedades. **A/B/Y/L/R** e toque permanecem. Para alternar SD/Drive: **+ Menu → Arquivos e pastas → Alternar microSD / Google Drive neste painel**. A conta também está em Transferências.
 
 **Sobre** é a quinta categoria da raiz: arte oficial em 256×256 RGB, descrição, autoria, versão/build reais, canal de atualizações e repositório; abaixo, apoio voluntário com o QR Pix original. **Sistema** contém apenas Atualizações e Versão e diagnósticos.
 

@@ -3,6 +3,7 @@
 #include "updates/update_http.h"
 #include "updates/update_service.h"
 #include "wifi_transfer.h"
+#include <cassert>
 #include <fstream>
 #include <iostream>
 using namespace sfm::updates;
@@ -15,6 +16,23 @@ int main(int argc, char **argv) {
     if (argc < 2)
         return 2;
     std::string mode = argv[1], error;
+    if (mode == "summary-policy") {
+        for (auto outcome :
+             {Outcome::Never, Outcome::Checking, Outcome::Current, Outcome::Available, Outcome::NoRelease,
+              Outcome::Incompatible, Outcome::Failed, Outcome::Offline, Outcome::Cached}) {
+            Snapshot s;
+            s.outcome = outcome;
+            s.checkedAt = 10;
+            s.available.version = "1.0.1";
+            assert(checkSummary(s, false).find("seu aplicativo está atualizado") == std::string::npos);
+            assert((checkSummary(s, true).find("seu aplicativo está atualizado") != std::string::npos) ==
+                   (outcome == Outcome::Current));
+        }
+        Snapshot s;
+        s.busy = true;
+        assert(checkSummary(s, true).find("Verificando") != std::string::npos);
+        return 0;
+    }
     if (mode == "notes") {
         Snapshot snapshot;
         if (argc > 2)
@@ -66,7 +84,9 @@ int main(int argc, char **argv) {
             std::cout << "ok=" << ok << " busy=" << s.busy << " ready=" << s.ready << " channel=" << p.channel
                       << " auto=" << p.automatic << " version=" << s.available.version << " state=" << s.state
                       << " network=" << s.network << " cached=" << s.cached << " http=" << s.httpStatus
-                      << " error=" << s.error << " action=" << error << std::endl;
+                      << " error=" << s.error << " action=" << error << " outcome=" << int(s.outcome)
+                      << " attempt=" << s.attempt << " summaryFresh=" << checkSummary(s, true)
+                      << " summaryCache=" << checkSummary(s, false) << std::endl;
         }
         service.stop();
         wifi::stop();
