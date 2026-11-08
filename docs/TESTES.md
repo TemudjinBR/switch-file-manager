@@ -1,5 +1,20 @@
 # Testes e validação
 
+## Continuação prioritária — 0.10.17 experimental
+
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+
+## Casos novos e binários da 0.10.17
+
+A suíte atual tem 315 casos descobertos; `python3 tests/run.py --nro SwitchFileManager.nro` inclui NRO, NACP, ícone e distribuição. Sem `--nro`, três verificações de binário são dispensadas explicitamente. Consultar o PR/TXT para o resultado da execução final e o artefato correspondente ao SHA revisado.
+
+- Migração: origens legadas/plana, escolha de bundle, conflitos, parciais, arquivos ocultos próprios, escrita parcial, interrupção no meio da cópia, espaço/EIO/sync/publicação, troca atômica da pasta config e reinício, origens alteradas, reabertura exclusiva simulada do FS, idempotência e inativação de cópias reconhecidas.
+- Logger: mensagens extensas, primeiro/resumo periódico/final, erros distintos, segredos/caminhos privados, duas sessões, abrupto, relógio inválido, offset desconhecido/+01:00, concorrência, orçamento e rotação sem exclusão.
+- Drive: primeiro checkpoint ausente, 100 varreduras do mesmo órfão, primário ausente com cópias corrompidas, recuperação e regressões OAuth/Range.
+- Atualizador e FTP: par novo/antigo, queda entre publicações, payload inválido, NRO em uso, falhas repetidas com restauração, acesso privado e substituição do executável bloqueados inclusive com variação de caixa.
+
+Todos usam fixtures; nenhuma credencial ou arquivo do proprietário é acessado. Esses testes modelam comportamentos FS/host e não certificam FAT32/exFAT, Homebrew Menu nem o Switch Lite físico.
+
 ## Rodada corrente — 0.10.16
 
 A [correção dirigida](CORRECAO_FTP_ORDENACAO_0_10_16.md) parte de b80ac25/PR #4 e do [relato físico 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md). `test_ftp_publication` usa FTP real com fixture de 44.678.682 bytes, novo/substituição, LIST/MLSD/RETR/SD, reinício/reconexão e shims de rename sem efeito/corrompido, falhas de verificação e flush/sync/close. `test_frontend` acrescenta tamanhos reais 1/9/10/1024/2097152 bytes, zero, empates, pastas, inversão/foco e falhas de metadados explicitamente simuladas. O teste normal passou na base; não confundir injeção com causa física.

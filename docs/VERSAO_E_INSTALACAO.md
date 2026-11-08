@@ -1,5 +1,7 @@
 # Versão, NACP e instalação — 0.10.16 experimental
 
+> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+
 ## Identificar o executável real
 
 `VERSION` é a fonte única para versão do cabeçalho, Sobre, NACP principal/auxiliar e pacote. `prepare.py` incorpora build determinístico dos fontes, scripts, headers, Makefile e arte oficial; documentação não altera o identificador. O validador extrai NACP do NRO real, compara versão/build e verifica estrutura. O nome do ZIP sozinho não comprova identidade.
@@ -24,13 +26,13 @@ A ferramenta percorre nomes `.nro`/`.NRO`, inclusive diretórios ocultos, sem se
 4. Conferir os dois destinos exatos:
 
    ```text
-   switch/Switch File Manager/SwitchFileManager.nro
-   switch/Switch File Manager/SfmUpdateHelper.nro
+   switch/SwitchFileManager/SwitchFileManager.nro
+   switch/SwitchFileManager/SfmUpdateHelper.nro
    ```
 
 5. **Não apagar** `switch/switch-manager/`, google.json, token.txt, estado OAuth, favoritos, histórico, logs, journals, parciais, backups, arquivos pessoais ou ocultos. Não é instalação limpa. Não substituir o NRO por download ainda pendente no próprio aplicativo em teste.
-6. Reabrir a listagem do Homebrew Menu e escolher o caminho oficial do principal. O auxiliar correspondente só deve ser iniciado pelo fluxo verificado do atualizador, nunca manualmente para teste de menu.
-7. **Primeiro teste:** ver **0.10.16**, build igual ao manifesto, rodapé **+ Menu**, **X Ações**, **− Sair**; + deve mostrar cinco categorias, terminando em Sobre. B de um submenu deve voltar um nível, preservando o menu superior. Conferir versão/build em Sobre e caminho em Sistema → Versão e diagnósticos.
+6. Reabrir a listagem do Homebrew Menu e escolher o caminho oficial do principal. O auxiliar correspondente só deve instalar a partir da transação verificada. Em recuperação, o helper instalado oferece A para abrir o staged validado; não usá-lo para teste de menu.
+7. **Primeiro teste:** ver **0.10.17**, build igual ao manifesto, rodapé **+ Menu**, **X Ações**, **− Sair**; + deve mostrar cinco categorias, terminando em Sobre. B de um submenu deve voltar um nível, preservando o menu superior. Conferir versão/build em Sobre e caminho em Sistema → Versão e diagnósticos.
 8. Se qualquer sinal divergir, interromper a homologação e inspecionar cópias/caminho/hash em modo somente leitura. **Não excluir arquivos automaticamente nem apagar dados para tentar corrigir.**
 
 ## Limites

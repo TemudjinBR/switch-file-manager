@@ -1,5 +1,9 @@
 # Roadmap
 
+## Continuação prioritária — 0.10.17 experimental
+
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+
 ## Prioridade corrente
 
 Validar fisicamente somente as falhas 6 e 19 da [0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md), após a [candidata 0.10.16](CORRECAO_FTP_ORDENACAO_0_10_16.md). B e downloads/pausa/cancelamento foram aprovados; recuperação antiga 16 e itens 20–25 permanecem não testados, sem obrigação de reabrir nesta missão. Não expandir escopo nem publicar estabilidade por CI verde.

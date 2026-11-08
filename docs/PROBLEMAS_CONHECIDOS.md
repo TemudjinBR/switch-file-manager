@@ -1,5 +1,9 @@
 # Problemas conhecidos — 0.10.16 experimental
 
+## Continuação prioritária — 0.10.17 experimental
+
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+
 ## Estado físico mais recente
 
 [0.10.15: 16 aprovados, duas falhas e sete não testados](VALIDACAO_FISICA_0_10_15_FINAL.md). B em quatro níveis e downloads Drive/pausa/cancelamento foram aprovados pelo proprietário; não reabrir essas falhas antigas. Pendências desta missão: **6, tamanho; 19, FTP 226 sem arquivo visível**. A 0.10.16 tem proteção de publicação e metadados/diagnósticos reforçados, ainda sem reteste físico. O comportamento normal não falha no host; simulações não demonstram a causa exclusiva no Lite.

@@ -1,5 +1,7 @@
 # Google Drive — contas e autorização experimental
 
+> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+
 O relato físico da 0.10.15 aprova downloads de arquivo/pasta, listagem, pausa e cancelamento. Recuperação antiga (16) não foi testada. A 0.10.16 preserva o código Drive/OAuth e solicita reteste somente de tamanho/FTP; [estado físico](VALIDACAO_FISICA_0_10_15_FINAL.md).
 
 **Estado: experimental na 0.10.12.** Navegação, transferências e gerenciamento de contas estão implementados e cobertos por API fictícia. O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar no Lite com 0.10.10. A nova implementacao de downloads ainda exige validacao fisica; nao se extrapola essa aprovacao para todo o Drive. Não se solicita senha Google no aplicativo, em logs ou ao proprietário.
@@ -49,7 +51,7 @@ A transferência manual do retorno entre Android e Switch continua experimental:
 
 ## Dados e compatibilidade
 
-Todos ficam em `sdmc:/switch/switch-manager/`:
+Após migração verificada, ficam em `sdmc:/switch/SwitchFileManager/config/`:
 
 - `google.json`: credencial compartilhada do aplicativo; preservada.
 - `token.txt` e `login.disabled`: legados, lidos se ainda não existe estado novo; não são alterados implicitamente.
@@ -70,7 +72,7 @@ Listagem/paginação, download/upload de arquivos e árvores SD↔Drive, criaç�
 - **Retorno não corresponde:** a URL deve conter o state da autorização atual. Reabra a página e autorize novamente se iniciar uma nova sessão.
 - **Versão inesperada:** consulte [NACP e instalação](VERSAO_E_INSTALACAO.md).
 
-Logs em `sdmc:/switch/Switch File Manager/logs/sfm.log`. Nunca enviar tokens, JSON de credencial, códigos ou backups como diagnóstico.
+Logs em `sdmc:/switch/SwitchFileManager/logs/sfm.log`. Nunca enviar tokens, JSON de credencial, códigos ou backups como diagnóstico.
 
 ## Downloads na Missao 3.2
 
