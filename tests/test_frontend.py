@@ -165,6 +165,12 @@ class FrontendTests(unittest.TestCase):
     def test_actual_minus_during_progress_refuse_then_confirm(self):
         self.run_case("exit-progress")
 
+    def test_local_queue_limit_twenty_executes_copy_and_move_preserving_panels(self):
+        self.run_case("queue-smoke")
+
+    def test_favorites_and_history_keep_legacy_persistence_through_real_menu(self):
+        self.run_case("favorites-history-smoke")
+
     def test_actual_menu_about_sort_and_error_frames_render_inside_screen(self):
         with tempfile.TemporaryDirectory(prefix="sfm-frame-fixture-") as directory:
             root = Path(directory)

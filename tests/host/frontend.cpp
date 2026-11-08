@@ -221,6 +221,75 @@ int main(int argc, char **argv) {
         tickProgress(true);
         assert(g_quit && g_cancel);
         g_dlActive = false;
+    } else if (mode == "queue-smoke") {
+        const std::string source = "sdmc:/fixtures/queue-smoke", destination = "sdmc:/queue-dest";
+        assert(mkdir(source.c_str(), 0777) == 0 && mkdir(destination.c_str(), 0777) == 0);
+        for (int i = 0; i < 20; ++i) {
+            std::ofstream file(source + "/tarefa " + std::to_string(i) + ".bin", std::ios::binary);
+            file << "fixture íntegra " << i;
+            assert(file.good());
+        }
+        panes[0].path = source;
+        panes[0].reload();
+        panes[1].path = destination;
+        panes[1].reload();
+        for (int i = 0; i < 20; ++i) {
+            panes[0].marks = {"tarefa " + std::to_string(i) + ".bin"};
+            host_input::reset();
+            host_input::tap(HidNpadButton_A);
+            enqueueTransfer(i == 19);
+            assert(g_transferQueue.size() == size_t(i + 1));
+        }
+        host_input::reset();
+        host_input::tap(HidNpadButton_A);
+        enqueueTransfer(false);
+        assert(g_transferQueue.size() == 20 && QUEUE_LIMIT == 20);
+        active = 1;
+        host_input::reset();
+        for (int i = 0; i < 500; ++i)
+            host_input::tap(HidNpadButton_A);
+        runTransferQueue();
+        assert(g_transferQueue.empty() && !g_cancel && !g_quit && g_err.empty());
+        assert(active == 1 && panes[0].path == source && panes[1].path == destination);
+        for (int i = 0; i < 20; ++i) {
+            const std::string name = "/tarefa " + std::to_string(i) + ".bin";
+            std::ifstream file(destination + name, std::ios::binary);
+            std::string data((std::istreambuf_iterator<char>(file)), {});
+            assert(data == "fixture íntegra " + std::to_string(i));
+            assert(pathExists(source + name) == (i != 19));
+        }
+    } else if (mode == "favorites-history-smoke") {
+        g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
+        saveLines("favoritos.txt", g_favs);
+        assert(loadLines("favoritos.txt") == g_favs);
+        const std::string path = "sdmc:/fixtures/Favorito ação com espaços";
+        assert(mkdir(path.c_str(), 0777) == 0);
+        panes[0].path = path;
+        panes[0].reload();
+        host_input::tap(HidNpadButton_A); // adicionar favorito no menu real
+        host_input::tap(HidNpadButton_A); // fechar confirmação
+        host_input::tap(HidNpadButton_B);
+        favMenu();
+        assert(g_favs.size() == 3 && g_favs.back() == path);
+        assert(loadLines("favoritos.txt") == g_favs);
+        g_hist.clear();
+        for (int i = 0; i < 20; ++i)
+            historyAdd("sdmc:/fictício " + std::to_string(i));
+        assert(g_hist.size() == 15);
+        historyAdd(path);
+        historyAdd(path);
+        assert(g_hist.size() == 15 && g_hist.front() == path);
+        assert(loadLines("historico.txt") == g_hist);
+        panes[0].path = "sdmc:/fixtures";
+        panes[0].reload(); // navegar registra a pasta atual antes do histórico anterior
+        assert(g_hist[0] == "sdmc:/fixtures" && g_hist[1] == path);
+        host_input::reset();
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        historyList();
+        assert(panes[0].path == path && !g_quit);
+        assert(loadLines("favoritos.txt") == g_favs && loadLines("historico.txt") == g_hist);
     } else if (mode == "drive-tree") {
         assert(argc == 3);
         gd::testPort = std::atoi(argv[2]);
