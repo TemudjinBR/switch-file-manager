@@ -1,5 +1,6 @@
 #include "wifi_transfer.h"
 #include "network/socket_runtime.h"
+#include "security/sha256.h"
 #include "sfm_diag.h" // SFM_DIAG_0107
 #include <switch.h>
 #ifdef HOST_TEST
@@ -53,7 +54,8 @@ std::atomic<unsigned> listingsDone{0}, connectedClients{0};
 std::atomic<unsigned> changesDone{0};
 std::mutex eventLock;
 std::string lastEvent = "Aguardando conexao",
-            transferResult = "Nenhuma transferência concluída nesta execução";
+            transferResult = "Nenhuma transferência concluída nesta execução",
+            filesystemCommand = "Nenhum comando de alteração registrado nesta execução";
 void event(const std::string& msg){
     time_t now=time(nullptr);
     struct tm local{};
@@ -69,6 +71,17 @@ void transferEvent(const std::string &message) {
         transferResult = message;
     }
     event(message);
+}
+void recordFilesystemCommand(const std::string &text) {
+    {
+        std::lock_guard<std::mutex> guard(eventLock);
+        filesystemCommand = text;
+    }
+    event("ALTERACAO_FTP " + text);
+}
+std::string lastFilesystemCommand() {
+    std::lock_guard<std::mutex> guard(eventLock);
+    return filesystemCommand;
 }
 int listener = -1;
 pthread_t worker{};
@@ -139,9 +152,9 @@ bool writeAll(int fd, const char* p, size_t n) {
     }
     return n == 0;
 }
-void reply(int fd, int code, const std::string& msg) {
+bool reply(int fd, int code, const std::string &msg) {
     std::string s = std::to_string(code) + " " + msg + "\r\n";
-    writeAll(fd, s.data(), s.size());
+    return writeAll(fd, s.data(), s.size());
 }
 std::string joined(const std::string& dir, const std::string& file) {
     return dir + (dir.back() == '/' ? "" : "/") + file;
@@ -283,12 +296,21 @@ bool writeFile(int fd, FILE* file) {
     }
     return active && !ferror(file);
 }
+unsigned lastFsResult() {
+#ifdef HOST_TEST
+    return 0;
+#else
+    return fsdevGetLastResult();
+#endif
+}
 struct TransferFailure {
     std::string stage;
     int code = 0;
     bool local = false;
+    unsigned result = 0;
 };
-bool receiveFile(int fd, FILE *file, uint64_t &received, TransferFailure &failure) {
+bool receiveFile(int fd, FILE *file, uint64_t &received, TransferFailure &failure,
+                 sfm::security::Sha256 &digest) {
     sfm_diag::write("FTP", "Inicio upload");
     std::vector<char> buf(131072);
     for (;;) {
@@ -305,17 +327,18 @@ bool receiveFile(int fd, FILE *file, uint64_t &received, TransferFailure &failur
             sfm_diag::write("ERRO", "recv errno=" + std::to_string(failure.code));
             return false;
         }
+        received += uint64_t(count);
+        digest.update(reinterpret_cast<const uint8_t *>(buf.data()), size_t(count));
         size_t remaining = (size_t)count, index = 0;
         while (remaining) {
             size_t n = fwrite(buf.data() + index, 1, remaining, file);
             if (!n) {
-                failure = {"gravar-upload", errno ? errno : EIO, true};
+                failure = {"gravar-upload", errno ? errno : EIO, true, lastFsResult()};
                 sfm_diag::write("ERRO", "fwrite errno=" + std::to_string(failure.code));
                 return false;
             }
             remaining -= n; index += n;
         }
-        received += uint64_t(count);
         totalBytes += (unsigned long long)count;
         transferBytes += (unsigned long long)count;
     }
@@ -327,36 +350,200 @@ bool renameExclusive(const std::string &from, const std::string &to) {
     return rename(from.c_str(), to.c_str()) == 0;
 #endif
 }
-bool finalizeUpload(const std::string &dest, const std::string &part, std::string &backup) {
-    if (!exists(dest))
-        return renameExclusive(part, dest);
-    if (!isRegular(dest)) {
-        errno = EINVAL;
-        return false;
-    }
-    bool moved = false;
-    for (unsigned slot = 0; slot < 1024; ++slot) {
-        backup = dest + ".sfm-backup" + (slot ? "." + std::to_string(slot) : "");
-        if (renameExclusive(dest, backup)) {
-            moved = true;
-            break;
-        }
-        if (errno != EEXIST)
-            return false;
-    }
-    if (!moved) {
-        errno = EEXIST;
-        return false;
-    }
-    if (renameExclusive(part, dest))
-        return true;
-    int cause = errno;
-    // Rollback sem substituir arquivo que outro processo possa ter criado.
-    if (!renameExclusive(backup, dest))
-        event("Rollback preservado em " + virtualPath(backup));
-    errno = cause;
+// Serializa somente a publicação/verificação FTP; a recepção e o Drive continuam independentes.
+std::mutex publicationLock;
+std::atomic<uint64_t> uploadSequence{0};
+
+struct DiskProblem {
+    std::string stage;
+    int code = 0;
+    unsigned result = 0;
+};
+bool diskProblem(DiskProblem &error, const std::string &stage, int code, bool native = false) {
+    error = {stage, code ? code : EIO, native ? lastFsResult() : 0};
     return false;
 }
+struct FileState {
+    enum Type { Missing, Regular, Other, Unknown } type = Unknown;
+    uint64_t size = 0;
+    int code = 0;
+    unsigned result = 0;
+};
+FileState inspectPath(const std::string &path) {
+    struct stat info {};
+    if (lstat(path.c_str(), &info) != 0) {
+        int code = errno;
+        unsigned result = lastFsResult();
+        return {code == ENOENT ? FileState::Missing : FileState::Unknown, 0, code, result};
+    }
+    return {S_ISREG(info.st_mode) && info.st_size >= 0 ? FileState::Regular : FileState::Other,
+            info.st_size >= 0 ? uint64_t(info.st_size) : 0, 0, 0};
+}
+std::string stateText(const FileState &state) {
+    if (state.type == FileState::Missing)
+        return "ausente";
+    if (state.type == FileState::Regular)
+        return "regular:" + std::to_string(state.size);
+    if (state.type == FileState::Other)
+        return "tipo-incompatível";
+    return "não-confirmado(errno=" + std::to_string(state.code) + ",Result=" + std::to_string(state.result) +
+           ")";
+}
+// Leitura integral com memória limitada. Hash não é gravado no log do usuário.
+bool proveFile(const std::string &path, uint64_t &size, std::string &hash, DiskProblem &error,
+               const char *stage) {
+    int flags = O_RDONLY;
+#ifdef O_NOFOLLOW
+    flags |= O_NOFOLLOW;
+#endif
+    int fd = open(path.c_str(), flags);
+    if (fd < 0)
+        return diskProblem(error, std::string(stage) + "-abrir", errno, true);
+    bool ok = true;
+    struct stat info {};
+    if (fstat(fd, &info) != 0)
+        ok = diskProblem(error, std::string(stage) + "-fstat", errno, true);
+    else if (!S_ISREG(info.st_mode) || info.st_size < 0)
+        ok = diskProblem(error, std::string(stage) + "-tipo", EINVAL);
+    if (ok)
+        size = uint64_t(info.st_size);
+    sfm::security::Sha256 digest;
+    uint64_t count = 0;
+    std::vector<uint8_t> buffer(65536);
+    while (ok) {
+        if (!active) {
+            ok = diskProblem(error, std::string(stage) + "-cancelado", ECANCELED);
+            break;
+        }
+        ssize_t got = read(fd, buffer.data(), buffer.size());
+        if (got < 0 && errno == EINTR)
+            continue;
+        if (got < 0) {
+            ok = diskProblem(error, std::string(stage) + "-ler", errno, true);
+            break;
+        }
+        if (!got)
+            break;
+        if (uint64_t(got) > size - count) {
+            ok = diskProblem(error, std::string(stage) + "-cresceu", EIO);
+            break;
+        }
+        digest.update(buffer.data(), size_t(got));
+        count += uint64_t(got);
+    }
+    if (ok && count != size)
+        ok = diskProblem(error, std::string(stage) + "-tamanho", EIO);
+    if (ok && fstat(fd, &info) != 0)
+        ok = diskProblem(error, std::string(stage) + "-fstat-final", errno, true);
+    if (ok && (!S_ISREG(info.st_mode) || info.st_size < 0 || uint64_t(info.st_size) != size))
+        ok = diskProblem(error, std::string(stage) + "-mudou", EIO);
+    int closed = close(fd);
+    int cause = errno;
+    unsigned result = closed ? lastFsResult() : 0;
+    if (closed && ok) {
+        error = {std::string(stage) + "-fechar", cause, result};
+        ok = false;
+    }
+    if (!ok)
+        return false;
+    FileState named = inspectPath(path);
+    if (named.type != FileState::Regular || named.size != size) {
+        error = {std::string(stage) + "-caminho", named.code ? named.code : EIO, named.result};
+        return false;
+    }
+    hash = digest.finish();
+    return true;
+}
+struct RenameProof {
+    int rc = 1, code = 0;
+    unsigned result = 0, collisions = 0;
+    std::string text() const {
+        return rc == 1 ? "não-executado"
+                       : "rc=" + std::to_string(rc) + " errno=" + std::to_string(code) +
+                             " Result=" + std::to_string(result) + " colisões=" + std::to_string(collisions);
+    }
+};
+bool moveChecked(const std::string &from, const std::string &to, RenameProof &proof) {
+    bool ok = renameExclusive(from, to);
+    proof.rc = ok ? 0 : -1;
+    proof.code = ok ? 0 : errno;
+    proof.result = ok ? 0 : lastFsResult();
+    if (!ok && proof.code == EEXIST)
+        ++proof.collisions;
+    return ok;
+}
+struct Publication {
+    std::string backup;
+    RenameProof backupRename, publishRename;
+    uint64_t size = 0;
+    bool integrity = false, backupIntegrity = false;
+};
+bool finalizeUpload(const std::string &dest, const std::string &part, uint64_t received,
+                    const std::string &digest, Publication &proof, DiskProblem &error) {
+    if (!before("renomear-upload"))
+        return diskProblem(error, "renomear-upload", errno);
+    FileState target = inspectPath(dest);
+    if (target.type == FileState::Unknown) {
+        error = {"examinar-destino", target.code, target.result};
+        return false;
+    }
+    if (target.type == FileState::Other)
+        return diskProblem(error, "tipo-destino", EINVAL);
+    if (target.type == FileState::Regular) {
+        uint64_t oldSize = 0;
+        std::string oldHash;
+        event("Verificando arquivo anterior: " + virtualPath(dest));
+        if (!proveFile(dest, oldSize, oldHash, error, "verificar-anterior"))
+            return false;
+        bool moved = false;
+        for (unsigned slot = 0; slot < 1024; ++slot) {
+            proof.backup = dest + ".sfm-backup" + (slot ? "." + std::to_string(slot) : "");
+            if (moveChecked(dest, proof.backup, proof.backupRename)) {
+                moved = true;
+                break;
+            }
+            if (proof.backupRename.code != EEXIST) {
+                error = {"renomear-backup", proof.backupRename.code, proof.backupRename.result};
+                return false;
+            }
+        }
+        if (!moved)
+            return diskProblem(error, "reservar-backup", EEXIST);
+        uint64_t backupSize = 0;
+        std::string backupHash;
+        event("Verificando backup: " + virtualPath(proof.backup));
+        if (!proveFile(proof.backup, backupSize, backupHash, error, "verificar-backup"))
+            return false;
+        if (backupSize != oldSize || backupHash != oldHash)
+            return diskProblem(error, "integridade-backup", EIO);
+        proof.backupIntegrity = true;
+        FileState previous = inspectPath(dest);
+        if (previous.type != FileState::Missing)
+            return diskProblem(error, "origem-backup-ainda-presente", previous.code ? previous.code : EEXIST);
+    }
+    if (!moveChecked(part, dest, proof.publishRename)) {
+        error = {"publicar-upload", proof.publishRename.code, proof.publishRename.result};
+        return false;
+    }
+    event("Verificando publicação por releitura integral: " + virtualPath(dest));
+    if (!before("verificar-publicacao"))
+        return diskProblem(error, "verificar-publicacao", errno);
+    std::string publishedHash;
+    if (!proveFile(dest, proof.size, publishedHash, error, "verificar-publicacao"))
+        return false;
+    if (proof.size != received)
+        return diskProblem(error, "tamanho-publicado", EIO);
+    if (publishedHash != digest)
+        return diskProblem(error, "integridade-publicada", EIO);
+    if (!proof.backup.empty()) {
+        FileState backup = inspectPath(proof.backup);
+        if (backup.type != FileState::Regular)
+            return diskProblem(error, "backup-nao-confirmado", backup.code ? backup.code : EIO);
+    }
+    proof.integrity = true;
+    return true;
+}
+
 void session(int fd, int slotIndex) {
     ClientSlot& slot = clients[slotIndex];
     connectedClients++;
@@ -470,6 +657,14 @@ void session(int fd, int slotIndex) {
             reply(fd, 550, "Invalid path");
             continue;
         }
+        auto mutationReply = [&](int code, const std::string &message) {
+            bool sent = reply(fd, code, message);
+            recordFilesystemCommand("comando=" + op + " codigo=" + std::to_string(code) +
+                                    " origem=" + device + ":" + std::to_string(ntohs(peer.sin_port)) +
+                                    " virtual=" + virtualPath(path) + " real=" + path +
+                                    (pendingRename.empty() ? "" : " origem-rename=" + pendingRename) +
+                                    " resposta=" + (sent ? "enviada" : "não-transmitida"));
+        };
         if (cwdCommand) {
             struct stat folder {};
             int rc = stat(path.c_str(), &folder);
@@ -502,24 +697,51 @@ void session(int fd, int slotIndex) {
             if (stat(path.c_str(), &st) == 0) reply(fd, 213, stamp(st.st_mtime));
             else reply(fd, 550, "Not found");
         } else if (op == "MKD" || op == "XMKD") {
-            if (path != ROOT && parentExists(path) && mkdir(path.c_str(), 0777) == 0) { changesDone++; reply(fd, 257, "\"" + virtualPath(path) + "\" created"); }
-            else reply(fd, 550, "Create failed");
+            if (path != ROOT && parentExists(path) && mkdir(path.c_str(), 0777) == 0) {
+                changesDone++;
+                mutationReply(257, "\"" + virtualPath(path) + "\" created");
+            } else
+                mutationReply(550, "Create failed");
         } else if (op == "RMD" || op == "XRMD") {
-            if (path != ROOT && rmdir(path.c_str()) == 0) { changesDone++; reply(fd, 250, "Directory removed"); }
-            else reply(fd, 550, "Remove failed");
+            if (path != ROOT && rmdir(path.c_str()) == 0) {
+                changesDone++;
+                mutationReply(250, "Directory removed");
+            } else
+                mutationReply(550, "Remove failed");
         } else if (op == "DELE") {
-            if (path != ROOT && isRegular(path) && unlink(path.c_str()) == 0) { changesDone++; reply(fd, 250, "File deleted"); }
-            else reply(fd, 550, "Delete failed");
+            if (path != ROOT && isRegular(path) && unlink(path.c_str()) == 0) {
+                changesDone++;
+                mutationReply(250, "File deleted");
+            } else
+                mutationReply(550, "Delete failed");
         } else if (op == "RNFR") {
-            if (path != ROOT && exists(path)) { pendingRename = path; reply(fd, 350, "Ready for RNTO"); }
-            else reply(fd, 550, "Not found");
+            if (path != ROOT && exists(path)) {
+                pendingRename = path;
+                mutationReply(350, "Ready for RNTO");
+            } else
+                mutationReply(550, "Not found");
         } else if (op == "RNTO") {
-            if (!pendingRename.empty() && path != ROOT && !exists(path) && parentExists(path) && rename(pendingRename.c_str(), path.c_str()) == 0) { changesDone++; reply(fd, 250, "Renamed"); }
-            else reply(fd, 550, "Rename failed");
+            if (!pendingRename.empty() && path != ROOT && !exists(path) && parentExists(path) &&
+                rename(pendingRename.c_str(), path.c_str()) == 0) {
+                changesDone++;
+                mutationReply(250, "Renamed");
+            } else
+                mutationReply(550, "Rename failed");
             pendingRename.clear();
         } else if (op == "LIST" || op == "NLST" || op == "MLSD" || op == "RETR" || op == "STOR") {
             if (passive < 0 && !activeMode) { reply(fd, 425, "Use PASV, EPSV or PORT first"); continue; }
             bool isListing = op == "LIST" || op == "NLST" || op == "MLSD";
+            const uint64_t uploadId = op == "STOR" ? ++uploadSequence : 0;
+            const uint64_t announced = op == "STOR" ? expectedUpload : UINT64_MAX;
+            if (op == "STOR") {
+                expectedUpload = UINT64_MAX;
+                event("STOR origem=" + device + ":" + std::to_string(ntohs(peer.sin_port)) +
+                      " argumento=" + arg);
+                event("STOR virtual=" + virtualPath(path) + " real=" + path);
+                transferEvent("STOR id=" + std::to_string(uploadId) +
+                              " codigo=pendente; aguardando dados/verificação; destino=" + virtualPath(path) +
+                              " real=" + path);
+            }
             if (op == "STOR" && !cwdConfirmed && (arg.empty() || arg[0] != '/')) {
                 resetPasv();
                 activeMode = false;
@@ -531,27 +753,50 @@ void session(int fd, int slotIndex) {
             }
             if ((isListing && !isDir(path)) || (op == "RETR" && !isRegular(path)) ||
                 (op == "STOR" && (path == ROOT || !parentExists(path) || (exists(path) && !isRegular(path))))) {
+                if (op == "STOR")
+                    transferEvent("STOR id=" + std::to_string(uploadId) +
+                                  " codigo=550 etapa=validar-caminho; virtual=" + virtualPath(path) +
+                                  " real=" + path + "; nenhum byte recebido");
                 resetPasv(); reply(fd, 550, "Unavailable path"); continue;
             }
             FILE* file = nullptr;
             std::string temporary;
+            int openCause = 0;
+            unsigned openResult = 0;
             if (op == "RETR") {
                 file = fopen(path.c_str(), "rb");
                 if (file && restartAt && fseeko(file, (off_t)restartAt, SEEK_SET) != 0) { fclose(file); file = nullptr; }
             } else if (op == "STOR") {
-                if (restartAt) { resetPasv(); reply(fd, 502, "Upload resume not supported"); restartAt = 0; continue; }
+                if (restartAt) {
+                    resetPasv();
+                    transferEvent(
+                        "STOR codigo=502; retomada de upload não suportada; nenhum arquivo alterado");
+                    reply(fd, 502, "Upload resume not supported");
+                    restartAt = 0;
+                    continue;
+                }
                 temporary = path + ".sfm-part";
                 int out = open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
                 if (out >= 0) file = fdopen(out, "wb");
+                if (!file) {
+                    openCause = errno;
+                    openResult = out < 0 ? lastFsResult() : 0;
+                }
                 if (out >= 0 && !file) close(out);
             }
             restartAt = 0;
             if (file) setvbuf(file, nullptr, _IOFBF, 131072);
             if (!isListing && !file) {
-                int cause = errno;
+                int cause = op == "STOR" ? openCause : errno;
                 resetPasv();
                 event("etapa=abrir-arquivo cwd=" + virtualPath(cwd) + " destino=" + virtualPath(path) +
                       " errno=" + std::to_string(cause));
+                if (op == "STOR")
+                    transferEvent("STOR id=" + std::to_string(uploadId) +
+                                  " codigo=" + std::to_string(cause == EEXIST ? 550 : 451) +
+                                  " etapa=abrir-arquivo errno=" + std::to_string(cause) +
+                                  " Result=" + std::to_string(openResult) + " virtual=" + virtualPath(path) +
+                                  " real=" + path + "; dados/parciais preservados");
                 reply(fd, cause == EEXIST ? 550 : 451,
                       "stage=abrir-arquivo errno=" + std::to_string(cause) +
                           "; existing files/partials preserved");
@@ -592,14 +837,17 @@ void session(int fd, int slotIndex) {
             slot.data=data;
             bool ok = data >= 0;
             uint64_t received = 0;
+            sfm::security::Sha256 incomingDigest;
+            unsigned errorResult = 0;
             std::string errorStage;
             int errorCode = 0;
             bool localError = false;
-            auto problem = [&](const char *stage, int code, bool local) {
+            auto problem = [&](const char *stage, int code, bool local, unsigned native = 0) {
                 if (errorStage.empty()) {
                     errorStage = stage;
                     errorCode = code ? code : EIO;
                     localError = local;
+                    errorResult = native;
                 }
                 sfm_diag::write("FTP", "etapa=" + std::string(stage) + " errno=" + std::to_string(code) +
                                            " destino=" + virtualPath(path));
@@ -615,10 +863,10 @@ void session(int fd, int slotIndex) {
                 ok = writeFile(data, file);
             } else if (ok && op == "STOR") {
                 TransferFailure failure;
-                ok = receiveFile(data, file, received, failure);
+                ok = receiveFile(data, file, received, failure, incomingDigest);
                 if (!ok)
-                    problem(failure.stage.c_str(), failure.code, failure.local);
-                if (ok && expectedUpload != UINT64_MAX && received != expectedUpload)
+                    problem(failure.stage.c_str(), failure.code, failure.local, failure.result);
+                if (ok && announced != UINT64_MAX && received != announced)
                     problem("tamanho-upload", EIO, false);
             }
             if (data >= 0) { shutdown(data, SHUT_RDWR); close(data); }
@@ -626,37 +874,84 @@ void session(int fd, int slotIndex) {
             if (file) {
                 if (op == "STOR") {
                     if (!before("flush-upload") || fflush(file) != 0)
-                        problem("flush-upload", errno, true);
+                        problem("flush-upload", errno, true, lastFsResult());
                     if (!before("sincronizar-upload") || fsync(fileno(file)) != 0)
-                        problem("sincronizar-upload", errno, true);
+                        problem("sincronizar-upload", errno, true, lastFsResult());
                 }
                 const bool closeAllowed = op != "STOR" || before("fechar-upload");
                 const int injected = closeAllowed ? 0 : errno;
                 const int closed = fclose(file);
                 const int closeCode = errno;
                 if (closed != 0 || !closeAllowed)
-                    problem("fechar-upload", closed ? closeCode : injected, true);
+                    problem("fechar-upload", closed ? closeCode : injected, true,
+                            closed ? lastFsResult() : 0);
             }
-            std::string backup;
+            Publication proof;
+            std::unique_lock<std::mutex> publication(publicationLock, std::defer_lock);
             if (op == "STOR") {
                 expectedUpload = UINT64_MAX;
                 if (ok) {
-                    if (!finalizeUpload(path, temporary, backup))
-                        problem("publicar-upload", errno, true);
-                    else
-                        changesDone++;
+                    publication.lock();
+                    DiskProblem disk;
+                    if (!finalizeUpload(path, temporary, received, incomingDigest.finish(), proof, disk))
+                        problem(disk.stage.c_str(), disk.code, true, disk.result);
                 }
-                // Uma interrupção nunca exclui o parcial, o destino ou backups.
-                if (!ok)
-                    event("Parcial preservado: " + virtualPath(temporary) + " etapa=" + errorStage +
-                          " errno=" + std::to_string(errorCode));
+                const std::string id = "STOR id=" + std::to_string(uploadId) + " ";
+                const std::string origin = device + ":" + std::to_string(ntohs(peer.sin_port));
+                const FileState final = inspectPath(path), partial = inspectPath(temporary);
+                const std::string backupState =
+                    proof.backup.empty() ? "não-criado" : stateText(inspectPath(proof.backup));
+                if (ok && (final.type != FileState::Regular || final.size != received)) {
+                    proof.integrity = false;
+                    problem("confirmacao-final", final.code ? final.code : EIO, true, final.result);
+                }
+                const int response = ok ? 226 : (localError ? 451 : 426);
+                const std::string counters =
+                    "esperados=" +
+                    (announced == UINT64_MAX ? std::string("não-anunciado") : std::to_string(announced)) +
+                    " recebidos=" + std::to_string(received) + " publicados=" + std::to_string(proof.size) +
+                    " integridade=" + (proof.integrity ? "SHA256-ok" : "não-confirmada");
+                event(id + "origem=" + origin + " comando=STOR argumento=" + arg +
+                      " cwd=" + virtualPath(cwd));
+                event(id + "virtual=" + virtualPath(path) + " real=" + path);
+                event(id + "parcial_real=" + temporary + " parcial=" + stateText(partial));
+                event(id + "backup_real=" + proof.backup + " backup=" + backupState +
+                      " integridade-backup=" + (proof.backupIntegrity ? "SHA256-ok" : "não-confirmada"));
+                event(id + "rename-backup=" + proof.backupRename.text() +
+                      " rename-publicação=" + proof.publishRename.text());
+                const std::string details =
+                    "STOR codigo=" + std::to_string(response) + " destino=" + virtualPath(path) + "\n" +
+                    "id=" + std::to_string(uploadId) + " origem=" + origin + " real=" + path + "\n" +
+                    counters + "\nfinal=" + stateText(final) + " parcial=" + stateText(partial) +
+                    "\nparcial_real=" + temporary + "\nbackup=" + proof.backup + " estado=" + backupState +
+                    " integridade-backup=" + (proof.backupIntegrity ? "SHA256-ok" : "não-confirmada") +
+                    "\nrename-backup=" + proof.backupRename.text() +
+                    "\nrename-publicação=" + proof.publishRename.text() +
+                    "\netapa=" + (errorStage.empty() ? "publicação-verificada" : errorStage) +
+                    " errno=" + std::to_string(errorCode) + " Result=" + std::to_string(errorResult);
+                // Os campos também ficam em registros separados, evitando cortes de caminho/código no resumo.
+                event(id + counters + " codigo=" + std::to_string(response) + " etapa=" + errorStage +
+                      " errno=" + std::to_string(errorCode) + " Result=" + std::to_string(errorResult));
+                if (ok) {
+                    changesDone++;
+                    transfersDone++;
+                }
+                bool sent = reply(fd, response,
+                                  ok ? "Published, reopened and SHA256 verified"
+                                     : "stage=" + errorStage + " errno=" + std::to_string(errorCode) +
+                                           "; publication not confirmed; files preserved");
+                int sendCode = sent ? 0 : errno;
+                transferEvent(details + "\nresposta=" + (sent ? "enviada" : "não-transmitida") +
+                              " errno-controle=" + std::to_string(sendCode));
+                event(id + "codigo=" + std::to_string(response) + " resposta=" +
+                      (sent ? "enviada" : "não-transmitida") + " errno-controle=" + std::to_string(sendCode));
+                transferBytes = 0;
+                continue;
             }
             if (ok) {
                 if (!isListing) {
                     transfersDone++;
-                    transferEvent(op + " codigo=226 destino=" + virtualPath(path) +
-                                  (op == "STOR" ? " bytes=" + std::to_string(received) : "") +
-                                  (backup.empty() ? "" : "; backup=" + virtualPath(backup)));
+                    transferEvent(op + " codigo=226 destino=" + virtualPath(path));
                 }
                 sfm_diag::write("FTP", "Concluido: " + op + " " + path);
                 reply(fd, 226, "Transfer complete; SD synchronized");
@@ -738,7 +1033,7 @@ std::string lastTransfer() {
 }
 std::string diagnostics() {
     return diagnostic + "\nÚltima transferência: " + lastTransfer() + "\nUltimo evento: " + lastActivity() +
-           "\n" + sfm::net::diagnostics();
+           "\nÚltimo comando de alteração: " + lastFilesystemCommand() + "\n" + sfm::net::diagnostics();
 }
 #ifdef HOST_TEST
 void testFailure(const std::string& stage, int code) { std::lock_guard<std::mutex> guard(injectedLock); injectedStage = stage; injectedCode = code; }

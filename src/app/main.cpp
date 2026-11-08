@@ -2,26 +2,27 @@
 // Switch File Manager - interface Commander, dois paineis e operacoes seguras
 // C++ / libnx (renderização por software, sem bibliotecas externas) + Google Drive
 
-#include <switch.h>
-#include "version.h"
 #include "diagnostics/build_info.h"
 #include "sfm_diag.h" // SFM_DIAG_0107
-#include <stdint.h>
-#include <dirent.h>
-#include <sys/stat.h>
-#include <sys/statvfs.h>
-#include <errno.h>
-#include <unistd.h>
+#include "version.h"
+#include <algorithm>
 #include <cmath>
-#include <ctime>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <string>
-#include <vector>
-#include <set>
+#include <ctime>
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <map>
-#include <algorithm>
+#include <set>
+#include <stdint.h>
+#include <string>
+#include <switch.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <unistd.h>
+#include <vector>
 
 #include "core/paths.h"
 #include "security/paths.h"
@@ -132,6 +133,10 @@ struct Entry {
     bool dir = false;
     bool gdoc = false;  // arquivo nativo do Google (Docs, Planilhas...): não baixável
     u64 size = 0;
+    u64 sizeCatalog = 0;
+    bool sizeKnown = true, sizeChecked = false, sizeDiverged = false;
+    int sizeError = 0;
+    unsigned sizeResult = 0;
     time_t mtime = 0;
 };
 
@@ -154,6 +159,82 @@ struct Pane {
         size_t d = n.find_last_of('.');
         return (d == std::string::npos || d == 0) ? std::string() : lower(n.substr(d + 1));
     }
+    void refreshSizes() {
+        if (drive)
+            return; // Usa os metadados da API; não faz requisições remotas extras.
+        for (auto &item : items) {
+            if (item.dir)
+                continue;
+            int flags = O_RDONLY;
+#ifdef O_NOFOLLOW
+            flags |= O_NOFOLLOW;
+#endif
+            const std::string full = join(path, item.name);
+            int fd = open(full.c_str(), flags);
+            struct stat info {};
+            int cause = fd < 0 ? errno : 0;
+            unsigned result = 0;
+            if (fd >= 0 && fstat(fd, &info) != 0)
+                cause = errno;
+#ifndef HOST_TEST
+            if (cause)
+                result = fsdevGetLastResult();
+#endif
+            if (!cause && (!S_ISREG(info.st_mode) || info.st_size < 0))
+                cause = EINVAL;
+            if (fd >= 0) {
+                int rc = close(fd);
+                if (rc && !cause) {
+                    cause = errno;
+#ifndef HOST_TEST
+                    result = fsdevGetLastResult();
+#endif
+                }
+            }
+            item.sizeChecked = true;
+            item.sizeKnown = !cause;
+            item.sizeError = cause;
+            item.sizeResult = result;
+            if (!cause) {
+                item.size = uint64_t(info.st_size);
+                item.sizeDiverged = item.sizeCatalog != item.size;
+            }
+        }
+    }
+    std::string sizeSummary(bool details = false) const {
+        unsigned files = 0, known = 0, zero = 0, unknown = 0, different = 0;
+        for (const auto &item : items)
+            if (!item.dir) {
+                ++files;
+                if (item.sizeKnown) {
+                    ++known;
+                    zero += item.size == 0;
+                } else
+                    ++unknown;
+                different += item.sizeDiverged;
+            }
+        std::string text = "arquivos=" + std::to_string(files) + " conhecidos=" + std::to_string(known) +
+                           " zeros=" + std::to_string(zero) + " desconhecidos=" + std::to_string(unknown) +
+                           " divergentes=" + std::to_string(different);
+        text += "\nPastas primeiro por nome; arquivos por bytes. Desconhecidos no fim.";
+        text += "\nFoco preservado: posição " + std::to_string(cur + 1) + "; início visível " +
+                std::to_string(scroll + 1) + ".";
+        if (details)
+            for (const auto &item : items) {
+                text +=
+                    "\n" + item.name + " | " +
+                    (item.dir
+                         ? std::string("pasta; tamanho não calculado")
+                         : "bytes=" +
+                               (item.sizeKnown ? std::to_string(item.size) : std::string("desconhecido")) +
+                               " fonte=" +
+                               (drive ? "API Drive"
+                                      : (item.sizeChecked ? "descritor fstat" : "catálogo stat")) +
+                               " catálogo=" + std::to_string(item.sizeCatalog) + " errno=" +
+                               std::to_string(item.sizeError) + " Result=" + std::to_string(item.sizeResult));
+            }
+        return text;
+    }
     void sortItems() {
         auto nameCmp = [](const Entry& a, const Entry& b) {
             std::string la = lower(a.name), lb = lower(b.name);
@@ -161,20 +242,39 @@ struct Pane {
         };
         std::sort(items.begin(), items.end(), [&](const Entry& a, const Entry& b) {
             if (a.dir != b.dir) return a.dir;
+            if (sortMode == 1 && !a.dir && a.sizeKnown != b.sizeKnown)
+                return a.sizeKnown;
             int r = 0;
             switch (sortMode) {
-                case 1: if (!a.dir && a.size != b.size) r = a.size < b.size ? -1 : 1; break;
-                case 2: if (a.mtime != b.mtime) r = a.mtime < b.mtime ? -1 : 1; break;
-                case 3: { std::string ea = extOf(a.name), eb = extOf(b.name); if (ea != eb) r = ea < eb ? -1 : 1; break; }
+            case 1:
+                if (!a.dir && a.sizeKnown && b.sizeKnown && a.size != b.size)
+                    r = a.size < b.size ? -1 : 1;
+                break;
+            case 2:
+                if (a.mtime != b.mtime)
+                    r = a.mtime < b.mtime ? -1 : 1;
+                break;
+            case 3: {
+                std::string ea = extOf(a.name), eb = extOf(b.name);
+                if (ea != eb)
+                    r = ea < eb ? -1 : 1;
+                break;
+            }
                 default: r = nameCmp(a, b); break;
             }
             if (sortDesc) r = -r;
             if (r == 0) r = nameCmp(a, b);
+            if (!r && a.name != b.name)
+                return a.name < b.name;
+            if (!r)
+                return a.key < b.key;
             return r < 0;
         });
     }
     void resort() {
         const std::string key = cur >= 0 && cur < int(items.size()) ? items[cur].key : std::string();
+        if (sortMode == 1)
+            refreshSizes();
         sortItems();
         for (size_t i = 0; i < items.size(); ++i)
             if (items[i].key == key) {
@@ -220,11 +320,15 @@ struct Pane {
                 e.name = n;
                 e.key = n;
                 e.dir = S_ISDIR(st.st_mode);
-                e.size = (u64)st.st_size;
+                e.sizeKnown = st.st_size >= 0;
+                e.size = e.sizeKnown ? uint64_t(st.st_size) : 0;
+                e.sizeCatalog = e.size;
                 e.mtime = st.st_mtime;
                 items.push_back(e);
             }
         }
+        if (sortMode == 1)
+            refreshSizes();
         sortItems();
         applyFilter();
         marks.clear();
@@ -310,7 +414,8 @@ static void drawPane(Pane& p, int x, bool act) {
             }
         }
         if (e.gdoc) drawText(fS, "Google", x + w - 20, ry + 11, C_DIM, 0, 1);
-        else if (!e.dir) drawText(fS, fmtSize(e.size), x + w - 20, ry + 11, C_DIM, 0, 1);
+        else if (!e.dir)
+            drawText(fS, e.sizeKnown ? fmtSize(e.size) : std::string("?"), x + w - 20, ry + 11, C_DIM, 0, 1);
     }
     resetClip();
 
@@ -762,7 +867,9 @@ static bool driveLoad(Pane& p) {
         e.key = it.id;
         e.dir = it.dir;
         e.gdoc = it.gdoc;
+        e.sizeKnown = !it.gdoc;
         e.size = it.size;
+        e.sizeCatalog = it.size;
         e.mtime = static_cast<time_t>(it.modified);
         p.items.push_back(e);
     }
@@ -1567,12 +1674,14 @@ static void sortMenu() {
     nav::MenuScope level(g_menuStack, "Ordenar e buscar");
     while (!g_quit && !g_session.menuPending) {
         Pane &p = panes[active];
-        std::vector<std::string> o = {"Ordenar por nome", "Ordenar por tamanho", "Ordenar por data",
-                                      "Ordenar por tipo", "Inverter a ordem",    "Buscar por nome...",
-                                      "Limpar a busca",   "Atualizar as listas"};
+        std::vector<std::string> o = {
+            "Ordenar por nome", "Ordenar por tamanho", "Ordenar por data",
+            "Ordenar por tipo", "Inverter a ordem",    "Buscar por nome...",
+            "Limpar a busca",   "Atualizar as listas", "Detalhes de tamanhos (somente leitura)"};
         int r = modal("Ordenar e buscar",
-                      "Ordem atual: " + p.sortLabel() + (p.filter.empty() ? "" : "\nBusca: " + p.filter), o,
-                      level.selection());
+                      "Ordem atual: " + p.sortLabel() + (p.filter.empty() ? "" : "\nBusca: " + p.filter) +
+                          (p.sortMode == 1 ? "\n" + p.sizeSummary() : ""),
+                      o, level.selection());
         if (r < 0)
             return;
         level.selection(r);
@@ -1596,10 +1705,13 @@ static void sortMenu() {
             p.reload();
         } else if (r == 7) {
             reloadBoth();
+        } else if (r == 8) {
+            message("Diagnóstico de tamanhos", p.path + "\n" + p.sortLabel() + "\n" + p.sizeSummary(true));
         }
 
         g_lastSort = p.sortLabel() + "; itens=" + std::to_string(p.items.size()) +
-                     "; filtro=" + (p.filter.empty() ? "não" : "sim");
+                     "; filtro=" + (p.filter.empty() ? "não" : "sim") +
+                     (p.sortMode == 1 ? "\n" + p.sizeSummary() : "");
         g_hint = "Organização aplicada: " + p.sortLabel();
         sfm_diag::write("ORDENACAO", "modo=" + std::to_string(p.sortMode) +
                                          " desc=" + std::to_string(p.sortDesc) +

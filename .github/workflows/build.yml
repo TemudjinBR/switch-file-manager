@@ -87,6 +87,17 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      - name: Preparar dados fictícios para reteste físico dirigido
+        if: github.event_name == 'pull_request'
+        run: python3 tests/generate_physical_fixtures.py --output work/physical-test-kit
+      - name: Disponibilizar kit fictício separado dos executáveis
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwitchFileManager-testes-dirigidos
+          path: work/physical-test-kit/*
+          if-no-files-found: error
+
   publish-experimental:
     needs: build
     if: github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner
