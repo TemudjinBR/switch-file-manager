@@ -156,12 +156,23 @@ std::string fitText(const Fnt& f, std::string s, int maxW) {
     return "";
 }
 
+#ifdef HOST_TEST
+static std::vector<PreviewText> textRecords;
+const std::vector<PreviewText>& previewText() { return textRecords; }
+void clearPreviewText() { textRecords.clear(); }
+#endif
 // align: 0 esquerda, 1 direita, 2 centro
 void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int align) {
+#ifdef HOST_TEST
+    const std::string original = s;
+#endif
     if (maxW > 0) s = fitText(f, s, maxW);
     int tw = textWidth(f, s);
     if (align == 1) x -= tw;
     else if (align == 2) x -= tw / 2;
+#ifdef HOST_TEST
+    textRecords.push_back({original, s, x, y, tw, f.px, c});
+#endif
     int base = y + f.asc;
     float pen = (float)x;
     const char* p = s.c_str();

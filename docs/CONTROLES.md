@@ -1,4 +1,4 @@
-# Controles e navegação — 0.10.18 experimental
+# Controles e navegação — 0.10.19 experimental
 
 B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.18 preserva esses controles e acrescenta ajuda/menu rápido. Testes antigos 6/19 estão suspensos; o [relato 0.10.17](RESULTADOS_FISICOS_0_10_17.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
@@ -34,14 +34,16 @@ Abrir/fechar o menu não limpa marcações. Recarregar a pasta, ou detectar alte
 
 ## Operações em andamento
 
-B solicita cancelamento nas operações que o consultam; Y inicia/para FTP durante esperas Drive, com confirmação inicial. Download Drive mantém X/toque Pausar/Continuar e B/toque Cancelar. ZR abre os detalhes completos do progresso/erro. Durante login/espera Drive, ZR também mostra detalhes quando disponíveis.
+B solicita cancelamento nas operações que o consultam; FTP fica no menu rápido (−), com confirmação; Y não inicia nem para FTP durante operações. Download Drive mantém X/toque Pausar/Continuar e B/toque Cancelar. ZR abre os detalhes completos do progresso/erro. Durante login/espera Drive, ZR também mostra detalhes quando disponíveis.
 
-Durante cópia, ZIP ou requisição Drive síncrona, + registra o pedido e abre o menu quando a operação devolve controle, sem interromper uma gravação. − confirma, sinaliza cancelamento cooperativo e espera o retorno; depois encerra o worker de atualizações, FTP e sockets. Etapas já concluídas não são desfeitas. E/S SD, DNS e operações que não consultam progresso podem atrasar a resposta; não se promete saída instantânea.
+Durante cópia, ZIP ou requisição Drive síncrona, + registra o pedido e abre o menu quando a operação devolve controle, sem interromper uma gravação. − abre o menu rápido sem cancelar; Sair exige confirmação, sinaliza cancelamento cooperativo e espera o retorno antes de encerrar serviços. Etapas já concluídas não são desfeitas. E/S SD, DNS e operações que não consultam progresso podem atrasar a resposta; não se promete saída instantânea.
 
-No login por navegador, B/toque cancelam; + cancela apenas esse diálogo e pede menu; − confirma saída e encerra o servidor local. A conta anterior é preservada pelo fluxo OAuth existente. O teclado do sistema e o Homebrew Menu são interfaces externas ao aplicativo: seus atalhos próprios não são remapeados. A transação do auxiliar não recebe atalho para interrupção no meio da instalação.
+No login por navegador, B/toque cancelam; + cancela apenas esse diálogo e pede menu; − abre o menu rápido; a saída confirmada encerra o servidor local. A conta anterior é preservada pelo fluxo OAuth existente. O teclado do sistema e o Homebrew Menu são interfaces externas ao aplicativo: seus atalhos próprios não são remapeados. A transação do auxiliar não recebe atalho para interrupção no meio da instalação.
 
 A fila local é somente em memória e a saída avisa que tarefas ainda não executadas não serão salvas. Downloads recuperáveis usam seus checkpoints existentes. Isso não transforma FTP/Drive/fila local em um motor unificado. [Matriz contextual e checklist](MENU_CONTEXTUAL.md).
 
 ## Ajuda e direção
 
-Ajuda e atalhos é tocável na tela inicial e existe no menu principal, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Arquitetura da revisão](UX_0_10_18.md).
+Ajuda e atalhos é tocável na tela inicial e existe no menu principal, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Correções da revisão](CORRECOES_UX_0_10_19.md).
+
+A ajuda atual usa cartões e capítulos. B volta do capítulo ao índice antes de fechar; toque e dois analógicos navegam. Painéis de operação usam ←/→ ou setas tocáveis para textos longos; X pausa somente downloads Drive, e B cancela apenas quando indicado. Não há comando Y/FTP nessas telas.

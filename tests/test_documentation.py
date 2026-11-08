@@ -102,3 +102,13 @@ class DocumentationTests(unittest.TestCase):
         icon_offset, icon_size = struct.unpack_from('<QQ', data, executable_size + 8)
         icon = data[executable_size + icon_offset:executable_size + icon_offset + icon_size]
         self.assertEqual(icon, (ROOT / 'assets/icon.jpg').read_bytes())
+
+
+class InventoryRenderingTests(unittest.TestCase):
+    def test_const_draw_methods_and_cpp_brackets_are_not_markdown_links(self):
+        from menu_inventory import inventory, markdown
+        entries = inventory()
+        rows = [row for row in entries if row['arquivo'] == 'src/ui/operation_panel.cpp' and row['titulo_expr'] == 'pages[page][i]']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['funcao'], 'OperationPanel::draw')
+        self.assertIn(r'pages\[page\]\[i\]', markdown(rows))

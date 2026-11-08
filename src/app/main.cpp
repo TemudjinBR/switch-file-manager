@@ -1,4 +1,6 @@
 #include "cloud/credential_store.h"
+#include "ui/guide.h"
+#include "ui/operation_panel.h"
 #include "storage/migration.h"
 #include "updates/update_service.h"
 // Switch File Manager - interface Commander, dois paineis e operacoes seguras
@@ -668,9 +670,9 @@ static u64 g_pStartMs = 0;
 static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
 static bool g_pCountFiles = false;
 static bool g_dlActive = false, g_dlPaused = false;
-static bool g_progressVisible = false, g_ftpConsent = false;
+static bool g_progressVisible = false;
+static int g_operationPage = 0;
 static std::string g_driveBusyText;
-static void manageFtpDuringDrive();
 static gd::downloads::Status g_dlStatus;
 static u64 g_dlBase = 0, g_dlOtherTotal = 0;
 static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
@@ -684,6 +686,7 @@ static void beginTransferProgress() {
     g_transferContext.clear();
     g_transferContextTitle.clear();
     g_progressVisible = true;
+    g_operationPage = 0;
     g_pDone = 0; g_pTotal = 0; g_lastUI = 0;
     g_pFilesDone = 0; g_pFilesTotal = 0; g_pCountFiles = true;
     g_pStartMs = progressNowMs();
@@ -697,52 +700,30 @@ static void countLocalFiles(const std::string& path) {
 
 
 static void drawProgressOverlay() {
-    fillRect(0, 0, W, H, Col{0, 0, 0, 175});
-    int bw = 700, bh = g_dlActive ? 350 : 260, bx = (W - bw) / 2, by = (H - bh) / 2;
-    fillRound(bx, by, bw, bh, 18, C_PANEL);
-    drawText(fL, g_pTitle, bx + 30, by + 24, C_TXT);
-    drawText(fS, g_pName, bx + 30, by + 80, C_DIM, bw - 60);
-    fillRound(bx + 30, by + 124, bw - 60, 16, 8, C_PAN2);
-    if (g_pTotal > 0) {
-        double f = (double)g_pDone / (double)g_pTotal;
-        if (f > 1) f = 1;
-        int fw = (int)((bw - 60) * f);
-        if (fw > 0) fillRound(bx + 30, by + 124, std::max(16, fw), 16, 8, C_GRN);
-        char pc[16];
-        snprintf(pc, sizeof pc, "%d%%", (int)(f * 100));
-        drawText(fM, pc, bx + bw - 30, by + 150, C_TXT, 0, 1);
-        drawText(fS, fmtSize(g_pDone) + " / " + fmtSize(g_pTotal), bx + 30, by + 156, C_DIM);
-    }
-    if (g_pCountFiles) {
-        std::string files = "Arquivos: " + std::to_string(g_pFilesDone) + " / " + std::to_string(g_pFilesTotal);
-        drawText(fS, files, bx + 30, by + 184, C_DIM);
-    }
-    if (g_pStartMs > 0 && (g_dlActive ? g_dlStatus.networkBytes : g_pDone) > 0) {
-        u64 elapsed = progressNowMs() - g_pStartMs;
-        if (elapsed >= 1000) {
-            double bytesPerSecond = double(g_dlActive ? g_dlStatus.networkBytes : g_pDone) * 1000.0 / double(elapsed);
-            if (g_dlActive && g_dlStatus.state != gd::downloads::State::Downloading) bytesPerSecond = 0;
-            std::string stats = "Velocidade media: " + fmtSize((u64)bytesPerSecond) + "/s";
-            if (g_pTotal > g_pDone && bytesPerSecond >= 1024.0) {
-                u64 eta = (u64)((double)(g_pTotal - g_pDone) / bytesPerSecond);
-                stats += "  |  Restante estimado: " + formatDuration(eta);
-            }
-            drawText(fS, stats, bx + 30, by + 208, C_DIM, bw - 60);
-        }
+    std::string body = g_pName;
+    if (g_pTotal) body += "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal);
+    if (g_pCountFiles && g_pFilesTotal)
+        body += "\nArquivos: " + std::to_string(g_pFilesDone) + " / " + std::to_string(g_pFilesTotal);
+    if (g_pStartMs && progressNowMs() - g_pStartMs >= 1000) {
+        const u64 bytes = g_dlActive ? g_dlStatus.networkBytes : g_pDone;
+        const bool moving = !g_dlActive || g_dlStatus.state == gd::downloads::State::Downloading;
+        const auto speed = moving ? u64(double(bytes) * 1000 / double(progressNowMs() - g_pStartMs)) : 0;
+        body += "\nVelocidade média: " + fmtSize(speed) + "/s";
+        if (g_pTotal > g_pDone && speed >= 1024)
+            body += " | Restante estimado: " + formatDuration((g_pTotal - g_pDone) / speed);
     }
     if (g_dlActive) {
-        std::string state = gd::downloads::label(g_dlStatus.state);
-        state += " | tentativa " + std::to_string(g_dlStatus.attempt) + "/" + std::to_string(g_dlStatus.maxAttempts);
-        if (g_dlStatus.delayMs) state += " | espera " + std::to_string((g_dlStatus.delayMs + 999) / 1000) + " s";
-        drawText(fS, state, bx + 30, by + 234, C_TXT, bw - 60);
-        drawText(fS, g_dlStatus.reason.empty() ? "Rede: " + fmtSize(g_dlStatus.networkBytes) : g_dlStatus.reason, bx + 30, by + 260, C_DIM, bw - 60);
-        fillRound(bx + 30, by + 296, 300, 42, 8, C_PAN2);
-        fillRound(bx + 370, by + 296, 300, 42, 8, C_PAN2);
-        drawText(fS, g_dlPaused ? "X  Continuar" : "X  Pausar", bx + 180, by + 305, C_TXT, 0, 2);
-        drawText(fS, "B  Cancelar", bx + 520, by + 305, C_TXT, 0, 2);
-    } else drawText(fS, "B: solicitar cancelamento", bx + bw - 30, by + 184, C_DIM, 0, 1);
-    drawText(fS, std::string("Y: ") + (wifi::running() ? "parar FTP | " + wifi::url() : "iniciar FTP"), bx + 30, by + bh + 12, C_TXT, bw - 60);
-    drawText(fS, "ZR Detalhes | + Menu após operação | − Menu rápido", bx + 30, by + bh + 42, C_DIM, bw - 60);
+        body += "\n" + std::string(gd::downloads::label(g_dlStatus.state)) + " | tentativa " +
+                std::to_string(g_dlStatus.attempt) + "/" + std::to_string(g_dlStatus.maxAttempts);
+        if (g_dlStatus.delayMs) body += " | espera " + std::to_string((g_dlStatus.delayMs + 999) / 1000) + " s";
+        if (!g_dlStatus.reason.empty()) body += "\n" + g_dlStatus.reason;
+    }
+    OperationPanel panel(g_pTitle, body);
+    panel.cancellable = true; panel.quick = true;
+    panel.download = g_dlActive; panel.paused = g_dlPaused;
+    panel.done = g_pDone; panel.total = g_pTotal;
+    panel.turn(g_operationPage); g_operationPage = int(panel.page);
+    panel.draw();
 }
 
 static void tickProgress(bool force = false) {
@@ -760,20 +741,24 @@ static void tickProgress(bool force = false) {
                     (g_transferContextTitle == g_pTitle ? g_transferContext + "\n" : std::string()) +
                     g_pName + "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal) + "\n" + g_dlStatus.reason);
     if (down & HidNpadButton_B) g_cancel = true;
-    if (down & HidNpadButton_Y) manageFtpDuringDrive();
+
+    updateTouch();
+    if (down & HidNpadButton_Left) --g_operationPage;
+    if (down & HidNpadButton_Right) ++g_operationPage;
+    if (tp.released && !tp.moved && tp.y >= 590 && tp.y < 632) {
+        if (tp.x >= 440 && tp.x < 720) g_cancel = true;
+        if (tp.x >= 780 && tp.x < 920) --g_operationPage;
+        if (tp.x >= 940 && tp.x < 1080) ++g_operationPage;
+    }
     if (g_dlActive) {
-        updateTouch();
         if (down & HidNpadButton_X) g_dlPaused = !g_dlPaused;
-        int bx = (W - 700) / 2, by = (H - 350) / 2;
         if (tp.released && !tp.moved) {
-            if (inRect(tp.x, tp.y, bx + 30, by + 296, 300, 42)) g_dlPaused = !g_dlPaused;
-            if (inRect(tp.x, tp.y, bx + 370, by + 296, 300, 42)) g_cancel = true;
+            if (inRect(tp.x, tp.y, 140, 590, 280, 42)) g_dlPaused = !g_dlPaused;
         }
     }
     if (!force && now - g_lastUI < 80) return;
     g_lastUI = now;
     pump();
-    drawMain();
     drawProgressOverlay();
     present();
 }
@@ -799,25 +784,16 @@ static std::string wrapText(const std::string& s, size_t width) {
     return out;
 }
 
-static void showBusy(const std::string& text) {
+static void showBusy(const std::string& text, bool interactive = false) {
+    if (g_driveBusyText != text) g_operationPage = 0;
     g_driveBusyText = text;
-    drawMain();
-    fillRect(0, 0, W, H, Col{0, 0, 0, 175});
-    fillRound(W / 2 - 280, H / 2 - 56, 560, 112, 18, C_PANEL);
-    drawText(fM, text, W / 2, H / 2 - 18, C_TXT, 520, 2);
-    drawText(fS, std::string("B: cancelar | Y: ") + (wifi::running() ? "parar FTP" : "iniciar FTP"), W / 2, H / 2 + 25, C_DIM, 520, 2);
+    OperationPanel panel("Aguarde", text);
+    panel.cancellable = interactive; panel.quick = interactive;
+    panel.turn(g_operationPage); g_operationPage = int(panel.page);
+    panel.draw();
     present();
 }
 
-static void manageFtpDuringDrive() {
-    if (wifi::running()) { wifi::stop(); return; }
-    if (!g_ftpConsent) {
-        if (modal("Servidor FTP", "Ativar acesso total ao cartao SD?\nLeitura e gravacao, sem senha.\nUse somente no Wi-Fi confiavel.", {"Cancelar", "Iniciar FTP"}) != 1) return;
-        g_ftpConsent = true;
-    }
-    std::string error;
-    if (!wifi::start(error)) message("FTP indisponivel", wrapText(error, 48));
-}
 // A UI e o Drive permanecem na mesma thread; somente FTP possui workers.
 // Nunca chamar uma API Drive neste callback (evita reentrancia do OAuth/SSL).
 static bool driveNetworkPump() {
@@ -833,9 +809,17 @@ static bool driveNetworkPump() {
         if (down & HidNpadButton_ZR)
             message("Detalhes da operação", g_driveBusyText + "\n" + gd::lastError());
         if (down & HidNpadButton_B) g_cancel = true;
-        if (down & HidNpadButton_Y) manageFtpDuringDrive();
+
+        updateTouch();
+        if (down & HidNpadButton_Left) --g_operationPage;
+        if (down & HidNpadButton_Right) ++g_operationPage;
+        if (tp.released && !tp.moved && tp.y >= 590 && tp.y < 632) {
+            if (tp.x >= 440 && tp.x < 720) g_cancel = true;
+            if (tp.x >= 780 && tp.x < 920) --g_operationPage;
+            if (tp.x >= 940 && tp.x < 1080) ++g_operationPage;
+        }
         u64 now = progressNowMs();
-        if (now - g_lastUI >= 80) { g_lastUI = now; showBusy(g_driveBusyText); }
+        if (now - g_lastUI >= 80) { g_lastUI = now; showBusy(g_driveBusyText, true); }
     }
     return !g_cancel;
 }
@@ -953,6 +937,11 @@ static bool ensureDriveLogin(bool newAccount = false) {
     showBusy("Conectando ao Google Drive...");
     if (!newAccount && gd::loadSavedLogin()) return true;
 
+    if (!newAccount && (gd::lastErrorSource() == gd::ErrorSource::Storage ||
+                        gd::lastErrorSource() == gd::ErrorSource::Network || gd::sessionStatus().saved)) {
+        message("Conta preservada", "Não foi possível restaurar a sessão. Use Reconectar conta salva.\n" + gd::lastError());
+        return false;
+    }
     if (g_quit || g_session.menuPending) return false;
     std::string initialError = newAccount ? std::string() : gd::lastError();
     std::string url;
@@ -1614,11 +1603,26 @@ static void logoutAll() {
     if (!saved) message("Google Drive", "Sessão encerrada, mas a desconexão não foi salva. " + wrapText(gd::lastError(), 48));
 }
 
+// O mesmo caminho atende inicialização, menu central e menu rápido.
+// Falha transitória mantém a conta salva e nunca abre OAuth automaticamente.
+static void restoreDriveForMenu() {
+    if (gd::isLoggedIn() || !gd::autoLoginAvailable()) return;
+    OperationScope operation;
+    g_cancel = false;
+    showBusy("Restaurando conta Google Drive...", true);
+    if (gd::netInit()) gd::loadSavedLogin();
+}
+static std::string driveMenuLabel() {
+    const auto status = gd::sessionStatus();
+    return "Google Drive (" + (status.connected ? std::string("Conectado") : gd::connectionLabel()) + ")";
+}
 static void cloudMenu() {
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
+    restoreDriveForMenu();
     for (;;) {
+        const auto session = gd::sessionStatus();
         std::vector<std::string> options = {
-            "Entrar com Google", "Reconectar conta salva",
+            !session.readable ? "Verificar erro de armazenamento" : session.connected ? "Abrir o Google Drive neste painel" : session.saved ? "Reconectar conta salva" : "Entrar com Google", "Reconectar conta salva",
             std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
             panes[active].drive ? "Voltar este painel ao cartão SD" : "Abrir o Google Drive neste painel",
             "Desconectar conta", "Trocar de conta", "Esquecer esta conta", "Voltar"};
@@ -1629,10 +1633,23 @@ static void cloudMenu() {
             level.selection(r);
         if (r < 0 || r == 7) return;
         if (r == 0) {
-            if (gd::isLoggedIn()) message("Google Drive", "Conta conectada. Use Trocar de conta para autorizar outra.");
-            else if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
+            if (!session.readable) {
+                message("Conta preservada", "Não foi possível ler a conta no SD. Nenhuma nova autorização foi iniciada.\n" + gd::lastError());
+                continue;
+            }
+            if (session.connected) {
+                if (panes[active].drive) panes[active].reload();
+                else openFreshDrivePanel();
+                return;
+            } else if (session.saved) {
+                g_cancel = false;
+                showBusy("Reconectando conta salva...", true);
+                if (gd::netInit() && gd::reconnectSavedLogin()) { openFreshDrivePanel(); return; }
+                message("Google Drive", gd::lastError());
+            } else if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
         } else if (r == 1) {
-            showBusy("Reconectando conta salva...");
+            g_cancel = false;
+            showBusy("Reconectando conta salva...", true);
             if (gd::netInit() && gd::reconnectSavedLogin()) { resetDrivePanels(); openFreshDrivePanel(); return; }
             message("Google Drive", wrapText(gd::lastError(), 52));
         } else if (r == 2) {
@@ -1992,7 +2009,6 @@ static void wifiMenu() {
                       "confiável.",
                       {"Cancelar", "Iniciar FTP"}) != 1)
                 continue;
-            g_ftpConsent = true;
             std::string error;
             if (!wifi::start(error))
                 message("FTP indisponível", error);
@@ -2103,7 +2119,7 @@ static sfm::migration::Result verifyMigration(bool recheck) {
             drawText(fL, "Verificando a organização dos dados", 160, 225, C_TXT);
             drawText(fM, phase.name, 160, 285, C_TXT);
             if (phase.name == "Migração concluída") {
-                drawText(fM, "Verificação finalizada — 100%", 160, 330, C_DIM);
+                drawText(fM, "Verificação finalizada — 100%", 160, 330, C_READ);
                 fillRound(160, 375, 960, 16, 8, C_GRN);
             } else if (phase.total) {
                 const auto count = std::min(phase.completed, phase.total);
@@ -2111,14 +2127,14 @@ static sfm::migration::Result verifyMigration(bool recheck) {
                 drawText(fM,
                          std::to_string(count) + " / " + std::to_string(phase.total) +
                              " arquivos conferidos — " + std::to_string(percent) + "%",
-                         160, 330, C_DIM);
+                         160, 330, C_READ);
                 fillRound(160, 375, 960, 16, 8, C_PAN2);
                 if (percent)
                     fillRound(160, 375, std::max(16, int(percent * 960 / 100)), 16, 8, C_GRN);
             } else {
-                drawText(fM, "Em andamento " + std::string((now / 250) % 4 + 1, '.') + "", 160, 330, C_DIM);
+                drawText(fM, "Em andamento " + std::string((now / 250) % 4 + 1, '.') + "", 160, 330, C_READ);
             }
-            drawText(fS, "Aguarde. Os dados anteriores permanecem preservados.", 160, 425, C_DIM);
+            drawText(fS, "Aguarde. Os dados anteriores permanecem preservados.", 160, 425, C_READ);
             present();
         });
 }
@@ -2495,18 +2511,24 @@ static void transfersMenu() {
 }
 static void helpMenu() {
     nav::MenuScope level(g_menuStack, "Ajuda e atalhos");
-    const auto chapters = help::chapters();
-    std::vector<std::string> labels;
-    for (const auto &chapter : chapters)
-        labels.push_back(chapter.first);
-    while (!g_quit && !g_session.menuPending) {
-        int choice = modal("Ajuda e atalhos",
-                           "Escolha um assunto. Você pode consultar este guia sem alterar seus arquivos.",
-                           labels, level.selection());
-        if (choice < 0)
-            return;
-        level.selection(choice);
-        message(chapters[choice].first, chapters[choice].second);
+    Guide guide;
+    DirectionRepeat repeat;
+    while (!g_quit && !g_session.menuPending && appletMainLoop()) {
+        padUpdate(&pad); updateTouch(); pump();
+        const u64 down = padGetButtonsDown(&pad);
+        if (down & HidNpadButton_Plus) { g_session.menu(); return; }
+        if (down & HidNpadButton_Minus) quickMenu();
+        if (down & HidNpadButton_B) { if (guide.back()) return; }
+        const auto direction = readDirection(repeat);
+        guide.move(direction.x, direction.y);
+        if (down & HidNpadButton_ZL) guide.turn(-1);
+        if (down & HidNpadButton_ZR) guide.turn(1);
+        if (down & HidNpadButton_A) guide.open();
+        if (tp.released && !tp.moved) {
+            if (inRect(tp.x, tp.y, 80, 616, 260, 58)) { if (guide.back()) return; }
+            else guide.touch(tp.x, tp.y);
+        }
+        guide.draw(); present();
     }
 }
 static void quickMenu(bool operationActive) {
@@ -2518,11 +2540,12 @@ static void quickMenu(bool operationActive) {
         ~Reset() { g_quickOpen = false; }
     } reset;
     nav::MenuScope level(g_menuStack, "Menu rápido");
+    if (!operationActive) restoreDriveForMenu();
     while (!g_quit && !g_session.menuPending) {
         int choice = modal("Menu rápido",
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
                                            : "Escolha um serviço ou saia com confirmação.",
-                           {"Google Drive",
+                           {driveMenuLabel(),
                             "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
                             "Sair do aplicativo"},
                            level.selection());
@@ -2825,10 +2848,7 @@ int main(int argc, char** argv) {
         refreshSpace();
         panes[0].reload();
         panes[1].reload();
-        if (gd::autoLoginAvailable()) {
-            showBusy("Restaurando conta Google Drive...");
-            if (gd::netInit()) gd::loadSavedLogin();
-        }
+        restoreDriveForMenu();
         g_startupBusy = false;
         int frame = 0;
         while (!g_quit && appletMainLoop()) {

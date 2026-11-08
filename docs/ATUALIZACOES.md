@@ -1,10 +1,10 @@
-# Atualizações no console — 0.10.15 experimental
+# Atualizações no console
 
-## Referência corrente — 0.10.18 experimental
+## Referência corrente — 0.10.19 experimental
 
-Base PR #6 (`6c694ffb59d9282b02b041809ba1038192075e30`), branch `codex/ux-ajuda-menus-0-10-18`. [UX, implementação e limites](UX_0_10_18.md) · [Relato físico 0.10.17](RESULTADOS_FISICOS_0_10_17.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). Preservar aprovações; migração de origens legadas não foi testada no hardware. **Testes antigos 6/19 PENDENTES/SUSPENSOS**, sem convocação de reteste nesta missão. Seções de versões anteriores abaixo são históricas. Sem merge, Release ou instalação em dispositivo.
+Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
 
-> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+> A raiz canônica desde 0.10.17 é `sdmc:/switch/SwitchFileManager/`; origens legadas e backups são preservados. [Política atual](ORGANIZACAO_E_LOGS_0_10_17.md). Caminhos antigos de relatórios não são destinos de instalação.
 
 ## Estado e uso
 

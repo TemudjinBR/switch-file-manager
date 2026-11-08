@@ -19,6 +19,7 @@ static void seed() {
     panes[0].path = "sdmc:/fixtures";
     panes[0].reload();
     host_input::reset();
+    gd::testDir = "legacy";
     tp = {};
 }
 static void snapshot(const std::string &path) {
@@ -35,7 +36,101 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode == "ux-modal-back-touch") {
+    if (mode.rfind("ux19-quick-", 0) == 0) {
+        assert(argc == 3);
+        gd::testPort = std::atoi(argv[2]); gd::testDir = "legacy";
+        if (mode == "ux19-quick-retry") { assert(gd::netInit()); assert(!gd::loadSavedLogin()); }
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        padUpdate(&pad); handleInput();
+        const bool expected = mode != "ux19-quick-disabled" && mode != "ux19-quick-failure" && mode != "ux19-quick-storage";
+        assert(gd::isLoggedIn() == expected && !g_quit && !g_cancel);
+        if (expected) {
+            host_input::reset();
+            host_input::tap(HidNpadButton_A); // Drive no menu rápido
+            host_input::tap(HidNpadButton_A); // abrir painel, sem novo OAuth
+            host_input::tap(HidNpadButton_B);
+            quickMenu();
+            assert(panes[active].drive && gd::isLoggedIn());
+            assert(panes[active].items.size() == 1 && panes[active].items[0].name == "pasta fictícia");
+            host_input::reset();
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_A); // repetir: não alternar para SD
+            host_input::tap(HidNpadButton_B);
+            quickMenu();
+            assert(panes[active].drive && gd::isLoggedIn());
+            if (mode == "ux19-quick-logout") {
+                assert(gd::logout());
+                host_input::reset();host_input::tap(HidNpadButton_B);quickMenu();
+                assert(!gd::isLoggedIn());
+                assert(gd::reconnectSavedLogin());
+                host_input::reset();host_input::tap(HidNpadButton_B);quickMenu();
+                assert(gd::isLoggedIn());
+            }
+        }
+        assert(!g_quit);
+        if (mode == "ux19-quick-storage") {
+            assert(!gd::sessionStatus().readable);
+            host_input::reset();host_input::tap(HidNpadButton_A);host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B); // aviso
+            host_input::tap(HidNpadButton_B); // conta
+            host_input::tap(HidNpadButton_B); // menu rápido
+            quickMenu();assert(!gd::isLoggedIn() && !g_quit);
+        } else assert(gd::sessionStatus().saved);
+        gd::netExit();
+    } else if (mode == "ux19-ftp-quick-cancel") {
+        host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A); // FTP no menu rápido
+        host_input::tap(HidNpadButton_A); // pedir início
+        host_input::tap(HidNpadButton_A); // Cancelar é o padrão
+        host_input::tap(HidNpadButton_B);host_input::tap(HidNpadButton_B);
+        quickMenu();
+        assert(!wifi::running() && !g_quit && !g_cancel && socketInitCalls == 0);
+    } else if (mode == "ux19-no-ftp-controls") {
+        clearPreviewText();
+        g_pTitle = "Cópia local";g_pName = "sdmc:/fixtures/ação";
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_Y, 0};
+        tickProgress(true);
+        assert(!wifi::running() && !g_cancel && !g_quit);
+        for (const auto &row : previewText()) assert(row.original.find("FTP") == std::string::npos);
+        clearPreviewText();
+        showBusy("Carregando uma pasta local...");
+        for (const auto &row : previewText()) {
+            assert(row.original.find("FTP") == std::string::npos);
+            assert(row.original.find("Cancelar") == std::string::npos);
+        }
+    } else if (mode == "ux19-migration-layout") {
+        host_input::frames.assign(100,0);
+        clearPreviewText();
+        auto result = verifyMigration(false);
+        assert(result.ready && !result.code && !g_cancel);
+        for (const auto &row : previewText()) {
+            assert(row.original.find("FTP") == std::string::npos);
+            assert(row.original.find("Cancelar") == std::string::npos);
+            assert(row.original == row.rendered && row.x >= 120 && row.x + row.width <= 1160);
+        }
+    } else if (mode == "ux19-busy-pages") {
+        const std::string text = std::string(2500,'x') + "\nFINAL DO CAMINHO";
+        showBusy(text, true);
+        host_input::frames = {HidNpadButton_Right, 0};
+        g_lastUI = 0; assert(driveNetworkPump());
+        assert(g_operationPage == 1 && !g_cancel && !wifi::running());
+        host_input::reset();tp = {};
+        host_input::frames = {0,0};
+        host_input::touches = {{true,1010,610},{false,1010,610}};
+        g_lastUI = 0; assert(driveNetworkPump());
+        g_lastUI = 0; assert(driveNetworkPump());
+        assert(g_operationPage == 2 && !g_cancel && !g_quit);
+    } else if (mode == "ux19-help-back") {
+        clearPreviewText();drawMain();bool visible = false;
+        for (const auto &row : previewText())
+            if (row.original == "Ajuda e atalhos") { visible = true;assert(row.px == fM.px && row.y + row.px <= 638); }
+        assert(visible);
+        host_input::tap(HidNpadButton_A); // capítulo
+        host_input::tap(HidNpadButton_B); // índice
+        host_input::tap(HidNpadButton_B); // sair
+        helpMenu();
+        assert(host_input::position >= host_input::frames.size() - 1 && !g_quit && !g_cancel);
+    } else if (mode == "ux-modal-back-touch") {
         host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
         host_input::touches = {{true, 200, 610}, {false, 200, 610}};
         const auto result = modal("Teste do retorno", "", {"Voltar", "Informações"});
@@ -188,6 +283,17 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_B);
         wifiMenu();
         assert(!wifi::running() && !g_cancel && !g_quit);
+    } else if (mode == "preview-help-chapter") {
+        Guide guide;guide.selected = 5;guide.open();guide.draw();snapshot(argv[2]);
+    } else if (mode == "preview-progress") {
+        g_pTitle = "Baixando do Google Drive";
+        g_pName = "pasta de exemplo/arquivo com nome longo para demonstrar quebra completa no painel de progresso.bin";
+        g_pDone = 128*1024;g_pTotal = 1024*1024;
+        g_dlActive = true;g_dlStatus.state = gd::downloads::State::Downloading;
+        g_dlStatus.attempt = 1;g_dlStatus.maxAttempts = 5;
+        drawProgressOverlay();snapshot(argv[2]);
+    } else if (mode == "preview-busy") {
+        showBusy("Abrindo a pasta no Google Drive. Aguarde a resposta da rede.",true);snapshot(argv[2]);
     } else if (mode == "preview-updates") {
         assert(argc == 3);
         host_input::frames = {0, HidNpadButton_B, 0};

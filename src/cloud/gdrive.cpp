@@ -875,6 +875,11 @@ bool autoLoginAvailable() {
     if (!available && !isLoggedIn()) g_connectionState = !g_account.refresh.empty() && !g_account.forgotten ? ConnectionState::Disconnected : ConnectionState::AuthorizationRequired;
     return available;
 }
+SessionStatus sessionStatus() {
+    const bool loaded = loadAccount();
+    const bool saved = loaded && !g_account.forgotten && !g_account.refresh.empty();
+    return {isLoggedIn(), saved, saved && g_account.keep && g_account.enabled, connectionState(), loaded};
+}
 
 static void clearSession() {
     g_access.clear(); g_refresh.clear(); g_expiry = 0;

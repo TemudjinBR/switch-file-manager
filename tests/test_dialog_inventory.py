@@ -138,7 +138,8 @@ class DialogInventoryTests(unittest.TestCase):
             "downloadsMenu",
             "wifiMenu",
             "buildMenu",
-            "drawProgressOverlay",
+            "OperationPanel::draw",
+            "Guide::draw",
         ]:
             self.assertIn(name, functions)
 

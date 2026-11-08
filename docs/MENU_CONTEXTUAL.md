@@ -1,12 +1,10 @@
 # Menu global e contextual — Missão 3.6
 
-## Revisão corrente — 0.10.18 experimental
+## Revisão corrente — 0.10.19 experimental
 
-+ mantém Arquivos e pastas, Transferências, Organização, Sistema e Sobre, acrescentando **Ajuda e atalhos** e **Sair do aplicativo**. − abre o menu rápido; X permanece contextual; B volta um nível. Opções destacadas mostram explicações sem executar a função. Cancelar é o padrão das confirmações. [Detalhes da UX](UX_0_10_18.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). **Testes antigos 6/19 PENDENTES/SUSPENSOS.**
+[Legibilidade, ajuda em cartões, sessão Drive e carregamentos](CORRECOES_UX_0_10_19.md). Base PR #7, preservado. [Relato físico da 0.10.18](RESULTADOS_FISICOS_0_10_18.md) e [checklist focado](CHECKLIST_UX_0_10_19.md) prevalecem sobre históricos. +/X/−/B e seleção ZL+Y preservados; descrições ampliadas e comandos de carregamento contextuais. Testes físicos antigos 6 e 19 PENDENTES/SUSPENSOS; nenhum merge, Release ou instalação.
 
-Candidata **0.10.15 experimental**, sobre o SHA físico `46a2f1b` do PR #3. PRs #1 → #2 → #3 preservados; [resultados dos 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md). **Reteste das correções pendente**.
-
-A hierarquia agora mantém cada nível: B retorna um, + pede a raiz, − confirma saída. Corpo e opções usam páginas com largura medida, incluindo nomes dinâmicos e UTF-8. O [inventário gerado dos fontes](INVENTARIO_MENUS.md) e o teste do renderer percorrem todos os pontos, sem delegar ao proprietário uma inspeção de dezenas de telas. [Controles completos](CONTROLES.md).
++ mantém **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema**, **Sobre**, **Ajuda e atalhos** e **Sair do aplicativo**. − abre o menu rápido; X permanece contextual; B volta um nível. Cancelar é o padrão das confirmações. Textos e opções longos são paginados por largura medida; o [inventário automático](INVENTARIO_MENUS.md) é conferido no host. [Controles atuais](CONTROLES.md).
 
 ## Matriz de entrada
 

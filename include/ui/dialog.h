@@ -15,7 +15,7 @@ class Dialog {
     TextMeasure measure_;
     std::vector<std::string> descriptions_;
     bool actionsFirst_ = false;
-    size_t rowLimit() const { return descriptions_.empty() ? rows : 8; }
+    size_t rowLimit() const { return descriptions_.empty() ? rows : 7; }
     void build();
     bool visible(int option) const;
 

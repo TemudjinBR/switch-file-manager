@@ -1,11 +1,38 @@
 #include "ui/dialog.h"
 #include "ui/directional_input.h"
+#include "ui/guide.h"
 #include "ui/help.h"
+#include "ui/operation_panel.h"
 #include "ui/renderer.h"
 #include "updates/update_service.h"
+#include <algorithm>
 #include <cassert>
+#include <cctype>
+#include <cmath>
 #include <fstream>
 #include <iostream>
+static double luminance(sfm::ui::Col c) {
+    auto linear = [](int n) {
+        const double s = n / 255.0;
+        return s <= .04045 ? s / 12.92 : pow((s + .055) / 1.055, 2.4);
+    };
+    return .2126 * linear(c.r) + .7152 * linear(c.g) + .0722 * linear(c.b);
+}
+static double contrast(sfm::ui::Col a, sfm::ui::Col b) {
+    double x = luminance(a), y = luminance(b);
+    return (std::max(x, y) + .05) / (std::min(x, y) + .05);
+}
+static std::string compact(std::string s) {
+    s.erase(std::remove_if(s.begin(), s.end(), [](unsigned char c) { return std::isspace(c); }), s.end());
+    return s;
+}
+static void geometry() {
+    for (const auto &row : sfm::ui::previewText()) {
+        assert(row.original == row.rendered);
+        assert(row.x >= 80 && row.x + row.width <= 1200);
+        assert(row.y >= 20 && row.y + row.px <= 674);
+    }
+}
 int main(int argc, char **argv) {
     assert(argc > 1);
     std::string mode = argv[1];
@@ -29,7 +56,92 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
-    if (mode == "layout") {
+    if (mode == "contrast") {
+        assert(fM.px >= 26 && fM.px > fS.px);
+        assert(contrast(C_TXT, C_ACCD) >= 4.5);
+        assert(contrast(C_TXT, C_PANEL) >= 7);
+        assert(contrast(C_READ, C_PANEL) >= 7 && contrast(C_READ, C_PAN2) >= 7);
+        std::vector<std::string> descriptions = {help::description("Arquivos", "Excluir")};
+        Dialog dialog(
+            "Arquivos", "Confirme com cuidado.", {"Excluir"}, 0,
+            [](const std::string &s) { return textWidth(fM, s); }, descriptions, true);
+        clearPreviewText();
+        dialog.draw();
+        geometry();
+        bool description = false, heading = false;
+        for (const auto &row : previewText()) {
+            if (row.y >= 410 && row.y < 544) {
+                assert(row.px == fM.px);
+                description = true;
+            }
+            heading |= row.original == "O QUE ESTA OPÇÃO FAZ";
+        }
+        assert(description && heading);
+    } else if (mode == "guide-cards") {
+        Guide guide;
+        clearPreviewText();
+        guide.draw();
+        geometry();
+        assert(guide.chapter < 0 && guide.selected == 0);
+        guide.move(1, 1);
+        assert(guide.selected == 4);
+        guide.touch(840, 450);
+        assert(guide.chapter == 8);
+        assert(!guide.back() && guide.selected == 8);
+        assert(guide.back());
+        for (int i = 0; i < 9; ++i) {
+            guide.selected = i;
+            guide.open();
+            std::string actual;
+            for (size_t p = 0; p < guide.pages.size(); ++p) {
+                guide.page = p;
+                clearPreviewText();
+                guide.draw();
+                geometry();
+                for (const auto &part : guide.pages[p])
+                    for (const auto &line : part.lines)
+                        actual += line;
+            }
+            assert(compact(actual) == compact(help::chapters()[i].second));
+            assert(!guide.back());
+        }
+    } else if (mode == "operation-pages") {
+        for (const auto &stage :
+             {"Migração", "Abrindo pasta", "Google Drive", "Servidor FTP", "Atualização", "Cópia", "Erro"}) {
+            const std::string body = std::string(stage) + "\n" + std::string(2500, 'x') +
+                                     "\nÚltima linha — não cortar ação nem caminho.";
+            OperationPanel panel(stage, body);
+            std::string actual;
+            assert(panel.pages.size() > 1);
+            for (size_t p = 0; p < panel.pages.size(); ++p) {
+                panel.page = p;
+                clearPreviewText();
+                panel.draw();
+                geometry();
+                for (const auto &line : panel.pages[p])
+                    actual += line;
+                for (const auto &row : previewText()) {
+                    assert(row.original.find('%') == std::string::npos);
+                    assert(row.original.find("Cancelar") == std::string::npos);
+                }
+            }
+            assert(compact(actual) == compact(body));
+            panel.cancellable = true;
+            panel.quick = true;
+            panel.download = true;
+            panel.total = 100;
+            panel.done = 30;
+            clearPreviewText();
+            panel.draw();
+            geometry();
+            bool percent = false;
+            for (const auto &row : previewText())
+                percent |= row.original == "30%";
+            assert(percent);
+        }
+        OperationPanel longTitle(std::string(600, 't'), "corpo");
+        assert(longTitle.title == "Operação em andamento" && longTitle.pages.size() > 1);
+    } else if (mode == "layout") {
         std::vector<std::string> labels = {"Verificar atualizações",
                                            "Canal de atualização",
                                            "Histórico e novidades",
@@ -64,7 +176,7 @@ int main(int argc, char **argv) {
                         text = help::description(title, label);
             assert(!text.empty());
             auto rows =
-                wrapMeasured(text, Dialog::width - 80, [](const std::string &s) { return textWidth(fS, s); });
+                wrapMeasured(text, Dialog::width - 80, [](const std::string &s) { return textWidth(fM, s); });
             assert(rows.size() <= 4);
             std::cout << text << '\n';
         }
