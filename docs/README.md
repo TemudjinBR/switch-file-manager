@@ -1,5 +1,9 @@
 # Documentação do Switch File Manager
 
+## Entrega corrente — 0.10.16 experimental
+
+[Correção dirigida de FTP e ordenação](CORRECAO_FTP_ORDENACAO_0_10_16.md) · [Resultado físico 0.10.15: 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md). Preservar aprovações e retestar somente falhas 6/19. Os registros anteriores abaixo são históricos.
+
 ## Estabilização atual — 0.10.15 experimental
 
 Comece pela [referência técnica](REFERENCIA.md) e pela [entrega da 0.10.15](ESTABILIZACAO_0_10_15.md). A fonte de verdade física é o [consolidado dos 98 testes da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md), preservado sem reclassificar resultados. O [inventário de menus](INVENTARIO_MENUS.md) cobre os pontos reais de UI; a [instalação Android](VERSAO_E_INSTALACAO.md#instalação-pelo-android) preserva os dados existentes. Relatórios de missões anteriores abaixo são históricos.

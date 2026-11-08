@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.16 — experimental, correção dirigida de FTP e tamanho
+
+- Preserva o contrato físico da 0.10.15: 16 aprovados, duas falhas, sete não testados; PR #4 intacto.
+- STOR só confirma 226 após reabrir, conferir tamanho/SHA-256 do destino e verificar o backup da substituição. Falhas preservam arquivos e registram caminhos/etapas/errno/Result/rename/resposta; comandos de alteração posteriores são rastreados.
+- Tamanho local consultado por fstat, zero e desconhecido separados, ordenação numérica/inversão/desempate/foco e diagnóstico de metadados. Pastas continuam por nome, sem varredura recursiva.
+- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
+
 ## 0.10.15 — experimental, estabilização final (07/11/2026)
 
 - Preserva o contrato físico da 0.10.14: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados; não reclassifica host como aprovação no console.

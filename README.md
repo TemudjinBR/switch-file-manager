@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.15 experimental — estabilização pelos 98 testes</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.16 experimental — correção dirigida de FTP e tamanho</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,8 +19,8 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/menu-global-sobre-0-10-14...codex/estabilizacao-final-0-10-15">Candidata 0.10.15</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/pull/3">Base anterior (PR #3)</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/estabilizacao-final-0-10-15...codex/correcao-ftp-ordenacao-0-10-16">Candidata 0.10.16</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
@@ -34,9 +34,9 @@ Além das operações no microSD, reúne seleção em lote, busca, favoritos, hi
 
 **Estado atual:** o aplicativo e esta revisão continuam experimentais. “Implementado” significa que o recurso existe no código e pode ser acionado; a validação automática, a compilação e os testes físicos são evidências distintas. Consulte a [matriz de testes](docs/TESTES.md) e o [relatório da revisão](docs/RELATORIO_VALIDACAO.md).
 
-> **Referência obrigatória:** os [98 testes físicos da 0.10.14](docs/VALIDACAO_FISICA_0_10_14_FINAL.md) encerraram com **81 aprovações, 10 falhas, 1 bloqueado, 4 não executados e 2 dispensados**. A **0.10.15 experimental** corrige downloads, menus, organização, FTP e estados do atualizador com testes no host e build nativo. **O reteste no Lite ainda está pendente.** O acesso, a persistência e a reconexão Drive aprovados são preservados; o relato **“Falha ao salvar login no cartão SD.”** é histórico. [Entrega técnica e checklist curto](docs/ESTABILIZACAO_0_10_15.md).
+> **Estado físico mais recente:** a [0.10.15 teve 16 aprovações, duas falhas e sete não testados](docs/VALIDACAO_FISICA_0_10_15_FINAL.md). A **0.10.16 experimental** trata FTP 226 sem arquivo visível e ordenação por tamanho, preservando B e downloads/pausa/cancelamento aprovados. **Reteste físico das correções pendente**, somente itens 6 e 19. [Relatório, artefatos e checklist mínimo](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). O [contrato histórico dos 98 testes](docs/VALIDACAO_FISICA_0_10_14_FINAL.md) permanece preservado; “Falha ao salvar login no cartão SD.” é relato histórico, não uma nova pendência OAuth.
 
-## Menu global e ações contextuais — 0.10.15 experimental
+## Menu global e ações contextuais — 0.10.16 experimental
 
 **+ Menu** abre sempre as cinco categorias: **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema** e **Sobre**, em qualquer painel, com ou sem seleção.
 
@@ -46,7 +46,7 @@ Além das operações no microSD, reúne seleção em lote, busca, favoritos, hi
 
 **Sobre** é a quinta categoria da raiz: arte oficial em 256×256 RGB, descrição, autoria, versão/build reais, canal de atualizações e repositório; abaixo, apoio voluntário com o QR Pix original. **Sistema** contém apenas Atualizações e Versão e diagnósticos.
 
-A branch `codex/estabilizacao-final-0-10-15` parte do SHA físico `46a2f1b` do [PR #3](https://github.com/TemudjinBR/switch-file-manager/pull/3), preservando os PRs #1 → #2 → #3. **B volta um nível**, e somente na raiz fecha o menu. Textos longos e opções usam páginas com indicador; ←/→ ou ZL/ZR mudam página e A avança o texto antes de confirmar opções. [Inventário integral](docs/INVENTARIO_MENUS.md) · [Mapa dos controles](docs/CONTROLES.md). As filas local, FTP e Drive continuam independentes.
+A branch `codex/correcao-ftp-ordenacao-0-10-16` parte do SHA físico `b80ac25` do [PR #4](https://github.com/TemudjinBR/switch-file-manager/pull/4), preservando os PRs #1 → #2 → #3 → #4. **B volta um nível**, e somente na raiz fecha o menu. Textos longos e opções usam páginas com indicador; ←/→ ou ZL/ZR mudam página e A avança o texto antes de confirmar opções. [Inventário integral](docs/INVENTARIO_MENUS.md) · [Mapa dos controles](docs/CONTROLES.md). As filas local, FTP e Drive continuam independentes.
 
 ## Por que usar
 
@@ -65,7 +65,7 @@ A branch `codex/estabilizacao-final-0-10-15` parte do SHA físico `46a2f1b` do [
 
 ## Funcionalidades disponíveis
 
-O catálogo abaixo cobre os menus, submenus e módulos da revisão 0.10.15. Todas as categorias estão **implementadas**; Google Drive permanece **experimental**, com reteste de downloads pendente. A [referência de funcionalidades](docs/FUNCIONALIDADES.md) relaciona cada categoria ao código e detalha limites de sessão, persistência e validação.
+O catálogo abaixo cobre os menus, submenus e módulos da revisão 0.10.16. Todas as categorias estão **implementadas**; Google Drive permanece **experimental**, com reteste de downloads pendente. A [referência de funcionalidades](docs/FUNCIONALIDADES.md) relaciona cada categoria ao código e detalha limites de sessão, persistência e validação.
 
 ### 1. Interface e navegação
 
@@ -96,7 +96,7 @@ O atalho **ZL mantido + Y acionado**, ou **+ Menu → Organização → Seleçã
 
 ### 4. Organização e localização
 
-- **Ordenar por nome, tamanho, data ou tipo** e **inverter a ordem**; as pastas continuam agrupadas antes dos arquivos. Tamanho começa pelos maiores, data pelos mais recentes.
+- **Ordenar por nome, tamanho, data ou tipo** e **inverter a ordem**; as pastas continuam agrupadas antes dos arquivos. Tamanho começa pelos maiores, data pelos mais recentes. Em tamanho, arquivos locais são conferidos por descritor; desconhecidos aparecem como ? e ficam no fim. Pastas continuam agrupadas por nome. Detalhes de tamanhos mostra bytes e diagnóstico de leitura.
 - **Buscar por nome**, filtrar a pasta atual, limpar a busca e atualizar os dois painéis. Não é busca recursiva no cartão; a comparação usa o tratamento de caixa existente no código, sem promessa de normalização de todos os acentos.
 - **Favoritos locais:** adicionar a pasta atual, abrir uma favorita e removê-la da lista.
 - **Histórico local:** reabrir diretórios recentes e limpar o histórico com confirmação. Guarda até 15 caminhos, sem a raiz do SD.
@@ -118,7 +118,7 @@ A fila aceita **até 20 tarefas**, cada uma podendo conter vários itens, soment
 - **Gerenciar a conta**: Entrar com Google, Manter conectado, Reconectar conta salva, Desconectar conta, Trocar de conta e Esquecer esta conta. O nome é mostrado quando a API o disponibiliza.
 - Retornar um painel do Drive ao SD sem necessariamente desconectar a conta.
 
-A correção de persistência da Missão 3 continua preservada na 0.10.15: o login só é confirmado após gravar e reler o token. Erros locais aparecem como **SD**, separados das respostas **Google** e de **Rede**; uma autorização recebida pode ser salva novamente pelo botão **Tentar salvar login novamente**, sem repetir a troca de código. Acesso, persistência e reconexão foram aprovados no relatório físico da 0.10.14; os downloads corrigidos e os novos diagnósticos exigem reteste dirigido no Lite. **Mover SD ↔ Drive está bloqueado**, copiar diretamente Drive → Drive não é suportado, documentos nativos Google não são exportados e ZIP remoto não está disponível. PKCE S256 e state protegem a autorização atual, ainda experimental; a API usa HTTPS nativo no console; o formulário local de configuração usa HTTP na porta 8080 e deve ser aberto somente em rede confiável.
+A correção de persistência da Missão 3 continua preservada na 0.10.16: o login só é confirmado após gravar e reler o token. Erros locais aparecem como **SD**, separados das respostas **Google** e de **Rede**; uma autorização recebida pode ser salva novamente pelo botão **Tentar salvar login novamente**, sem repetir a troca de código. Acesso, persistência e reconexão foram aprovados no relatório físico da 0.10.14. Arquivos/pastas Drive, listagem, pausa e cancelamento passaram no relato da 0.10.15; recuperação antiga (16) não foi testada. Esta candidata preserva esses fluxos e solicita reteste físico somente de tamanho e FTP. **Mover SD ↔ Drive está bloqueado**, copiar diretamente Drive → Drive não é suportado, documentos nativos Google não são exportados e ZIP remoto não está disponível. PKCE S256 e state protegem a autorização atual, ainda experimental; a API usa HTTPS nativo no console; o formulário local de configuração usa HTTP na porta 8080 e deve ser aberto somente em rede confiável.
 
 **Downloads recuperaveis:** espaco livre verificado antes de requisitar dados, reinicio do zero mediante escolha na UI quando a retomada e recusada, checkpoint local com CRC, versao remota conferida, Range/If-Range, espera progressiva limitada, pausa/continuacao/cancelamento por X/B ou toque e recuperacao em **+ Menu → Transferências → Downloads do Drive** apos reiniciar. O destino final so aparece completo. Parciais ficam em area tecnica separada; cancelar preserva o parcial e exige escolha explicita para continuar. [Contrato e limites](docs/DOWNLOADS_DRIVE.md).
 
@@ -131,7 +131,7 @@ A correção de persistência da Missão 3 continua preservada na 0.10.15: o log
 - **Modos passivo e ativo**, listagens LIST/NLST/MLSD/MLST e **retomada de download com REST**. A retomada de upload é recusada.
 - **Estado do servidor:** clientes conectados, arquivos concluídos, total transferido e última atividade. O cabeçalho também informa clientes, listagens e arquivos; o limite de código é de quatro clientes.
 
-**O diretório remoto é definido pelo CWD/caminho enviado pelo cliente FTP, independentemente dos painéis do aplicativo.** Após CWD recusado, upload relativo é bloqueado até escolher um diretório válido. A tela mostra o último resultado/destino; falhas preservam parciais e backups.
+**O diretório remoto é definido pelo CWD/caminho enviado pelo cliente FTP, independentemente dos painéis do aplicativo.** Após CWD recusado, upload relativo é bloqueado até escolher um diretório válido. A tela mostra resultado/destino, caminhos e tamanhos. A candidata só envia 226 após reabrir o destino e conferir tamanho/SHA-256; verifica backup na substituição e preserva material em falhas.
 
 O ciclo de sockets é compartilhado com o Drive, sem segunda inicialização nem encerramento indevido. Falhas registram `Result` para diagnóstico; a correção candidata do relato no Lite exige validação física.
 
@@ -195,7 +195,7 @@ HTTPS verifica certificados/nome/data. SHA-256 e metadados vinculam o NRO e o au
 ## Canais e downloads
 
 - **Canal estável: v0.10.7**, Release pública legada, cuja homologação não foi auditada nesta missão; não equivale a homologar as funções novas desta branch. [Releases públicas](https://github.com/TemudjinBR/switch-file-manager/releases/latest).
-- **Candidata 0.10.15 experimental:** branch `codex/estabilizacao-final-0-10-15`, derivada do [PR #3](https://github.com/TemudjinBR/switch-file-manager/pull/3); base preservada no [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1) e [artefatos Actions](https://github.com/TemudjinBR/switch-file-manager/actions/workflows/build.yml). O ZIP externo inclui NRO, auxiliar, ZIP para SD, manifestos e checksums.
+- **Candidata 0.10.16 experimental:** branch `codex/correcao-ftp-ordenacao-0-10-16`, derivada do [PR #4](https://github.com/TemudjinBR/switch-file-manager/pull/4); base preservada no [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1) e [artefatos Actions](https://github.com/TemudjinBR/switch-file-manager/actions/workflows/build.yml). O ZIP externo inclui NRO, auxiliar, ZIP para SD, manifestos e checksums.
 - A checagem no console usa **Releases públicas com update.json**, não artefatos privados do Actions. Pré-Releases experimentais podem ser disponibilizadas pelo workflow manual; não são oferecidas como estáveis. Nesta missão não se acionou publicação ou merge.
 
 Cada número X.Y.Z é único. Uma pré-Release publicada não é convertida automaticamente em estável; outra versão e homologação são necessárias. Publicação estável exige revisão, checks, proteção da main e aprovação física do commit/binários exatos. [Processo de promoção](docs/PROMOCAO_E_RELEASES.md).
@@ -214,7 +214,7 @@ Sem datas prometidas. O [roadmap](docs/ROADMAP.md) detalha prioridades e limites
 
 ## Como instalar
 
-1. **Escolha a origem:** [Releases](https://github.com/TemudjinBR/switch-file-manager/releases) reúne versões públicas; a última verificada nesta missão é a **v0.10.7**. Esta estabilização contém a **0.10.15 experimental**, sobre os PRs #1, #2 e #3 preservados e os [artefatos de Actions](https://github.com/TemudjinBR/switch-file-manager/actions) são para testes.
+1. **Escolha a origem:** [Releases](https://github.com/TemudjinBR/switch-file-manager/releases) reúne versões públicas; a última verificada nesta missão é a **v0.10.7**. Esta correção contém a **0.10.16 experimental**, sobre os PRs #1 a #4 preservados e os [artefatos de Actions](https://github.com/TemudjinBR/switch-file-manager/actions) são para testes.
 2. **Baixe `SwitchFileManager.nro`** e o checksum correspondente. A Release v0.10.7 oferece o NRO avulso; não pressupõe o ZIP de distribuição criado no desenvolvimento atual.
 3. **Confira o SHA-256** com uma ferramenta de confiança e coloque o NRO em `sdmc:/switch/Switch File Manager/` no microSD. Se estiver usando o ZIP de teste, extraia sua pasta `switch` na raiz do cartão.
 4. **Abra pelo Homebrew Menu** em um console desbloqueado com Atmosphère. Preserve as configurações já existentes em `switch/switch-manager`.
@@ -273,7 +273,7 @@ O uso do FTP local não exige serviço pago. Drive requer conta e projeto OAuth 
 | `third_party/` | Bibliotecas incorporadas com seus créditos e licenças. |
 | `.github/workflows/` | CI e publicação manual com critérios separados. |
 
-A arquitetura modular e a apresentação anteriores foram preservadas. `VERSION` está em **0.10.15** e é a fonte para NACP, pacote e log inicial. A Missao 3.2 preserva diagnosticos FTP/NRO e downloads recuperaveis, amplia sessoes BSD, evita esperas bloqueantes e testa FTP + Drive sobrepostos; o logotipo e as demais funcionalidades permanecem preservados.
+A arquitetura modular e a apresentação anteriores foram preservadas. `VERSION` está em **0.10.16** e é a fonte para NACP, pacote e log inicial. A Missao 3.2 preserva diagnosticos FTP/NRO e downloads recuperaveis, amplia sessoes BSD, evita esperas bloqueantes e testa FTP + Drive sobrepostos; o logotipo e as demais funcionalidades permanecem preservados.
 
 ```bash
 python3 tests/run.py

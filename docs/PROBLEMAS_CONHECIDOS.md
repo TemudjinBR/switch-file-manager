@@ -1,4 +1,10 @@
-# Problemas conhecidos e limites — 0.10.15 experimental
+# Problemas conhecidos — 0.10.16 experimental
+
+## Estado físico mais recente
+
+[0.10.15: 16 aprovados, duas falhas e sete não testados](VALIDACAO_FISICA_0_10_15_FINAL.md). B em quatro níveis e downloads Drive/pausa/cancelamento foram aprovados pelo proprietário; não reabrir essas falhas antigas. Pendências desta missão: **6, tamanho; 19, FTP 226 sem arquivo visível**. A 0.10.16 tem proteção de publicação e metadados/diagnósticos reforçados, ainda sem reteste físico. O comportamento normal não falha no host; simulações não demonstram a causa exclusiva no Lite.
+
+Após erro de publicação, novos bytes podem estar no parcial ou no destino, e o anterior no backup. Nenhum deles é apagado/rollback especulativo. Verificação integral adiciona E/S proporcional ao tamanho, sem garantia contra falha elétrica ou alterações externas posteriores. Pastas permanecem agrupadas por nome; sem soma recursiva para ordenação. [Limites, resultados e checklist mínimo](CORRECAO_FTP_ORDENACAO_0_10_16.md). Estados da 0.10.14/0.10.15 descritos abaixo são históricos, preservados como contrato.
 
 ## Referência física e estado da candidata
 

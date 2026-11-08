@@ -1,8 +1,8 @@
 # Relatórios de validação
 
-## Entrega corrente — estabilização 0.10.15
+## Entrega corrente — correção dirigida 0.10.16
 
-O relatório atual é [ESTABILIZACAO_0_10_15.md](ESTABILIZACAO_0_10_15.md), usando o [consolidado dos 98 testes físicos](VALIDACAO_FISICA_0_10_14_FINAL.md) como contrato. Os registros abaixo permanecem como evidência histórica de execuções anteriores, sem reclassificação retroativa.
+O relatório atual é [CORRECAO_FTP_ORDENACAO_0_10_16.md](CORRECAO_FTP_ORDENACAO_0_10_16.md), usando o [relato físico da 0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md) e preservando o [contrato histórico dos 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md). Os registros abaixo permanecem como evidência histórica de execuções anteriores, sem reclassificação retroativa.
 
 ## Base, estado remoto e preservação
 

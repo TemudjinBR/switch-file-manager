@@ -1,5 +1,11 @@
 # Inventário completo de funcionalidades
 
+## Candidata 0.10.16
+
+**Detalhes de tamanhos (somente leitura)**, em Organização → Ordenar e buscar, mostra bytes do catálogo/descritor, origem dos valores e errno/Result, sem somar pastas recursivamente.
+
+Correção dirigida de confirmação FTP e tamanho; [relatório atual](CORRECAO_FTP_ORDENACAO_0_10_16.md), com contrato físico 16/2/7 da 0.10.15. B e downloads/pausa/cancelamento aprovados preservados, sem funcionalidades futuras novas. O restante do inventário descreve recursos existentes e históricos.
+
 ## Estado atual — 0.10.15 experimental
 
 O [relatório físico da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md) registra 81 aprovações; os resultados históricos nas tabelas abaixo não substituem esse consolidado. Correções da candidata: downloads/checkpoints/diagnósticos, menu hierárquico e páginas integrais, ordenação preservando foco, data remota, seleção avançada acessível também por Organização, FTP com destino/resultado explícito e estado offline/cache/notas do atualizador.

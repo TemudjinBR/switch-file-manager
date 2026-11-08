@@ -1,5 +1,11 @@
 # Referência do Switch File Manager
 
+## Continuação corrente — 0.10.16
+
+Base física b80ac25/PR #4, branch `codex/correcao-ftp-ordenacao-0-10-16`, PR dependente com base `codex/estabilizacao-final-0-10-15`. Não modificar os PRs #1–#4 nem main. Leia [correção dirigida](CORRECAO_FTP_ORDENACAO_0_10_16.md) e [contrato físico 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md) antes dos históricos.
+
+FTP: finalizeUpload/proveFile verificam anterior/backup/destino por tamanho e SHA antes de 226; falha preserva todos os caminhos. Diagnóstico diferencia recebimento, publicação e resposta enviada, com origem/errno/Result. `include/security/sha256.h` compartilha o algoritmo incremental existente; updater usa alias, sem mudança de algoritmo. Ordenação: refreshSizes lê fstat, preserva desconhecido, desempata e mostra fonte/bytes via sizeSummary. Nenhuma alteração em OAuth/Drive, ícone ou hierarquia B. Repetir somente os testes físicos 6/19 após CI e NROs verificados.
+
 ## Ponto de continuação — 0.10.15 experimental
 
 Branch `codex/estabilizacao-final-0-10-15`, base exata `46a2f1b96665160c5e38d856ef11a516b281beec` do PR #3. Novo PR deve ter como base `codex/menu-global-sobre-0-10-14`; não usar main nem alterar PRs #1/#2/#3. [Relatório de entrega](ESTABILIZACAO_0_10_15.md) e [contrato físico](VALIDACAO_FISICA_0_10_14_FINAL.md) prevalecem sobre relatos históricos mais abaixo.

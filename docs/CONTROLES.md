@@ -1,6 +1,6 @@
-# Controles e navegação — 0.10.15 experimental
+# Controles e navegação — 0.10.16 experimental
 
-Controles básicos aprovados no relatório físico da 0.10.14; correções de hierarquia, seleção avançada e textos longos da 0.10.15 **PENDENTES DE RETESTE no Switch Lite**. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
+B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.16 preserva esses controles; as pendências dirigidas são tamanho (6) e FTP (19), sem exigir repetir B/Drive. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
 ## Tela principal
 
