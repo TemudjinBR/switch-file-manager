@@ -43,7 +43,7 @@ bool Service::store(std::string &error) {
                         ",\"last_check\":" + std::to_string(preferences.lastCheck) +
                         ",\"retry_after\":" + std::to_string(preferences.retryAfter) +
                         ",\"pending\":" + quote(preferences.pending) + "}";
-    if (!gd::persist::save(officialDirectory, gd::persist::File::Updates, value, disk)) {
+    if (!gd::persist::save(paths::kConfigDir, gd::persist::File::Updates, value, disk)) {
         error = "Preferencia nao gravada: " + gd::persist::describe(disk);
         return false;
     }
@@ -55,7 +55,7 @@ void Service::initialize(std::string path, std::string ver, std::string build) {
     identity = std::move(build);
     std::string text;
     gd::persist::Error disk;
-    if (gd::persist::load(officialDirectory, gd::persist::File::Updates, text, disk)) {
+    if (gd::persist::load(paths::kConfigDir, gd::persist::File::Updates, text, disk)) {
         Json json;
         if (!parseJson(text, json) || json.integer("schema") != 1 ||
             (json.str("channel") != "stable" && json.str("channel") != "experimental") ||
@@ -130,6 +130,10 @@ bool Service::check(bool startup, std::string &error) {
 bool Service::download(std::string &error) { return launch(true, error); }
 bool Service::launch(bool download, std::string &error) {
     std::lock_guard<std::mutex> guard(mutex);
+    if (!paths::storageReady) {
+        error = "Migração pendente: concluir em Sistema > Versão e diagnósticos antes de atualizar";
+        return false;
+    }
     if (current.busy) {
         error = "Tarefa em curso";
         return false;

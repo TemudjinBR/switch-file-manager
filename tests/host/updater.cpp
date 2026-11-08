@@ -133,6 +133,8 @@ int main(int argc, char **argv) {
         bool crash = hook.rfind("crash=", 0) == 0;
         testFault(hook.substr(hook.find('=') + 1), 28, crash);
     }
+    if (mode == "in-use")
+        sfm::paths::setExecutable(officialTarget);
     bool ok = install(t, mode == "rollback", error);
     std::cerr << error;
     return ok ? 0 : 1;

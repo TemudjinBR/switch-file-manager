@@ -1,18 +1,19 @@
 #include "cloud/credential_store.h"
+#include "core/paths.h"
 #include "sfm_diag.h"
+#include <algorithm>
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dirent.h>
 #include <fcntl.h>
+#include <limits>
 #include <mutex>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <dirent.h>
 #include <vector>
-#include <algorithm>
-#include <cstdint>
-#include <limits>
 
 namespace gd::persist {
 namespace {
@@ -237,11 +238,21 @@ std::string describe(const Error& error) {
 
 bool ensureDirectory(const std::string& root, Error& error) {
     std::lock_guard<std::mutex> guard(storeLock); error = {};
+    if (root == sfm::paths::kConfigDir && !sfm::paths::storageReady) {
+        error.stage = "migracao-pendente";
+        error.code = EBUSY;
+        return false;
+    }
     return ensure(root, error);
 }
 
 bool load(const std::string& root, File file, std::string& data, Error& error, const char* phase) {
     std::lock_guard<std::mutex> guard(storeLock); error = {};
+    if (root == sfm::paths::kConfigDir && !sfm::paths::storageReady) {
+        error.stage = "migracao-pendente";
+        error.code = EBUSY;
+        return false;
+    }
     const std::string path = pathFor(root, file);
     if (!recover(path, file, error)) return false;
     bool present = false;
@@ -252,6 +263,11 @@ bool load(const std::string& root, File file, std::string& data, Error& error, c
 
 bool save(const std::string& root, File file, const std::string& data, Error& error) {
     std::lock_guard<std::mutex> guard(storeLock); error = {};
+    if (root == sfm::paths::kConfigDir && !sfm::paths::storageReady) {
+        error.stage = "migracao-pendente";
+        error.code = EBUSY;
+        return false;
+    }
     if (data.empty() || data.size() > maxBytes) return fail(error, file, "validar-dados", data.empty() ? EINVAL : EFBIG);
     if (!ensure(root, error)) return false;
     const std::string path = pathFor(root, file);
@@ -319,6 +335,11 @@ bool eraseMatching(const std::string& root, File file,
                    const std::function<EraseDecision(const std::string&)>& decide,
                    unsigned& unknown, Error& error) {
     std::lock_guard<std::mutex> guard(storeLock); error = {};
+    if (root == sfm::paths::kConfigDir && !sfm::paths::storageReady) {
+        error.stage = "migracao-pendente";
+        error.code = EBUSY;
+        return false;
+    }
     std::vector<Entry> files;
     if (!entries(root, file, files, error, true)) return false;
     bool ok = true;

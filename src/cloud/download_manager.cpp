@@ -50,8 +50,10 @@ bool sd(Error &error, const char *stage, int code, const std::string &path = "",
 #else
     (void)nativeFailure;
 #endif
-    fail(error, Kind::Storage, stage, code ? code : EIO,
-         "Dados preservados. Consulte Downloads do Drive para o diagnóstico.");
+    error = {Kind::Storage, stage, code ? code : EIO,
+             "Dados preservados. Consulte Downloads do Drive para o diagnóstico."};
+    sfm_diag::event(sfm_diag::Level::Error, "DRIVE_DOWNLOAD", stage, error.code,
+                    "Falha local de armazenamento; dados preservados", path);
     error.path = path;
     error.result = result;
     return false;
@@ -150,8 +152,14 @@ bool load(const std::string &dir, Job &job, Error &error) {
     const std::string key = dir.substr(dir.find_last_of('/') + 1);
     auto candidate = [&](const std::string &path) -> bool {
         struct stat info {};
-        if (lstat(path.c_str(), &info) != 0)
+        if (lstat(path.c_str(), &info) != 0) {
+            if (errno == ENOENT) {
+                error = {Kind::Storage, "arquivo-ausente", ENOENT, "Sem checkpoint neste candidato"};
+                error.path = path;
+                return false;
+            }
             return sd(error, "examinar-registro", errno, path, true);
+        }
         if (!S_ISREG(info.st_mode) || info.st_size < 0 || uint64_t(info.st_size) > 32768)
             return sd(error, "tipo-tamanho-registro", EINVAL, path);
         int flags = O_RDONLY;
@@ -244,15 +252,20 @@ bool load(const std::string &dir, Job &job, Error &error) {
             return a.backup;
         return a.slot > b.slot;
     });
+    Error copyError;
     for (const auto &copy : copies)
         if (candidate(copy.path)) {
             job.recoveredFrom = copy.path;
-            sfm_diag::write("DRIVE_DOWNLOAD", "registro-recuperado por cópia validada; primário preservado");
+            sfm_diag::event(sfm_diag::Level::Warning, "DRIVE_DOWNLOAD", "registro-recuperado", 0,
+                            "Cópia validada; primário preservado", dir);
             return true;
-        }
-    error = primaryError;
-    if (primaryError.code == ENOENT && copies.empty())
-        return sd(error, "arquivo-ausente", ENOENT, dir);
+        } else if (error.code != ENOENT)
+            copyError = error;
+    error = primaryError.code == ENOENT && !copyError.stage.empty() ? copyError : primaryError;
+    if (primaryError.code == ENOENT && copies.empty()) {
+        error.path = primary;
+        return false;
+    }
     return false;
 }
 bool save(const std::string& dir, const Job& job, Error& error) {
@@ -706,6 +719,9 @@ bool list(const std::string &area, const std::string &owner, std::vector<Job> &j
         if (!load(dir, job, problem) || keyFor(job.owner, job.id, job.destination) != key ||
             !safeDestination(job.destination)) {
             ++invalid;
+            sfm_diag::event(problem.code == ENOENT ? sfm_diag::Level::Warning : sfm_diag::Level::Error,
+                            "DRIVE_DOWNLOAD", problem.code == ENOENT ? "tarefa-orfa" : problem.stage,
+                            problem.code, "Tarefa sem registro utilizável; arquivos preservados", dir);
             if (issues)
                 issues->push_back(
                     {dir, problem.stage.empty() ? "vincular-registro" : problem.stage,

@@ -39,6 +39,16 @@ def minimal_nro(root=ROOT, title_name='Switch File Manager'):
 
 
 class DistributionTests(unittest.TestCase):
+    def test_canonical_package_paths_match_runtime_definitions(self):
+        from runtime_paths import runtime_path
+        from package import SD_PATH, HELPER_SD_PATH
+        self.assertEqual(runtime_path('kMainNro'),'sdmc:/'+SD_PATH)
+        self.assertEqual(runtime_path('kHelperNro'),'sdmc:/'+HELPER_SD_PATH)
+        root=runtime_path('kAppRoot')
+        for key in ('kConfigDir','kDownloadDir','kBackupDir','kUpdateDir','kCacheDir','kLogDirectory','kLogFile'):
+            self.assertTrue(runtime_path(key).startswith(root+'/'))
+        self.assertNotIn('Switch File Manager',SD_PATH)
+
     def test_metadata_and_invalid_segments(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'format.nro'
@@ -67,9 +77,9 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(package(nro, directory).read_bytes(), first)
         digest = hashlib.sha256(Path(nro).read_bytes()).hexdigest()
         with zipfile.ZipFile(archive) as z:
-            self.assertEqual(set(z.namelist()), {SD_PATH, 'switch/Switch File Manager/SfmUpdateHelper.nro', 'LEIA-ME.txt', 'manifest.json', 'SHA256SUMS'})
+            self.assertEqual(set(z.namelist()), {SD_PATH, 'switch/SwitchFileManager/SfmUpdateHelper.nro', 'LEIA-ME.txt', 'manifest.json', 'SHA256SUMS'})
             self.assertEqual(z.read(SD_PATH), Path(nro).read_bytes())
-            self.assertEqual(z.read('switch/Switch File Manager/SfmUpdateHelper.nro'), helper.read_bytes())
+            self.assertEqual(z.read('switch/SwitchFileManager/SfmUpdateHelper.nro'), helper.read_bytes())
             manifest = json.loads(z.read('manifest.json'))
             self.assertEqual(manifest['versao'], read_version())
             self.assertEqual(manifest['caminho_instalacao'], SD_PATH)
@@ -100,7 +110,7 @@ class DistributionTests(unittest.TestCase):
     def test_installation_inspector_finds_old_duplicate_without_modifying_it(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            current = root / 'switch/Switch File Manager/SwitchFileManager.nro'
+            current = root / 'switch/SwitchFileManager/SwitchFileManager.nro'
             current.parent.mkdir(parents=True)
             current.write_bytes(minimal_nro())
             old = root / 'switch/SwitchFileManager.nro'

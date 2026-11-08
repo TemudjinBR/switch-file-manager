@@ -11,9 +11,11 @@ import zipfile
 from validate_nro import validate
 from version import ROOT, read_version
 from prepare import build_identity
+from runtime_paths import SD_DIRECTORY
 
 NRO_NAME = "SwitchFileManager.nro"
-SD_PATH = "switch/Switch File Manager/" + NRO_NAME
+SD_PATH = SD_DIRECTORY + "/" + NRO_NAME
+HELPER_SD_PATH = SD_DIRECTORY + "/SfmUpdateHelper.nro"
 
 
 def package(nro, output, root=ROOT, helper=None, channel="experimental"):
@@ -71,7 +73,10 @@ def package(nro, output, root=ROOT, helper=None, channel="experimental"):
         "Confira Build e caminho em + Menu > Sistema > Versão e diagnósticos.\n"
         "Se a identidade não corresponder a este manifesto, outro NRO foi aberto.\n"
         "Não apague arquivos ocultos ou cópias antigas automaticamente; identifique o caminho primeiro.\n"
-        "As configurações existentes em switch/switch-manager são preservadas.\n"
+        "Migração automática: switch/switch-manager e switch/Switch File Manager permanecem preservadas.\n"
+        "Dados ativos: switch/SwitchFileManager/config, downloads, logs, backups e cache.\n"
+        "Aguarde a migração; em falha, Sistema > Versão e diagnósticos > Migração mostra etapa/errno.\n"
+        "Nunca use o FTP deste aplicativo para substituir seus NROs ativos (operação bloqueada).\n"
         "Android: extraia primeiro o ZIP de Artifacts e depois SwitchFileManager-v"
         + version
         + ".zip.\n"
@@ -89,12 +94,12 @@ def package(nro, output, root=ROOT, helper=None, channel="experimental"):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for name, content in (
             (SD_PATH, data),
-            ("switch/Switch File Manager/SfmUpdateHelper.nro", helper_data),
+            (HELPER_SD_PATH, helper_data),
             ("LEIA-ME.txt", readme.encode()),
             ("manifest.json", manifest.encode()),
             (
                 "SHA256SUMS",
-                f"{digest}  {SD_PATH}\n{helper_digest}  switch/Switch File Manager/SfmUpdateHelper.nro\n".encode(),
+                f"{digest}  {SD_PATH}\n{helper_digest}  {HELPER_SD_PATH}\n".encode(),
             ),
         ):
             entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
@@ -117,7 +122,7 @@ def package(nro, output, root=ROOT, helper=None, channel="experimental"):
     base = f"https://github.com/TemudjinBR/switch-file-manager/releases/download/v{version}/"
     update = {
         "schema": 1,
-        "min_updater": 1,
+        "min_updater": 2,
         "channel": channel,
         "version": version,
         "tag": "v" + version,

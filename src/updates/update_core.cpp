@@ -239,7 +239,7 @@ uint32_t u32(const uint8_t *p) {
 }
 uint64_t u64(const uint8_t *p) { return uint64_t(u32(p)) | uint64_t(u32(p + 4)) << 32; }
 bool safeDirectory(const std::string &directory) {
-    std::string prefix = std::string(officialDirectory) + "/.sfm-update-";
+    std::string prefix = std::string(paths::kUpdateDir) + "/.sfm-update-";
     return directory.compare(0, prefix.size(), prefix) == 0 && directory.size() > prefix.size() &&
            directory.find_first_not_of("0123456789", prefix.size()) == std::string::npos;
 }
@@ -347,7 +347,7 @@ bool parseManifest(const std::string &text, const std::string &channel, Manifest
     }
     if ((channel != "stable" && channel != "experimental") || m.channel != channel || !version(m.version) ||
         m.tag != "v" + m.version || !hex(m.commit, 40) || m.commit == std::string(40, '0') ||
-        m.notes.size() > 4000 || j.integer("min_updater") != 1)
+        m.notes.size() > 4000 || j.integer("min_updater") != 2)
         return fail(error, "Canal/versao/protocolo do manifesto incompatível");
     const std::string prefix = "v" + m.version + "-";
     if (m.build.compare(0, prefix.size(), prefix) != 0 || !hex(m.build.substr(prefix.size()), 12))
@@ -366,7 +366,7 @@ std::string manifestText(const Manifest &m) {
         return "{\"url\":" + quote(a.url) + ",\"size\":" + std::to_string(a.size) +
                ",\"sha256\":" + quote(a.sha256) + "}";
     };
-    return "{\"schema\":1,\"min_updater\":1,\"channel\":" + quote(m.channel) +
+    return "{\"schema\":1,\"min_updater\":2,\"channel\":" + quote(m.channel) +
            ",\"version\":" + quote(m.version) + ",\"build\":" + quote(m.build) + ",\"tag\":" + quote(m.tag) +
            ",\"commit\":" + quote(m.commit) + ",\"notes\":" + quote(m.notes) + ",\"app\":" + asset(m.app) +
            ",\"helper\":" + asset(m.helper) + "}";
@@ -536,8 +536,13 @@ bool space(const std::string &dir, uint64_t bytes, std::string &error) {
 bool reserve(Transaction &t, const std::string &base, std::string &error) {
     if (base != officialDirectory)
         return fail(error, "Diretorio de atualizacao incorreto");
+    for (const char *root : {paths::kBackupDir, paths::kUpdateDir}) {
+        struct stat st {};
+        if (mkdir(root, 0700) != 0 && (errno != EEXIST || lstat(root, &st) != 0 || !S_ISDIR(st.st_mode)))
+            return fail(error, "Criar área de backups", errno);
+    }
     for (uint64_t i = 0; i < 100000; ++i) {
-        std::string dir = base + "/.sfm-update-" + std::to_string(i);
+        std::string dir = std::string(paths::kUpdateDir) + "/.sfm-update-" + std::to_string(i);
         if (mkdir(dir.c_str(), 0700) == 0) {
             t.directory = dir;
             return writeExclusive(dir + "/owner.txt", "SFM_UPDATE_1\n", error);
@@ -547,6 +552,56 @@ bool reserve(Transaction &t, const std::string &base, std::string &error) {
     }
     return fail(error, "Limite de areas preservadas");
 }
+namespace {
+bool cloneHelper(const Transaction &t, std::string &error) {
+    const std::string dest = t.directory + "/new-helper.nro";
+    if (matches(dest, t.manifest.helper.sha256, t.manifest.helper.size))
+        return true;
+    struct stat info {};
+    if (lstat(dest.c_str(), &info) == 0 || errno != ENOENT)
+        return fail(error, "Payload auxiliar preexistente inválido preservado");
+    // O auxiliar em execução é helper.nro: nunca renomeá-lo/substituí-lo.
+    if (!validateNro(t.directory + "/helper.nro", t.manifest, true, error))
+        return false;
+    FILE *input = fopen((t.directory + "/helper.nro").c_str(), "rb");
+    if (!input)
+        return fail(error, "Abrir auxiliar", errno);
+    int output = open(dest.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+    if (output < 0) {
+        int code = errno;
+        fclose(input);
+        return fail(error, "Reservar payload auxiliar", code);
+    }
+    uint8_t data[32768];
+    int cause = 0;
+    for (;;) {
+        size_t n = fread(data, 1, sizeof data, input);
+        size_t at = 0;
+        while (at < n) {
+            ssize_t got = write(output, data + at, n - at);
+            if (got < 0 && errno == EINTR)
+                continue;
+            if (got <= 0) {
+                cause = got < 0 ? errno : EIO;
+                break;
+            }
+            at += size_t(got);
+        }
+        if (cause || n < sizeof data) {
+            if (ferror(input) && !cause)
+                cause = errno ? errno : EIO;
+            break;
+        }
+    }
+    if (!cause && fsync(output) != 0)
+        cause = errno;
+    if (close(output) != 0 && !cause)
+        cause = errno;
+    if (fclose(input) != 0 && !cause)
+        cause = errno;
+    return cause ? fail(error, "Copiar auxiliar", cause) : validateNro(dest, t.manifest, true, error);
+}
+} // namespace
 bool prepareTransaction(Transaction &t, std::string &error) {
     if (!safeDirectory(t.directory))
         return fail(error, "Area invalida");
@@ -558,9 +613,18 @@ bool prepareTransaction(Transaction &t, std::string &error) {
             return false;
     } else if (!matches(officialTarget, t.oldHash, t.oldSize))
         return fail(error, "NRO alvo mudou durante o download");
-    std::string record = "{\"schema\":1,\"old_sha256\":" + quote(t.oldHash) +
-                         ",\"old_size\":" + std::to_string(t.oldSize) +
-                         ",\"manifest\":" + manifestText(t.manifest) + "}";
+    struct stat helperInfo {};
+    if (lstat(paths::kHelperNro, &helperInfo) == 0) {
+        if (!hashFile(paths::kHelperNro, t.oldHelperHash, t.oldHelperSize, error))
+            return false;
+    } else if (errno != ENOENT)
+        return fail(error, "Examinar auxiliar instalado", errno);
+    if (!cloneHelper(t, error))
+        return false;
+    std::string record =
+        "{\"schema\":2,\"old_helper_sha256\":" + quote(t.oldHelperHash) +
+        ",\"old_helper_size\":" + std::to_string(t.oldHelperSize) + ",\"old_sha256\":" + quote(t.oldHash) +
+        ",\"old_size\":" + std::to_string(t.oldSize) + ",\"manifest\":" + manifestText(t.manifest) + "}";
     if (!writeExclusive(t.directory + "/transaction.json", record, error))
         return false;
     Transaction loaded;
@@ -573,8 +637,8 @@ bool readTransaction(const std::string &dir, Transaction &t, std::string &error)
         !readSmall(dir + "/transaction.json", text, error))
         return fail(error, "Area/journal de atualizacao invalido");
     Json j;
-    if (!parseJson(text, j) || j.integer("schema") != 1)
-        return fail(error, "Journal invalido");
+    if (!parseJson(text, j) || j.integer("schema") != 2)
+        return fail(error, "Journal legado/inválido preservado; não aplicar em outra raiz");
     // Extrair o objeto manifesto conservando a mesma validacao estrita do caminho normal.
     const auto &v = j.get("manifest");
     Manifest m;
@@ -589,26 +653,46 @@ bool readTransaction(const std::string &dir, Transaction &t, std::string &error)
         *pair.first = {a.str("url"), a.str("sha256"), a.integer("size")};
     }
     Manifest parsed;
-    if (v.integer("schema") != 1 || v.integer("min_updater") != 1 ||
+    if (v.integer("schema") != 1 || v.integer("min_updater") != 2 ||
         !parseManifest(manifestText(m), m.channel, parsed, error))
         return false;
     t = {parsed, dir, j.str("old_sha256"), j.integer("old_size")};
+    t.oldHelperHash = j.str("old_helper_sha256");
+    t.oldHelperSize = j.integer("old_helper_size");
+    if (!((t.oldHelperHash.empty() && t.oldHelperSize == 0) ||
+          (hex(t.oldHelperHash, 64) && t.oldHelperSize >= 0x4000 && t.oldHelperSize <= maximumNro)))
+        return fail(error, "Journal do auxiliar inválido");
     return hex(t.oldHash, 64) && t.oldSize >= 0x4000 && t.oldSize <= maximumNro
                ? true
                : fail(error, "Backup/journal inconsistente");
 }
-bool install(const Transaction &t, bool rollback, std::string &error) {
-    Transaction journal;
-    if (!readTransaction(t.directory, journal, error) || journal.oldHash != t.oldHash ||
-        journal.oldSize != t.oldSize || manifestText(journal.manifest) != manifestText(t.manifest))
-        return fail(error, "Transacao alterada");
-    const std::string target = officialTarget, backup = t.directory + "/old.nro",
-                      next = t.directory + "/new.nro", reverted = t.directory + "/reverted.nro";
-    bool currentOld = matches(target, t.oldHash, t.oldSize),
-         currentNew = matches(target, t.manifest.app.sha256, t.manifest.app.size);
-    bool backupOld = matches(backup, t.oldHash, t.oldSize);
+namespace {
+bool installOne(const Transaction &t, bool rollback, bool helper, std::string &error) {
+    const std::string target = helper ? paths::kHelperNro : officialTarget,
+                      backup = t.directory + (helper ? "/old-helper.nro" : "/old.nro"),
+                      next = t.directory + (helper ? "/new-helper.nro" : "/new.nro");
+    std::string reverted = t.directory + (helper ? "/reverted-helper.nro" : "/reverted.nro");
+    const std::string oldHash = helper ? t.oldHelperHash : t.oldHash;
+    const uint64_t oldSize = helper ? t.oldHelperSize : t.oldSize;
+    const Asset &asset = helper ? t.manifest.helper : t.manifest.app;
     struct stat st {};
+    auto checkpoint = [&](const char *stage) {
+        return step((std::string(helper ? "helper-" : "") + stage).c_str(), error);
+    };
+    bool currentOld = oldHash.empty() ? (lstat(target.c_str(), &st) == -1 && errno == ENOENT)
+                                      : matches(target, oldHash, oldSize);
+    bool currentNew = matches(target, asset.sha256, asset.size);
+    bool backupOld = oldHash.empty() || matches(backup, oldHash, oldSize);
     if (rollback) {
+        struct stat occupied {};
+        const std::string base = reverted;
+        for (unsigned slot = 0; lstat(reverted.c_str(), &occupied) == 0; ++slot) {
+            if (slot > 10000)
+                return fail(error, "Limite de cópias revertidas preservadas");
+            reverted = base + ".saved-" + std::to_string(slot);
+        }
+        if (errno != ENOENT)
+            return fail(error, "Examinar cópias revertidas", errno);
         if (currentOld)
             return true;
         if (!backupOld)
@@ -625,11 +709,13 @@ bool install(const Transaction &t, bool rollback, std::string &error) {
                 return fail(error, "Preservar NRO novo", errno);
         } else if (errno != ENOENT)
             return fail(error, "Examinar destino", errno);
-        bool allowed = step("rollback-publicar", error);
+        if (oldHash.empty())
+            return true;
+        bool allowed = checkpoint("rollback-publicar");
         if (!allowed || rename(backup.c_str(), target.c_str()) != 0) {
             std::string cause = allowed ? "Restaurar backup errno=" + std::to_string(errno) : error;
-            if (matches(reverted, t.manifest.app.sha256, t.manifest.app.size) &&
-                lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
+            if (matches(reverted, asset.sha256, asset.size) && lstat(target.c_str(), &st) != 0 &&
+                errno == ENOENT) {
                 if (rename(reverted.c_str(), target.c_str()) == 0)
                     cause += "; nova versao restaurada";
                 else
@@ -637,12 +723,12 @@ bool install(const Transaction &t, bool rollback, std::string &error) {
             }
             return fail(error, cause);
         }
-        return matches(target, t.oldHash, t.oldSize) ? true : fail(error, "Conferir rollback");
+        return matches(target, oldHash, oldSize) ? true : fail(error, "Conferir rollback");
     }
     if (currentNew)
         return true;
-    if (!validateNro(next, t.manifest, false, error)) {
-        if (backupOld && lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
+    if (!validateNro(next, t.manifest, helper, error)) {
+        if (!oldHash.empty() && backupOld && lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
             if (rename(backup.c_str(), target.c_str()) != 0)
                 error += "; recuperar backup errno=" + std::to_string(errno);
             else
@@ -651,7 +737,7 @@ bool install(const Transaction &t, bool rollback, std::string &error) {
         return false;
     }
     if (!space(t.directory, 0, error)) {
-        if (backupOld && lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
+        if (!oldHash.empty() && backupOld && lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
             if (rename(backup.c_str(), target.c_str()) == 0)
                 error += "; anterior restaurado";
             else
@@ -659,27 +745,27 @@ bool install(const Transaction &t, bool rollback, std::string &error) {
         }
         return false;
     }
-    if (currentOld) {
+    if (currentOld && !oldHash.empty()) {
         if (lstat(backup.c_str(), &st) == 0 || errno != ENOENT)
             return fail(error, "Backup preexistente preservado");
-        if (!step("antes-backup", error) || rename(target.c_str(), backup.c_str()) != 0)
+        if (!checkpoint("antes-backup") || rename(target.c_str(), backup.c_str()) != 0)
             return fail(error, "Reservar backup", errno);
-        if (!step("apos-backup", error)) {
+        if (!checkpoint("apos-backup")) {
             if (rename(backup.c_str(), target.c_str()) != 0)
                 error += "; recuperar backup errno=" + std::to_string(errno);
             else
                 error += "; anterior restaurado";
             return false;
         }
-        backupOld = matches(backup, t.oldHash, t.oldSize);
+        backupOld = matches(backup, oldHash, oldSize);
     } else if (lstat(target.c_str(), &st) == 0 || errno != ENOENT)
         return fail(error, "NRO alvo mudou; instalacao bloqueada");
     if (!backupOld)
         return fail(error, "Backup/espaco nao verificavel");
-    bool allowed = step("publicar-nro", error);
+    bool allowed = checkpoint("publicar-nro");
     if (!allowed || rename(next.c_str(), target.c_str()) != 0) {
         std::string cause = allowed ? "Publicar NRO errno=" + std::to_string(errno) : error;
-        if (lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
+        if (!oldHash.empty() && lstat(target.c_str(), &st) != 0 && errno == ENOENT) {
             if (rename(backup.c_str(), target.c_str()) == 0)
                 cause += "; anterior restaurado";
             else
@@ -687,11 +773,55 @@ bool install(const Transaction &t, bool rollback, std::string &error) {
         }
         return fail(error, cause);
     }
-    if (!step("apos-publicar", error))
+    if (!checkpoint("apos-publicar"))
         return false;
-    return matches(target, t.manifest.app.sha256, t.manifest.app.size)
+    return matches(target, asset.sha256, asset.size) ? true : fail(error, "Conferir NRO instalado");
+}
+} // namespace
+bool install(const Transaction &t, bool rollback, std::string &error) {
+    if (!paths::executingNro.empty() &&
+        (paths::executingNro == officialTarget || paths::executingNro == paths::kHelperNro))
+        return fail(error, "Executável instalado em uso; abra apenas o auxiliar staged via next-load");
+    Transaction journal;
+    if (!readTransaction(t.directory, journal, error) || journal.oldHash != t.oldHash ||
+        journal.oldSize != t.oldSize || journal.oldHelperHash != t.oldHelperHash ||
+        journal.oldHelperSize != t.oldHelperSize ||
+        manifestText(journal.manifest) != manifestText(t.manifest))
+        return fail(error, "Transação alterada");
+    if (rollback) {
+        bool app = installOne(t, true, false, error);
+        std::string helperError;
+        bool helper = installOne(t, true, true, helperError);
+        if (!helper)
+            error += "; auxiliar: " + helperError;
+        return app && helper;
+    }
+    const bool appNew = matches(officialTarget, t.manifest.app.sha256, t.manifest.app.size);
+    if (!appNew && !validateNro(t.directory + "/new.nro", t.manifest, false, error))
+        return false;
+    if (!matches(paths::kHelperNro, t.manifest.helper.sha256, t.manifest.helper.size) &&
+        !cloneHelper(t, error))
+        return false;
+    if (!installOne(t, false, true, error)) {
+        const std::string cause = error;
+        std::string recovery;
+        bool restored = installOne(t, true, true, recovery);
+        error = cause + (restored ? "; auxiliar anterior restaurado"
+                                  : "; recuperação do auxiliar pendente: " + recovery);
+        return false;
+    }
+    if (!installOne(t, false, false, error)) {
+        const std::string cause = error;
+        std::string recovery;
+        bool app = installOne(t, true, false, recovery);
+        bool helper = installOne(t, true, true, recovery);
+        error = cause + (app && helper ? "; par anterior restaurado" : "; recuperação pendente: " + recovery);
+        return false;
+    }
+    return matches(officialTarget, t.manifest.app.sha256, t.manifest.app.size) &&
+                   matches(paths::kHelperNro, t.manifest.helper.sha256, t.manifest.helper.size)
                ? true
-               : fail(error, "Conferir NRO instalado");
+               : fail(error, "Par instalado não confere");
 }
 #ifdef HOST_TEST
 void testFault(const std::string &stage, int code, bool crash) {

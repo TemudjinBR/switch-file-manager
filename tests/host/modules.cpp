@@ -66,7 +66,9 @@ int main(int argc, char** argv) {
         return sfm_diag::lastErrorCode() ? 1 : 0;
     }
     if (command == "rotate") {
-        for (int n = 0; n < 300; ++n) if (!sfm_diag::write("ROTACAO", std::string(4096, 'x'))) return 1;
+        for (int n = 0; n < 300; ++n)
+            if (!sfm_diag::write("ROTACAO", std::to_string(n) + std::string(4096, 'x')))
+                return 1;
         return 0;
     }
     if (command == "inspect" && argc == 3) {

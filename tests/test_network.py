@@ -525,7 +525,7 @@ class NetworkTests(unittest.TestCase):
                                       f'--fault=instalar-novo:{errno.EIO}']) as url:
                 status, body = self.login_request(url)
                 self.assertEqual(status, 400)
-        logs = (self.root / 'sdmc:/switch/Switch File Manager/logs/sfm.log').read_text()
+        logs = (self.root / 'sdmc:/switch/SwitchFileManager/logs/sfm.log').read_text()
         self.assertIn('etapa=instalar-novo', logs)
         self.assertIn('errno=' + str(errno.EIO), logs)
         for secret in ('fake-secret', 'fake-refresh', 'fake-rotated-refresh', 'fake-access', 'fake-code-for-test'):
@@ -799,7 +799,7 @@ class NetworkTests(unittest.TestCase):
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list'); self.drive(port, config, 'keep-off'); self.drive(port, config, 'logout')
             self.drive(port, config, 'reconnect'); self.drive(port, config, 'forget')
-        logs = (self.root / 'sdmc:/switch/Switch File Manager/logs/sfm.log').read_text()
+        logs = (self.root / 'sdmc:/switch/SwitchFileManager/logs/sfm.log').read_text()
         for secret in ('refresh-A', 'access-A', 'fake-refresh', 'fake-secret', 'permission-A'):
             self.assertNotIn(secret, logs)
 

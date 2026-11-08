@@ -1,4 +1,5 @@
 #pragma once
+#include "core/paths.h"
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -6,8 +7,8 @@
 #include <vector>
 
 namespace sfm::updates {
-constexpr const char *officialDirectory = "sdmc:/switch/Switch File Manager";
-constexpr const char *officialTarget = "sdmc:/switch/Switch File Manager/SwitchFileManager.nro";
+constexpr const char *officialDirectory = sfm::paths::kAppRoot;
+constexpr const char *officialTarget = sfm::paths::kMainNro;
 constexpr uint64_t maximumNro = 32u << 20;
 struct Json {
     enum Type { Null, Object, Array, String, Number, Boolean } type = Null;
@@ -42,6 +43,8 @@ struct Transaction {
     Manifest manifest;
     std::string directory, oldHash;
     uint64_t oldSize = 0;
+    std::string oldHelperHash;
+    uint64_t oldHelperSize = 0;
 };
 bool reserve(Transaction &transaction, const std::string &directory, std::string &error);
 bool writeExclusive(const std::string &path, const std::string &value, std::string &error);

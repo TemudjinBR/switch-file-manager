@@ -40,6 +40,7 @@ class FrontendTests(unittest.TestCase):
             "src/core/paths.cpp",
             "src/storage/filesystem.cpp",
             "src/storage/operations.cpp",
+            "src/storage/migration.cpp",
             "src/security/path_policy.cpp",
             "src/security/oauth.cpp",
             "src/archives/zipx.cpp",
