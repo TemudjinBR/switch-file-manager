@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.19 experimental — ajuda legível e acesso direto ao Drive</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.20 experimental — acabamento visual e acessos</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,18 +19,18 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/ux-ajuda-menus-0-10-18...codex/legibilidade-drive-progresso-0-10-19">Candidata 0.10.19</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/legibilidade-drive-progresso-0-10-19...codex/acabamento-visual-0-10-20">Candidata 0.10.20</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
 ---
 
-## Revisão corrente — 0.10.19 experimental
+## Revisão corrente — 0.10.20 experimental
 
-Ajuda em cartões e capítulos, descrições maiores e com mais contraste, sessão Drive compartilhada pelos acessos central/rápido e carregamentos sem atalhos FTP fora de contexto. +, X, −, dois analógicos e os recursos existentes são preservados. [Detalhes da candidata](docs/CORRECOES_UX_0_10_19.md).
+Ajuda e atalhos somente na tela inicial, com guia e ajuda contextual preservados. Carregamentos agora usam cartões compactos e textos próprios; a listagem Drive segue a apresentação aprovada. [Detalhes da candidata](docs/ACABAMENTO_VISUAL_0_10_20.md).
 
-O [relato físico da 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md) registra aprovações e defeitos, sem homologação completa. **Testes físicos antigos 6 e 19 continuam PENDENTES/SUSPENSOS**; somente o [checklist focado](docs/CHECKLIST_UX_0_10_19.md) se aplica à candidata. Não houve merge, Release ou instalação no console.
+O proprietário aprovou [5/5 verificações de UX da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md). A nova candidata requer apenas o [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md); testes físicos antigos 6/19 continuam PENDENTES/SUSPENSOS. ZIP/NROs e relatório TXT ficam nos artefatos do GitHub Actions vinculados ao PR, sem Release ou merge.
 
 ## Histórico — 0.10.17 experimental
 

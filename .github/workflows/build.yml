@@ -95,8 +95,15 @@ jobs:
         with:
           name: SwitchFileManager-checklist-UX
           path: |
-            docs/CHECKLIST_UX_0_10_19.md
-            docs/RESULTADOS_FISICOS_0_10_18.md
+            docs/CHECKLIST_UX_0_10_20.md
+            docs/RESULTADOS_FISICOS_0_10_19.md
+          if-no-files-found: error
+
+      - name: Disponibilizar relatório TXT baixável
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwitchFileManager-relatorio
+          path: build/qa/RELATORIO_SFM.txt
           if-no-files-found: error
 
   publish-experimental:

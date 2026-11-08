@@ -63,7 +63,7 @@ class DocumentationTests(unittest.TestCase):
         initializer = re.search(r'sections\s*=\s*\{(.*?)\};', navigation, re.S)
         self.assertIsNotNone(initializer)
         categories = re.findall(r'"([^"\\]+)"', initializer[1])
-        self.assertEqual(categories, ['Arquivos e pastas', 'Transferências', 'Organização', 'Sistema', 'Sobre', 'Ajuda e atalhos', 'Sair do aplicativo'])
+        self.assertEqual(categories, ['Arquivos e pastas', 'Transferências', 'Organização', 'Sistema', 'Sobre', 'Sair do aplicativo'])
         self.assertNotIn('Ferramentas', categories)
         for category in categories:
             self.assertIn(category, context)

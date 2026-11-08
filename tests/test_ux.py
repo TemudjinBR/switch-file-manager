@@ -103,3 +103,12 @@ class UXTests(unittest.TestCase):
 
     def test_operation_scenarios_paginate_without_truncation_or_fake_percent(self):
         self.run_mode("operation-pages")
+
+    def test_compact_drive_copy_and_optional_cancel_use_measured_card(self):
+        self.run_mode("compact-loading")
+
+    def test_indeterminate_animation_changes_only_discrete_activity_indicator(self):
+        self.run_mode("activity")
+
+    def test_known_unknown_and_variable_height_controls_never_overlap(self):
+        self.run_mode("controls-geometry")

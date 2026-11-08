@@ -1,8 +1,8 @@
 # Problemas conhecidos
 
-## Referência corrente — 0.10.19 experimental
+## Referência corrente — 0.10.20 experimental
 
-Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
+Base PR #8 (`190b618d05accefc584b59035b2fb3299f3b052d`), branch `codex/acabamento-visual-0-10-20`. [Acabamento visual e acessos](ACABAMENTO_VISUAL_0_10_20.md) · [5/5 verificações de UX aprovadas da 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Ajuda somente na tela inicial; cartões de espera dimensionados pelo conteúdo, com controles medidos. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge, Release, instalação ou exclusão de versões. Seções anteriores abaixo são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
