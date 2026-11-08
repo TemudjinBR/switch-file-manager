@@ -1,4 +1,13 @@
-# Histórico de alterações
+# Changelog
+
+## 0.10.15 — experimental, estabilização final (07/11/2026)
+
+- Preserva o contrato físico da 0.10.14: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados; não reclassifica host como aprovação no console.
+- Download usa fstat no descritor aberto; distingue errno/Result, arquivo ausente, tipo, prefixo curto e CRC. Salva registro inicial antes da primeira escrita, recupera backup validado sem alterar a listagem, preserva sufixos não confirmados em geração anterior e diagnostica material órfão.
+- B retorna um nível do menu; diálogos medem largura real, paginam UTF-8/opções e mantêm botões alcançáveis. Ordenação conserva foco por chave, seleção avançada também em Organização; Drive passa a fornecer modifiedTime para ordenar por data.
+- FTP preserva parcial/backup, verifica flush/fsync/close antes de 226 e bloqueia STOR relativo após CWD recusado. UI separa pasta remota do cliente dos painéis e mantém último resultado técnico.
+- Atualizador distingue rede, cache, intervalo, consulta/erro e limite HTTP; tentativa sem resposta não consome intervalo de consulta. Notas integrais paginadas, mensagem explícita quando ausentes.
+- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
 
 ## 0.10.14 — experimental, Missão 3.6 (07/11/2026)
 

@@ -2,6 +2,8 @@
 
 **Estado: experimental na 0.10.12.** Navegação, transferências e gerenciamento de contas estão implementados e cobertos por API fictícia. O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar no Lite com 0.10.10. A nova implementacao de downloads ainda exige validacao fisica; nao se extrapola essa aprovacao para todo o Drive. Não se solicita senha Google no aplicativo, em logs ou ao proprietário.
 
+A 0.10.15 preserva acesso, manter conectado e reconexão aprovados nos [98 testes da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md). As correções atuais tratam downloads/recuperação e não refazem OAuth. [Contrato de downloads](DOWNLOADS_DRIVE.md) e [resultados](ESTABILIZACAO_0_10_15.md).
+
 ## Falha de persistência relatada no Switch Lite
 
 Na v0.10.8 foi relatada **“Falha ao salvar login no cartão SD.”** depois da autorização pelo Android. O prefixo antigo “O Google recusou” era incorreto para falha local. A Missão 3 reproduziu a incompatibilidade de rename sobre destino existente e adicionou gravação verificada/recuperação. A chamada/errno exata que falhou no aparelho continua desconhecida. A Missão 3.1 preserva essa correção e acrescenta gerenciamento de contas. Ver [persistência](GOOGLE_DRIVE_PERSISTENCIA.md) e [validação](RELATORIO_VALIDACAO.md).
@@ -72,7 +74,7 @@ Logs em `sdmc:/switch/Switch File Manager/logs/sfm.log`. Nunca enviar tokens, JS
 
 A interrupcao por perda de internet falhou no teste fisico da 0.10.10. O codigo anterior removia o parcial ao esgotar tres tentativas imediatas. Na 0.10.11, o destino final e separado dos parciais: checkpoints locais persistem por tarefa/conta e sao conferidos antes de retomar. A versao remota e consultada antes de acrescentar dados ou publicar; mudanca de versao reinicia em outro parcial, sem juntar conteudos.
 
-A UI oferece X/Pausar, X/Continuar e B/Cancelar, tambem por toque. Estados, bytes, velocidade, espera e tentativas aparecem na sobreposicao. Acoes → Downloads do Drive lista tarefas desta conta para recuperacao apos reinicio. Cancelar mantem o parcial; nao ha retomada automatica de tarefa cancelada. Ver [contrato completo](DOWNLOADS_DRIVE.md).
+A UI oferece X/Pausar, X/Continuar e B/Cancelar, tambem por toque. Estados, bytes, velocidade, espera e tentativas aparecem na sobreposicao. + Menu → Transferências → Downloads do Drive lista tarefas desta conta para recuperacao apos reinicio. Cancelar mantem o parcial; nao ha retomada automatica de tarefa cancelada. Ver [contrato completo](DOWNLOADS_DRIVE.md).
 
 Essas mudancas nao implementam retomada de upload nem alteram a autorizacao aprovada. Tokens/credenciais sao preservados; renovacao usa o fluxo existente.
 

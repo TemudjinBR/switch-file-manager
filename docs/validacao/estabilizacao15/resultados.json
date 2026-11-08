@@ -1,0 +1,77 @@
+{
+  "estado": "validação local concluída; CI verificável no novo PR do head exato",
+  "fisico": {
+    "aprovados": 81,
+    "falhas": 10,
+    "bloqueados": 1,
+    "nao_executados": 4,
+    "dispensados": 2
+  },
+  "base": "46a2f1b96665160c5e38d856ef11a516b281beec",
+  "branch": "codex/estabilizacao-final-0-10-15",
+  "versao": "0.10.15",
+  "homologacao_fisica": false,
+  "build": "v0.10.15-c139f0ac4a18",
+  "commit_fontes": "8506ccc8f906baf87d3b6e660402be6b77bf449d",
+  "suite_host": {
+    "total": 249,
+    "aprovados": 246,
+    "ignorados": 3,
+    "segundos": 167.033
+  },
+  "inventario": {
+    "pontos_ui": 207,
+    "dialogos_mensagens": 135
+  },
+  "toolchain": {
+    "devkitA64": "r29.2",
+    "libnx": "4.12.0",
+    "imagem": "devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282"
+  },
+  "binarios_locais": {
+    "SwitchFileManager.nro": {
+      "bytes": 1304280,
+      "sha256": "cc18337490c6ee0768f0747a3059077103b76af7d4c767b33e84775075aa4c9e"
+    },
+    "SfmUpdateHelper.nro": {
+      "bytes": 386776,
+      "sha256": "c3e9aaf67c53bcb3f0b4eca3a42333be6d7d76eee09d9ebbeff56dfb3e02beb1"
+    }
+  },
+  "suite_nro_inicial": {
+    "total": 249,
+    "aprovados": 249,
+    "ignorados": 0,
+    "segundos": 167.082
+  },
+  "frontend": {
+    "total": 16,
+    "aprovados": 16,
+    "segundos": 27.869
+  },
+  "zip_local": {
+    "arquivo": "SwitchFileManager-v0.10.15.zip",
+    "sha256": "675b1282abd843d0ef1b0df9c6dc22ccde045b8234688be23ad2e8012f7e6dee"
+  },
+  "verificacoes": {
+    "documentacao_arquivos": 39,
+    "inventario_atual": true,
+    "markdownlint_erros": 0,
+    "actionlint_erros": 0
+  },
+  "suite_final": {
+    "comando": "python3 tests/run.py --nro SwitchFileManager.nro",
+    "total": 251,
+    "aprovados": 251,
+    "ignorados": 0,
+    "falhas": 0,
+    "segundos": 170.628
+  },
+  "comando_build": "bash scripts/build.sh",
+  "data_conclusao_utc": "2026-11-08",
+  "ci": {
+    "referencia": "PR de codex/estabilizacao-final-0-10-15 com base codex/menu-global-sobre-0-10-14; corpo atualizado com run/artefato/hashes após a execução",
+    "publicacao_release": false,
+    "merge": false
+  }
+}

@@ -1,5 +1,9 @@
 # Documentação do Switch File Manager
 
+## Estabilização atual — 0.10.15 experimental
+
+Comece pela [referência técnica](REFERENCIA.md) e pela [entrega da 0.10.15](ESTABILIZACAO_0_10_15.md). A fonte de verdade física é o [consolidado dos 98 testes da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md), preservado sem reclassificar resultados. O [inventário de menus](INVENTARIO_MENUS.md) cobre os pontos reais de UI; a [instalação Android](VERSAO_E_INSTALACAO.md#instalação-pelo-android) preserva os dados existentes. Relatórios de missões anteriores abaixo são históricos.
+
 A apresentação oficial está no [README principal](../README.md). A candidata da Missão 3.6 usa **0.10.14 experimental**, baseada nos PRs #1 e #2 preservados; a última Release pública verificada em 05/11/2026 é **v0.10.7**. Recursos implementados, resultados no host e validação física são classificados separadamente.
 
 ## Para usar o aplicativo

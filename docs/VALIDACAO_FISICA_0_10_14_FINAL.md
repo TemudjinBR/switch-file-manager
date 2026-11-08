@@ -1,12 +1,12 @@
 # Switch File Manager 0.10.14 — Relatório final de validação física
+
 > Relato do proprietário adotado como contrato de não regressão. Os estados abaixo pertencem à **0.10.14 física**; host/CI da próxima candidata não os reclassificam como aprovação física nova. Não foram recebidos logs brutos ou captura nova.
 
-
-Data do relatório: 07/11/2026  
-Projeto: https://github.com/TemudjinBR/switch-file-manager  
-Referência de código analisada: PR #3, codex/menu-global-sobre-0-10-14, commit 46a2f1b96665160c5e38d856ef11a516b281beec (PR aberto na consulta).  
-Plataforma: Nintendo Switch Lite com Atmosphère.  
-Origem das evidências físicas: relatos dos testes 1–98 fornecidos pelo proprietário; nenhum log bruto, captura nova ou medição automática foi recebido junto ao resultado final.  
+Data do relatório: 07/11/2026
+Projeto: [TemudjinBR/switch-file-manager](https://github.com/TemudjinBR/switch-file-manager)
+Referência de código analisada: PR #3, codex/menu-global-sobre-0-10-14, commit 46a2f1b96665160c5e38d856ef11a516b281beec (PR aberto na consulta).
+Plataforma: Nintendo Switch Lite com Atmosphère.
+Origem das evidências físicas: relatos dos testes 1–98 fornecidos pelo proprietário; nenhum log bruto, captura nova ou medição automática foi recebido junto ao resultado final.
 Escopo: 14 partes, 7 testes em cada, 98 identificadores.
 
 ## Resumo executivo
@@ -84,11 +84,11 @@ Escopo: 14 partes, 7 testes em cada, 98 identificadores.
 | IDs | Prioridade/risco | Evidência e causa demonstrada ou hipótese | Correção e prova exigida |
 | --- | --- | --- | --- |
 | 26, 35, 38 | P0, integridade do download | Demonstrado no código/host: `lstat` após abrir para escrita pode reabrir o mesmo arquivo na libnx; falha de acesso era substituída por tamanho-parcial/EIO. O errno/Result original do Lite ainda não foi capturado. Não há prova de cartão defeituoso. | fstat no descritor, errno/etapa/Result/página integral; checkpoint inicial, gerações exclusivas, recuperação sem truncar material não confirmado; testes com recusa de reabertura de fsdev, dados temporários e HTTP. |
-| 37 | P0, visibilidade e recuperação | Registros ausentes/corrompidos eram apenas contados; inicialização podia deixar parcial sem registro. Tarefas de outra conta não apareciam. | Diagnóstico explícito de inválidos/órfãos/outra conta, sem adoção ou exclusão; tarefas válidas acessíveis. |
-| 48 | P0, organização | Ordenação/filtro funcionaram no main.cpp executado no host; a causa específica no Lite não está comprovada. Releitura desnecessária e retorno de menus eram pontos frágeis. | Ordenar snapshot sem exigir marcas/reconsultar Drive, retorno persistente e estado visível/diagnóstico; testes reais de dados distintos, modos, busca e limpeza. |
+| 37 | P0, visibilidade e recuperação | Registros ausentes/corrompidos eram apenas contados; inicialização podia deixar parcial sem registro. Cópia válida não era recuperada quando o principal falhava no CRC; material desconhecido ficava invisível. Tarefas de outra conta não apareciam. | Diagnóstico explícito de inválidos/órfãos/outra conta, sem adoção ou exclusão; tarefas válidas acessíveis. |
+| 48 | P0, organização | Demonstrados: a API não solicitava modifiedTime (datas Drive zero), e ordenar trocava o item sob o cursor. Modos/filtro funcionaram no main.cpp host; a falha física de todas as opções ainda não tem causa exclusiva comprovada. | Carregar data remota, ordenar snapshot preservando chave do foco sem exigir marcas/reconsultar Drive, retorno persistente e estado visível/diagnóstico; testes reais de dados distintos, modos, busca e limpeza. |
 | 53 | P0, marcação | Sequência ZL mantido + Y executa seleção no host; causa específica no Lite ainda não comprovada. Não atribuir falha ao proprietário. | Testar todas as opções e press/release no main.cpp; diagnóstico do atalho e contagem, acesso alternativo pelo menu Organização sem remover ZL+Y. |
 | 56, 96 | P0, navegação e informação | Reproduzidos: retorno de B eliminava pais e layout crescia além da tela. Medição/recortes por bytes não garantiam UTF-8 ou mensagens completas. | Pilha/estado por nível; documento universal paginado com larguras reais, opções e botões alcançáveis; inventário automático de chamadas/diálogos e testes de todos os textos. |
-| 69 | P1, integridade FTP | CWD/STOR relativos/absolutos com espaços respeitaram o destino no host antes da correção. Sem comandos do Android, a gravação física na raiz permanece sem causa comprovada. Apagamento de backup/parcial em falhas foi demonstrado. | Distinguir pasta remota do cliente dos painéis; rastrear CWD/destino/etapa, respostas finais após E/S, guardar backup/parcial, testar PASV/EPSV/PORT, interrupção e falhas de fsync/close. |
+| 69 | P1, integridade FTP | CWD/STOR válidos respeitaram subpasta no host. Demonstrado: ignorar CWD recusado e enviar STOR relativo gravava na raiz anterior. Apagamento de backup/parcial também foi reproduzido. A sequência Android real e a causa física exclusiva ainda não estão comprovadas. | Bloquear STOR relativo após CWD recusado; distinguir pasta remota do cliente dos painéis; rastrear CWD/destino/etapa, respostas finais após E/S, guardar backup/parcial, testar PASV/EPSV/PORT, interrupção e falhas de fsync/close. |
 | 75 | P1, estado e limites | Reproduzido: com rede simulada desligada, `check` iniciava worker e consumia intervalo; UI não distinguia origem/cache. | Estado de rede explícito, consulta não iniciada/intervalo/cache/worker/erro separados, nova tentativa segura após retorno, limites HTTP preservados. |
 | 76 | P1, notas | Fallback existia, mas texto/recortes e fluxo não garantiam visibilidade. Não foi capturada a causa exclusiva da tela vazia no Lite. | Notas integrais no sistema universal de páginas e mensagem explícita quando ausentes, com teste de corpo vazio/UTF-8 longo. |
 

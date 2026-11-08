@@ -1,4 +1,16 @@
-# FTP e transferência pela rede local
+# FTP — 0.10.15 experimental
+
+## Destino, integridade e diagnóstico do teste 69
+
+**A pasta remota vem do CWD/caminho do cliente FTP, não do painel ativo do aplicativo.** A raiz FTP é `/`, correspondente ao SD; use `/pasta`, sem prefixo `sdmc:`. PWD confirma o diretório remoto. PASV, EPSV e PORT permanecem suportados, porta 2121 e acesso anônimo sem TLS inalterados.
+
+Um cenário reproduzido no host gravava na raiz se o cliente ignorasse um CWD recusado e enviasse STOR relativo. Agora responde 553 até haver CWD válido; STOR absoluto continua explícito. Isso é causa demonstrada no protocolo, mas não prova qual comando o cliente Android físico enviou. Upload normal para subpasta, caminho absoluto/relativo e 226 já passava antes da correção.
+
+O servidor escreve em `.sfm-part` exclusivo; não remove parcial ao interromper. Se já existir, recusa para evitar adotá-lo/sobrescrevê-lo. Preserva destino anterior em `.sfm-backup[.N]`, sem expurgo. Só responde **226** após flush/fsync/close e publicação; falha local usa **451**, interrupção/inconsistência de bytes usa **426**. ALLO numérico fornece tamanho esperado quando enviado. Sem tamanho anunciado, EOF limpo não prova a intenção total do cliente. Retomada de upload não foi implementada.
+
+A tela FTP mostra última atividade e **último resultado de transferência separado**, com destino, bytes e etapa/código; mensagens longas são paginadas. Comandos auxiliares não suportados são identificados sem registrar argumentos sensíveis nem sobrescrever o resultado final. Conferir esse resultado se o Android ainda acusar não autorizado; não remover dados nem ampliar permissões.
+
+[Testes e limitações físicas](ESTABILIZACAO_0_10_15.md). FTP isolado e FTP + upload Drive estavam aprovados na 0.10.14; FTP + download Drive precisa de reteste. Os detalhes de sockets abaixo permanecem válidos.
 
 Estado: **implementado**, com testes de integração no host. Desempenho e estabilidade prolongada no Switch continuam pendentes. A autoridade de implementação é [wifi_transfer.cpp](../src/network/wifi_transfer.cpp); a UI está em `wifiMenu`, `modal` e `drawMain` de [main.cpp](../src/app/main.cpp).
 

@@ -1,0 +1,326 @@
+EVIDÊNCIAS HOST — ESTABILIZAÇÃO 0.10.15
+Base física: 46a2f1b96665160c5e38d856ef11a516b281beec. Todas as contas, arquivos e códigos abaixo são fictícios de teste; caminhos /tmp são descartáveis.
+Vermelhos foram executados antes da respectiva correção, no estado daquela etapa. O caso de foco usou explicitamente SFM_FRONTEND_BASE=de18058 para compilar o main anterior. Os caminhos/linhas no traceback são os da execução, anteriores à formatação final.
+Comandos: PYTHONPATH=tests python3 -m unittest <caso/arquivo do traceback>; os verdes executam as suítes completas correspondentes no código já corrigido. Não representam hardware nem incluem a execução final com NRO, registrada separadamente.
+
+VERMELHO ESPERADO — download-vermelho.log
+.....F...F.............
+======================================================================
+FAIL: test_descriptor_error_is_not_masked_as_size_or_generic_eio (test_download_manager.DownloadManagerTests.test_descriptor_error_is_not_masked_as_size_or_generic_eio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 52, in test_descriptor_error_is_not_masked_as_size_or_generic_eio
+    result = self.run_job(code=1, env={'SFM_TEST_PARTIAL_FSTAT_ERROR':'1'})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 40, in run_job
+    self.assertEqual(result.returncode,code,result.stderr+'\n'+result.stdout[-2000:])
+AssertionError: 0 != 1 : 
+
+state=Baixando offset=86016 attempt=1
+state=Baixando offset=90112 attempt=1
+state=Baixando offset=94208 attempt=1
+state=Baixando offset=98304 attempt=1
+state=Baixando offset=102400 attempt=1
+state=Baixando offset=106496 attempt=1
+state=Baixando offset=110592 attempt=1
+state=Baixando offset=114688 attempt=1
+state=Baixando offset=118784 attempt=1
+state=Baixando offset=122880 attempt=1
+state=Baixando offset=126976 attempt=1
+state=Baixando offset=131072 attempt=1
+state=Conectando offset=131072 attempt=1
+state=Baixando offset=131072 attempt=1
+range=131072-196607
+state=Baixando offset=135168 attempt=1
+state=Baixando offset=139264 attempt=1
+state=Baixando offset=143360 attempt=1
+state=Baixando offset=147456 attempt=1
+state=Baixando offset=151552 attempt=1
+state=Baixando offset=155648 attempt=1
+state=Baixando offset=159744 attempt=1
+state=Baixando offset=163840 attempt=1
+state=Baixando offset=167936 attempt=1
+state=Baixando offset=172032 attempt=1
+state=Baixando offset=176128 attempt=1
+state=Baixando offset=180224 attempt=1
+state=Baixando offset=184320 attempt=1
+state=Baixando offset=188416 attempt=1
+state=Baixando offset=192512 attempt=1
+state=Baixando offset=196608 attempt=1
+state=Conectando offset=196608 attempt=1
+state=Baixando offset=196608 attempt=1
+range=196608-249999
+state=Baixando offset=200704 attempt=1
+state=Baixando offset=204800 attempt=1
+state=Baixando offset=208896 attempt=1
+state=Baixando offset=212992 attempt=1
+state=Baixando offset=217088 attempt=1
+state=Baixando offset=221184 attempt=1
+state=Baixando offset=225280 attempt=1
+state=Baixando offset=229376 attempt=1
+state=Baixando offset=233472 attempt=1
+state=Baixando offset=237568 attempt=1
+state=Baixando offset=241664 attempt=1
+state=Baixando offset=245760 attempt=1
+state=Baixando offset=249856 attempt=1
+state=Baixando offset=250000 attempt=1
+state=Conectando offset=250000 attempt=1
+state=Verificando offset=250000 attempt=1
+state=Finalizando offset=250000 attempt=1
+state=Concluido offset=250000 attempt=1
+
+
+======================================================================
+FAIL: test_libnx_path_stat_reopen_conflict_new_file_and_resume (test_download_manager.DownloadManagerTests.test_libnx_path_stat_reopen_conflict_new_file_and_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 47, in test_libnx_path_stat_reopen_conflict_new_file_and_resume
+    result = self.run_job(env=native)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 40, in run_job
+    self.assertEqual(result.returncode,code,result.stderr+'\n'+result.stdout[-2000:])
+AssertionError: 1 != 0 : stage=tamanho-parcial code=5 Falha no SD; parcial preservado
+
+
+
+----------------------------------------------------------------------
+Ran 23 tests in 12.431s
+
+FAILED (failures=2)
+
+VERMELHO ESPERADO — download-sufixo-vermelho.log
+.......................F.
+======================================================================
+FAIL: test_unknown_suffix_is_preserved_when_recovering_checkpoint (test_download_manager.DownloadManagerTests.test_unknown_suffix_is_preserved_when_recovering_checkpoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 66, in test_unknown_suffix_is_preserved_when_recovering_checkpoint
+    self.assertTrue(part.exists())
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 25 tests in 13.210s
+
+FAILED (failures=1)
+
+VERMELHO ESPERADO — frontend-vermelho.log
+frontend: /workspace/switch-file-manager/tests/host/frontend.cpp:25: int main(int, char**): Assertion `host_input::position>=host_input::frames.size()-1' failed.
+Efrontend: /workspace/switch-file-manager/tests/host/frontend.cpp:29: int main(int, char**): Assertion `layout.by>=20 && layout.bh<=610 && layout.by+layout.bh<=632' failed.
+E...
+======================================================================
+ERROR: test_back_returns_one_level_in_actual_menu_chain (test_frontend.FrontendTests.test_back_returns_one_level_in_actual_menu_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 39, in test_back_returns_one_level_in_actual_menu_chain
+    def test_back_returns_one_level_in_actual_menu_chain(self):self.run_case('hierarchy')
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 37, in run_case
+    subprocess.run([str(self.binary),case],cwd=directory,check=True,timeout=20)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/sfm-frontend-build-4xy4yb19/frontend', 'hierarchy']' died with <Signals.SIGABRT: 6>.
+
+======================================================================
+ERROR: test_long_menu_geometry_stays_inside_screen (test_frontend.FrontendTests.test_long_menu_geometry_stays_inside_screen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 40, in test_long_menu_geometry_stays_inside_screen
+    def test_long_menu_geometry_stays_inside_screen(self):self.run_case('layout-long')
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 37, in run_case
+    subprocess.run([str(self.binary),case],cwd=directory,check=True,timeout=20)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/sfm-frontend-build-4xy4yb19/frontend', 'layout-long']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 5 tests in 22.531s
+
+FAILED (errors=2)
+
+VERMELHO ESPERADO — foco-vermelho.log
+frontend: /tmp/sfm-frontend-build-73orzmch/frontend.cpp:56: int main(int, char**): Assertion `panes[0].items[panes[0].cur].key=="alpha.zip"' failed.
+E
+======================================================================
+ERROR: test_sort_preserves_focused_identity_and_marks (test_frontend.FrontendTests.test_sort_preserves_focused_identity_and_marks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 51, in test_sort_preserves_focused_identity_and_marks
+    def test_sort_preserves_focused_identity_and_marks(self):self.run_case('sort-focus')
+                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 45, in run_case
+    subprocess.run([str(self.binary),case],cwd=directory,check=True,timeout=20)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/sfm-frontend-build-73orzmch/frontend', 'sort-focus']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 24.672s
+
+FAILED (errors=1)
+
+VERMELHO ESPERADO — data-drive-vermelho.log
+F
+======================================================================
+FAIL: test_drive_listing_requests_modification_time_for_date_sort (test_network.NetworkTests.test_drive_listing_requests_modification_time_for_date_sort)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 184, in test_drive_listing_requests_modification_time_for_date_sort
+    self.assertTrue(all('modifiedTime' in request for request in listing))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 1 test in 15.049s
+
+FAILED (failures=1)
+
+VERMELHO ESPERADO — ftp-vermelho.log
+.FFFF
+======================================================================
+FAIL: test_ftp_overwrite_keeps_previous_file_as_backup (test_network.NetworkTests.test_ftp_overwrite_keeps_previous_file_as_backup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 146, in test_ftp_overwrite_keeps_previous_file_as_backup
+    self.assertTrue(any(p.read_bytes()==b'original-pessoal' for p in backups))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_ftp_interrupted_upload_preserves_partial_and_destination (test_network.NetworkTests.test_ftp_interrupted_upload_preserves_partial_and_destination)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 161, in test_ftp_interrupted_upload_preserves_partial_and_destination
+    self.assertTrue((folder/'keep.bin.sfm-part').exists())
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized (test_network.NetworkTests.test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized) (stage='sincronizar-upload')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 169, in test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized
+    with self.assertRaises(ftplib.error_temp) as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized (test_network.NetworkTests.test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized) (stage='fechar-upload')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 169, in test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized
+    with self.assertRaises(ftplib.error_temp) as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 15.013s
+
+FAILED (failures=4)
+
+VERMELHO ESPERADO — ftp-cwd-vermelho.log
+F
+======================================================================
+FAIL: test_failed_cwd_cannot_silently_upload_relative_file_to_old_root (test_network.NetworkTests.test_failed_cwd_cannot_silently_upload_relative_file_to_old_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_network.py", line 143, in test_failed_cwd_cannot_silently_upload_relative_file_to_old_root
+    with self.assertRaises(ftplib.error_perm):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_perm not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 13.806s
+
+FAILED (failures=1)
+
+VERMELHO ESPERADO — updater-vermelho.log
+F
+======================================================================
+FAIL: test_wifi_off_does_not_start_query_or_consume_cooldown (test_updater.UpdaterTests.test_wifi_off_does_not_start_query_or_consume_cooldown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_updater.py", line 415, in test_wifi_off_does_not_start_query_or_consume_cooldown
+    self.assertIn('ok=0',result)
+AssertionError: 'ok=0' not found in 'ok=1 busy=1 ready=0 channel=stable auto=1 version= state=Verificando em segundo plano error= action='
+
+----------------------------------------------------------------------
+Ran 1 test in 12.653s
+
+FAILED (failures=1)
+
+VERMELHO ESPERADO — journal-vermelho.log
+FF
+======================================================================
+FAIL: test_corrupt_latest_journal_falls_back_to_valid_copy_without_list_mutation (test_download_manager.DownloadManagerTests.test_corrupt_latest_journal_falls_back_to_valid_copy_without_list_mutation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 129, in test_corrupt_latest_journal_falls_back_to_valid_copy_without_list_mutation
+    self.assertIn('job=fixture-id',listing.stdout)
+AssertionError: 'job=fixture-id' not found in 'issue=validar-registro-download code=22 path=/tmp/sfm-download-data-rorlr336/technical/eumVumS492n_yl0mCuu_BbjnozXOWiQs_HjaeYHMZGA\ninvalid=1\n'
+
+======================================================================
+FAIL: test_unknown_material_in_marked_area_is_explained_and_preserved (test_download_manager.DownloadManagerTests.test_unknown_material_in_marked_area_is_explained_and_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_download_manager.py", line 140, in test_unknown_material_in_marked_area_is_explained_and_preserved
+    self.assertIn('issue=material-nao-reconhecido',listing.stdout)
+AssertionError: 'issue=material-nao-reconhecido' not found in 'job=fixture-id offset=12288 state=Cancelado\ninvalid=0\n'
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.319s
+
+FAILED (failures=2)
+
+VERDE DIRIGIDO — journal-verde.log
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 13.633s
+
+OK
+
+VERDE DIRIGIDO — frontend-capturas.log
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 26.641s
+
+OK
+
+VERDE DIRIGIDO — inventario-verde.log
+....
+----------------------------------------------------------------------
+Ran 4 tests in 6.843s
+
+OK
+
+VERDE DIRIGIDO — rede-final.log
+.........................................................
+----------------------------------------------------------------------
+Ran 57 tests in 41.937s
+
+OK
+
+VERDE DIRIGIDO — concorrencia-fsdev.log
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 24.212s
+
+OK
+
+VERDE DIRIGIDO — data-drive-verde.log
+.
+----------------------------------------------------------------------
+Ran 1 test in 13.835s
+
+OK
+
+VERDE DIRIGIDO — updater-final.log
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 20.640s
+
+OK
+
+VERDE DIRIGIDO — smoke-frontend-verde.log (fila/histórico incluídos)
+................
+----------------------------------------------------------------------
+Ran 16 tests in 27.869s
+
+OK

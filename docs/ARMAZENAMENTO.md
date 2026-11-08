@@ -51,7 +51,7 @@ Propriedades locais mostram tipo, tamanho em unidades legíveis, bytes adicionai
 
 O analisador mede os itens imediatamente dentro da pasta, incluindo o conteúdo das subpastas calculadas, e apresenta até nove maiores, com percentual do total encontrado. Ele não é um mapa global do cartão. Escolher um item limpa o filtro e o focaliza.
 
-Drive não tem total de pasta calculado nesse diálogo. A listagem remota atual não busca `modifiedTime`; portanto não há promessa de datas remotas disponíveis para ordenar/exibir.
+Drive não tem total de pasta calculado nesse diálogo. A 0.10.15 solicita `modifiedTime` na listagem e converte RFC3339 UTC para ordenar/exibir datas remotas disponíveis; ausência ou formato inválido resulta em data zero. Isso não muda o relógio do console.
 
 O cartão FAT32 limita cada arquivo a menos de 4 GiB. ZIP64, exFAT, arquivos grandes, perda de energia e alterações concorrentes exigem testes próprios no hardware. Não há indicadores de relógio ou bateria implementados nesta interface.
 

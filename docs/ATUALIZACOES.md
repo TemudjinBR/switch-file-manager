@@ -1,4 +1,4 @@
-# Atualizações no console — 0.10.13 experimental
+# Atualizações no console — 0.10.15 experimental
 
 ## Estado e uso
 
@@ -21,7 +21,13 @@ A consulta anônima usa `https://api.github.com/repos/TemudjinBR/switch-file-man
 
 O manifesto é asset **update.json** da Release oficial, com esquema/protocolo 1, canal, versão, build, tag, commit, notas, URLs, tamanhos e SHA-256 do NRO/auxiliar. Tag, commit alvo, tamanho/URL dos assets e manifesto precisam concordar. URLs de binários são restritas ao repositório oficial. Redirects só seguem HTTPS em GitHub/servidor de assets oficial, com limite; não se envia Authorization. Artefatos do Actions não são usados pelo app: seu download requer autenticação GitHub. Não há token pessoal embutido.
 
-Checagem ao abrir tem intervalo mínimo de 24 h; manual, 15 min, persistido antes de iniciar rede para evitar repetição após erro/limite. HTTP 403/429 informa limite e não dispara loop automático. Falha de rede não remove credenciais ou muda canal. Relógio incorreto pode bloquear o intervalo ou a verificação de validade do certificado; não se ignora TLS para contornar isso.
+Checagem ao abrir tem intervalo mínimo de 24 h; manual, 15 min. O intervalo é persistido quando chega uma resposta HTTP, inclusive erro HTTP. Sem rede ou falha antes de resposta não se consome o intervalo: é possível consultar novamente após voltar a conexão. HTTP 429 e 403 com cabeçalhos de limite respeitam Retry-After/X-RateLimit-Reset (até um dia); 403 sem evidência de limite é mostrado como acesso recusado, sem inventar rate limit. Falha de rede não remove credenciais ou muda canal. Relógio incorreto pode bloquear o intervalo ou a verificação de validade do certificado; não se ignora TLS para contornar isso.
+
+## Offline, cache e notas — correção dos testes 75/76
+
+NIFM é consultado antes de iniciar o worker; IP local/cache não significa consulta GitHub bem-sucedida. A UI distingue rede indisponível, rede não confirmada, consulta não iniciada por intervalo, worker em andamento, resposta anterior em cache, erro HTTP/rede e ausência de Release compatível. Mesmo IP e estado Connected não comprovam acesso à internet. Falha da própria consulta NIFM mostra código técnico. Canal/preferências são mantidos.
+
+Resultado anterior permanece identificado como cache quando a rede falha. Notas reais são exibidas integralmente no sistema universal de páginas. Corpo vazio/branco mostra **“Nenhuma nota disponível para esta versão/consulta”**. Não se baixa, instala ou recupera automaticamente ao consultar/notar erro. [Testes e limites](ESTABILIZACAO_0_10_15.md).
 
 ## Confiança e integridade
 

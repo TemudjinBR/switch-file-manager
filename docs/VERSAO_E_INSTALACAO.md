@@ -1,4 +1,4 @@
-# Versão, NACP e instalação — 0.10.14 experimental
+# Versão, NACP e instalação — 0.10.15 experimental
 
 ## Identificar o executável real
 
@@ -18,8 +18,8 @@ A ferramenta percorre nomes `.nro`/`.NRO`, inclusive diretórios ocultos, sem se
 
 ## Instalação pelo Android
 
-1. Baixar **SwitchFileManager-validado** em Artifacts da execução verde do [**PR #3 da Missão 3.6**](https://github.com/TemudjinBR/switch-file-manager/pull/3), conferindo SHA da execução. Os artefatos antigos dos PRs #1/#2 não contêm esta correção. GitHub pode exigir login normal para baixar; não criar/fornecer token pessoal.
-2. Extrair o ZIP externo de Artifacts e depois **SwitchFileManager-v0.10.14.zip**. Ler LEIA-ME, manifest.json e SHA256SUMS. O NRO avulso é idêntico ao incorporado no ZIP.
+1. Baixar **SwitchFileManager-validado** em Artifacts da execução verde da branch **codex/estabilizacao-final-0-10-15**, identificada no [relatório de entrega](ESTABILIZACAO_0_10_15.md), conferindo SHA da execução. Os artefatos antigos dos PRs #1/#2/#3 não contêm esta correção. GitHub pode exigir login normal para baixar; não criar/fornecer token pessoal.
+2. Extrair o ZIP externo de Artifacts e depois **SwitchFileManager-v0.10.15.zip**. Ler LEIA-ME, manifest.json e SHA256SUMS. O NRO avulso é idêntico ao incorporado no ZIP.
 3. Fechar o aplicativo. Fazer backup somente dos executáveis anteriores identificados. Copiar a pasta `switch` do pacote para a **raiz do microSD** usando o gerenciador Android e leitor SD. Não copiar a pasta externa do ZIP nem criar um nível extra de diretório.
 4. Conferir os dois destinos exatos:
 
@@ -28,9 +28,9 @@ A ferramenta percorre nomes `.nro`/`.NRO`, inclusive diretórios ocultos, sem se
    switch/Switch File Manager/SfmUpdateHelper.nro
    ```
 
-5. **Não apagar** `switch/switch-manager/`, google.json, token.txt, estado OAuth, favoritos, histórico, arquivos pessoais ou ocultos. Não é instalação limpa. Não substituir o NRO por download ainda pendente no próprio aplicativo em teste.
+5. **Não apagar** `switch/switch-manager/`, google.json, token.txt, estado OAuth, favoritos, histórico, logs, journals, parciais, backups, arquivos pessoais ou ocultos. Não é instalação limpa. Não substituir o NRO por download ainda pendente no próprio aplicativo em teste.
 6. Reabrir a listagem do Homebrew Menu e escolher o caminho oficial do principal. O auxiliar correspondente só deve ser iniciado pelo fluxo verificado do atualizador, nunca manualmente para teste de menu.
-7. **Primeiro teste:** ver **0.10.14**, build igual ao manifesto, rodapé **+ Menu**, **X Ações**, **− Sair**; + deve mostrar cinco categorias, terminando em Sobre. Conferir versão/build em Sobre e caminho em Sistema → Versão e diagnósticos.
+7. **Primeiro teste:** ver **0.10.15**, build igual ao manifesto, rodapé **+ Menu**, **X Ações**, **− Sair**; + deve mostrar cinco categorias, terminando em Sobre. B de um submenu deve voltar um nível, preservando o menu superior. Conferir versão/build em Sobre e caminho em Sistema → Versão e diagnósticos.
 8. Se qualquer sinal divergir, interromper a homologação e inspecionar cópias/caminho/hash em modo somente leitura. **Não excluir arquivos automaticamente nem apagar dados para tentar corrigir.**
 
 ## Limites
@@ -39,4 +39,4 @@ A candidata é experimental, sem homologação física. Atualização automátic
 
 A instalação automática segue bloqueada quando argv[0] não corresponde ao destino oficial ou o NRO nesse caminho difere do build em execução. Sobre mostra explicitamente **Canal de atualizações**, separado da versão experimental.
 
-[Checklist físico 3.6](MENU_CONTEXTUAL.md#checklist-no-switch-lite) · [Atualizador](ATUALIZACOES.md) · [Histórico de validação](RELATORIO_VALIDACAO.md).
+[Reteste físico curto](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido) · [Atualizador](ATUALIZACOES.md) · [Histórico de validação](RELATORIO_VALIDACAO.md).

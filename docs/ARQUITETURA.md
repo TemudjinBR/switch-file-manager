@@ -1,5 +1,17 @@
 # Arquitetura
 
+## Alterações da estabilização 0.10.15
+
+A estrutura estabilizada foi mantida. `ui::Dialog` calcula linhas por largura da fonte, divide corpo/opções e conserva o índice lógico das opções entre páginas. MenuStack/MenuScope mantém o nível de retorno, seleção do menu e breadcrumb; só a UI desenha. Atalhos +/− continuam cooperativos durante E/S.
+
+Pane::resort ordena o snapshot existente e recupera o foco pela chave; filtro/limpeza continuam recarregando o conteúdo integral. Drive solicita modifiedTime e converte UTC sem alterar serviços de relógio.
+
+O gerenciador Drive reaproveita o formato SFMDL2 e a persistência de escrita existente. A leitura de registros valida CRC, identidade da tarefa e destino antes de escolher uma cópia; listar não promove nem renomeia arquivos. CRC do parcial e identidade remota são revalidados antes de anexar dados. Bytes depois do checkpoint são preservados na geração anterior, sem truncate especulativo. O parcial aberto é inspecionado por fstat, evitando a reabertura feita por fsdev_stat do libnx. Esse é um comportamento confirmado do SDK; o Result do erro físico original continua desconhecido.
+
+FTP e Drive mantêm posse compartilhada de sockets e threads separadas existentes. FTP publica apenas após flush/sync/close e preserva backup/temporário; após falha CWD não aceita destino relativo ambíguo. O atualizador usa consulta NIFM própria sem tratar um IP em cache como prova de internet; cache e estado de consulta são campos distintos.
+
+[Contrato e testes](ESTABILIZACAO_0_10_15.md) · [Inventário da UI](INVENTARIO_MENUS.md). O restante do mapa abaixo descreve os módulos preservados.
+
 ## Plataforma e fluxo
 
 O executável usa C++17 sem RTTI/exceções, libnx, devkitA64 e renderização por software em 1280×720. Não houve troca de toolkit, linguagem ou interface. A fonte vem do serviço de fontes do sistema; stb_truetype rasteriza e mantém um cache de glifos, liberado no encerramento.
