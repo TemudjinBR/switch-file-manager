@@ -512,9 +512,11 @@ static void pump() {
     sfm_diag::flushDue();
     gd::preparation::finish();
     const auto state = gd::preparation::state();
+    const bool connected = state != gd::preparation::State::Preparing && gd::isLoggedIn() &&
+                           gd::connectionState() == gd::ConnectionState::Connected;
     g_driveNotice = state == gd::preparation::State::Preparing ? "Drive: preparando sessão em segundo plano" :
-                    state == gd::preparation::State::Unavailable ? "Drive indisponível; veja Transferências. Uso local disponível." :
-                    state == gd::preparation::State::Cancelled ? "Preparação Drive cancelada; conta salva preservada." : "";
+                    state == gd::preparation::State::Unavailable && !connected ? "Drive indisponível; veja Transferências. Uso local disponível." :
+                    state == gd::preparation::State::Cancelled && !connected ? "Preparação Drive cancelada; conta salva preservada." : "";
     if (g_autoAttempt) {
         auto status = g_updates.status();
         if (!status.busy) {

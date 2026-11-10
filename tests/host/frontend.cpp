@@ -103,6 +103,11 @@ int main(int argc, char **argv) {
         }
         assert(!panes[0].drive && !panes[1].drive);
         if(mode=="ux21-startup-offline" || mode=="ux21-startup-expired")assert(gd::preparation::state()==gd::preparation::State::Unavailable);
+        if(mode=="ux21-startup-offline") {
+            assert(!g_driveNotice.empty());
+            assert(gd::reconnectSavedLogin());pump();
+            assert(g_driveNotice.empty() && gd::isLoggedIn());
+        }
     } else if(mode=="ux21-startup-blocked") {
         sfm::migration::testFault("espaco", EIO);
         host_input::tap(HidNpadButton_A);initializeLocalUi();

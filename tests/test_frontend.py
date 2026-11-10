@@ -619,7 +619,12 @@ class FrontendTests(unittest.TestCase):
                     self.reply(400, {"error": "invalid_grant"})
                     return
                 self.reply(
-                    503 if mode == "ux21-startup-offline" else 200,
+                    (
+                        503
+                        if mode == "ux21-startup-offline"
+                        and calls.count("refresh") == 1
+                        else 200
+                    ),
                     {"access_token": "fixture-access", "expires_in": 3600},
                 )
 
