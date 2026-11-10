@@ -1,0 +1,108 @@
+name: SFM Pre-integracao
+
+on:
+  pull_request:
+    branches: [main, codex/reorganizacao-estabilizacao]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sfm-pre-tests:
+    name: sfm-pre-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obter o merge de teste sem persistir credenciais
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Registrar a identidade efetivamente testada
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_MERGE_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
+          actual=$(git rev-parse HEAD)
+          printf 'checkout=%s\n' "$actual"
+          test "$actual" = "$EVENT_MERGE_SHA"
+          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
+      - name: Executar a suíte host real
+        run: python3 tests/run.py
+
+  sfm-pre-build:
+    name: sfm-pre-build
+    needs: sfm-pre-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    steps:
+      - name: Recusar dependência falha, cancelada ou dispensada
+        env:
+          HOST_RESULT: ${{ needs.sfm-pre-tests.result }}
+        run: |
+          set -euo pipefail
+          if [ "$HOST_RESULT" != success ]; then
+            printf 'Suíte host não aprovada: %s\n' "$HOST_RESULT" >&2
+            exit 1
+          fi
+      - name: Obter o mesmo merge de teste sem persistir credenciais
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validar contexto Git e registrar a revisão nativa
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_MERGE_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          # Confiança somente no checkout efêmero deste runner/container.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
+          actual=$(git rev-parse HEAD)
+          printf 'checkout=%s\n' "$actual"
+          test "$actual" = "$EVENT_MERGE_SHA"
+          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
+      - name: Compilar ambos os NROs e validar sem publicar binários
+        run: |
+          set -euo pipefail
+          export DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64
+          export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
+          make clean
+          make -j2
+          python3 scripts/validate_nro.py SwitchFileManager.nro
+          python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
+          sha256sum SwitchFileManager.nro SfmUpdateHelper.nro
+      - name: Executar suíte com binários reais e recusar dispensas
+        run: |
+          set -euo pipefail
+          python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee "$RUNNER_TEMP/sfm-pre-native-tests.log"
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          log = (Path(os.environ['RUNNER_TEMP']) / 'sfm-pre-native-tests.log').read_text()
+          count = re.search(r'^Ran ([1-9][0-9]*) tests? in [0-9.]+s$', log, re.M)
+          if not count or not re.search(r'^OK$', log, re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped ', log, re.M):
+              raise SystemExit('Suíte nativa não foi aprovada integralmente sem dispensas.')
+          print('Casos nativos aprovados sem dispensas:', count[1])
+          PY
+      - name: Conferir preservação dos arquivos versionados
+        run: git diff --exit-code

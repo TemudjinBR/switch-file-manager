@@ -1,0 +1,32 @@
+SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
+Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
+Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
+main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
+Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
+Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
+
+ARQUIVOS EXCLUSIVOS DO DIFF CONTRA A BASE CONGELADA
+.github/workflows/sfm-preintegracao.yml
+ docs/auditorias/BLOCO_6_IMPLEMENTACAO_CI_INDEPENDENTE_0.10.21.txt
+ docs/auditorias/BLOCO_6_VALIDACAO_CI_INDEPENDENTE_0.10.21.txt
+ docs/auditorias/BLOCO_6_DECISAO_E_PENDENCIAS_0.10.21.txt
+Os espaços iniciais desta lista são apenas apresentação. Nenhum arquivo de teste foi acrescentado ao repositório; validador local temporário ficou fora da worktree. Relatórios anteriores foram lidos na branch documental original e não copiados/alterados nesta base antiga.
+
+DESENHO IMPLEMENTADO
+Workflow distinto SFM Pre-integracao; jobs/contexts declarados sfm-pre-tests e sfm-pre-build, únicos no arquivo e sem colisão com os nomes existentes tests/build. Os novos contexts ainda NÃO foram publicados/observados pelo GitHub: não tornar obrigatórios antes de execução real.
+Somente evento pull_request, bases main e codex/reorganizacao-estabilizacao, tipos opened/synchronize/reopened/ready_for_review; sem paths, push, dispatch, workflow_run, pull_request_target, schedule, release ou publicação.
+permissions contents:read; checkout persist-credentials:false e fetch-depth:0; sem secrets ou token de escrita. actions/checkout fixado em 11d5960a326750d5838078e36cf38b85af677262, SHA lido de refs/tags/v4 do repositório oficial em git ls-remote. É resolução da referência v4 já usada na base, agora imutável; não se afirma auditoria integral do código da action. Imagem nativa é o digest devkitPro já fixado na base: sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282. Sem download de novas ferramentas para validação local.
+Ambos os jobs fazem checkout explícito de github.sha e registram head/base do evento, merge sintético, workflow_ref, checkout real, pais e árvore. Divergência entre checkout e merge_evento falha. Código roda em runner/container efêmero sem contexto privilegiado de pull_request_target, secrets pessoais ou credenciais persistidas.
+sfm-pre-tests executa python3 tests/run.py. Na base #1, três verificações de binário são dispensadas quando não há --nro; elas são cobertas no job nativo seguinte, que exige zero dispensas no resultado completo.
+sfm-pre-build usa needs e if:always(); primeiro passo falha se needs.sfm-pre-tests.result não for success (failure/cancelled/skipped). Não há aprovação artificial da dependência. Depois faz checkout, configura safe.directory somente para o workspace efêmero do runner, compila os dois NROs, valida versão/build/NRO/NACP com scripts/validate_nro.py e imprime hashes. Executa tests/run.py --nro SwitchFileManager.nro com pipefail e verificação adicional: conjunto positivo de testes, OK integral, sem falhas/dispensas. Final confere git diff --exit-code. Cancelamento do job/workflow não é reportado como sucesso.
+Não chama scripts/ci_build.sh, package.py ou github_distribution.py para distribuição; sem actions/upload-artifact, download-artifact, commits, git push, tag ou Release. Testes de distribuição existentes usam diretórios temporários como parte da suíte; não hospedam/publicam seus conteúdos. Não houve compilação ou execução da suíte do aplicativo nesta missão, porque a validação remota foi bloqueada antes de abrir PR.
+SHA-256 do novo YAML: abf3c40f0b55beb04f82fdff98c1b1c1c1e702cfca7bfbc9551475c7ae4a6409.
+Identidade do head auxiliar final: commit que contém estes quatro arquivos, a ser confirmado por git ls-remote após push normal e informado na entrega. Não inventar SHA autorreferente no texto nem confundi-lo com base ou checkout de CI.
+
+PRÉ-VOO E PARADA P0
+Workflow novo ausente em #1 antes da alteração; nomes novos não usados; Makefile/scripts presentes. Outros workflows de #1: experimental.yml só dispatch; release.yml dispatch/call; validate.yml call. Nenhum fluxo executado manualmente. Push comum na branch auxiliar é excluído por push.branches=[main] dos workflows existentes; novo workflow não tem push. Por isso a publicação isolada da branch é possível sem abrir PR.
+Mas build.yml existente tem pull_request sem filtro de base e seu job build faz actions/upload-artifact@v4 de dist/*, sem condição de exclusão deste PR. Mesmo contents:read não impede upload de artefatos do Actions. Os jobs de Release são condicionais e não foram identificados como acionáveis por abertura normal de PR, porém artefatos/binários também são expressamente proibidos nesta missão. Estado administrativo enabled/disabled não foi comprovado; não assumir que esteja desabilitado para excluir o risco.
+Logo, não se abriu PR auxiliar, inclusive draft (draft não é exclusão nesse build.yml). Não se usou skip ci para impedir simultaneamente todos os checks, não se alterou build.yml e não se desabilitou automação. O novo arquivo sozinho não controla o fluxo preexistente. Esta é a evidência objetiva da parada, não uma resposta da API recusando criação de PR.
+Fontes imutáveis: https://github.com/TemudjinBR/switch-file-manager/blob/84e3f769e69380bfae74f7a23a0e3c67f7a9188e/.github/workflows/build.yml e demais YAML no mesmo SHA. Reutilizados Blocos 1–5, especialmente três relatórios do Bloco 5 em 1931ecf. A proposta permanece sujeita à auditoria independente.

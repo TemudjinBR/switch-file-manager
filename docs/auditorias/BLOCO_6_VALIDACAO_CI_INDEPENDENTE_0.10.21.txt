@@ -1,0 +1,32 @@
+SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
+Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
+Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
+main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
+Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
+Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
+
+COMANDOS E RESULTADOS REAIS — LOCAIS
+- GitHub GET /branches/main, /pulls/1, /pulls/11: sucesso, valores do cabeçalho. Sucesso do conector sem código HTTP bruto exposto; não atribuir captura de 200. Nenhuma alteração inesperada de base/head.
+- git ls-remote origin para branch auxiliar: inexistente no pré-voo; git branch --list: inexistente local. git worktree add -b codex/ci-independente-preintegracao-0-10-21 /workspace/sfm-ci-bloco6 84e3f769... criou somente a nova branch e worktree. A worktree original do PR #11 permaneceu intacta.
+- git show 84e3f769:.github/workflows/{build,experimental,release,validate}.yml; scripts/ci_build.sh; Makefile; scripts/validate_nro.py e tests/run.py: inspeção de leitura. Nenhum desses scripts foi executado para compilar/testar o aplicativo. O ci_build.sh existente chama package.py; o novo workflow usa comandos necessários de compilação/validação sem esse wrapper de distribuição.
+- git ls-remote https://github.com/actions/checkout.git refs/tags/v4: 11d5960a326750d5838078e36cf38b85af677262; incorporado como pin.
+- /workspace/work/actionlint/actionlint .github/workflows/sfm-preintegracao.yml: exit 0, nenhum diagnóstico. Ferramenta previamente instalada; sem download de dependências.
+- PyYAML 6.0.3 (BaseLoader) carregou YAML. Assertions verificaram único evento PR, bases exatas, dois contexts, needs/always, permissions contents:read, checkout fixado/ref merge e persist:false; ausência de upload/download/distribuição/secrets/escrita. Bash -n conferiu TODOS os blocos run, incluindo heredoc Python. Sintaxe aprovada sem executar os comandos de compilação.
+- Validador temporário externo /workspace/work/bloco6/validate_workflow.py executou o texto real do guard e do parser de log extraído do YAML, com fixtures; não foi acrescentado ao repositório.
+
+12 CENÁRIOS LOCAIS DE CONTROLE — APROVADOS
+Dependência host success: exit 0; failure: exit 1; cancelled: exit 1; skipped: exit 1.
+Parser de relatório fictício: 12 testes/OK: exit 0; 1 teste/OK: exit 0; skipped: exit 1; FAILED: exit 1; zero testes: exit 1; log incompleto: exit 1.
+Identidade de checkout: SHA igual ao evento: exit 0; SHA divergente: exit 1. Executado somente no bloco host de leitura Git, sem aplicar safe.directory na configuração local do executor.
+Total: 4 estados + 6 logs + 2 identidades. Estes não são testes funcionais do aplicativo nem build nativo; só validam os controles implementados. Não apresentar fixture de log como evidência de suíte compilada aprovada.
+
+VALIDAÇÃO REMOTA — PENDENTE
+PR auxiliar não aberto por risco de upload existente em build.yml da base, incompatível com a proibição de artefatos. Portanto, não há URL de PR auxiliar, run, check ou job sfm-pre-*; não houve criação de status nem sucesso/neutral/skipped apresentado como aprovação. Não há logs de compilação real ou NRO entregue neste Bloco 6.
+SHA head de evento, SHA base de evento, merge sintético e checkout efetivo do NOVO CI: NÃO DISPONÍVEIS, pois o evento não foi criado. A base de branch 84e3f769 é conhecida; o head da implementação isolada é o commit do novo YAML/relatórios, confirmado na publicação. Não preencher com o merge antigo 460f60a do PR #1: ele pertence a evidência histórica de outro workflow.
+Não se testou se arquivo presente só no head de PR para base não padrão produz execução; a validação parou antes dessa tentativa por risco identificado. Não afirmar que GitHub exige ou dispensa arquivo na base como conclusão empírica desta missão. Se, após resolver o risco por autorização própria, o evento não gerar checks legítimos sem mudar a base, PARAR/PENDENTE DE VALIDAÇÃO REMOTA conforme Etapas G/H. Não modificar base/main para forçar disparo.
+
+DOCUMENTAÇÃO E INTEGRIDADE
+python3 scripts/check_docs.py: 34 documentos Markdown da base #1, links/âncoras/imagens válidos. Os TXT adicionais recebem revisão de UTF-8, referências, escopo e whitespace separada. git diff --check e git diff --cached --check: devem ser conferidos antes do commit. Diff permitido: somente novo YAML e três TXT. Nenhum teste adicional de código necessário ou criado; nenhum teste físico, especialmente os antigos 6/19, executado/solicitado.
+Publicação da branch: push normal de head cujo pai é 84e3f769, sem PR/merge, após revalidar main/#1/#11 e ausência de avanço inesperado na branch auxiliar. O SHA remoto e arquivos do commit são conferidos pelo executor e informados na entrega. Falha preservará o commit local sem force ou recuperação manual pelo proprietário.

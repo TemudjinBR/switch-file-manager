@@ -1,0 +1,32 @@
+SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
+Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
+Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
+main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
+Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
+Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
+
+DECISÃO: PARADA P0 PARA ABERTURA DO PR; IMPLEMENTAÇÃO ISOLADA DISPONÍVEL.
+O arquivo concreto sfm-preintegracao.yml e três relatórios estão preparados para revisão na nova branch auxiliar. Isso executa a parte segura autorizada; não significa CI remoto validado, PR aberto ou missão homologada pela direção técnica.
+
+CRITÉRIOS ATENDIDOS
+Head remoto de #1 conferido e branch auxiliar isolada derivada dele; nenhum push em #1/#11/main. Workflow novo/contexts únicos; eventos PR restritos, sem publicação/distribuição, token contents:read, pins, checkout sem credenciais persistidas e rastreabilidade de head/base/merge/checkout. Guard de dependência e relatório recusam estados não aprovados; actionlint, YAML/Bash e 12 controles locais aprovados. Não foi alterado código funcional ou VERSION.
+
+CRITÉRIOS NÃO ATENDIDOS
+PR auxiliar não aberto por condição de parada explicitamente prevista na missão: o build.yml existente na base aceita PR para a base pretendida e possui actions/upload-artifact incondicional para dist/*. Abertura poderia disparar publicação de artefatos/binários que a missão proíbe. Não foi possível excluir esse risco sem mudar arquivo/estado fora do escopo ou autorizar a publicação existente. Não se testou com PR draft ou skip ci: não resolveriam a obtenção de checks reais seguros.
+Execução legítima do novo workflow, nomes/ID/estado reais no GitHub e efeito de arquivo novo em base não padrão não foram comprovados. Dois NROs e suíte do aplicativo não foram compilados/executados nesta missão. Nenhum artefato foi publicado. PR auxiliar: NÃO CRIADO; nenhuma URL de PR ou de checks existe para inventar.
+
+MENOR AUTORIZAÇÃO FUTURA — NÃO EXECUTAR AGORA
+Opção preferencial mantendo zero publicação de binários: autorizar ajuste estritamente delimitado no .github/workflows/build.yml SOMENTE da branch auxiliar para impedir seu passo de upload no PR auxiliar (por combinação de evento/base/head exatos), permitindo revisar esse diff adicional antes de abrir o PR. Nenhum push na base #1/main, nenhum disable administrativo ou Release. A definição efetiva usada pelo evento precisa ser confirmada/revisada; se o GitHub avaliar definição da base sem a exclusão, não assumir que essa solução funcionará e manter parada. Este Bloco 6 proíbe alterar build.yml, por isso esse ajuste NÃO foi feito.
+Alternativa de menor alteração de arquivos, apenas se o proprietário decidir: autorização expressa e específica para os artefatos automáticos já previstos no workflow existente nesse único PR, mantendo proibidos Release e upload pelo workflow novo. Essa é uma exceção de publicação, não autorização implícita atual; não foi solicitada execução técnica manual ou realizada a publicação.
+Após uma dessas decisões e comprovação de segurança, nova autorização de abrir somente um PR auxiliar com base codex/reorganizacao-estabilizacao e observar seus checks. Se o GitHub não gerar os novos checks sem modificar base/main, encerrar como pendente e submeter a necessidade mínima específica, sem improvisar. Não estender autorização automaticamente para merge.
+
+COMPATIBILIDADE E P0 PRESERVADOS
+scripts/release_policy.py continua exigindo tests/build e o workflow Compilar e testar Switch File Manager; não foi modificado. sfm-pre-tests/sfm-pre-build não são aliases nem satisfazem automaticamente o controlador atual. Não exigir contexts ainda não publicados na main. Promoção/Release continuam BLOQUEADAS; mudança coordenada de gates requer escopo futuro separado, sem reduzir sua força.
+Leitura administrativa detalhada da main com 403, runtime do legado e revisor humano independente disponível continuam lacunas dos blocos anteriores, não removidas por este trabalho. Nenhuma tentativa de leitura por rota alternativa/token pessoal, mudança de permissões, convite/review ou status artificial.
+A base #1 é 0.10.13; a referência física aprovada de 0.10.21 não homologa os binários dessa base. Os cinco cenários físicos aprovados por relato do proprietário são preservados, sem homologação integral; testes antigos 6 e 19 permanecem SUSPENSOS e não solicitados.
+
+ESTADO FINAL E PRÓXIMO PASSO
+Branch auxiliar com implementação/relatórios, sem PR por segurança. Main e branches #1/#11 inalteradas; nenhum workflow legado disparado intencionalmente, nenhum settings/proteção/workflow preexistente alterado, nenhum merge/tag/Release/artefato/NRO de distribuição publicado. Somente push normal da branch nova após conferir identidade/escopo; nunca force-push.
+Próxima ação: auditoria independente desta implementação e decisão sobre a incompatibilidade de escopo do upload automático existente. Não pedir ao proprietário comandos, tokens, arquivos ou execução técnica. Nenhuma etapa subsequente fica autorizada pela publicação desta branch.
