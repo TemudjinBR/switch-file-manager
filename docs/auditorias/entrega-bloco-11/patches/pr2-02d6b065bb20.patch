@@ -1,0 +1,82 @@
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -76,6 +84,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:

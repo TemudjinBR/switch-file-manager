@@ -1,0 +1,69 @@
+SWITCH FILE MANAGER — BLOCO 11 — IMPLEMENTAÇÃO SOMENTE LOCAL
+Repositório: https://github.com/TemudjinBR/switch-file-manager
+Fontes imutáveis: commit 285c9cee252b5669058f5f081fbe158d5dcdbcd5, docs/auditorias/entrega-blocos-9-10/INDICE.md e SHA256SUMS.
+Sem mutação remota. Main, branches dos PRs #1–#12 e branch documental preservadas. 0.10.21 EXPERIMENTAL.
+Testes físicos antigos 6 e 19 SUSPENSOS, sem execução/solicitação. Cinco cenários físicos são relato histórico parcial, não homologação integral.
+
+B — TESTES E SEGURANÇA
+DISTINÇÃO DE EVIDÊNCIAS
+Esta missão validou implementação LOCAL, não pelo GitHub Actions. Os runs remotos anteriores são históricos: #12 base 0.10.13 teve 193 com NROs; candidata 0.10.21 teve 382 com NROs. Nenhum desses resultados foi atribuído às áreas aplicadas como se fossem uma nova execução. Nenhuma operação de escrita remota foi chamada. A listagem /tags foi rejeitada pelo filtro do conector com INVALID_ARGUMENT/400 (URL não permitida), antes de uma resposta da API; não é falta de credencial comprovada nem foi contornada. Branches, PRs, runs, Release e SHA sintético foram consultados normalmente. O 403 administrativo histórico continua sem bypass.
+
+WORKFLOWS APLICADOS
+actionlint 1.7.12 sobre todos os YAMLs aplicados, sem filtros: exit 0 nos doze snapshots. O alerta antigo do actionlint 1.7.7 sobre overwrite_files foi resolvido atualizando somente a ferramenta local; o input overwrite_files:false foi PRESERVADO. Binário oficial conferido por SHA-256 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 contra checksums oficiais.
+Parse YAML de chaves únicas, invariantes de permissões/triggers/jobs/needs/containers/actions/env/run, hashes e diff --check sem diagnósticos passaram. 131 blocos shell foram verificados com bash -n, sem executá-los. WORKFLOWS.json conserva os resultados por snapshot.
+120.960 cenários de configuração foram avaliados no modelo local sobre os YAMLs APLICADOS: push main/auxiliar/outro, PR, PR target, call herdado, dispatch neutro/opt-in, ator proprietário/outro, booleans, falha/cancelamento/skipped e dependências. As rotas não autorizadas não tiveram efeitos externos simbólicos. 1.790 combinações manuais mantiveram caminhos deliberados no MODELO; isso não é publicação ou aprovação humana real. Casos de stable com criteria=failure bloquearam a sequência. Não interpretar a quantidade de simulações como testes do aplicativo ou do servidor GitHub.
+Foram revisados todos os uploads dist, kit, checklist e TXT, download-artifact em publishers, persistência shell na main, chamada experimental/stable, merge/tag/Release indiretos. O corpo dos scripts produtivos não foi executado. Os fluxos legítimos continuam alcançáveis somente nas condições propostas; os inputs técnicos não substituem autorização do proprietário. C1 e seus guards permanecem byte a byte intactos.
+
+CONFIRMAÇÃO NA DOCUMENTAÇÃO OFICIAL
+https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations — contexto github pertence ao caller e permissões não podem ser ampliadas na cadeia reutilizável; não tratar evento como literal workflow_call.
+https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows — pull_request usa merge ref/GITHUB_SHA; checkout explícito do head é uma opção diferente. Seleção de YAML não muda por escolher outro checkout. Disponibilidade de dispatch/UI depende da presença/registro do workflow na branch padrão conforme a documentação; o modelo local não presume registro nem disponibilidade remota dos controladores ainda fora da main histórica. Nenhum dispatch foi tentado.
+https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs — needs propaga falha/skip salvo condição própria. Os três pontos foram confrontados com o modelo; ele não é uma reprodução integral do GitHub.
+
+FALHAS REAIS DE INFRAESTRUTURA E CORREÇÕES DO ENSAIO
+A tentativa inicial de containers paralelos foi inadequada para o armazenamento VFS disponível e esgotou o disco. Onze tentativas Docker retornaram 125 ANTES de compilar: no space left on device em camadas -init. ps -a não mostrou containers utilizáveis; acesso direto às camadas retornou Permission denied. Nenhum cache do usuário foi apagado, daemon reiniciado, privilégio contornado ou mudança de proteção feita. A tentativa de exportar somente o SDK para RAM também falhou porque o próprio daemon tenta criar export temporário no disco cheio. Não há SDK nativo em /opt/devkitpro no host. Logs e SUITES_TENTATIVA_DOCKER.json preservam o impedimento. Necessária recuperação legítima do armazenamento do ambiente para retomar compilação; não são onze regressões do aplicativo.
+Nenhum NRO real foi compilado neste bloco. As três verificações que exigem NRO/helper/ícone compilados ficam explicitamente DISPENSADAS nas suítes host; não são aprovadas nem escondidas.
+A primeira suíte host da candidata usou /tmp no disco cheio: Ran 382, uma falha, 17 erros, três skips. Errno 28 aparece nos logs e a fixture de offset 2 GiB não pôde avançar por falta de espaço. Ao mudar SOMENTE TMPDIR para /dev/shm/sfm-bloco11-tests, desapareceram esses erros, mas ficaram cinco erros em fixtures CI por falta de metadados Git no tar. Foram preparados metadados estritamente locais como descrito em A e repetida a suíte completa. Nenhuma alteração nos testes/código, nenhuma redução da contagem. Todos os resultados anteriores permanecem nos logs. Na rodada inicial, #1 também falhou na fixture de retomada de arquivo de 2 GiB; o log preliminar de #12 não tem resumo final e seu resultado é DESCONHECIDO, sem ser contado como aprovação. As rodadas completas posteriores de #1 e #12 em RAM substituem somente a evidência de aceite host, sem apagar os registros anteriores.
+Na rodada host, fonte DejaVu estava disponível, C++/servidores locais e arquivos fictícios reais foram usados. Não acessam o console/SD pessoal. Main legada não tem tests/run.py e seu Makefile executa patchers funcionais; não se lançou esse build para reescrever fontes e fingir validação.
+
+SUÍTES HOST — RESULTADO POR SNAPSHOT
+main | SEM_SUITE_LEGADO | Ran=0 | executados=0 | dispensados=0 | exit=None | alterações originais=[]
+pr1 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=193 | executados=190 | dispensados=3 | exit=0 | alterações originais=[]
+pr2 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=196 | executados=193 | dispensados=3 | exit=0 | alterações originais=[]
+pr3 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=207 | executados=204 | dispensados=3 | exit=0 | alterações originais=[]
+pr4 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=251 | executados=248 | dispensados=3 | exit=0 | alterações originais=[]
+pr5 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=269 | executados=266 | dispensados=3 | exit=0 | alterações originais=[]
+pr6 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=315 | executados=312 | dispensados=3 | exit=0 | alterações originais=[]
+pr7 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=345 | executados=342 | dispensados=3 | exit=0 | alterações originais=[]
+pr8 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=360 | executados=357 | dispensados=3 | exit=0 | alterações originais=[]
+pr9 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=369 | executados=366 | dispensados=3 | exit=0 | alterações originais=[]
+pr11 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=382 | executados=379 | dispensados=3 | exit=0 | alterações originais=[]
+pr12 | HOST_APROVADO_COM_DISPENSAS_BINARIAS | Ran=193 | executados=190 | dispensados=3 | exit=0 | alterações originais=[]
+
+Cada Ran inclui as dispensas: executados=Ran-skipped. Não somar rodadas de versões sobrepostas como casos únicos, nem transformar as três dispensas em validação NRO. A ausência de erros host não supera o bloqueio de build. Comandos completos ficam nos JSONs dos logs; os mapas de hashes de fonte estão em APLICACAO.json. Fontes originais reconferidas, incluindo política de Release/ícone/VERSION.
+Comando de host: TMPDIR=/dev/shm/sfm-bloco11-tests python3 tests/run.py nas áreas aplicadas; sem seleção parcial de testes. Comando nativo tentado: docker local, imagem devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282, --network=none, --pull=never, make -j2 e validadores/suíte --nro em cadeia; falhou antes de entrar no container. Executar publicadores para testar guardas seria inseguro e não foi feito.
+
+MATRIZ RESUMIDA — todas as linhas significam somente alcance no modelo local
+Evento/condição | modern build/validate | main legada | callers/publicadores
+push main | upload negado; testes/build mantidos | upload/push/Release negados | dispatch-only negado
+push auxiliar | build fora do filtro; reusable sem intenção negado | fora do filtro | negado
+PR, inclusive input opt-in artificial | upload negado | sem trigger PR | negado
+PR target/workflow_run/release | sem trigger; guardas negam chamada indevida | sem trigger | negado
+call herdando PR/push | upload negado mesmo com publish_artifacts=true | não reutilizável | criteria/needs negam estável
+call herdando dispatch proprietário + opt-in | uploader reutilizável alcançável | não reutilizável | estável depende criteria e validated
+build dispatch proprietário sem flags | upload negado | publish_legacy default=false, negado | nenhum publisher chamado
+build dispatch proprietário publish_artifacts=true | só artifacts alcançáveis | opt-in distinto, negado | nenhum publisher por esse input
+build dispatch proprietário publish_experimental=true | artifacts e experimental alcançáveis, sem promoção | opt-in distinto, negado | script ainda verifica SHA/branch/canal
+build dispatch proprietário promote_stable=true | caminho próprio encaminha criteria | opt-in distinto, negado | criteria success necessário antes de validate/upload/publish
+stable criteria failure | sem upload da sequência stable | não aplicável | validated/publish skipped
+main dispatch proprietário publish_legacy=true na main | não aplicável | upload/persistência/Release alcançáveis intencionalmente | não é autorização desta missão
+main dispatch publish_legacy=true fora da main | não aplicável | negado pela ref | negado
+ator diferente/falha/cancelado/skipped | sem efeito externo no modelo | sem efeito externo | sem efeito externo
+experimental.yml e release.yml são controladores deliberados: um dispatch válido nesses arquivos já expressa intenção pelo próprio fluxo e campos obrigatórios. Não possuem modo neutro equivalente ao build.yml. O modelo de alcance não valida conteúdo real de candidate_sha/comentário, não cria tokens/permissões, não reproduz scheduler/serviços GitHub nem demonstra autorização de publicação. Guardas sem status-function mantêm success() implícito. Não há always() que torne um uploader/publisher falho alcançável nos YAMLs auditados.
+
+INVENTÁRIO COMPLEMENTAR
+INVENTARIO_EFEITOS.json enumera 99 ocorrências nas doze áreas, incluindo downloads em publishers (não são 99 publicações). MATRIZ_CENARIOS_LEGIVEIS.json registra 765 linhas de casos representativos, além das 120.960 combinações do modelo. São ferramentas de inspeção sem execução de nenhum comando run.
+Cobertura de saída: dist/* em build/validate; kits das revisões intermediárias; checklist docs/CHECKLIST_UX_0_10_21.md e docs/RESULTADOS_FISICOS_0_10_20.md; build/qa/RELATORIO_SFM.txt; NRO/sha256 da main. Persistir versão/notas contém git commit/git push origin HEAD:main, agora com guarda local. Softprops pode criar tag/Release/assets, agora com guarda local. github_distribution.py pode usar API PUT pulls/N/merge, POST git/refs e gh release create com assets; seu caminho produtivo depende dos callers/gates. O passo criteria apenas lê API e produz approval.json local, mas seus gates não foram removidos. Nenhum desses comandos produtivos foi executado.
+
+LEITURA INDEPENDENTE DOS LOGS
+LEITURA_LOGS.json extrai Ran, failures, errors e skipped também quando unittest termina em FAILED. O parser inicial do runner só reconhecia skips em OK e registrou skipped=0 em algumas tentativas falhas, embora o stdout preservado mostre skipped=3. Esses JSONs originais permanecem como evidência; o campo runner_skip_parser_incomplete e a extração independente tornam explícita essa falha de metadados, sem alterar testes ou resultados.
+A frase de stdout “Release idêntica já publicada; nenhuma alteração.” provém de fixtures de distribuição com API simulada, não de uma operação remota efetuada neste bloco.
