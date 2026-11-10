@@ -1,0 +1,1142 @@
+SWITCH FILE MANAGER — MISSÃO BLOCO 10 — PREPARAÇÃO, SEM APLICAÇÃO
+Data de referência do pré-voo: 10/11/2026, 18:18:09 America/Sao_Paulo (21:18:09Z).
+Somente propostas locais em /workspace/output/bloco10/. Nenhum arquivo versionado alterado por este bloco.
+Sem commit/push, PR, Actions, administração, merge, Release, tag, publicação de binários ou teste físico.
+0.10.21 EXPERIMENTAL; integração e Release BLOQUEADAS; antigos testes físicos 6 e 19 SUSPENSOS.
+
+B — DIFFS PROPOSTOS, NÃO APLICADOS
+
+LEITURA DESTE ARQUIVO
+Todos os diffs abaixo são completos, em contexto unificado de três linhas, contra os snapshots por SHA indicados. São dados para revisão: nenhum foi aplicado a branch, worktree ou arquivo versionado. Em verificacao/, originais/ e propostos/ são duas árvores de TEXTO criadas separadamente; git apply foi usado somente com --check na cópia original. O script nunca executa comandos run de workflow.
+
+DESENHO MÍNIMO ESCOLHIDO
+Main antiga, somente como contingência se houver futura escrita/dispatch nessa árvore: input publish_legacy boolean false; guardas de upload, git commit/push e Release exigem dispatch+opt-in+proprietário+ref main. Condição de tag inexistente e overwrite_files:false ficam preservadas. Build continua no push; não dispensar o job inteiro para esconder gates. O token amplo/persistência/:latest antigos continuam riscos conhecidos, não fortalecidos ou certificados por este patch. Preferência: manter main congelada até substituir pelo moderno já contido; evitar aplicar contingência se ela só criar conflito desnecessário em #1.
+Modernos: quatro arquivos por bundle. build.yml recebe publish_artifacts=false em dispatch/call; TODO upload fica limitado a dispatch herdado+proprietário+(opt-in de artifacts OU intenção experimental já existente). validate.yml recebe opt-in false e recusa eventos herdados de PR/push. Callers explícitos de publicação experimental/estável passam opt-in true; release criteria passa a exigir também dispatch. A autorização real permanece externa e específica; bool/ator não são um recibo de aprovação humana.
+Download-artifact continua apenas nos publishers condicionais e dependentes, sem operação de hospedagem nova. A alteração nos callers evita quebrar por falta de artifact os fluxos legítimos versionados conhecidos: manual experimental; manual stable via critérios; chamada reutilizável manual com opt-in; QA manual com artifact opt-in sem Release. Push/PR/manual neutro não publicam; caller originado em PR não publica nem se mandar true.
+É mínimo dentro dessa estratégia: não troca actions/imagem/permissões, não remove tests/build, não altera conteúdo de scripts/env/run ou VERSION, não toca o independente; adiciona um contrato fechado de artifact e ajusta o caminho que o consome. Não é alegação de mínimo matemático ou garantia contra modificação maliciosa de YAML por quem já possa escrever no repositório.
+
+POLÍTICA: DIFF VAZIO INTENCIONAL
+scripts/release_policy.py não precisa mudar para aplicar contenção de artifact. A migração eventual dos contexts está especificada em A/C; não incluída como remoção disfarçada de gates. Nenhum desses bundles autoriza promover/publicar.
+
+APLICABILIDADE E ORDEM FUTURA
+Cada bundle só corresponde ao SHA/branch indicados e deve ser revisto contra o remoto na hora. Não aplicar todos cegamente: uma atualização de base muda merges e pode invalidar plano de CI. Caminhos compartilhados são iguais nos snapshots, porém cada branch precisa do seu bundle ATÔMICO (build+validate+experimental+release), para que um commit parcial de caller não dispare o build antigo ainda publicador de um PR aberto.
+Sequência candidata de contenção, sujeita a autorização por fase: #11; #9; #8; #7; #6; #5; #4; #3; #2; #12; #1. Essa é ordem de PREPARAR/APLICAR CONTENÇÃO NOS HEADS, não ordem de merges. Cada passo exige novo pré-voo dos filhos e do merge selecionado; pausar após cada resultado. A ordem de consolidação de PRs continua decisão separada (de baixo para cima, como no Bloco 9), depois da contenção.
+main: não escrever agora. Se ficar congelada até a integração do moderno contido, seu patch histórico pode nunca ser aplicado; qualquer merge em main deve selecionar YAML moderno com push contido e proteção/autorizações satisfeitas. Se for necessário tocar a árvore antiga antes, a contingência main exige autorização exclusiva e revisão do potencial conflito com a substituição ampla de build.yml em #1; não resolver por force/rebase ou preservar publicador antigo.
+Fontes/filtros do CI da candidata são dependências separadas; estes diffs não prometem que o novo independente rode 382 testes sem preparação. Não incluir alterações funcionais para obter green.
+
+BUNDLE main — NÃO APLICADO
+Destino: main
+SHA exato de origem: db81e91ff73852a933f8c93a5d4177c3a98de2f0
+Arquivo local: diffs/main-db81e91ff738.patch
+Arquivos alterados na proposta: 1
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 94243c541b8995c53c2924346725abb6eb35312fa5281d064f9e5ace7f9cde1f
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -4,6 +4,11 @@
+   push:
+     branches: [main]
+   workflow_dispatch:
++    inputs:
++      publish_legacy:
++        description: Autorizar artifacts, persistência na main e Release do fluxo legado
++        type: boolean
++        default: false
+ 
+ permissions:
+   contents: write
+@@ -108,6 +113,7 @@
+           sha256sum SwitchFileManager.nro > SwitchFileManager.nro.sha256
+ 
+       - name: Disponibilizar NRO de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-nro-teste
+@@ -118,6 +124,7 @@
+ 
+       - name: Persistir versão e notas no repositório
+         id: source
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' }}
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -147,7 +154,7 @@
+           echo "tag=v${APP_BUILD_VERSION}" >> "$GITHUB_OUTPUT"
+ 
+       - name: Publicar Release com notas específicas
+-        if: steps.release.outputs.publish == 'true'
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' && steps.release.outputs.publish == 'true' }}
+         uses: softprops/action-gh-release@v2
+         with:
+           tag_name: ${{ steps.release.outputs.tag }}
+
+BUNDLE pr1 — NÃO APLICADO
+Destino: codex/reorganizacao-estabilizacao
+SHA exato de origem: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e
+Arquivo local: diffs/pr1-84e3f769e693.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 4d5316de2a5cbd24feff2028c28fa39b978f95177621fc281f269339cf057375
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -76,6 +84,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr2 — NÃO APLICADO
+Destino: codex/patch-menu-contextual-0-10-13
+SHA exato de origem: 02d6b065bb20a888452d7f380fb96f84f2abb402
+Arquivo local: diffs/pr2-02d6b065bb20.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 4d5316de2a5cbd24feff2028c28fa39b978f95177621fc281f269339cf057375
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -76,6 +84,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr3 — NÃO APLICADO
+Destino: codex/menu-global-sobre-0-10-14
+SHA exato de origem: 46a2f1b96665160c5e38d856ef11a516b281beec
+Arquivo local: diffs/pr3-46a2f1b96665.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 3fda53feb60e29dc1b216861719a5b62e3ed3c9a303ea72834acc6c787b85bf9
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr4 — NÃO APLICADO
+Destino: codex/estabilizacao-final-0-10-15
+SHA exato de origem: b80ac256e0bdf62535781fcbba2fb5c90b6f71f3
+Arquivo local: diffs/pr4-b80ac256e0bd.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 3fda53feb60e29dc1b216861719a5b62e3ed3c9a303ea72834acc6c787b85bf9
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr5 — NÃO APLICADO
+Destino: codex/correcao-ftp-ordenacao-0-10-16
+SHA exato de origem: 0ce57a0164bb3759a1a12609bd853ec8012cf2ab
+Arquivo local: diffs/pr5-0ce57a0164bb.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 8c86e8f4da2baf6d80f6ed9154477b005a83188501e2dd5b88a3e30fdb41dccc
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -91,7 +100,7 @@
+         if: github.event_name == 'pull_request'
+         run: python3 tests/generate_physical_fixtures.py --output work/physical-test-kit
+       - name: Disponibilizar kit fictício separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-testes-dirigidos
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr6 — NÃO APLICADO
+Destino: codex/organizacao-logs-atualizacao-0-10-17
+SHA exato de origem: 6c694ffb59d9282b02b041809ba1038192075e30
+Arquivo local: diffs/pr6-6c694ffb59d9.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 8c86e8f4da2baf6d80f6ed9154477b005a83188501e2dd5b88a3e30fdb41dccc
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -91,7 +100,7 @@
+         if: github.event_name == 'pull_request'
+         run: python3 tests/generate_physical_fixtures.py --output work/physical-test-kit
+       - name: Disponibilizar kit fictício separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-testes-dirigidos
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr7 — NÃO APLICADO
+Destino: codex/ux-ajuda-menus-0-10-18
+SHA exato de origem: 72ca843de6c592013dd2de1811d7d9fddfc5c640
+Arquivo local: diffs/pr7-72ca843de6c5.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 6ccdc5c695c4d1688e75f1336db937a420e3d730ccfa7906ef212304ac7b0219
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -90,7 +99,7 @@
+       # Os testes físicos antigos 6/19 estão suspensos pelo proprietário.
+       # Publicar somente o checklist desta missão, sem convocar esses retestes.
+       - name: Disponibilizar checklist de UX separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-checklist-UX
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr8 — NÃO APLICADO
+Destino: codex/legibilidade-drive-progresso-0-10-19
+SHA exato de origem: 190b618d05accefc584b59035b2fb3299f3b052d
+Arquivo local: diffs/pr8-190b618d05ac.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 6ccdc5c695c4d1688e75f1336db937a420e3d730ccfa7906ef212304ac7b0219
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -90,7 +99,7 @@
+       # Os testes físicos antigos 6/19 estão suspensos pelo proprietário.
+       # Publicar somente o checklist desta missão, sem convocar esses retestes.
+       - name: Disponibilizar checklist de UX separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-checklist-UX
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr9 — NÃO APLICADO
+Destino: codex/acabamento-visual-0-10-20
+SHA exato de origem: 33ae8958616436fdb1135db49a0f64e5e34fe028
+Arquivo local: diffs/pr9-33ae89586164.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 421fcca9ce1cc61bf1379c38ccf53631a82724ec50e55ece1ed23be7964fb40f
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -90,7 +99,7 @@
+       # Os testes físicos antigos 6/19 estão suspensos pelo proprietário.
+       # Publicar somente o checklist desta missão, sem convocar esses retestes.
+       - name: Disponibilizar checklist de UX separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-checklist-UX
+@@ -100,6 +109,7 @@
+           if-no-files-found: error
+ 
+       - name: Disponibilizar relatório TXT baixável
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-relatorio
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr11 — NÃO APLICADO
+Destino: codex/inicializacao-drive-0-10-21
+SHA exato de origem: 1931ecfcd9346317324422862bde696a8985bb6b
+Arquivo local: diffs/pr11-1931ecfcd934.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: 421fcca9ce1cc61bf1379c38ccf53631a82724ec50e55ece1ed23be7964fb40f
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -81,6 +89,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+@@ -90,7 +99,7 @@
+       # Os testes físicos antigos 6/19 estão suspensos pelo proprietário.
+       # Publicar somente o checklist desta missão, sem convocar esses retestes.
+       - name: Disponibilizar checklist de UX separado dos executáveis
+-        if: github.event_name == 'pull_request'
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-checklist-UX
+@@ -100,6 +109,7 @@
+           if-no-files-found: error
+ 
+       - name: Disponibilizar relatório TXT baixável
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-relatorio
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+BUNDLE pr12 — NÃO APLICADO
+Destino: codex/ci-independente-preintegracao-0-10-21
+SHA exato de origem: e6d543f646e8c5d5ea0e7517d94a4be77eff07be
+Arquivo local: diffs/pr12-e6d543f646e8.patch
+Arquivos alterados na proposta: 4
+Motivo: conter todos os efeitos externos desta árvore sem dispensar testes/build ou desativar fluxos manuais autorizados.
+SHA-256 diff: d7d6fce872dff9539dd6e7d5575b0822db3a3d5439b24276b1f545bfa700100a
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -6,6 +6,10 @@
+   pull_request:
+   workflow_dispatch:
+     inputs:
++      publish_artifacts:
++        description: Autorizar artifacts deste run sem autorizar Release por este campo
++        type: boolean
++        default: false
+       candidate_sha:
+         description: SHA completo; vazio usa o commit da branch selecionada
+         required: false
+@@ -28,6 +32,10 @@
+         required: false
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in do caller manual para disponibilizar artifacts
++        type: boolean
++        default: false
+       ref:
+         description: Referência imutável para validação de uma tag
+         type: string
+@@ -76,7 +84,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
+-        if: ${{ github.event_name != 'pull_request' }}
++        if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && (inputs.publish_artifacts || (inputs.publish_experimental && !inputs.promote_stable)) }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -3,6 +3,10 @@
+ on:
+   workflow_call:
+     inputs:
++      publish_artifacts:
++        description: Opt-in explícito de publicação recebido do caller manual
++        type: boolean
++        default: false
+       ref:
+         required: true
+         type: string
+@@ -48,6 +52,7 @@
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+--- a/.github/workflows/experimental.yml
++++ b/.github/workflows/experimental.yml
+@@ -20,6 +20,7 @@
+     if: github.actor == github.repository_owner
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: experimental
+   publish:
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,7 +42,7 @@
+       actions: read
+       pull-requests: read
+       issues: read
+-    if: github.actor == github.repository_owner
++    if: github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+@@ -60,6 +60,7 @@
+     needs: criteria
+     uses: ./.github/workflows/validate.yml
+     with:
++      publish_artifacts: true
+       ref: ${{ inputs.candidate_sha }}
+       channel: stable
+   publish:
+
+VALIDAÇÃO LOCAL DA PROPOSTA
+40521 cenários de configuração executados em modelo local, dos quais 39600 verificações matriciais de negação e 602 combinações manuais com efeito externo permitido no MODELO; demais casos incluem guardas/callers/baselines específicos. Não são testes do aplicativo, CI remoto, publicação real ou simulação integral do servidor GitHub.
+O modelo interpreta as expressões reais dos YAMLs e dependências/callers sem eval/shell/rede; não executa run, git push, actions, downloads ou scripts de distribuição. GitHub expressions de igualdades textuais/booleans usados têm suporte limitado e explícito; não certifica recursos não modelados. O evento é herdado em workflow_call; caller PR/push com true é negado. source/tag output e criteria são fixtures para testar preservação e falha, não homologação criada.
+Contraprovas: original main permite os três caminhos de upload/persistência/Release quando condições locais simuladas chegam ao fim; proposta nega em push. Original #11 permite três uploaders em PR; proposta nega. #12 já negava uploader em PR e continua negando. Casos manuais legítimos continuam alcançáveis; criteria=failure bloqueia stable.
+46 arquivos por árvore, 92 versões original/proposta com parse YAML de chaves únicas. 12 bundles aceitos por git apply --check em cópias externas; hashes dessas cópias originais iguais antes/depois. bash -n em todos os blocos run sem executá-los. Invariantes estruturais conferem todos os comandos/actions/envs/containers/needs/permissões/contratos existentes.
+actionlint 1.7.7: árvores modernas originais e propostas passaram sem filtro. Main original/proposta apresentam o mesmo diagnóstico de catálogo antigo para overwrite_files em softprops/action-gh-release@v2; o metadata atual, lido em https://github.com/softprops/action-gh-release/blob/v2/action.yml, blob b471d236bc28052c1d78c3d6b57ee480d192da6a, declara esse input com default true. Mantivemos false. O lint da main com exceção EXCLUSIVA dessa assinatura, mais conferência da definição real, passou. Lint bruto da main não foi apresentado como exit 0; registros em RESULTADOS.json.
+Isso não enfraquece gate do projeto: é limitação da ferramenta local de auditoria e nenhuma configuração de CI foi alterada. Antes da aplicação futura, preferir linter/catálogo atual ou fixar versão/dependência sob autorização própria. Não remover overwrite_files:false só para ocultar o alerta. ref v2 e :latest são mutáveis e continuam ressalvas de confiança; conferir novamente se necessário.
+Reprodução técnica pelo executor: verificacao/preparar_e_verificar.py, snapshots.json, originais/, propostos/, softprops-action-v2.yml e RESULTADOS.json. Esses arquivos ficam fora do repositório. Não se solicita execução manual ao proprietário.

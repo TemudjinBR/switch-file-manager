@@ -1,0 +1,73 @@
+SWITCH FILE MANAGER — MISSÃO BLOCO 10 — PREPARAÇÃO, SEM APLICAÇÃO
+Data de referência do pré-voo: 10/11/2026, 18:18:09 America/Sao_Paulo (21:18:09Z).
+Somente propostas locais em /workspace/output/bloco10/. Nenhum arquivo versionado alterado por este bloco.
+Sem commit/push, PR, Actions, administração, merge, Release, tag, publicação de binários ou teste físico.
+0.10.21 EXPERIMENTAL; integração e Release BLOQUEADAS; antigos testes físicos 6 e 19 SUSPENSOS.
+
+C — PLANO DE EXECUÇÃO SEGURA, APENAS PROPOSTA
+
+ENTREGA CONCRETA
+Há doze bundles de diff não aplicados, três relatórios novos e três originais do Bloco 9 copiados sem alteração. Proposta auditável com cópias/manifestos/modelo; não código implantado. Integração e Release continuam bloqueadas. Nenhuma fase abaixo fica autorizada pelo recebimento dos arquivos.
+
+F0 — Revisão do pacote e escopo (ação de decisão, não de Git)
+Pré-condições: fontes do Bloco 9 com hashes idênticos, refs confirmados, diffs B disponíveis e riscos conhecidos lidos. Diretor técnico revisa estratégia e escolhe se a primeira aplicação futura será somente #11 ou outro conjunto expressamente delimitado. Sem execução remota, é possível descartar esta proposta sem efeito no projeto.
+Aceite: ausência de alterações funcionais, cada efeito externo inventariado e cada fluxo manual deliberado preservado. Parada: proposta exige caller/secret/permissão não analisado, publicação não contida ou ref divergente.
+
+F1 — Aprovação humana e autoridade específica
+Pré-condições: pessoa real independente elegível/disponível, aceite para revisão do head/último push pertinente e autorização do proprietário de branches/arquivos/eventos. O Bloco 9 demonstrou zero reviews formais; não fabricar outra identidade nem tratar IA/JSON como voto humano.
+Codex pode, se futuramente autorizado, preparar/registrar solicitação de revisão e aplicar patch aprovado. A escolha/aceite da pessoa é humana; não pedir que proprietário programe ou execute rotinas técnicas que o executor pode realizar. Não solicitar credenciais, token ou bypass.
+Aceite: revisão real pertinente e autorização com SHA de origem e eventos resultantes. Parada: capacidade/identidade legítima ausente, autorização genérica que não cubra CI/publicação ou aprovação stale.
+
+F2 — Primeira contenção proposta, SEM main
+Autorização mínima a submeter depois da revisão: aplicar exclusivamente o bundle pr11-1931ecfcd934.patch aos quatro workflows de codex/inicializacao-drive-0-10-21, em commit/push normal ATÔMICO, mantendo VERSION/código/ícone/dados e PRs sem retarget/merge. Autorizar apenas o synchronize/CI seguro resultante e observação de logs/artifacts; NÃO dispatch, publicação de artifacts/binários ou Release. Revalidar SHA imediatamente antes; se não for 1931ecf, regenerar/revisar, sem force.
+Essa autorização AINDA NÃO foi solicitada como execução nem concedida: este bloco só prepara. O patch atual é revisável em B. Se houver política que obrigue revisar depois do último push, obter nova revisão antes de qualquer integração.
+Evidência de aceite futura: YAML selecionado do merge contém todas as guardas; tests/build reais e suite correta (hoje 382 com NROs na candidata), arquivos versionados preservados, todos os três uploaders skipped e artifacts=[] depois de completed; registrar SHA/head/base/merge/checkout/workflow_ref. Não atribuir 193 da base antiga à candidata.
+Parada: qualquer uploader alcançável, discrepância de árvore/evento, falha real de CI ou necessidade de permissão nova. Não remediar por publicação de teste, rerun/dispatch, cancelamento ou alteração funcional sem autorização adicional.
+
+F3 — Propagar contenção APENAS onde autorizado
+Pré-condições: F2 aprovado e novo inventário após cada atualização. Possível ordem de contenção de heads: #11, #9, #8, #7, #6, #5, #4, #3, #2, #12, #1, com bundles próprios e commits atômicos por branch. Não é ordem de merge. Não obrigar a aplicar nos ramos que permanecerão congelados sem evento; decidir escopo mínimo real.
+Cada branch tem arquivo build diferente; nunca usar o diff de #11 cegamente em #1/#12. Os receivers/callers compartilhados são parte do mesmo bundle para evitar um synchronize com upload antigo. Novos SHAs, bases e synthetic merges precisam de nova evidência; não emprestar green.
+Aceite por fase: todos os uploads/readers/publishers dos eventos previstos bloqueados ou deliberadamente autorizados, testes/build ativos, zero artifacts em validações sem publicação e sem mudança em fontes/dados. Parada em conflito/deriva/novo caller.
+
+F4 — Main: congelar ou contingência exclusiva
+Preferência mínima: main continua congelada até receber, por integração futura autorizada, a árvore moderna já contida. Nenhum dispatch do publicador histórico. A definição do push dessa futura atualização precisa estar revisada e bloquear a publicação automática; branch protection/review/CI devem estar satisfeitos primeiro.
+Se outra escrita/dispatch na árvore histórica for indispensável antes, pedir autorização própria para o bundle main-db81e91ff738.patch, precedida de revisão administrativa/impacto. O push de aplicação selecionaria o YAML novo e deveria manter build sem upload/git push/Release, mas isso precisa ser observado legitimamente no GitHub após autorização, não é prova remota já obtida.
+Avisos: alterar build.yml antigo na main pode criar conflito com sua substituição ampla em #1; não aceitar/forçar resolução que recoloque publicadores. Token de escrita, credenciais persistidas e imagem/action mutáveis do legado permanecem riscos de confiança até uma etapa de hardening/substituição aprovada. publish_legacy=true significa deliberadamente artifact+persistência na main+tag/Release antiga; não é modo de QA neutro nem autorização para promover a candidata 0.10.21 fora dos gates modernos.
+Aceite/Parada: escopo administrativo efetivo e definição/ref atual observáveis; sem isso manter congelada. Nenhuma escrita em main está autorizada agora.
+
+F5 — Compatibilidade de CI e migração de política, etapa distinta
+Preservar tests/build e todas as exigências atuais de release_policy.py. Para conter artifacts não se troca esse arquivo: diff vazio é intencional. Antes de mudar contexts exigidos, preparar implementação/testes próprios para validar workflow/app/evento/head/base/merge/jobs, negar skips essenciais/cancelamentos e reviews independentes reais; transição cumulativa dos gates até equivalência demonstrada.
+O independente mantém filtros main/#1 e não instala fonte DejaVu da suite candidata; validate também não. Uma futura adaptação deve resolver pré-requisitos/filtros sem remover testes, alterar VERSION ou fingir aprovação da combinação. Critério é suite real da revisão (hoje 382 na 0.10.21), não fixar 193 como teto.
+Aceite: checks reais no head/merge pretendidos, política e proteção concordantes, regressões offline/CI seguro sob escopo próprio. Parada: precisar substituir review humano por check, usar alias/status falso, reduzir proteção ou perder falhas para obter green.
+
+F6 — Administração legítima antes de main
+API de branch retornou protected=false; isso NÃO é proteção configurada. Detalhe negado por 403 no Bloco 9 não revela strict/último push/conversas/bypass/admins. Nenhuma dessas configurações é presumida.
+Proprietário autoriza política concreta e meio administrativo legítimo; administrador/integração com capacidade específica aplica e lê de volta, se autorizado. O metadado admin=true do repo não elimina limites da integração. Codex pode executar rotinas suportadas sob essa autorização; não transfere comandos técnicos ao proprietário nem pede token pessoal/URL alternativa.
+Proposta a revisar, não configuração aplicada: enforcement para todos inclusive administradores, reviews independentes elegíveis e stale/último push/conversas, checks reais de origem confiável, strict conforme estratégia de atualização, sem force/deleção/bypass. Não exigir novos contexts inexistentes como se aprovados nem remover antigos antes da migração coordenada.
+Parada: 403/capacidade insuficiente, configuração desconhecida ou falta de pessoa real para revisar. Não improvisar exceção administrativa.
+
+F7 — Integração e eventual distribuição: autorizações separadas
+Depois de conter eventos e obter revisão/política/CI: eventual decisão de integrar #12 SOMENTE em #1 é distinta de main e altera o head de #1; novos checks/revisões precisam ser observados. A cadeia funcional pode ser consolidada de baixo para cima como no Bloco 9, se escolhido e autorizado a cada avanço. #2 ainda draft; não converter/retargetar/fechar PRs automaticamente.
+Main por último, com nova combinação final e promoção física/escopo devidamente decididos. Os cinco cenários 5/5 são relato parcial preservado; não convocar repetição nem antigos 6/19. Metadados/hashes no aparelho não podem ser inventados para satisfazer controlador. Instalação/rollback/FTP integral não são homologados pelo CI de infraestrutura.
+Os inputs propostos são sinalização técnica de intenção de uma execução manual; não substituem autorização humana do proprietário para publicar artifacts/Release/commit. Nenhum dispatch deve ser feito para testar se a contenção funciona: validar pelo evento seguro expressamente aprovado. Os fluxos de publicação preservados só poderão ser iniciados em missão própria com pré-condições, revisão e autorização real do canal/commit/conteúdo.
+
+ROLLBACK — SOMENTE PLANO
+Antes de aplicação, descartar proposta/cópias externas não toca o projeto. Depois de futura aplicação autorizada, corrigir/reverter por novo commit revisado que mantenha guardas de publicação e testes. Não usar inversão cega dos diffs para restaurar uploads automáticos; não reset/rebase/force-push, mover tags, apagar artifacts históricos ou arquivos pessoais. Se o CI falhar, parar e preservar evidências; cancelamento/disable/rerun têm autorização própria, não são efeitos implícitos do rollback.
+
+VALIDAÇÃO REALIZADA NESTA MISSÃO
+40521 cenários de configuração locais; 92 versões YAML original/proposta; 12 git apply --check em cópias sem aplicação; bash -n e invariantes de comandos/permissões/triggers. Nenhuma linha run foi executada. Metadados/efeitos atuais vieram de leituras GitHub; compatibilidade de aplicação futura no servidor permanece não testada.
+actionlint moderno sem diagnósticos; main com ressalva de catálogo antigo: input overwrite_files existe na action.yml v2 atual, blob b471d236bc28052c1d78c3d6b57ee480d192da6a. O false continua no YAML. Lint bruto retorna o alerta original; exceção específica mais validação de metadata passou, sem alterar CI nem retirar controle. Antes de aplicar, revalidar versões/catalogo. Resultado detalhado e script em verificacao/.
+
+ENTREGA E ACESSO
+Três TXT novos A/B/C e três originais imutáveis em fontes_bloco9/. SHA256_FONTES_BLOCO9.sha256 permite conferir cópias. Diffs completos em B e diffs/*.patch; snapshots, cópias e verificador estão no pacote local. Nenhum NRO/ELF/token pessoal ou arquivo do SD incluído.
+O ambiente desta sessão não disponibiliza ferramenta genérica de anexação/URL externa para esses arquivos. Um caminho /workspace/output é LOCAL; não deve ser apresentado como link comprovadamente acessível ao ChatGPT fora deste ambiente. O ZIP preparado é arquivo local, não anexo enviado, artifact GitHub, Release ou URL pública. Não hospedá-lo no GitHub/serviço externo sem autorização. A resposta final informará a limitação de compartilhamento, em vez de inventar um link ou despejar seis relatórios extensos.
+
+CONFERÊNCIA FINAL
+Conferência final em 10/11/2026 às 18:37:16 America/Sao_Paulo (21:37:16Z).
+main preservada em db81e91ff73852a933f8c93a5d4177c3a98de2f0, com protected=false informado pela API, sem alegar configuração administrativa aplicada.
+Onze PRs com heads/bases/estados iguais ao pré-voo; #1 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, #11 1931ecfcd9346317324422862bde696a8985bb6b, #12 e6d543f646e8c5d5ea0e7517d94a4be77eff07be e merge sintético 66f0795381c4a14fa2c2a7d1af587761458a8188 preservados.
+Coleção de Actions continua 66/66, sem nova execução, atualização ou tentativa observada em relação ao pré-voo. Nenhum workflow disparado pelo executor.
+Fontes essenciais recuperadas, lidas e copiadas byte a byte; SHA-256 conferidos. Propostas, cópias e testes somente fora do repositório; nenhuma aplicação, commit, push, atualização de PR ou configuração remota.
+Validação local: 40.521 cenários de configuração, doze bundles dry-run aceitos em cópias, YAML/estrutura/Bash conferidos; actionlint moderno sem filtro, main com ressalva de catálogo comprovada por metadata atual e sem retirar overwrite_files:false.
+Nenhum binário do aplicativo foi criado ou publicado, nenhum dado pessoal/credencial foi solicitado ou manipulado, nenhum teste físico executado. Antigos 6/19 continuam suspensos, e os cinco relatos físicos aprovados da 0.10.21 não viraram homologação integral.
+O resultado é proposta auditável para revisão do diretor técnico. Aplicação, integração e Release permanecem BLOQUEADAS até autorizações específicas posteriores.

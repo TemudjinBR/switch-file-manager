@@ -1,0 +1,138 @@
+SWITCH FILE MANAGER — BLOCO 9 — DECISÃO E PRÓXIMOS PASSOS
+10/11/2026 — America/Sao_Paulo. Auditoria SOMENTE LEITURA no GitHub.
+Referências/evidências completas nos dois relatórios complementares, salvos no ambiente.
+Nenhum commit/push/merge/PR/retarget/workflow/configuração foi executado ou modificado nesta missão.
+0.10.21 continua EXPERIMENTAL. Testes físicos 6 (tamanho/ordenação) e 19 (FTP) permanecem SUSPENSOS, sem executar ou solicitar.
+
+DECISÃO OBJETIVA
+Pronto: auditoria da topologia, comprovação dos checks reais do #12 na base 0.10.13, confirmação do uploader skipped e artifact zero nos runs desse PR.
+Bloqueado: integrar a cadeia em main ou publicar. Um CI verde do #12 não constitui revisão humana, proteção administrativa, autorização de merge, validação da combinação 0.10.21+infraestrutura ou homologação física integral.
+O #12 pode ser objeto de uma decisão futura ISOLADA de integração interna em #1, após revisão e auditoria dos eventos dessa operação. Isso é diferente de exigir toda a promoção estável antes de qualquer merge interno, e também não autoriza esse merge agora. Hoje não há revisão formal nem autorização de merge.
+
+SHAs OBSERVADOS — NÃO APROVAÇÕES TRANSPORTÁVEIS
+main db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+#1 / reorganização 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
+#11 / candidata 1931ecfcd9346317324422862bde696a8985bb6b.
+#12 / auxiliar e6d543f646e8c5d5ea0e7517d94a4be77eff07be, base #1 acima.
+Merge sintético #12 66f0795381c4a14fa2c2a7d1af587761458a8188; pais base/head, árvore 831bf02525d5a52a40e4a9d4b303c70bfac76d00.
+Nenhum ref histórico foi presumido atual sem consulta. Tabela de todos os PRs e SHAs consta no relatório A.
+
+MATRIZ DE PRONTIDÃO — REQUISITO | ESTADO | PROVA | LACUNA/FASE
+Legenda: G = evidência remota atual; E = análise estática/inferência; R = relato preservado; D = não comprovado/desconhecido.
+Topologia atual | PRONTO/G | 11 PRs, comparações completas, bases ancestrais e mergeable=true/clean | fatos só para bases atuais; #2 continua draft.
+Sequência linear presumida | REJEITADA/G | #12 e #2 irmãos em #1; #10 é issue | não integrar “#1 até #12” por número.
+CI independente #12 | APROVADO/G | run 42872483699, sfm-pre-tests/build success, 193 com NROs sem skips | aplica à base 0.10.13 e merge 66f07953.
+CI legado #12 | APROVADO/G | run 42872483889, tests/build success, upload passo 6 skipped | não publica nesse evento; não garante outros eventos.
+Artefatos #12 | ZERO/G | artifacts=[] nos dois runs reconsultados | não dizer zero global; #11 tem três históricos.
+CI candidata isolada | APROVADO/G | run 42850574536, HEAD 1931ecf, 382 com NROs sem skips | não testa novo merge com #12; contém uploads.
+CI da combinação futura | NÃO EXECUTADO/D | nenhum SHA combinado novo foi criado | validar pré-requisitos/fontes/filtros, preservar suíte completa; antes de depender dos novos contexts nessa candidata.
+Revisão formal | BLOQUEADO/G | reviews=[] nos onze PRs; nenhum reviewer/team solicitado | nenhum review independente comprovado; pessoa elegível/disponível desconhecida.
+Proteção main | BLOQUEADO/G + detalhe D | branch protected=false/off/contexts=[]; rulesets visíveis=[] | 403 na leitura detalhada; capacidade administrativa legítima requerida antes de integração em main.
+Política CI/promoção | BLOQUEADO PARA MIGRAÇÃO/E | release_policy.py ainda exige tests/build e nome legado | novos nomes não substituem gates automaticamente; não é impedimento para documentar #12 ou mantê-lo aberto.
+Contenção global | BLOQUEADO/E+G | #11 tem três uploaders comprovados por logs/artefatos; validate tem outro; #12 ainda permite upload em push main | resolver antes de eventos de consolidação/publicação não cobertos; old main tem git push/Release automáticos.
+Relato físico 0.10.21 | APROVADO PARCIAL/R | cinco cenários 5/5, build v0.10.21-588967134b56 | preservar sem ampliar a homologação ou pedir repetição.
+Homologação/promover estável | BLOQUEADO/E+G | metadados/hashes no console ausentes, sem homologação estruturada no #1; documentação experimental | decidir escopo real de lançamento e lacunas sem executar 6/19; autorização separada.
+Autoridade de integração/publicação | AUSENTE | missão atual é leitura e entrega de TXT | nenhuma proposta ou arquivo deste bloco concede permissão de executar.
+
+P0 — IMPEDIMENTOS, RESPONSÁVEIS E MENOR DECISÃO
+P0-A — Eventos não cobertos podem publicar:
+Causa: build da candidata tem dist/* + checklist + relatório; validate/call também publica; main antiga tem publicador automático. Patch B do #12 só exclui PR no uploader original. Evidência atual inclui os três artifacts históricos de #11.
+Fase bloqueada: propagação/consolidação que gere eventos não contidos, e qualquer integração em main com push publicador. Não é prova de que o #12 atual publicou.
+Responsável técnico: executor preparar contenção completa e validar seleção de YAML/eventos; direção técnica revisar; proprietário autorizar escopo. Autorização mínima inicial: preparar diff de contenção para revisão, fora das branches, sem aplicar/push/eventos. Implementação/eventos exigem autorização posterior explícita do diff/refs.
+
+P0-B — Falta de revisão independente:
+Causa comprovada: zero reviews formais; autor único TemudjinBR e #2 draft. Não é prova de que inexista pessoa disponível.
+Fase bloqueada: decisão de integrar PRs sensíveis e cumprir futura política de main.
+Responsável: proprietário/direção técnica designar pessoa real elegível e obter aceite; revisor avaliar conteúdo/head/último push; executor pode solicitar/registrar revisão somente se autorizado. Não pedir ao proprietário programação/comandos; não fabricar reviewer, conta ou aprovação de IA.
+Autorização: solicitar uma revisão humana do #12 atual e planejar revisão do conjunto consolidado, com permissões mínimas legítimas; sem merge.
+
+P0-C — Proteção/capacidade administrativa:
+Causa: protected=false vem da API de branch, não do erro. Detalhe de proteção retorna 403 Resource not accessible by integration, apesar de metadado admin=true no repo; não há prova de strict/reviews/bypass.
+Fase bloqueada: integração na main e alegação de enforcement dos gates. A disponibilidade administrativa não é requisito para continuar a auditoria ou manter #12 aberto.
+Responsável: administrador/integração legítima com capacidade específica, sob decisão do proprietário; executor apresentar configuração concreta e conferir leitura posterior, quando houver acesso. Nunca pedir token pessoal, contornar 403 ou usar identidade emprestada.
+Autorização: revisão/aplicação futura específica de proteção, com evidência de capacidade, separada de CI, merge e Release. Nenhuma alteração administrativa feita agora.
+
+P0-D — Migração/promoção incompatível:
+Causa: contexts literais tests/build + workflow legado continuam obrigatórios, sem mapear sfm-pre-*; comentário reviewed=true não prova review independente e código só verifica conclusão global de run, não todos os jobs/eventos. A promoção também exige base main/homologação/comentário/hashes/documentação exatos.
+Fase bloqueada: substituir gates e promover/publicar; não obrigar migração de promoção para simplesmente reconhecer que CI de #12 passou.
+Responsável: executor elaborar política e regressões sob autorização própria; direção técnica/revisor verificar equivalência de força; administrador coordenar proteção efetiva. Proprietário conserva a decisão de publicação.
+Autorização: patch/testes coordenados de política em etapa distinta. Não retirar checks atuais, reduzir suite, aceitar skipped essencial, criar aliases ou preencher homologação falsa.
+
+P0-E — Homologação/escopo final:
+Causa: cinco resultados físicos aprovados são parciais; faltam dados do aparelho e evidência específica de funcionalidades/combinação final. #1 comments=[] não contém autorização estruturada de promoção.
+Fase bloqueada: afirmar prontidão de produção/estável e publicação, não a existência de uma candidata experimental ou de CI aprovado.
+Responsável: direção técnica delimitar recursos/riscos de lançamento; proprietário decidir aceitação e futuras validações mínimas; executor preparar procedimentos reversíveis com fixtures, sem cartão pessoal.
+Autorização: definir escopo final e, apenas se necessário e permitido, validar lacunas reais. Não executar/solicitar antigos 6/19 nem declarar esses itens aprovados; não repetir 5/5 só para metadados.
+
+P1 — RISCOS OPERACIONAIS A RESOLVER NA PREPARAÇÃO
+- A candidata faz checkout do head, enquanto o independente testa merge. Não apresentar os dois como cobertura idêntica; política deve exigir evento/merge corretos.
+- Fonte DejaVu de QA é pré-requisito da suíte atual 382 e só aparece instalada no build legado da candidata. Novo CI e reusable validate não a instalam; compatibilidade futura exige evidência, sem mascarar falhas reduzindo a suite.
+- Filtros de sfm-preintegracao só aceitam PR para main ou #1. Ele não cobre automaticamente todas as bases intermediárias; mapear estratégia antes de exigir seus contexts nelas.
+- Push e PR produzem contexts de nomes iguais no mesmo head. A futura política precisa distinguir workflow/app/evento/merge, ausência/falha/cancelamento e última tentativa pertinente. O simples nome verde pode ser insuficiente.
+- Imagem :latest/persistência de credenciais/escrita automática da main histórica são riscos atuais do desenho; checkout legado @v4 é mutável. Não inferir runtime habilitado da configuração, nem tratar estado desconhecido como proteção.
+- Build/reportes históricos de cada versão não homologam branches atualizadas, somas futuras ou hashes no console.
+
+PLANO MÍNIMO POR DEPENDÊNCIA — PROPOSTA, NÃO EXECUTADA
+F0 — Congelamento e decisão de escopo.
+Pré-condições: refs e esta auditoria revistos; manter estado experimental. Escopo: escolher se a próxima ação é só preparar contenção ou pedir revisão humana do #12. Evidência: três TXT, diffs e URLs atuais. Parada: qualquer ref novo ou requisito de publicação/administração não autorizado.
+
+F1 — Preparar contenção concreta antes de autorizar eventos.
+Escopo sugerido de próxima autorização: elaborar, SOMENTE FORA DAS BRANCHES, os diffs mínimos para bloquear publicação automática nos caminhos inventariados de build.yml/validate.yml e seus eventos, preservando testes/build, permissões mínimas e funcionalidades. Separar a main histórica das árvores modernas e distinguir uploader original, dois adicionais e reusable. Nenhum push, PR, run, segredo, política funcional ou proteção nessa preparação.
+Evidência: diff exato por árvore, matriz PR/push-main/call/dispatch, callers, análise dos scripts indiretos, estratégia sem hospedagem de TXT/ZIP/NRO. A edição que preserve só o primeiro if é insuficiente para #11.
+Parada: outro uploader, mudança de versão/código, trigger/permissão ampliados ou automação insegura. Nenhum patch foi aplicado agora.
+
+F2 — Revisão real e autorização de implementação/eventos.
+Dependência: F1 e pessoa elegível real. Escopo: revisar diffs e o #12 atual; autorizar explicitamente quais branches podem receber contenção e quais checks seguros podem iniciar. A escolha de pessoa/aceite e uma integração administrativa legítima não podem ser simuladas pelo executor.
+Evidência: reviews no head/último push pertinentes, ausência de mudanças não previstas, pré-voo dos YAMLs efetivamente selecionáveis. Não pedir ao proprietário execução técnica manual.
+Parada: sem pessoa/capacidade/evento seguro, manter bloqueio. Não aprovar via corpo do relatório nem status criado manualmente.
+
+F3 — Implementar contenção autorizada e validar CI compatível.
+Dependência: autorização específica de implementação/eventos após F2. Escopo: apenas infraestrutura aprovada em refs definidas; manter código funcional/versão; validar suite correta e zero artifacts. Preparar pré-requisitos da candidata sem suprimir seus testes.
+Evidência: SHA novo, workflow_ref, evento, head/base/merge/checkout, jobs reais, contagem compatível (hoje 382 na candidata), sem skips essenciais, uploaders não executados e listas artifacts vazias.
+Parada: uploader alcançável, CI falho, conflito, discrepância de identidade ou necessidade de ampliar escopo. Rerun/dispatch/cancelamento só com autorização própria; não improvisar.
+
+F4 — Possível integração interna da infraestrutura.
+Dependência: revisão do #12, segurança dos eventos resultantes e AUTORIZAÇÃO EXCLUSIVA PARA MERGE INTERNO, ainda não concedida. Escopo possível: #12 somente em codex/reorganizacao-estabilizacao (#1), sem main/Release. Checar estado do destino e impacto em #1/#2; o head de #1 muda por definição, portanto novas referências/checks/revisões.
+Evidência: novos SHAs e merge sintético real de #1, CI seguro e recente, ausência de uploads. Não presumir que todos os filhos rodem CI por mudança da base.
+Parada: qualquer ação em main, condição de publicação ou requisito de autorização maior. Não confundir esta possibilidade com liberação atual.
+
+F5 — Consolidação funcional com bases preservadas, se escolhida.
+Dependência: contenção cobrindo os eventos de TODOS os ramos envolvidos, F3/F4 compatíveis e autorizações de cada avanço. Possível ordem sem retarget: #11 em #9, depois #9 em #8, #8 em #7, #7 em #6, #6 em #5, #5 em #4, #4 em #3, #3 em #2, #2 em #1. Isso propaga a candidata pelos ancestrais, não apenas altera números de PR.
+O #2 draft requer decisão separada de deixá-lo revisável. Não fechar/retargetar/rebasear automaticamente filhos como rotina de “limpeza”.
+Evidência a cada novo conjunto: diff/versão/SHAs exatos, revisão material pertinente e CI do novo merge. Parada: conflito real ou cobertura insuficiente, sem reutilizar green antigo.
+Alternativa: consolidar descendentes antes de F4 é topologicamente possível, mas continua dependente de contenção/revisão e compatibilidade; não é recomendação de execução imediata.
+
+F6 — Coordenar política e proteção antes de main.
+Dependência: gate independente observado na revisão pertinente, pessoa/revisão elegível e capacidade administrativa legítima; scripts/proteção precisam concordar nos contexts e critérios. Pode ter preparo paralelo a F3–F5, mas precisa estar concluído antes de integrar main.
+Escopo futuro próprio: escolher gates equivalentes, app/origem confiável, revisão/último push, conversas, admins, strict e bloqueio de force/deleção sem bypass, com leitura antes/depois e testes de regressão da política.
+Não configurar nomes inexistentes como se aprovados; não retirar antigos gates antes de equivalentes disponíveis. Não enfraquecer checks para resolver circularidade.
+Parada: 403/capacidade ausente, definição incompleta, política incompatível ou aceitação de skipped essencial. Sem contornar acesso.
+
+F7 — Decisão sobre main e, separadamente, eventual distribuição.
+Dependência: F1–F6, diff consolidado revisado, evidência de combinação final, escopo físico real e autorização explícita APENAS da integração pretendida. Main por último, mantendo publicação bloqueada nos eventos resultantes.
+Release/tag/binários, inclusive experimentar hospedagem para testar atualizador, exigem autorização própria posterior e critérios reais. Nenhuma promoção automática por nome de versão ou CI verde. Não há autorização de qualquer parte de F7 nesta missão.
+
+REVERSIBILIDADE E CONTINGÊNCIA
+Preparação F1 é só proposta externa e pode ser descartada sem tocar branches. Depois, se autorizados avanços, usar novos commits/reverts revisados e auditar eventos antes de publicar a correção. Preservar guardas de upload/proteção; não restaurar publicador antigo como rollback. Não mover tags, force-push, apagar arquivos pessoais ou artefatos históricos, nem cancelar/desabilitar runs sem autorização específica. Falta de evidência => manter bloqueio, não inventar sucesso.
+
+AUTORIZAÇÃO MÍNIMA SUGERIDA AGORA
+Autorizar SOMENTE preparar e validar estaticamente, fora das branches, os diffs mínimos de contenção dos caminhos automáticos de upload/publicação inventariados, para revisão concreta. Sem aplicar, commit, push, PR, workflow, administração, código funcional, VERSION, merge, Release ou tag.
+É a menor ação técnica útil que evita desencadear os publicadores atuais. A indicação de revisor real e a capacidade administrativa legítima são decisões separadas necessárias depois; não são substituídas por esse preparo. Isso é uma sugestão, não uma solicitação de comandos/token ao proprietário e não foi executada.
+
+FONTES E LINKS REAIS
+https://github.com/TemudjinBR/switch-file-manager/pull/12
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42872483699
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42872483889
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42850574536
+https://api.github.com/repos/TemudjinBR/switch-file-manager/branches/main
+https://github.com/TemudjinBR/switch-file-manager/blob/1931ecfcd9346317324422862bde696a8985bb6b/scripts/release_policy.py
+https://github.com/TemudjinBR/switch-file-manager/blob/1931ecfcd9346317324422862bde696a8985bb6b/docs/validacao-console/v0.10.21.md
+Relatórios A/B/C desta missão NÃO publicados no GitHub, pois commits/push documentais são proibidos. Arquivos reais no ambiente em /workspace/output/bloco9/. Links locais permitem abrir/baixar se suportado pelo cliente; não são URLs públicas externas. Se o cliente não expuser download, a limitação é de entrega fora do ambiente, não inexistência dos arquivos; não hospedá-los no repositório sem autorização.
+
+VERIFICAÇÃO FINAL DESTE BLOCO
+Conferência final em 10/11/2026 às 15:47:06 America/Sao_Paulo (18:47:06Z):
+GET de main manteve db81e91ff73852a933f8c93a5d4177c3a98de2f0, protected=false e contexts=[].
+Lista completa manteve os 11 PRs, seus heads/bases/estados e updated_at idênticos ao início: nenhuma divergência de refs ou estado observada durante a auditoria. #12 continua aberto, head e6d543f646e8c5d5ea0e7517d94a4be77eff07be, base 84e3f769e69380bfae74f7a23a0e3c67f7a9188e e merge sintético 66f0795381c4a14fa2c2a7d1af587761458a8188; #11 segue 1931ecfcd9346317324422862bde696a8985bb6b.
+Coleção de Actions manteve 66/66 runs, sem criação posterior a 18:10:33Z, sem atualização posterior a 18:14:54Z e sem nova tentativa observada. Nenhum evento executado por esta missão.
+Estado local original limpo; worktree auxiliar preserva exatamente as diferenças pré-existentes do Bloco 8, sem mudança de código/workflow por este bloco. Três novos TXT foram escritos exclusivamente em /workspace/output/bloco9/, fora do repositório.
+Nenhum commit, push, PR novo, revisão solicitada, alteração administrativa, merge, Release, tag, artefato ou binário produzido/publicado. Nenhum token pessoal ou caminho alternativo foi usado para contornar a leitura administrativa negada. Testes físicos 6 e 19 continuam suspensos.

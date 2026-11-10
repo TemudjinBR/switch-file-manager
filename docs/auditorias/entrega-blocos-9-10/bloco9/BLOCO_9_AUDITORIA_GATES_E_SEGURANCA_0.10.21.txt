@@ -1,0 +1,181 @@
+SWITCH FILE MANAGER — BLOCO 9 — AUDITORIA DE GATES E SEGURANÇA
+Observação inicial: 10/11/2026 às 15:33:05 America/Sao_Paulo (18:33:05Z).
+Somente leituras remotas e inspeção estática; nenhum teste, compilação ou evento foi iniciado nesta missão.
+0.10.21 EXPERIMENTAL. Testes físicos antigos 6 e 19 SUSPENSOS, sem execução ou solicitação.
+
+DECISÃO
+CI independente do PR #12 COMPROVADO para a base 0.10.13; ausência de artefatos desses runs COMPROVADA, sem generalização ao repositório. Integração/publicação BLOQUEADAS por proteção/revisão/autorização e caminhos de upload fora do #12. Migração de política é necessária antes de substituir os gates atuais, e não foi executada.
+
+TABELA DE EVIDÊNCIAS E LIMITES
+G = consulta atual GitHub; E = inferência/análise estática; R = relato; D = desconhecido por acesso ou ausência de execução.
+G1 | runs 42872483699/42872483889 | completed/success, pull_request, head e6d543f646e8c5d5ea0e7517d94a4be77eff07be, tentativa 1.
+G2 | logs dos jobs 130027048627/130028137797/130028144331 | checkout de 66f0795381c4a14fa2c2a7d1af587761458a8188, host e binários reais.
+G3 | passos reais e artifacts após conclusão | uploader legado número 6 skipped; artifacts=[] nos dois runs.
+G4 | Check Runs do head | oito records, app github-actions ID 15368: seis successes (inclui push separado) e dois skipped de publicação/promoção. Não são status artificiais.
+G5 | GET /branches/main | SHA db81e91f..., protected=false, protection.enabled=false, enforcement_level=off, contexts=[], checks=[].
+G6 | GET /branches/main/protection | GitHub 403 FORBIDDEN, “Resource not accessible by integration”.
+G7 | GET /rulesets?per_page=100 | []; nenhum ruleset visível retornado. Não é leitura detalhada universal de políticas ocultas.
+G8 | GET /pulls/N/reviews e metadados dos 11 PRs | todos [], nenhum requested reviewer/team, autor TemudjinBR; #2 draft.
+G9 | coleção de runs | 66/66 recebidos, sem created_at posterior a 18:10:33Z, sem updated_at posterior a 18:14:54Z; run_attempt=1 em todos. Nenhum novo evento/reexecução observado após os auditados.
+G10 | run da candidata 42850574536 | checkout 1931ecf, 382 testes com NROs, três artefatos históricos; não zero artefatos global.
+E1 | fonte release_policy.py | blob de4310401449bd3235f43ace6ff75885076eb655, idêntico em #12 e #11; gates de nomes antigos ainda vigentes.
+R1 | docs/validacao-console/v0.10.21.md | cinco cenários aprovados pelo proprietário; não homologação integral, hashes no aparelho desconhecidos.
+D1 | configuração detalhada da proteção, strict, aprovações/admins/bypass | leitura administrativa bloqueada; não inventada.
+D2 | estado enabled/disabled ATUAL da identidade dos workflows | listagem rejeitada pela ferramenta, não obtida; runs recentes provam execução naquela data, não substituem esse estado.
+
+IDENTIDADE DO CI DO PR #12
+PR: https://github.com/TemudjinBR/switch-file-manager/pull/12
+Head: e6d543f646e8c5d5ea0e7517d94a4be77eff07be.
+Base: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
+Merge sintético real: 66f0795381c4a14fa2c2a7d1af587761458a8188.
+Pais do merge: base e head nessa ordem; árvore 831bf02525d5a52a40e4a9d4b303c70bfac76d00.
+Workflow independente ID 413534891, path sfm-preintegracao.yml; legado ID 405605871, path build.yml. Nomes/contextos reais sfm-pre-tests/sfm-pre-build são distintos de tests/build.
+A API do run associa head_sha ao head e6d543f6; github.sha e checkout no pull_request são o merge 66f07953. Ambos os jobs independentes registram refs/pull/12/merge e workflow_ref dessa ref. A igualdade da árvore com o head aqui é comprovada, não regra para combinações futuras.
+
+RESULTADOS REMOTOS RECONSULTADOS
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42872483699
+sfm-pre-tests, job 130027048627: success; 193 casos em 100.771 s, OK (skipped=3), 190 executados; três validações binárias cobertas depois.
+sfm-pre-build, job 130028137797: success; compilação real de SwitchFileManager.nro/SfmUpdateHelper.nro e 193 testes em 91.757 s, OK, zero dispensas, guard de dependência e diff aprovados.
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42872483889
+tests, job 130027053109: success. build, job 130028144331: success; 193 testes em 100.007 s, OK. publish-experimental e promote-stable: skipped.
+Não somar rodadas como casos únicos. “Etapa nativa” significa cross-compilação devkitPro/libnx e testes no host/contêiner com validação NRO/NACP, não execução física no Switch.
+O push separado 42872356472 no mesmo head também passou; não substitui os runs pull_request nem disfarça merge sintético por head.
+
+PROVA DO UPLOAD BLOQUEADO — EVIDÊNCIA ATUAL, NÃO SÓ RELATÓRIO ANTERIOR
+[
+  {
+    "name": "Compilar, validar e empacotar",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 5
+  },
+  {
+    "name": "Disponibilizar distribuição de teste",
+    "status": "completed",
+    "conclusion": "skipped",
+    "number": 6
+  },
+  {
+    "name": "Post Run actions/checkout@v4",
+    "status": "completed",
+    "conclusion": "success",
+    "number": 11
+  }
+]
+O build chegou com sucesso ao empacotamento. YAML selecionado no merge contém if: ${{ github.event_name != 'pull_request' }}. O passo 6 ficou explicitamente skipped; não foi escondido por falha anterior. Logs mostram geração local do ZIP seguida de cleanup. Não há linha de debug com avaliação textual do if; não foi inventada: a prova conjunta é estado estruturado do passo, fonte/evento, log e lista vazia de artefatos.
+Download do código de actions/upload-artifact durante preparação da job NÃO é publicação de um artefato. contents:read sozinho não bloqueia upload-artifact.
+Reconsulta após conclusão: artifacts=[] para 42872483699 e 42872483889; somente esses runs estão cobertos por essa afirmação.
+
+MATRIZ DE PUBLICAÇÃO POR ÁRVORE/EVENTO
+main atual db81e91f: arquivo histórico “Compilar e publicar Switch File Manager”, push main/dispatch, contents:write, checkout persist-credentials:true, imagem :latest; prepara/muda Makefile/notas, pode git commit/push HEAD:main, upload-artifact e softprops/action-gh-release com tag. Não é scripts/release_policy.py. Estado habilitado atual não pôde ser lido; não presumir desativado como barreira.
+#1 atual 84e3f769: build.yml moderno com upload dist/* incondicional, mais publicação somente dispatch com flags/ator. A base ainda NÃO contém patch B nem novo CI.
+#12 e6d543f6: um uploader em build.yml exclui todo pull_request; porém permite o passo em push/dispatch/call quando seus gatilhos permitirem. Um futuro push em main selecionando essa árvore continuaria podendo hospedar dist/*. sfm-preintegracao.yml não publica, push restrito à auxiliar, PR só para main/#1.
+#11 candidata 1931ecf: build.yml possui TRÊS uploaders:
+  - SwitchFileManager-validado, dist/*, sem if.
+  - SwitchFileManager-checklist-UX, docs/CHECKLIST_UX_0_10_21.md e docs/RESULTADOS_FISICOS_0_10_20.md, if evento pull_request.
+  - SwitchFileManager-relatorio, build/qa/RELATORIO_SFM.txt, sem if.
+Todos são caminhos reais de artifact, inclusive TXT/Markdown sem binário. Apenas propagar o if de #12 ao primeiro NÃO contém os outros dois. O push main continua risco independente.
+validate.yml em #1/#11/#12: workflow_call, upload dist/* sem if; callers experimental.yml (dispatch) e release.yml (call/dispatch), este chamado de promote-stable condicionado a dispatch. Não alcançável pelo PR #12 atual; alcançável por eventos/callers futuros autorizados de distribuição. Não está globalmente neutralizado.
+experimental/release/scripts/github_distribution.py podem criar tags, publicar experimental, ou efetuar merge e Release estável sob seus próprios gates. Não foram executados nesta auditoria. Nenhum evento novo foi criado.
+Conclusão E: todo plano de integração tem de conter caminhos de PR, push main e reusable antes de provocar evento. Draft, skip, ausência de escrita em contents ou CI verde não são garantia global. Remover o patch do #12 depois ou introduzir upload em outro caller reabre o risco.
+
+ARTEFATOS HISTÓRICOS REAIS DA CANDIDATA — NÃO PRODUZIDOS NESTA MISSÃO
+Run https://github.com/TemudjinBR/switch-file-manager/actions/runs/42850574536 , criado em 10/11/2026 às 13:02:30 America/Sao_Paulo. API/logs mostram os três passos de upload success, com:
+SwitchFileManager-relatorio | ID 13781046658 | 3831 bytes (ZIP do artifact) | criado 2026-11-10T16:10:41Z | expirado=false
+SwitchFileManager-checklist-UX | ID 13781001714 | 1888 bytes (ZIP do artifact) | criado 2026-11-10T16:10:39Z | expirado=false
+SwitchFileManager-validado | ID 13779534959 | 2183900 bytes (ZIP do artifact) | criado 2026-11-10T16:10:38Z | expirado=false
+Não foram baixados, modificados ou apagados. Não se afirma revisão de todo o conteúdo desses ZIPs. Sua presença anterior não é autorização para novas publicações. Só a API de dois runs vazios do #12 não permitiria afirmar ausência global de artefatos.
+
+VERSÕES, TESTES E BINÁRIOS — SEM TRANSFERÊNCIA DE APROVAÇÃO
+0.10.13 em #12: VERSION consultado remotamente; build v0.10.13-94550ed73efa. App 1033944 bytes, SHA-256 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb; helper 386776 bytes, ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b. 193 testes com NROs, sem dispensas, no MERGE 66f07953.
+0.10.21 em #11: VERSION consultado; run 42850574536 do head 1931ecf, build v0.10.21-588967134b56. Host: 382 testes em 219.919 s, OK (skipped=3), 379 executados. Com NROs: 382 testes em 200.184 s, OK sem skips, app 1529560 bytes e helper 501464 bytes; hashes 264612f2896603fa7c40bf5c582d51c9beeab0336900c7ccb6f082cd8f212376 e a1cef3fab62a674e8f57817006de22ccd8e554ec18cb4d12786eaf04dbe1c977.
+O workflow candidato seleciona preferencialmente github.event.pull_request.head.sha: os logs fazem checkout do HEAD 1931ecf, NÃO de seu merge sintético c03121dc06d6de3475285afd49194cb4edd94ec8. Esse CI prova a candidata isolada, não nova combinação futura com infraestrutura/base modificada.
+O novo workflow independente ainda não foi aplicado/executado na candidata. Ele não instala fonts-dejavu-core, presente como pré-requisito explícito dos testes de renderização da candidata em tests/test_navigation.py e host/frontend.cpp. validate.yml também não instala essa fonte. Risco de compatibilidade a resolver/validar antes de depender dos 382 testes nesse desenho; NÃO se executou ensaio nem se afirma falha futura comprovada. Não reduzir a suíte a 193 para contornar pré-requisitos.
+Os cinco cenários físicos da 0.10.21 foram aprovados pelo proprietário no Nintendo Switch Lite: tela oficial, inicialização, Drive em segundo plano, B na raiz e recuperação/estabilidade. Registro em docs/validacao-console/v0.10.21.md, vinculado à build informada acima e implementação 7a8bbaa0b2e86ac13ead88de4f01ac168de6902d. Atmosphère, SD, modo, caminho, hashes medidos no aparelho e data exata da execução não informados. Hash de CI não foi medido no console; preservar 5/5 sem extrapolar nem pedir repetição para preencher metadados.
+FTP/rollback/atualizador/segurança de credenciais/operações completas não são homologados pelos cinco relatos ou pelo CI. Antigos 6/19 continuam SUSPENSOS, sem aprovação fictícia ou convocação.
+
+POLÍTICA ATUAL — ANÁLISE ESTÁTICA, NÃO EXECUÇÃO DO CONTROLADOR
+Fonte idêntica em ambas as branches:
+https://github.com/TemudjinBR/switch-file-manager/blob/e6d543f646e8c5d5ea0e7517d94a4be77eff07be/scripts/release_policy.py
+https://github.com/TemudjinBR/switch-file-manager/blob/1931ecfcd9346317324422862bde696a8985bb6b/scripts/release_policy.py
+promotion_gate exige PR aberto/revisável ou já promovido, NÃO draft, head/repo exatos, base main, main protected=true, enforcement_level=everyone com contexts tests/build; último run do SHA exato com nome Compilar e testar Switch File Manager precisa success. Não reconhece automaticamente sfm-pre-tests/sfm-pre-build ou ID 413534891.
+approval_record exige comentário do proprietário iniciado por HOMOLOGACAO_SFM_1, SHA/versão exatos, reviewed/physical/authorize_merge_release=true e hashes dos dois NROs. O relatório físico precisa conter Resultado: APROVADO, dispositivo/Atmosphere/Formato SD e esses hashes, sem PENDENTE ou NAO EXECUTADO.
+scripts/github_distribution.py confere comentário no PR certo, exclui só o run controlador atual, exige documentação/canal estável/versão, tags/Release consistentes, binários/manifesto/hashes, e branch exata no experimental (codex/reorganizacao-estabilizacao, atualmente 0.10.13). Estável pode PUT merge e POST tag/gh release; não foi acionado. Sem simples atalho para publicar #11.
+Não há comentário de homologação estruturada no #1: leitura atual de comments retornou []. Não se fabricou um. O relato físico 5/5 não é esse comentário, nem autorização de merge/release.
+Limites reais do código atual: reviewed=true é declaração do proprietário; o controlador NÃO consulta reviews formais para provar revisão independente. A checagem de CI por nome e conclusão de run não atesta individualmente app/evento/merge/base/jobs/ausência de skipped essenciais. Esses limites devem entrar na migração, sem alegar bypass ativo ou promoção hoje disponível: outros gates já bloqueiam.
+A aprovação deste #12 não satisfaz base main, proteção e homologação de uma promoção. O #2 draft e o #11 com base #9 não são entradas elegíveis do controlador. A documentação da candidata continua experimental; não deve ser mudada para “estável” apenas para passar o gate.
+
+PROTEÇÃO, ACESSO E REVISÃO — DISTINÇÕES COMPROVADAS
+O resultado protected=false/off/contexts=[] é evidência positiva da API de branch da main. A classificação de ausência de proteção efetiva indicada vem desse resultado, NÃO do 403.
+A leitura detalhada /branches/main/protection retornou 403 GitHub, FORBIDDEN, Resource not accessible by integration. Isso comprova falta de permissão da integração para esse recurso, não a existência/inexistência de cada configuração detalhada. Não se inferiram include_admins, strict, aprovação obrigatória, conversas resolvidas ou bypass.
+rulesets=[] é ausência de regras VISÍVEIS na listagem retornada, não certificação universal contra políticas ocultas.
+get_repo informa permissions.admin=true para a identidade/repositório; esse metadado não amplia automaticamente os escopos administrativos da integração, como o 403 demonstra.
+A tentativa de listar /actions/workflows foi rejeitada pela FERRAMENTA com 400/INVALID_ARGUMENT e mensagem “GitHub Fetch URL is not an allowed ... endpoint”. Não é HTTP 400 comprovado do GitHub nem GitHub 403; não foi contornada por outro URL/token/identidade. A coleção /actions/runs é suportada e foi lida normalmente; antes desconhecida globalmente, nesta missão está observável com 66 runs.
+Os 11 endpoints de reviews retornaram []; requested_reviewers/teams vazios; todos os autores TemudjinBR. Ausência de revisão formal independente é comprovada. NÃO se conclui que não exista colaborador elegível/disponível: listagem/papel/aceite de pessoa independente continuam não demonstrados. IA não é aprovação humana elegível e outra identidade não será fabricada.
+Para configuração administrativa futura, usar integração/administrador legítimo com capacidade verificável e autorização específica. Não pedir token pessoal, programar ou executar comandos ao proprietário. Até haver capacidade/revisão, manter o bloqueio.
+
+MAPA DA MIGRAÇÃO SEGURA DOS GATES — SOMENTE PROPOSTA
+1. Conter todos os uploaders/roteiros automáticos alcançáveis em PR/push/call antes de eventos futuros; manter compilação/testes. Não desabilitar globalmente CI para facilitar merge.
+2. Tornar CI independente compatível com a candidata e filtros das bases onde será exigido; validar pré-requisitos de QA. Hoje só main/#1 têm filtro PR e push só auxiliar; não exigir seus checks cegamente nos demais PRs.
+3. Observar novos checks reais no head/base/merge finais da candidata, app github-actions/IDs confiáveis, jobs realmente success e suíte completa (hoje 382 na candidata), sem dispensas essenciais e com artifact zero no escopo permitido.
+4. Proposta de política deve selecionar workflow/evento/commit/merge corretos, distinguir push de PR, exigir jobs reais e falhar em ausência/falha/cancelamento/skips essenciais; cobrir runs duplicados do mesmo nome. Atualizar testes de regressão da política em etapa separada, sem alterar código funcional do app.
+5. Configurar proteção e política de promoção coordenadamente: não trocar contexts para sfm-pre-* mantendo um controlador que só aceita tests/build, nem manter aliases artificiais. Não remover os antigos gates antes de os equivalentes reais estarem disponíveis/revisados e da leitura de configuração efetiva confirmar a transição.
+6. Revisão independente do head/último push e homologação/autorizações específicas continuam obrigatórias. Tratar separadamente integração interna, promoção estável e hospedagem experimental. Um comentário “reviewed:true” ou 5/5 não resolve automaticamente nenhum dos outros gates.
+7. Reversibilidade por correções/reverts revisados e commits normais sob autorização, preservando contenção e bloqueio de publicação; nunca reativar publicador perigoso como rollback, baixar exigências ou usar force.
+
+ANEXO — TRECHOS DE LOGS RECONSULTADOS NESTA AUDITORIA
+CI independente, job nativo 130028137797:
+2026-11-10T18:12:51.6295356Z HEAD is now at 66f0795 Merge e6d543f646e8c5d5ea0e7517d94a4be77eff07be into 84e3f769e69380bfae74f7a23a0e3c67f7a9188e
+2026-11-10T18:12:51.7753736Z evento=pull_request
+2026-11-10T18:12:51.7754282Z ref=refs/pull/12/merge
+2026-11-10T18:12:51.7754809Z head=e6d543f646e8c5d5ea0e7517d94a4be77eff07be
+2026-11-10T18:12:51.7755211Z base=84e3f769e69380bfae74f7a23a0e3c67f7a9188e
+2026-11-10T18:12:51.7755599Z sha_evento=66f0795381c4a14fa2c2a7d1af587761458a8188
+2026-11-10T18:12:51.7756140Z workflow=TemudjinBR/switch-file-manager/.github/workflows/sfm-preintegracao.yml@refs/pull/12/merge
+2026-11-10T18:12:51.7765573Z checkout=66f0795381c4a14fa2c2a7d1af587761458a8188
+2026-11-10T18:12:51.7781460Z parents=84e3f769e69380bfae74f7a23a0e3c67f7a9188e e6d543f646e8c5d5ea0e7517d94a4be77eff07be
+2026-11-10T18:12:51.7781951Z tree=831bf02525d5a52a40e4a9d4b303c70bfac76d00
+2026-11-10T18:13:12.2204999Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1033944, 'versao': '0.10.13', 'titulo': 'Switch File Manager'}
+2026-11-10T18:13:12.2498938Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 386776, 'versao': '0.10.13', 'titulo': 'Atualizador do Switch File Manager'}
+2026-11-10T18:13:12.2566164Z 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb  SwitchFileManager.nro
+2026-11-10T18:13:12.2577511Z ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b  SfmUpdateHelper.nro
+2026-11-10T18:14:44.1687051Z Ran 193 tests in 91.757s
+2026-11-10T18:14:44.1687853Z OK
+2026-11-10T18:14:44.2022179Z Casos nativos aprovados sem dispensas: 193
+Legado #12, job 130028144331:
+2026-11-10T18:12:46.3446394Z HEAD is now at 66f0795 Merge e6d543f646e8c5d5ea0e7517d94a4be77eff07be into 84e3f769e69380bfae74f7a23a0e3c67f7a9188e
+2026-11-10T18:13:11.7925137Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1033944, 'versao': '0.10.13', 'titulo': 'Switch File Manager'}
+2026-11-10T18:13:11.8262830Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 386776, 'versao': '0.10.13', 'titulo': 'Atualizador do Switch File Manager'}
+2026-11-10T18:14:51.9560081Z Ran 193 tests in 100.007s
+2026-11-10T18:14:51.9560978Z OK
+2026-11-10T18:14:52.0906113Z Distribuição criada: /__w/switch-file-manager/switch-file-manager/dist/SwitchFileManager-v0.10.13.zip
+Candidata #11, job 129952012853:
+2026-11-10T16:06:39.1412782Z HEAD is now at 1931ecf Documenta capacidades e estratégia independente de CI e revisão no Bloco 5
+2026-11-10T16:07:16.4489687Z {'build': 'v0.10.21-588967134b56', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1529560, 'versao': '0.10.21', 'titulo': 'Switch File Manager'}
+2026-11-10T16:07:16.4831405Z {'build': 'v0.10.21-588967134b56', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 501464, 'versao': '0.10.21', 'titulo': 'Atualizador do Switch File Manager'}
+2026-11-10T16:10:36.8567441Z Ran 382 tests in 200.184s
+2026-11-10T16:10:36.8567889Z OK
+2026-11-10T16:10:37.0342183Z Distribuição criada: /__w/switch-file-manager/switch-file-manager/dist/SwitchFileManager-v0.10.21.zip
+2026-11-10T16:10:37.0406839Z 264612f2896603fa7c40bf5c582d51c9beeab0336900c7ccb6f082cd8f212376  SwitchFileManager.nro
+2026-11-10T16:10:37.0407983Z a1cef3fab62a674e8f57817006de22ccd8e554ec18cb4d12786eaf04dbe1c977  SfmUpdateHelper.nro
+2026-11-10T16:10:37.0408646Z 5a585822c56cabd74c5a21ea4b40a970b9c438c23169a1cb285379d26c3a6c0f  SwitchFileManager-v0.10.21.zip
+2026-11-10T16:10:38.7770705Z Artifact SwitchFileManager-validado has been successfully uploaded! Final size is 2183900 bytes. Artifact ID is 13779534959
+2026-11-10T16:10:40.0053286Z Artifact SwitchFileManager-checklist-UX has been successfully uploaded! Final size is 1888 bytes. Artifact ID is 13781001714
+2026-11-10T16:10:41.2273148Z Artifact SwitchFileManager-relatorio has been successfully uploaded! Final size is 3831 bytes. Artifact ID is 13781046658
+
+FONTES ADICIONAIS
+https://api.github.com/repos/TemudjinBR/switch-file-manager/branches/main
+https://api.github.com/repos/TemudjinBR/switch-file-manager/branches/main/protection (403 registrado; sem retry alternativo)
+https://api.github.com/repos/TemudjinBR/switch-file-manager/rulesets?per_page=100
+https://api.github.com/repos/TemudjinBR/switch-file-manager/actions/runs?per_page=100
+https://github.com/TemudjinBR/switch-file-manager/blob/1931ecfcd9346317324422862bde696a8985bb6b/.github/workflows/build.yml
+https://github.com/TemudjinBR/switch-file-manager/blob/1931ecfcd9346317324422862bde696a8985bb6b/docs/validacao-console/v0.10.21.md
+Sucessos normalizados de conectores foram tratados como dados retornados, sem inventar HTTP 200 bruto quando não exposto. Os dois erros classificados acima têm evidência textual própria.
+
+CONFERÊNCIA FINAL
+Conferência final em 10/11/2026 às 15:47:06 America/Sao_Paulo (18:47:06Z):
+GET de main manteve db81e91ff73852a933f8c93a5d4177c3a98de2f0, protected=false e contexts=[].
+Lista completa manteve os 11 PRs, seus heads/bases/estados e updated_at idênticos ao início: nenhuma divergência de refs ou estado observada durante a auditoria. #12 continua aberto, head e6d543f646e8c5d5ea0e7517d94a4be77eff07be, base 84e3f769e69380bfae74f7a23a0e3c67f7a9188e e merge sintético 66f0795381c4a14fa2c2a7d1af587761458a8188; #11 segue 1931ecfcd9346317324422862bde696a8985bb6b.
+Coleção de Actions manteve 66/66 runs, sem criação posterior a 18:10:33Z, sem atualização posterior a 18:14:54Z e sem nova tentativa observada. Nenhum evento executado por esta missão.
+Estado local original limpo; worktree auxiliar preserva exatamente as diferenças pré-existentes do Bloco 8, sem mudança de código/workflow por este bloco. Três novos TXT foram escritos exclusivamente em /workspace/output/bloco9/, fora do repositório.
+Nenhum commit, push, PR novo, revisão solicitada, alteração administrativa, merge, Release, tag, artefato ou binário produzido/publicado. Nenhum token pessoal ou caminho alternativo foi usado para contornar a leitura administrativa negada. Testes físicos 6 e 19 continuam suspensos.

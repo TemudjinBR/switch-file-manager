@@ -1,0 +1,979 @@
+SWITCH FILE MANAGER — BLOCO 9 — AUDITORIA DA CADEIA DE PRs
+Observação inicial: 10/11/2026 às 15:33:05 America/Sao_Paulo (18:33:05Z).
+Auditoria SOMENTE LEITURA no GitHub; relatórios somente em /workspace/output/bloco9/.
+Nenhum commit/push/PR/merge/retarget/rebase/Release/tag/workflow foi executado nesta missão.
+0.10.21 continua EXPERIMENTAL. Testes físicos antigos 6 e 19 SUSPENSOS, sem execução ou solicitação.
+
+DECISÃO
+Cadeia inventariada e mergeabilidade atual consultada; integração BLOQUEADA por segurança de publicação, proteção/revisão e autorização. O PR #12 tem CI comprovado para a base 0.10.13, mas não integra a candidata 0.10.21. A análise não recomenda merge apenas porque mergeable=true ou checks verdes.
+
+TABELA DE EVIDÊNCIAS — LEGENDA
+G = resposta atual do GitHub, lida nesta missão; E = análise estática/inferência; R = relato humano preservado; D = desconhecido.
+G1 | GET /pulls?state=all&per_page=100 | 11 PRs retornados, abaixo de 100; nenhum fechado nessa lista; #10 ausente.
+G2 | GET /issues/10 | issue aberta de autenticação híbrida, sem campo pull_request; #10 NÃO é PR.
+G3 | GET /pulls/{1,2,3,4,5,6,7,8,9,11,12} | bases/heads/mergeability/draft/merged/revisores reais.
+G4 | compare_commits(base SHA, head SHA) para os 11 PRs | todos ahead, behind=0, merge-base=base; nenhum resultado truncado.
+G5 | GET /pulls/N/reviews?per_page=100 | [] nos onze PRs. Ausência formal de review comprovada; disponibilidade de pessoa elegível continua D.
+G6 | GET /actions/runs?per_page=100 | total_count=66; todos os 66 recebidos; último criado em 18:10:33Z, antes desta auditoria. Nenhum evento novo posterior aos runs auditados nessa janela.
+G7 | diff integral do PR #12, todas as páginas | 12 arquivos, 763 inserções, zero remoções; anexo integral abaixo.
+E1 | projeção de combinação futura dos ramos | inferência de conteúdo/ancestralidade, NÃO merge futuro executado ou SHA inventado.
+R1 | cinco cenários físicos 0.10.21 | relato do proprietário, não execução do auditor ou homologação integral.
+
+REFERÊNCIAS ATUAIS E COMPARAÇÃO HISTÓRICA
+main: db81e91ff73852a933f8c93a5d4177c3a98de2f0, igual à referência histórica.
+#1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, igual.
+#11: 1931ecfcd9346317324422862bde696a8985bb6b, igual.
+#12: head e6d543f646e8c5d5ea0e7517d94a4be77eff07be; base 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; merge 66f0795381c4a14fa2c2a7d1af587761458a8188, todos iguais às referências históricas depois de nova consulta.
+Nenhum SHA foi tratado como atual sem reconsulta. Os horários do campo updated_at de cada PR abaixo são metadados do GitHub em UTC, não a hora desta auditoria.
+
+INVENTÁRIO — base -> head SIGNIFICA A DIREÇÃO DO DESENVOLVIMENTO, NÃO COMANDO DE MERGE
+#1 | open, merged=false | main -> codex/reorganizacao-estabilizacao | 16 à frente / 0 atrás | 155 arquivos, +13524/-2250 | mergeable=true, clean
+#2 | open / DRAFT, merged=false | codex/reorganizacao-estabilizacao -> codex/patch-menu-contextual-0-10-13 | 14 à frente / 0 atrás | 11 arquivos, +679/-74 | mergeable=true, clean
+#3 | open, merged=false | codex/patch-menu-contextual-0-10-13 -> codex/menu-global-sobre-0-10-14 | 2 à frente / 0 atrás | 45 arquivos, +9270/-477 | mergeable=true, clean
+#4 | open, merged=false | codex/menu-global-sobre-0-10-14 -> codex/estabilizacao-final-0-10-15 | 5 à frente / 0 atrás | 71 arquivos, +8315/-700 | mergeable=true, clean
+#5 | open, merged=false | codex/estabilizacao-final-0-10-15 -> codex/correcao-ftp-ordenacao-0-10-16 | 2 à frente / 0 atrás | 38 arquivos, +3069/-667 | mergeable=true, clean
+#6 | open, merged=false | codex/correcao-ftp-ordenacao-0-10-16 -> codex/organizacao-logs-atualizacao-0-10-17 | 2 à frente / 0 atrás | 50 arquivos, +3328/-623 | mergeable=true, clean
+#7 | open, merged=false | codex/organizacao-logs-atualizacao-0-10-17 -> codex/ux-ajuda-menus-0-10-18 | 1 à frente / 0 atrás | 55 arquivos, +2949/-1030 | mergeable=true, clean
+#8 | open, merged=false | codex/ux-ajuda-menus-0-10-18 -> codex/legibilidade-drive-progresso-0-10-19 | 1 à frente / 0 atrás | 50 arquivos, +1904/-1086 | mergeable=true, clean
+#9 | open, merged=false | codex/legibilidade-drive-progresso-0-10-19 -> codex/acabamento-visual-0-10-20 | 1 à frente / 0 atrás | 34 arquivos, +1342/-957 | mergeable=true, clean
+#11 | open, merged=false | codex/acabamento-visual-0-10-20 -> codex/inicializacao-drive-0-10-21 | 8 à frente / 0 atrás | 47 arquivos, +3598/-891 | mergeable=true, clean
+#12 | open, merged=false | codex/reorganizacao-estabilizacao -> codex/ci-independente-preintegracao-0-10-21 | 7 à frente / 0 atrás | 12 arquivos, +763/-0 | mergeable=true, clean
+
+DETALHAMENTO DOS REFS, DIFERENÇAS E RUNS POR PR
+PR #1: Adicionar atualizador por canal e preparar promoção homologada
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/1
+Autor: TemudjinBR; atualizado em 2026-11-06T18:38:48Z (UTC).
+Base: db81e91ff73852a933f8c93a5d4177c3a98de2f0; head: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; merge sintético informado: 460f60aac461e4500583ac39ccbabf4e531ab5ca.
+Compare: status=ahead; merge-base=db81e91ff73852a933f8c93a5d4177c3a98de2f0, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":4,".gitignore":1,".markdownlint-cli2.jsonc":1,"CHANGELOG.md":1,"Makefile":1,"README.md":1,"VERSION":1,"apply_diagnostics.py":1,"apply_ftp_performance.py":1,"apply_ftp_status.py":1,"apply_ftp_update.py":1,"apply_live_refresh.py":1,"apply_log_fix_0108.py":1,"assets":2,"docs":39,"gdrive.cpp":1,"include":18,"release-notes":8,"scripts":16,"sfm_diag.h":1,"src":18,"tests":31,"third_party":4,"tools":1}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42271864123/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42271864123
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #2: Patch 0.10.13: menu contextual, ZIP em lote e Sobre com doação opcional
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/2
+Autor: TemudjinBR; atualizado em 2026-11-06T22:18:38Z (UTC).
+Base: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; head: 02d6b065bb20a888452d7f380fb96f84f2abb402; merge sintético informado: b4203122a3a90ceeb0a3306c92c22f44836f221b.
+Compare: status=ahead; merge-base=84e3f769e69380bfae74f7a23a0e3c67f7a9188e, igual à base; too_large=null. Distribuição dos arquivos alterados: {"README.md":1,"assets":1,"docs":3,"include":3,"src":1,"tests":2}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42303714671/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42303714671
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #3: 0.10.14 experimental: menu global, atalhos e ícone oficial no Sobre
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/3
+Autor: TemudjinBR; atualizado em 2026-11-07T00:59:38Z (UTC).
+Base: 02d6b065bb20a888452d7f380fb96f84f2abb402; head: 46a2f1b96665160c5e38d856ef11a516b281beec; merge sintético informado: 54ebf3c0d6962d46511d97e7957b48c15fdd078d.
+Compare: status=ahead; merge-base=02d6b065bb20a888452d7f380fb96f84f2abb402, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,".markdownlint-cli2.jsonc":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":19,"include":6,"release-notes":1,"scripts":4,"src":4,"tests":6}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42321040789/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42321040789
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #4: 0.10.15 experimental: estabiliza Drive, menus, organização, FTP e atualizador
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/4
+Autor: TemudjinBR; atualizado em 2026-11-08T00:13:46Z (UTC).
+Base: 46a2f1b96665160c5e38d856ef11a516b281beec; head: b80ac256e0bdf62535781fcbba2fb5c90b6f71f3; merge sintético informado: 9c58ad78ada5da5157d6c0d92f8b7094dc1cdfc4.
+Compare: status=ahead; merge-base=46a2f1b96665160c5e38d856ef11a516b281beec, igual à base; too_large=null. Distribuição dos arquivos alterados: {"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":30,"include":10,"release-notes":1,"scripts":1,"src":9,"tests":17}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42428306001/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42428306001
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #5: 0.10.16 experimental: verifica publicação FTP e reforça ordenação por tamanho
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/5
+Autor: TemudjinBR; atualizado em 2026-11-08T03:41:54Z (UTC).
+Base: b80ac256e0bdf62535781fcbba2fb5c90b6f71f3; head: 0ce57a0164bb3759a1a12609bd853ec8012cf2ab; merge sintético informado: d2e83be6f09725db9d29b6d1040c10e6e58cf691.
+Compare: status=ahead; merge-base=b80ac256e0bdf62535781fcbba2fb5c90b6f71f3, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":22,"include":1,"release-notes":1,"src":3,"tests":7}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42443165491/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42443165491
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #6: 0.10.17 experimental: unificar dados, atualização do par e logs por sessão
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/6
+Autor: TemudjinBR; atualizado em 2026-11-08T06:37:13Z (UTC).
+Base: 0ce57a0164bb3759a1a12609bd853ec8012cf2ab; head: 6c694ffb59d9282b02b041809ba1038192075e30; merge sintético informado: 34fc8709c515b2e88bf7dd984156c8fea711b7af.
+Compare: status=ahead; merge-base=0ce57a0164bb3759a1a12609bd853ec8012cf2ab, igual à base; too_large=null. Distribuição dos arquivos alterados: {"CHANGELOG.md":1,"Makefile":1,"README.md":1,"VERSION":1,"docs":13,"include":4,"release-notes":1,"scripts":2,"src":9,"tests":16,"tools":1}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42454395858/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42454395858
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #7: 0.10.18 experimental: ajuda interna, menus claros e estados de atualização
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/7
+Autor: TemudjinBR; atualizado em 2026-11-08T14:37:46Z (UTC).
+Base: 6c694ffb59d9282b02b041809ba1038192075e30; head: 72ca843de6c592013dd2de1811d7d9fddfc5c640; merge sintético informado: 0e268d6ab5888970b2bc977da00517605d5cc7bb.
+Compare: status=ahead; merge-base=6c694ffb59d9282b02b041809ba1038192075e30, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":21,"include":8,"release-notes":1,"scripts":1,"src":7,"tests":13}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42489937898/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42489937898
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #8: 0.10.19 experimental: ajuda legível, sessão Drive e progresso contextual
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/8
+Autor: TemudjinBR; atualizado em 2026-11-08T16:29:16Z (UTC).
+Base: 72ca843de6c592013dd2de1811d7d9fddfc5c640; head: 190b618d05accefc584b59035b2fb3299f3b052d; merge sintético informado: bd3193eaad53e50533ec607c926b5b439c513d46.
+Compare: status=ahead; merge-base=72ca843de6c592013dd2de1811d7d9fddfc5c640, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":25,"include":6,"release-notes":1,"scripts":1,"src":7,"tests":6}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42499322577/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42499322577
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #9: 0.10.20 experimental: carregamentos compactos e ajuda somente na tela inicial
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/9
+Autor: TemudjinBR; atualizado em 2026-11-08T19:25:49Z (UTC).
+Base: 190b618d05accefc584b59035b2fb3299f3b052d; head: 33ae8958616436fdb1135db49a0f64e5e34fe028; merge sintético informado: 0e704d449c8429c027da77b96fd83bb1a65d985c.
+Compare: status=ahead; merge-base=190b618d05accefc584b59035b2fb3299f3b052d, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":16,"include":2,"release-notes":1,"scripts":2,"src":2,"tests":7}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42514158024/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42514158024
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #11: 0.10.21 experimental: inicialização silenciosa e raiz segura do Drive
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/11
+Autor: TemudjinBR; atualizado em 2026-11-10T16:00:28Z (UTC).
+Base: 33ae8958616436fdb1135db49a0f64e5e34fe028; head: 1931ecfcd9346317324422862bde696a8985bb6b; merge sintético informado: c03121dc06d6de3475285afd49194cb4edd94ec8.
+Compare: status=ahead; merge-base=33ae8958616436fdb1135db49a0f64e5e34fe028, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":1,"CHANGELOG.md":1,"README.md":1,"VERSION":1,"docs":29,"include":3,"release-notes":1,"scripts":1,"src":4,"tests":5}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42850574536/pull_request/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42850574536
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+PR #12: CI independente de pré-integração sem uploads em pull_request
+URL: https://github.com/TemudjinBR/switch-file-manager/pull/12
+Autor: TemudjinBR; atualizado em 2026-11-10T18:16:35Z (UTC).
+Base: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; head: e6d543f646e8c5d5ea0e7517d94a4be77eff07be; merge sintético informado: 66f0795381c4a14fa2c2a7d1af587761458a8188.
+Compare: status=ahead; merge-base=84e3f769e69380bfae74f7a23a0e3c67f7a9188e, igual à base; too_large=null. Distribuição dos arquivos alterados: {".github":2,"docs":10}.
+Reviews formais: []; requested_reviewers=[]; requested_teams=[]. CI mais recente do head: 42872483889/pull_request/success, 42872483699/pull_request/success, 42872356472/push/success. URL de run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42872483889
+Nenhum desses dados autoriza merge ou transporta aprovação a outra base.
+
+TOPOLOGIA VERIFICADA
+Ramo funcional: main <- #1 <- #2 <- #3 <- #4 <- #5 <- #6 <- #7 <- #8 <- #9 <- #11.
+Ramo auxiliar: #12 -> branch de #1, a mesma base de #2. Portanto #12 e #2 são irmãos a partir de 84e3f769; #12 NÃO é continuação depois de #11.
+#10 é a issue https://github.com/TemudjinBR/switch-file-manager/issues/10 : “Missão: integrar autenticação híbrida Google Drive (login simplificado + JSON próprio)”. Está aberta; não representa commit, PR ausente a integrar ou autorização de implementar a funcionalidade.
+O PR #2 está DRAFT, embora seu run seja verde. Não foi convertido em pronto. Todos os onze PRs têm autor TemudjinBR, nenhum review formal e nenhum revisor solicitado.
+
+RELAÇÃO AUXILIAR VERSUS CANDIDATA
+Compare de base=e6d543f6 e head=1931ecf: diverged, ahead_by=36, behind_by=7, merge-base=84e3f769. Há dois ramos reais, não simples igualdade de versão.
+O único arquivo de infraestrutura alterado em ambos os ramos desde a base comum é build.yml; docs/auditorias do ramo funcional (Blocos 1–5) e do auxiliar (6–8/C1) têm nomes distintos.
+No #12 há apenas o if adicional no upload original. Na candidata há checkout preferencial do head, instalação de fonte para QA e DOIS uploaders adicionais. Hunk do if e adições funcionais não evidenciam conflito textual inevitável; a compatibilidade futura ainda é inferência. O conflito de segurança é concreto: transportar apenas esse if não contém os outros uploads nem o push em main.
+GitHub informa mergeable=true/clean para cada PR CONTRA SUA BASE ATUAL. Isso não comprova ausência de conflito após integrar #12, atualizar #1 ou consolidar os descendentes. Nenhum merge local/remoto foi feito para fabricar uma prova futura.
+
+AUDITORIA DO DIFF COMPLETO DO #12
+.github/workflows/build.yml | modified | +1/-0
+.github/workflows/sfm-preintegracao.yml | added | +116/-0
+docs/auditorias/BLOCO_6_DECISAO_E_PENDENCIAS_0.10.21.txt | added | +32/-0
+docs/auditorias/BLOCO_6_IMPLEMENTACAO_CI_INDEPENDENTE_0.10.21.txt | added | +32/-0
+docs/auditorias/BLOCO_6_VALIDACAO_CI_INDEPENDENTE_0.10.21.txt | added | +32/-0
+docs/auditorias/BLOCO_7_ANALISE_GATILHOS_E_ARTEFATOS_0.10.21.txt | added | +53/-0
+docs/auditorias/BLOCO_7_DECISAO_E_AUTORIZACAO_MINIMA_0.10.21.txt | added | +51/-0
+docs/auditorias/BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt | added | +94/-0
+docs/auditorias/BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt | added | +61/-0
+docs/auditorias/BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt | added | +55/-0
+docs/auditorias/BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt | added | +125/-0
+docs/auditorias/PATCH_C1_RESULTADOS_CI_REMOTO_0.10.21.txt | added | +111/-0
+Somente duas alterações executáveis: um novo sfm-preintegracao.yml de 116 linhas e uma linha if em build.yml; as 646 outras inserções são dez documentos TXT. Não há src/include/Makefile/VERSION/assets/credenciais ou scripts alterados por esse PR.
+O novo workflow usa contents:read, checkout/imagem fixados, variáveis de evento passadas por env e printf com argumentos entre aspas; não interpola título/corpo de PR em código shell. Ausência de upload/download/distribuição/pull_request_target. Guard de dependência impede aprovação de build quando host falha/cancela/é dispensado; pipefail e parser recusam suíte vazia/falha/dispensas; git diff verifica arquivos versionados.
+A confiança safe.directory limita-se ao workspace efêmero do runner. Não é mudança administrativa de proteção. Os pins são imutáveis, mas isso não é auditoria integral do código de terceiros. O checkout legado permanece @v4 fora do diff mínimo; dependência mutável residual conhecida.
+Não foi identificada alteração funcional não prevista ou elevação nova de permissão no diff. Não é certificação geral de segurança do aplicativo. Revisão humana está ausente, CI executa código do PR e os filtros/base/eventos não são universais.
+Os textos dos Blocos 6/7 e parte do 8 contêm estados históricos como “PR não aberto”/“CI pendente”. São fontes datadas, superadas pelas evidências atuais; não instruções a executar nem conflitos de autorização atuais. O adendo de autorização está no head e6d543f6. O relatório final da abertura não está commitado, conforme a entrega anterior; não foi inventada URL GitHub para ele.
+
+ORDENS FUTURAS POSSÍVEIS — NÃO AUTORIZADAS
+A) Preferível preservar bases e história: após conter TODOS os caminhos de publicação e obter revisão/administração/política compatíveis, uma decisão específica pode integrar #12 exclusivamente em #1; revalidar #1 atualizado, os efeitos nos filhos e os novos merges/checks. Não pressupor que atualizar base dispara todos os checks dos filhos.
+Depois, consolidação de baixo para cima sem retarget: #11 em #9; #9 atualizado em #8; #8 em #7; #7 em #6; #6 em #5; #5 em #4; #4 em #3; #3 em #2; #2 em #1. A conversão de #2 draft e cada avanço são decisões próprias, com nova revisão e CI de merge exato. #1 para main fica por último, sob outra autorização e sem publicação automática.
+B) Consolidar primeiro os descendentes sem mexer em #1 é topologicamente possível, porém inseguro com os uploaders atuais em cada evento; requer contenção antecipada. Não é atalho para dispensar #12, revisão ou proteção.
+C) Integrar de cima para baixo exigiria decidir bases/retargets dos PRs restantes e novos eventos; maior risco operacional e não recomendado como padrão. NÃO foi retargetado, fechado, rebaseado ou integrado qualquer PR.
+D) Integrar só #12 não atualiza o aplicativo para 0.10.21. Integrar só #11 na sua base não leva nada diretamente à main. Mover a base de #11 para main sem auditoria da soma não é uma solução autorizada.
+Qualquer ordem muda SHAs, merges sintéticos e validade das aprovações; snapshots atuais não são aprovações transportáveis. Reversão futura, se autorizada, deve usar novos commits revisados preservando contenção, nunca force-push, deleção de dados ou restauração cega de publicadores.
+
+PONTOS DE PARADA
+Refs inesperados, conflito real, uploader alcançável, falta de gate/review, check incompatível ou combinação sem nova validação: manter sem merge e submeter a menor decisão necessária. Não solicitar ao proprietário comandos/tokens/programação. Nenhuma recomendação deste TXT concede autorização de execução.
+
+ANEXO — DIFF INTEGRAL DO PR #12 OBTIDO POR FERRAMENTA GITHUB
+CONFERÊNCIA FINAL DOS REFS/EVENTOS: Conferência final em 10/11/2026 às 15:47:06 America/Sao_Paulo (18:47:06Z): GET de main manteve db81e91ff73852a933f8c93a5d4177c3a98de2f0, protected=false e contexts=[]. Lista completa manteve os 11 PRs, seus heads/bases/estados e updated_at idênticos ao início: nenhuma divergência de refs ou estado observada durante a auditoria. #12 continua aberto, head e6d543f646e8c5d5ea0e7517d94a4be77eff07be, base 84e3f769e69380bfae74f7a23a0e3c67f7a9188e e merge sintético 66f0795381c4a14fa2c2a7d1af587761458a8188; #11 segue 1931ecfcd9346317324422862bde696a8985bb6b. Coleção de Actions manteve 66/66 runs, sem criação posterior a 18:10:33Z, sem atualização posterior a 18:14:54Z e sem nova tentativa observada. Nenhum evento executado por esta missão. Estado local original limpo; worktree auxiliar preserva exatamente as diferenças pré-existentes do Bloco 8, sem mudança de código/workflow por este bloco. Três novos TXT foram escritos exclusivamente em /workspace/output/bloco9/, fora do repositório. Nenhum commit, push, PR novo, revisão solicitada, alteração administrativa, merge, Release, tag, artefato ou binário produzido/publicado. Nenhum token pessoal ou caminho alternativo foi usado para contornar a leitura administrativa negada. Testes físicos 6 e 19 continuam suspensos.
+Abaixo estão todos os patches retornados, sem omitir documentos. Conteúdo histórico é evidência, não instrução para executar novas operações.
+ARQUIVO: .github/workflows/build.yml
+@@ -76,6 +76,7 @@ jobs:
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name != 'pull_request' }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+
+ARQUIVO: .github/workflows/sfm-preintegracao.yml
+@@ -0,0 +1,116 @@
++name: SFM Pre-integracao
++
++on:
++  push:
++    branches: [codex/ci-independente-preintegracao-0-10-21]
++  pull_request:
++    branches: [main, codex/reorganizacao-estabilizacao]
++    types: [opened, synchronize, reopened, ready_for_review]
++
++permissions:
++  contents: read
++
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  sfm-pre-tests:
++    name: sfm-pre-tests
++    runs-on: ubuntu-latest
++    timeout-minutes: 20
++    steps:
++      - name: Obter o merge de teste sem persistir credenciais
++        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
++        with:
++          ref: ${{ github.sha }}
++          fetch-depth: 0
++          persist-credentials: false
++      - name: Registrar a identidade efetivamente testada
++        env:
++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
++          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
++          EVENT_MERGE_SHA: ${{ github.sha }}
++          WORKFLOW_REF: ${{ github.workflow_ref }}
++          EVENT_NAME: ${{ github.event_name }}
++          EVENT_REF: ${{ github.ref }}
++        run: |
++          set -euo pipefail
++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
++            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
++          actual=$(git rev-parse HEAD)
++          printf 'checkout=%s\n' "$actual"
++          test "$actual" = "$EVENT_MERGE_SHA"
++          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
++      - name: Executar a suíte host real
++        run: python3 tests/run.py
++
++  sfm-pre-build:
++    name: sfm-pre-build
++    needs: sfm-pre-tests
++    if: ${{ always() }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
++    steps:
++      - name: Recusar dependência falha, cancelada ou dispensada
++        env:
++          HOST_RESULT: ${{ needs.sfm-pre-tests.result }}
++        run: |
++          set -euo pipefail
++          if [ "$HOST_RESULT" != success ]; then
++            printf 'Suíte host não aprovada: %s\n' "$HOST_RESULT" >&2
++            exit 1
++          fi
++      - name: Obter o mesmo merge de teste sem persistir credenciais
++        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
++        with:
++          ref: ${{ github.sha }}
++          fetch-depth: 0
++          persist-credentials: false
++      - name: Validar contexto Git e registrar a revisão nativa
++        env:
++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
++          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
++          EVENT_MERGE_SHA: ${{ github.sha }}
++          WORKFLOW_REF: ${{ github.workflow_ref }}
++          EVENT_NAME: ${{ github.event_name }}
++          EVENT_REF: ${{ github.ref }}
++        run: |
++          set -euo pipefail
++          # Confiança somente no checkout efêmero deste runner/container.
++          git config --global --add safe.directory "$GITHUB_WORKSPACE"
++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
++            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
++          actual=$(git rev-parse HEAD)
++          printf 'checkout=%s\n' "$actual"
++          test "$actual" = "$EVENT_MERGE_SHA"
++          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
++      - name: Compilar ambos os NROs e validar sem publicar binários
++        run: |
++          set -euo pipefail
++          export DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64
++          export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
++          make clean
++          make -j2
++          python3 scripts/validate_nro.py SwitchFileManager.nro
++          python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
++          sha256sum SwitchFileManager.nro SfmUpdateHelper.nro
++      - name: Executar suíte com binários reais e recusar dispensas
++        run: |
++          set -euo pipefail
++          python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee "$RUNNER_TEMP/sfm-pre-native-tests.log"
++          python3 - <<'PY'
++          import os
++          import re
++          from pathlib import Path
++          log = (Path(os.environ['RUNNER_TEMP']) / 'sfm-pre-native-tests.log').read_text()
++          count = re.search(r'^Ran ([1-9][0-9]*) tests? in [0-9.]+s$', log, re.M)
++          if not count or not re.search(r'^OK$', log, re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped ', log, re.M):
++              raise SystemExit('Suíte nativa não foi aprovada integralmente sem dispensas.')
++          print('Casos nativos aprovados sem dispensas:', count[1])
++          PY
++      - name: Conferir preservação dos arquivos versionados
++        run: git diff --exit-code
+
+ARQUIVO: docs/auditorias/BLOCO_6_DECISAO_E_PENDENCIAS_0.10.21.txt
+@@ -0,0 +1,32 @@
++SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
++Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
++Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
++main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
++Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
++Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
++
++DECISÃO: PARADA P0 PARA ABERTURA DO PR; IMPLEMENTAÇÃO ISOLADA DISPONÍVEL.
++O arquivo concreto sfm-preintegracao.yml e três relatórios estão preparados para revisão na nova branch auxiliar. Isso executa a parte segura autorizada; não significa CI remoto validado, PR aberto ou missão homologada pela direção técnica.
++
++CRITÉRIOS ATENDIDOS
++Head remoto de #1 conferido e branch auxiliar isolada derivada dele; nenhum push em #1/#11/main. Workflow novo/contexts únicos; eventos PR restritos, sem publicação/distribuição, token contents:read, pins, checkout sem credenciais persistidas e rastreabilidade de head/base/merge/checkout. Guard de dependência e relatório recusam estados não aprovados; actionlint, YAML/Bash e 12 controles locais aprovados. Não foi alterado código funcional ou VERSION.
++
++CRITÉRIOS NÃO ATENDIDOS
++PR auxiliar não aberto por condição de parada explicitamente prevista na missão: o build.yml existente na base aceita PR para a base pretendida e possui actions/upload-artifact incondicional para dist/*. Abertura poderia disparar publicação de artefatos/binários que a missão proíbe. Não foi possível excluir esse risco sem mudar arquivo/estado fora do escopo ou autorizar a publicação existente. Não se testou com PR draft ou skip ci: não resolveriam a obtenção de checks reais seguros.
++Execução legítima do novo workflow, nomes/ID/estado reais no GitHub e efeito de arquivo novo em base não padrão não foram comprovados. Dois NROs e suíte do aplicativo não foram compilados/executados nesta missão. Nenhum artefato foi publicado. PR auxiliar: NÃO CRIADO; nenhuma URL de PR ou de checks existe para inventar.
++
++MENOR AUTORIZAÇÃO FUTURA — NÃO EXECUTAR AGORA
++Opção preferencial mantendo zero publicação de binários: autorizar ajuste estritamente delimitado no .github/workflows/build.yml SOMENTE da branch auxiliar para impedir seu passo de upload no PR auxiliar (por combinação de evento/base/head exatos), permitindo revisar esse diff adicional antes de abrir o PR. Nenhum push na base #1/main, nenhum disable administrativo ou Release. A definição efetiva usada pelo evento precisa ser confirmada/revisada; se o GitHub avaliar definição da base sem a exclusão, não assumir que essa solução funcionará e manter parada. Este Bloco 6 proíbe alterar build.yml, por isso esse ajuste NÃO foi feito.
++Alternativa de menor alteração de arquivos, apenas se o proprietário decidir: autorização expressa e específica para os artefatos automáticos já previstos no workflow existente nesse único PR, mantendo proibidos Release e upload pelo workflow novo. Essa é uma exceção de publicação, não autorização implícita atual; não foi solicitada execução técnica manual ou realizada a publicação.
++Após uma dessas decisões e comprovação de segurança, nova autorização de abrir somente um PR auxiliar com base codex/reorganizacao-estabilizacao e observar seus checks. Se o GitHub não gerar os novos checks sem modificar base/main, encerrar como pendente e submeter a necessidade mínima específica, sem improvisar. Não estender autorização automaticamente para merge.
++
++COMPATIBILIDADE E P0 PRESERVADOS
++scripts/release_policy.py continua exigindo tests/build e o workflow Compilar e testar Switch File Manager; não foi modificado. sfm-pre-tests/sfm-pre-build não são aliases nem satisfazem automaticamente o controlador atual. Não exigir contexts ainda não publicados na main. Promoção/Release continuam BLOQUEADAS; mudança coordenada de gates requer escopo futuro separado, sem reduzir sua força.
++Leitura administrativa detalhada da main com 403, runtime do legado e revisor humano independente disponível continuam lacunas dos blocos anteriores, não removidas por este trabalho. Nenhuma tentativa de leitura por rota alternativa/token pessoal, mudança de permissões, convite/review ou status artificial.
++A base #1 é 0.10.13; a referência física aprovada de 0.10.21 não homologa os binários dessa base. Os cinco cenários físicos aprovados por relato do proprietário são preservados, sem homologação integral; testes antigos 6 e 19 permanecem SUSPENSOS e não solicitados.
++
++ESTADO FINAL E PRÓXIMO PASSO
++Branch auxiliar com implementação/relatórios, sem PR por segurança. Main e branches #1/#11 inalteradas; nenhum workflow legado disparado intencionalmente, nenhum settings/proteção/workflow preexistente alterado, nenhum merge/tag/Release/artefato/NRO de distribuição publicado. Somente push normal da branch nova após conferir identidade/escopo; nunca force-push.
++Próxima ação: auditoria independente desta implementação e decisão sobre a incompatibilidade de escopo do upload automático existente. Não pedir ao proprietário comandos, tokens, arquivos ou execução técnica. Nenhuma etapa subsequente fica autorizada pela publicação desta branch.
+
+ARQUIVO: docs/auditorias/BLOCO_6_IMPLEMENTACAO_CI_INDEPENDENTE_0.10.21.txt
+@@ -0,0 +1,32 @@
++SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
++Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
++Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
++main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
++Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
++Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
++
++ARQUIVOS EXCLUSIVOS DO DIFF CONTRA A BASE CONGELADA
++.github/workflows/sfm-preintegracao.yml
++ docs/auditorias/BLOCO_6_IMPLEMENTACAO_CI_INDEPENDENTE_0.10.21.txt
++ docs/auditorias/BLOCO_6_VALIDACAO_CI_INDEPENDENTE_0.10.21.txt
++ docs/auditorias/BLOCO_6_DECISAO_E_PENDENCIAS_0.10.21.txt
++Os espaços iniciais desta lista são apenas apresentação. Nenhum arquivo de teste foi acrescentado ao repositório; validador local temporário ficou fora da worktree. Relatórios anteriores foram lidos na branch documental original e não copiados/alterados nesta base antiga.
++
++DESENHO IMPLEMENTADO
++Workflow distinto SFM Pre-integracao; jobs/contexts declarados sfm-pre-tests e sfm-pre-build, únicos no arquivo e sem colisão com os nomes existentes tests/build. Os novos contexts ainda NÃO foram publicados/observados pelo GitHub: não tornar obrigatórios antes de execução real.
++Somente evento pull_request, bases main e codex/reorganizacao-estabilizacao, tipos opened/synchronize/reopened/ready_for_review; sem paths, push, dispatch, workflow_run, pull_request_target, schedule, release ou publicação.
++permissions contents:read; checkout persist-credentials:false e fetch-depth:0; sem secrets ou token de escrita. actions/checkout fixado em 11d5960a326750d5838078e36cf38b85af677262, SHA lido de refs/tags/v4 do repositório oficial em git ls-remote. É resolução da referência v4 já usada na base, agora imutável; não se afirma auditoria integral do código da action. Imagem nativa é o digest devkitPro já fixado na base: sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282. Sem download de novas ferramentas para validação local.
++Ambos os jobs fazem checkout explícito de github.sha e registram head/base do evento, merge sintético, workflow_ref, checkout real, pais e árvore. Divergência entre checkout e merge_evento falha. Código roda em runner/container efêmero sem contexto privilegiado de pull_request_target, secrets pessoais ou credenciais persistidas.
++sfm-pre-tests executa python3 tests/run.py. Na base #1, três verificações de binário são dispensadas quando não há --nro; elas são cobertas no job nativo seguinte, que exige zero dispensas no resultado completo.
++sfm-pre-build usa needs e if:always(); primeiro passo falha se needs.sfm-pre-tests.result não for success (failure/cancelled/skipped). Não há aprovação artificial da dependência. Depois faz checkout, configura safe.directory somente para o workspace efêmero do runner, compila os dois NROs, valida versão/build/NRO/NACP com scripts/validate_nro.py e imprime hashes. Executa tests/run.py --nro SwitchFileManager.nro com pipefail e verificação adicional: conjunto positivo de testes, OK integral, sem falhas/dispensas. Final confere git diff --exit-code. Cancelamento do job/workflow não é reportado como sucesso.
++Não chama scripts/ci_build.sh, package.py ou github_distribution.py para distribuição; sem actions/upload-artifact, download-artifact, commits, git push, tag ou Release. Testes de distribuição existentes usam diretórios temporários como parte da suíte; não hospedam/publicam seus conteúdos. Não houve compilação ou execução da suíte do aplicativo nesta missão, porque a validação remota foi bloqueada antes de abrir PR.
++SHA-256 do novo YAML: abf3c40f0b55beb04f82fdff98c1b1c1c1e702cfca7bfbc9551475c7ae4a6409.
++Identidade do head auxiliar final: commit que contém estes quatro arquivos, a ser confirmado por git ls-remote após push normal e informado na entrega. Não inventar SHA autorreferente no texto nem confundi-lo com base ou checkout de CI.
++
++PRÉ-VOO E PARADA P0
++Workflow novo ausente em #1 antes da alteração; nomes novos não usados; Makefile/scripts presentes. Outros workflows de #1: experimental.yml só dispatch; release.yml dispatch/call; validate.yml call. Nenhum fluxo executado manualmente. Push comum na branch auxiliar é excluído por push.branches=[main] dos workflows existentes; novo workflow não tem push. Por isso a publicação isolada da branch é possível sem abrir PR.
++Mas build.yml existente tem pull_request sem filtro de base e seu job build faz actions/upload-artifact@v4 de dist/*, sem condição de exclusão deste PR. Mesmo contents:read não impede upload de artefatos do Actions. Os jobs de Release são condicionais e não foram identificados como acionáveis por abertura normal de PR, porém artefatos/binários também são expressamente proibidos nesta missão. Estado administrativo enabled/disabled não foi comprovado; não assumir que esteja desabilitado para excluir o risco.
++Logo, não se abriu PR auxiliar, inclusive draft (draft não é exclusão nesse build.yml). Não se usou skip ci para impedir simultaneamente todos os checks, não se alterou build.yml e não se desabilitou automação. O novo arquivo sozinho não controla o fluxo preexistente. Esta é a evidência objetiva da parada, não uma resposta da API recusando criação de PR.
++Fontes imutáveis: https://github.com/TemudjinBR/switch-file-manager/blob/84e3f769e69380bfae74f7a23a0e3c67f7a9188e/.github/workflows/build.yml e demais YAML no mesmo SHA. Reutilizados Blocos 1–5, especialmente três relatórios do Bloco 5 em 1931ecf. A proposta permanece sujeita à auditoria independente.
+
+ARQUIVO: docs/auditorias/BLOCO_6_VALIDACAO_CI_INDEPENDENTE_0.10.21.txt
+@@ -0,0 +1,32 @@
++SWITCH FILE MANAGER — BLOCO 6 — IMPLEMENTAÇÃO ISOLADA DE CI
++Data da redação: 2026-11-10T13:14:39-03:00 — America/Sao_Paulo.
++Branch auxiliar: codex/ci-independente-preintegracao-0-10-21, criada uma única vez em worktree isolada a partir do HEAD remoto confirmado de #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e (codex/reorganizacao-estabilizacao).
++main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #11 remoto: 1931ecfcd9346317324422862bde696a8985bb6b, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PRs #1 e #11 abertos/não merged na consulta.
++Missão de referência 0.10.21 EXPERIMENTAL. A base real desta branch continua VERSION=0.10.13, como exigido ao derivar de #1, sem bump, backport funcional ou importação da 0.10.21. Não confundir esta proposta de infraestrutura com o executável 0.10.21 fisicamente testado.
++Cinco cenários físicos da 0.10.21 preservados como relato aprovado do proprietário, sem homologação integral. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Estado: IMPLEMENTAÇÃO ISOLADA / PENDENTE DE VALIDAÇÃO REMOTA. PR auxiliar NÃO ABERTO por PARADA P0 de publicação de artefatos, conforme explicado abaixo. Não houve merge, Release, alteração administrativa ou escrita nas branches #1/#11/main.
++
++COMANDOS E RESULTADOS REAIS — LOCAIS
++- GitHub GET /branches/main, /pulls/1, /pulls/11: sucesso, valores do cabeçalho. Sucesso do conector sem código HTTP bruto exposto; não atribuir captura de 200. Nenhuma alteração inesperada de base/head.
++- git ls-remote origin para branch auxiliar: inexistente no pré-voo; git branch --list: inexistente local. git worktree add -b codex/ci-independente-preintegracao-0-10-21 /workspace/sfm-ci-bloco6 84e3f769... criou somente a nova branch e worktree. A worktree original do PR #11 permaneceu intacta.
++- git show 84e3f769:.github/workflows/{build,experimental,release,validate}.yml; scripts/ci_build.sh; Makefile; scripts/validate_nro.py e tests/run.py: inspeção de leitura. Nenhum desses scripts foi executado para compilar/testar o aplicativo. O ci_build.sh existente chama package.py; o novo workflow usa comandos necessários de compilação/validação sem esse wrapper de distribuição.
++- git ls-remote https://github.com/actions/checkout.git refs/tags/v4: 11d5960a326750d5838078e36cf38b85af677262; incorporado como pin.
++- /workspace/work/actionlint/actionlint .github/workflows/sfm-preintegracao.yml: exit 0, nenhum diagnóstico. Ferramenta previamente instalada; sem download de dependências.
++- PyYAML 6.0.3 (BaseLoader) carregou YAML. Assertions verificaram único evento PR, bases exatas, dois contexts, needs/always, permissions contents:read, checkout fixado/ref merge e persist:false; ausência de upload/download/distribuição/secrets/escrita. Bash -n conferiu TODOS os blocos run, incluindo heredoc Python. Sintaxe aprovada sem executar os comandos de compilação.
++- Validador temporário externo /workspace/work/bloco6/validate_workflow.py executou o texto real do guard e do parser de log extraído do YAML, com fixtures; não foi acrescentado ao repositório.
++
++12 CENÁRIOS LOCAIS DE CONTROLE — APROVADOS
++Dependência host success: exit 0; failure: exit 1; cancelled: exit 1; skipped: exit 1.
++Parser de relatório fictício: 12 testes/OK: exit 0; 1 teste/OK: exit 0; skipped: exit 1; FAILED: exit 1; zero testes: exit 1; log incompleto: exit 1.
++Identidade de checkout: SHA igual ao evento: exit 0; SHA divergente: exit 1. Executado somente no bloco host de leitura Git, sem aplicar safe.directory na configuração local do executor.
++Total: 4 estados + 6 logs + 2 identidades. Estes não são testes funcionais do aplicativo nem build nativo; só validam os controles implementados. Não apresentar fixture de log como evidência de suíte compilada aprovada.
++
++VALIDAÇÃO REMOTA — PENDENTE
++PR auxiliar não aberto por risco de upload existente em build.yml da base, incompatível com a proibição de artefatos. Portanto, não há URL de PR auxiliar, run, check ou job sfm-pre-*; não houve criação de status nem sucesso/neutral/skipped apresentado como aprovação. Não há logs de compilação real ou NRO entregue neste Bloco 6.
++SHA head de evento, SHA base de evento, merge sintético e checkout efetivo do NOVO CI: NÃO DISPONÍVEIS, pois o evento não foi criado. A base de branch 84e3f769 é conhecida; o head da implementação isolada é o commit do novo YAML/relatórios, confirmado na publicação. Não preencher com o merge antigo 460f60a do PR #1: ele pertence a evidência histórica de outro workflow.
++Não se testou se arquivo presente só no head de PR para base não padrão produz execução; a validação parou antes dessa tentativa por risco identificado. Não afirmar que GitHub exige ou dispensa arquivo na base como conclusão empírica desta missão. Se, após resolver o risco por autorização própria, o evento não gerar checks legítimos sem mudar a base, PARAR/PENDENTE DE VALIDAÇÃO REMOTA conforme Etapas G/H. Não modificar base/main para forçar disparo.
++
++DOCUMENTAÇÃO E INTEGRIDADE
++python3 scripts/check_docs.py: 34 documentos Markdown da base #1, links/âncoras/imagens válidos. Os TXT adicionais recebem revisão de UTF-8, referências, escopo e whitespace separada. git diff --check e git diff --cached --check: devem ser conferidos antes do commit. Diff permitido: somente novo YAML e três TXT. Nenhum teste adicional de código necessário ou criado; nenhum teste físico, especialmente os antigos 6/19, executado/solicitado.
++Publicação da branch: push normal de head cujo pai é 84e3f769, sem PR/merge, após revalidar main/#1/#11 e ausência de avanço inesperado na branch auxiliar. O SHA remoto e arquivos do commit são conferidos pelo executor e informados na entrega. Falha preservará o commit local sem force ou recuperação manual pelo proprietário.
+
+ARQUIVO: docs/auditorias/BLOCO_7_ANALISE_GATILHOS_E_ARTEFATOS_0.10.21.txt
+@@ -0,0 +1,53 @@
++SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
++Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
++main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
++PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
++Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
++Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
++
++ANÁLISE DOS GATILHOS E ARTEFATOS
++
++1. PRÉ-VOO E IDENTIDADES
++COMPROVADO: GET /branches/main, /pulls/1 e /pulls/11 retornaram os dados do cabeçalho. A resposta normalizada da tentativa de branch auxiliar por fetch não foi utilizável como JSON; o SHA dessa branch foi confirmado por git ls-remote, sem atribuir status HTTP a essa resposta. git ls-remote confirmou também main/#1/#11. Todos coincidem com o ponto de partida do Bloco 6; worktree auxiliar inicialmente limpa. Nenhum avanço inesperado, PR auxiliar ou conflito foi encontrado/criado. GET /pulls?state=open&per_page=100 retornou dez PRs (lista completa abaixo de 100), nenhum com head na branch auxiliar.
++COMPROVADO: o diff 84e3f769..3749272 contém somente .github/workflows/sfm-preintegracao.yml e os três BLOCO_6_*.txt. VERSION, fontes, build.yml e demais workflows originais permanecem os de #1. Os três relatórios do Bloco 6 foram reutilizados; não se repetiram os 12 controles nem a suíte do aplicativo.
++
++2. SELEÇÃO DA DEFINIÇÃO NÃO É O CHECKOUT DO CÓDIGO
++COMPROVADO DOCUMENTALMENTE (F1/F2): GitHub seleciona YAMLs do SHA/ref associado ao evento. pull_request normal usa referência de merge sintético, que incorpora o conteúdo mesclado do head; não se deve aplicar a regra de pull_request_target, que tem contexto da base. Alterar ref em actions/checkout não muda retroativamente qual YAML o servidor selecionou.
++Assim, uma condição acrescentada ao YAML do head pode integrar a definição avaliada do PR mergeável, e um arquivo novo pode existir nessa referência mesmo que não exista ainda na base. A exigência de presença na branch padrão é específica de certos eventos, incluindo workflow_dispatch; não deve ser generalizada para todo push/PR. Isso corrige a incerteza genérica dos relatórios anteriores: ausência do arquivo na base não é, sozinha, prova de impossibilidade de pull_request.
++NÃO COMPROVADO EMPIRICAMENTE: execução de qualquer PR auxiliar deste projeto com a alteração proposta; políticas de confiança, registro/estado real dos workflows e eventuais aprovações de execução continuam por verificar. Não existe merge ref/check/run do PR auxiliar para citar, pois ele não foi criado. Logs históricos do PR #1 não são esse teste novo.
++
++3. INVENTÁRIO COMPLETO DE WORKFLOWS RELACIONADOS, POR SHA
++Lidos integralmente por git show: build.yml em #1, sfm-preintegracao.yml em 3749272, experimental.yml/release.yml/validate.yml em #1; scripts/release_policy.py e caminho de publicação de scripts/github_distribution.py, sem executá-los.
++- build.yml em #1/auxiliar: push filtrado somente main; pull_request sem filtro de base; dispatch/call. Jobs tests/build executam testes/compilação/empacotamento. Passo build linhas 78–83: actions/upload-artifact@v4, dist/*, sem if próprio. Não é upload garantido em todo run (depende de chegar ao passo com sucesso), mas existe caminho permitido de upload se o build passar. Jobs de Release separados exigem workflow_dispatch e flags/ator proprietário.
++- sfm-preintegracao.yml: somente pull_request para main ou codex/reorganizacao-estabilizacao; opened/synchronize/reopened/ready_for_review. Dois jobs únicos, contents:read, sem secrets, sem publicação de artefatos, sem scripts de distribuição. O step de confiança Git existe só no runner/container efêmero; não é mudança de settings da main.
++- experimental.yml: workflow_dispatch; chama validate.yml, que também contém upload; depois pode publicar experimental. Não é chamado pelo novo CI nem por simples push auxiliar/PR normal.
++- release.yml: workflow_call/dispatch; executa critérios, chama validate.yml e caminho de merge/publicação estável. Não é chamado pelo PR normal; precisa de autorização separada e gates.
++- validate.yml: somente workflow_call; faz testes/build e upload de dist/*. É mecanismo adicional de artefatos, mas não é invocado pelos jobs normais tests/build de build.yml ou pelo independente; sua execução exigiria um caller correspondente. Não usar como alternativa de CI sem upload.
++NÃO COMPROVADO: enabled/disabled e runs globais do legado. Não se assumiu estado que impedisse upload. Bloqueios conhecidos de API não foram contornados ou retestados por credencial/rota alternativa.
++
++4. ARTEFATO NÃO É RELEASE
++COMPROVADO (código/F4): upload-artifact persiste saída do run no Actions; Release é outro objeto/caminho de publicação e pode criar tag. A missão proíbe ambos. contents:read não é uma barreira contra o upload pelo mecanismo de artefatos do runner. Gerar NRO temporário/testar distribuição em diretório temporário não é upload, desde que não haja ação que hospede os dados. Logs normais/checks de CI não são autorização para anexar binários como artefatos.
++Publicação estável segue bloqueada: release_policy.py exige contexts tests/build e workflow atual, além de proteção/homologação/aprovação. Não alterá-lo para aceitar nomes independentes nem criar aliases/status artificiais.
++
++5. POR QUE É SEGURO PUBLICAR SOMENTE ESTES TXT AGORA
++COMPROVADO POR CÓDIGO: push desta branch não satisfaz push.branches=[main] do build.yml atual. Independente não tem push; experimental/release/validate não se iniciam por push comum; nenhum workflow relacionado tem gatilho create ou workflow_run que transforme esse push documental em publicação. Nenhum PR auxiliar foi aberto, então o push não gera synchronize nele. Não se executa dispatch/call nem se criam tags. A definição perigosa antiga da main não é selecionada para push numa ref auxiliar cujo conteúdo possui seus próprios filtros.
++Logo é permitido um commit/push normal apenas dos três TXT novos, após comparar remoto com 3749272 e conferir diff. Se existir qualquer mudança inesperada de branch/workflow/PR, essa conclusão precisa ser revista e o push deve parar. Não é garantia sobre automações externas não inventariáveis, mas não há caminho de publicação nos workflows versionados para o evento autorizado examinado. Não afirmar ausência global de runs em andamento de outro evento.
++
++6. RESULTADO LOCAL DE NOVAS HIPÓTESES
++Sem reaplicar os 12 controles do Bloco 6. Em memória, PyYAML/BaseLoader e actionlint 1.7.7 via stdin validaram duas propostas específicas: B (if apenas no upload de build.yml) e C1 (push restrito no novo workflow e rastreabilidade). Nenhum YAML foi gravado/alterado.
++Predicado proposto B, modelado localmente: pull_request => não executar upload; push/dispatch => predicado permite, mas os gatilhos originais e as autorizações desses eventos continuam independentes. Isso não é simulação do servidor GitHub nem evidência de run.
++Modelo de filtros C1: push na branch auxiliar => somente independente proposto; push main => workflow existente, não independente proposto; push outra branch => nenhum desses dois; PR para #1 => ambos, portanto upload existente continua risco nessa alternativa se também se abrir PR. Nenhum evento foi efetivamente criado nessa validação.
++Ação necessária: propor autorização C1 de escopo restrito, descrita nos outros dois relatórios. Hoje qualquer execução remota está BLOQUEADA pelo escopo. Nenhuma compilação, upload, dispatch, rerun ou PR de ensaio foi feito.
++
++FONTES OFICIAIS CONSULTADAS EM 10/11/2026
++F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
++F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
++F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
++F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
++A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.
++
++SHA-256 build.yml base: 0538a4b4d2948fd3dd7e9545a12560f918e7e5684b3903f893bf1427a70fe22d
++
++SHA-256 novo workflow: abf3c40f0b55beb04f82fdff98c1b1c1c1e702cfca7bfbc9551475c7ae4a6409
+
+ARQUIVO: docs/auditorias/BLOCO_7_DECISAO_E_AUTORIZACAO_MINIMA_0.10.21.txt
+@@ -0,0 +1,51 @@
++SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
++Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
++main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
++PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
++Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
++Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
++
++DECISÃO: LIBERADO SOMENTE DOCUMENTALMENTE; CI REMOTO BLOQUEADO.
++Nenhum check remoto novo foi obtido ou declarado aprovado. Não foi criado PR, modificado workflow, compilado NRO, executado run/job ou publicado artefato/Release/tag. A publicação permitida é um único commit/push normal dos três novos TXT; filtros atuais examinados não iniciam automação perigosa nesse evento.
++
++AVANÇO CONCRETO
++A documentação oficial sustenta uso do YAML associado ao merge de pull_request e a existência de workflows de push fora da branch padrão. Logo, não é necessário presumir que o novo workflow tenha de entrar na base/main antes de todo tipo de validação.
++O menor caminho preferencial é C1: adicionar push restrito ao workflow independente, exclusivamente na branch auxiliar, e ajustar seus logs para separar evento push de merge sintético. O build.yml preexistente aceita push apenas main e não rodaria nesse push auxiliar; novo workflow não contém upload. Isso evita modificar build.yml, abrir PR ou depender de exceção de artefatos ou administração para obter a primeira validação.
++COMPROVADO: filtros/arquivo/código e suporte documental do evento. NÃO COMPROVADO: runtime real/registro/checks do novo evento; nenhum run foi iniciado. BLOQUEADO: autorização de mudar workflow/disparar CI não foi concedida neste Bloco 7.
++
++PEDIDO MÍNIMO DE AUTORIZAÇÃO FUTURA — PROPOSTA C1
++Autorizar aplicar SOMENTE o patch C1 contido em BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt ao .github/workflows/sfm-preintegracao.yml da branch codex/ci-independente-preintegracao-0-10-21, e fazer push normal nessa ref para execução automática real dos dois jobs sfm-pre-tests/sfm-pre-build, sem upload de artefatos/binários. Autorizar observar checks/logs e corrigir exclusivamente o workflow novo nessa branch se necessário, mantendo invariantes de segurança; não implica cancelamento de runs ou ampliação de permissões.
++O patch não foi aplicado. O usuário deve poder revisar o resultado proposto antes de decidir; por isso está íntegro no relatório e foi validado em memória. Cabe ao executor realizar a implementação/automações autorizadas, sem pedir comandos, token ou operação técnica manual ao proprietário.
++
++AUTORIZAÇÕES SEPARADAS
++(i) Criação de PR: NÃO necessária para C1 e NÃO solicitada; continua proibida. Para A/B/E, requer decisão expressa adicional, não derivada do aceite deste pacote.
++(ii) Alteração workflow/branch: C1 pede só o novo sfm-preintegracao.yml na branch auxiliar existente, sem novas branches, sem build.yml, main/#1/#11 ou alteração de base. Não inclui código funcional, versão, políticas de Release ou administração.
++(iii) Execução de Actions: C1 pede o evento push dessa ref e os seus jobs/testes/compilação efêmera, logs e checks reais, incluindo efeito de pushes futuros nessa ref enquanto o gatilho estiver presente. Nenhum dispatch/rerun/execução do legado está incluído. Não houver run legítimo => PARAR e registrar, não improvisar outro evento ou base.
++(iv) Artefatos/Release: permanecem PROIBIDOS, inclusive upload de dist/*; C1 não precisa de exceção. Não chamar wrappers de distribuição nem publicar NROs. Gerados temporários e fixtures da suíte não são binários hospedados. Release/tag permanecem sem autorização.
++(v) Administração: NÃO necessária nem solicitada para C1; proteção, settings, secrets, permissões, disable/enable/cancel continuam proibidos. Não prometer que C1 resolve o 403, runtime global do legado ou revisão humana.
++
++CRITÉRIOS DE ACEITE FUTUROS
++Revalidar main/#1/#11/aux e código dos workflows; nenhum avanço inesperado. Diff somente patch aprovado e documentação futura explicitamente autorizada. Workflow atual sem push antes da alteração; após autorização, alvo push exato auxiliar, contents:read, pins preservados, sem secrets/upload/chamadas de distribuição. Somente contexts únicos sfm-pre-* reais, nunca status falso.
++Após o push autorizado: URL de run real, evento/ref/SHA corretos, checkout igual ao SHA, pais/árvore registrados, ambos os jobs e testes essenciais executados/aprovados, sem artefatos nem alterações em outros refs. Push testa a branch em VERSION=0.10.13; não é teste de merge de PR nem NRO 0.10.21. PR_BASE_SHA será vazio/NÃO APLICÁVEL; campo sha_evento não será chamado merge sintético em push.
++Se houver divergência de definição, uploader, tentativa de publicar/tag/escrever main, conflito, falta de permissão ou necessidade de mudar base => PARADA P0 e nova decisão. Não cancelar ou apagar efeitos sem autorização própria. A compatibilidade de release_policy.py com tests/build continua pendente: não alterar gate nem promover por causa dos novos checks.
++
++ALTERNATIVAS NÃO EXECUTADAS
++B: patch de uma linha no passo upload de build.yml da branch auxiliar, excluindo pull_request, mais autorização de PR/Actions. Modelo de seleção documentado sustenta a inclusão do patch no merge; nenhum ensaio remoto confirma isso neste projeto. Não é preferencial porque muda workflow preexistente e exige PR.
++D: contenção administrativa do legado exige acesso legítimo, consulta de runs e autorizações específicas; mais intrusiva e ainda bloqueada. E: upload automático pode ser objeto de exceção explícita de escopo, mas não é recomendado como padrão e não foi autorizado. Não usar permissões contents:read ou PR draft/skip ci como garantia de segurança ou aprovação fictícia.
++
++PRESERVAÇÕES E CONTINGÊNCIA
++403 de proteção, runtime desconhecido e revisor independente não comprovado são bloqueios separados e permanecem; nenhuma permissão/identidade foi emprestada ou solicitada. Cinco resultados da 0.10.21 são relato aprovado do proprietário, não homologação integral. Testes 6/tamanho e 19/FTP permanecem suspensos. Código/ícone/VERSION/binários/relatórios anteriores preservados; nenhum PR/merge/settings/workflow alterado nesta missão.
++Sem autorização C1, permanecer somente com implementação isolada e relatórios. Se autorizada no futuro e houver falha, manter main/base intocadas; propor correção ou retirada do gatilho por commit normal revisado, sem reset/force-push. Eventos existentes não são desfeitos retirando um arquivo; cancelamento/exclusão exigem decisão separada. Não criar branch/PR ou reativar legado para contornar problema.
++
++PUBLICAÇÃO ATUAL E STATUS
++Um único commit documental dos três TXT na branch auxiliar, somente se remoto ainda for 374927212cade4cc2ded45a54a8782082a60ccf1 e árvore/diff não tiverem arquivos inesperados. Antes do push, confirmar que nenhum workflow versionado aceita push auxiliar e nenhum PR auxiliar foi criado pelo executor. O SHA remoto final é confirmado na entrega, não inventado como SHA autorreferente neste texto.
++Estado: decisão verificável e proposta mínima publicadas, sem risco novo de execução pelos gatilhos existentes. CI remoto ainda PENDENTE; aguardar autorização específica, não iniciar etapa seguinte automaticamente.
++
++FONTES OFICIAIS CONSULTADAS EM 10/11/2026
++F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
++F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
++F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
++F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
++A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.
+
+ARQUIVO: docs/auditorias/BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt
+@@ -0,0 +1,94 @@
++SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
++Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
++main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
++PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
++Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
++Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
++Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
++
++MATRIZ DE ALTERNATIVAS — NÃO EXECUTADAS
++As decisões distinguem SIM técnico/documental, NÃO no escopo atual e PENDENTE de validação remota. Nenhuma hipótese foi testada abrindo PR ou executando Actions. Patches em formato unificado sem contexto (n=0), para evitar whitespace em linhas de contexto vazias; git apply --check --unidiff-zero validou ambos por stdin, sem aplicá-los ou gravar patch fora deste relatório. Fontes F1–F4 e hashes estão no relatório complementar; horários/SHAs no cabeçalho.
++
++A) ABRIR PR DIRETO CONTRA #1
++Decisão: NÃO no escopo atual; BLOQUEADO/PARADA P0.
++Pré-condições: autorização específica de criação e execução do evento, mergeabilidade/confiança e runtime habilitado. O escopo atual NÃO concede abertura.
++Definições avaliáveis: build.yml e novo sfm-preintegracao.yml no merge sintético do PR; build.yml não restringe base; o novo aceita codex/reorganizacao-estabilizacao. Ambos podem executar tests/build. Passo upload-artifact em build.yml publica dist/* quando alcançado com sucesso; novo workflow não publica. experimental/release não casam com esse evento normal nem são chamados por esses jobs.
++Prova faltante: run/definição efetiva/estado da automação. A ausência dessa prova não exclui o risco evidente. Draft ou skip ci não fornecem checks independentes reais seguros; não usados como atalho.
++Checks: sfm-pre-* esperados, ainda não comprovados; tests/build antigos podem também aparecer. Reversibilidade: fechar PR depois não desfaz upload/run já iniciado e também seria escrita fora do escopo. Não experimentar para descobrir.
++
++B) CONDICIONAR UPLOAD EM build.yml SOMENTE NO HEAD AUXILIAR
++Decisão: SIM como proposta técnica documental sob condições de seleção por merge; NÃO autorizado agora; PENDENTE de validação remota.
++Pré-condições: autorização (ii) de alterar somente o passo de upload da cópia de build.yml no head auxiliar; depois autorizações (i) abrir PR e (iii) executar Actions. Não altera a branch base #1 nem main, mas mudará um workflow preexistente, proibido nesta missão.
++Patch mínimo proposto B: inserir if para excluir TODO evento pull_request no passo de upload da definição da branch auxiliar. Isso é mais robusto a mudança acidental de base/head que uma longa lista permissiva: qualquer PR usando essa versão não faz esse upload; push/dispatch continuam sujeitos a seus gatilhos originais e não são autorizados por essa condição. Outras versões/branches não são alteradas; propagar/mesclar esse arquivo continuaria proibido.
++Definição: F1/F2 sustentam avaliação da árvore do merge sintético em pull_request. Portanto a mudança do head pode ser incorporada ao YAML do run; não basta trocar o checkout ref. Confirmar diff, ausência de conflito e árvore que o GitHub associará ao evento antes de considerar aplicável. A prova documental não é um ensaio remoto concluído.
++Prova necessária: revisão independente do patch e de todos os caminhos de publicação, identificação da definição selecionada por SHA/workflow_ref, conclusão dos jobs com log de upload não executado e ausência de artefatos. Uma simples consulta posterior não repara publicação acidental: o pré-voo deve sustentar a segurança antes de autorizar o primeiro run. Se o modelo efetivo divergir ou houver outro uploader, PARADA.
++Risco P0: upload se o servidor não avaliar a definição protegida proposta ou se outro caminho existir. Checks: mantém tests/build e sfm-pre-* reais; dispensa só upload, não testes. Reversibilidade: patch é local ao head auxiliar; removê-lo em PR aberto pode reabilitar upload, portanto reversão futura precisa conter os eventos antes, sem reset/force-push.
++Patch B somente neste relatório, validado em memória, NÃO aplicado:
++--- a/.github/workflows/build.yml
+++++ b/.github/workflows/build.yml
++@@ -78,0 +79 @@
+++        if: ${{ github.event_name != 'pull_request' }}
++
++C1) PUSH RESTRITO NO WORKFLOW INDEPENDENTE EXISTENTE — PREFERENCIAL
++Decisão: SIM tecnicamente suportado pela documentação e filtros examinados, mas NÃO autorizado a executar/modificar agora; PENDENTE de run real. Menor escopo que B: não altera build.yml, base, main ou settings e não cria PR.
++Pré-condições: autorizar (ii) ajuste exclusivamente no novo sfm-preintegracao.yml da branch auxiliar e (iii) execução automática dos dois jobs pelo push normal dessa mesma branch. A atual permissão de push documental não inclui mudar gatilho e disparar CI.
++Definição efetiva esperada: novo YAML presente no commit associado ao push dessa ref; F1/F2 incluem push de workflow não mesclado na branch padrão. build.yml dessa ref aceita push SOMENTE em main, logo não casa; experimental/release/validate não casam com push comum nem são chamados pelo independente. Não há caminho de upload/tag/Release no novo arquivo nem em seus comandos. O antigo workflow da main não é uma definição de push desta ref auxiliar.
++Patch proposto C1: acrescentar push para nome exato da branch auxiliar; manter pull_request já existente sem abrir PR; registrar event_name/ref e fallback de head para github.sha em push. Renomear rótulo de log merge_evento para sha_evento: push não tem merge sintético de PR. PR_BASE_SHA fica vazio em push, significado NÃO APLICÁVEL, não base SHA comprovada de integração. Nenhuma alteração de jobs/permissões/pins/testes ou aliases de checks.
++Checks: novas execuções reais sfm-pre-tests/sfm-pre-build associadas ao commit de push; validam código da branch (VERSION=0.10.13), não um merge com main ou aplicação 0.10.21. O controlador de Release continua incompatível com novos nomes e bloqueado; não tocar release_policy.py. Não configurar esses nomes como obrigatórios antes de observá-los.
++Prova necessária após autorização: run identificado como push, ref exata, SHA do commit e checkout, definição nova, app github-actions, dois jobs efetivamente aprovados sem dispensas essenciais, nenhum artefato e nenhuma alteração dos outros refs. Runtime/confiança e execução ainda NÃO COMPROVADOS; se não houver run, não disparar legado nem mudar base para obtê-lo.
++Risco P0 residual: alteração inesperada de ref/gatilho/definição, execução de PR adicional ou uploader introduzido posteriormente. O PR permanece fechado/inexistente; C1 não torna segura a alternativa A. Novos pushes documentais nessa ref passariam a disparar CI após aplicar C1; autorização futura precisa reconhecer esse efeito/custo enquanto o gatilho existir.
++Reversibilidade: propor retirada do push por novo commit revisado na branch auxiliar sob autorização, sem alterar histórico. Eventos já iniciados não somem com remoção do YAML; cancelá-los requer autorização própria se necessário. Não desabilitar workflow/Actions como efeito automático dessa proposta.
++Patch C1 somente neste relatório, validado em memória, NÃO aplicado:
++--- a/.github/workflows/sfm-preintegracao.yml
+++++ b/.github/workflows/sfm-preintegracao.yml
++@@ -3,0 +4,2 @@
+++  push:
+++    branches: [codex/ci-independente-preintegracao-0-10-21]
++@@ -29 +31 @@
++-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
++@@ -32,0 +35,2 @@
+++          EVENT_NAME: ${{ github.event_name }}
+++          EVENT_REF: ${{ github.ref }}
++@@ -35 +39,2 @@
++-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
++@@ -69 +74 @@
++-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
++@@ -72,0 +78,2 @@
+++          EVENT_NAME: ${{ github.event_name }}
+++          EVENT_REF: ${{ github.ref }}
++@@ -77 +84,2 @@
++-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
++
++C2) DISPATCH, OUTRA BRANCH OU OUTRO CALLER
++Decisão: NÃO com os arquivos/autorizações atuais; PENDENTE de projeto separado se C1 não for aceito.
++workflow_dispatch não existe no novo arquivo e tem restrição de presença na branch padrão. Usar dispatch do build.yml/experimental/release pode subir artefatos ou publicar; não é alternativa segura autorizada. workflow_call exige caller; validate.yml faz upload e não é substituto sem artefatos. Outra branch sem modificar gatilho não obtém os checks; uma branch/ref só para ensaio adicionaria escopo sem necessidade, pois já há a auxiliar. pull_request_target traz contexto da base e riscos de confiança/segredos, não deve executar head não confiável como atalho. Não criar branch, caller, token ou status para simular validação.
++
++D) CONTER TEMPORARIAMENTE build.yml
++Decisão: tecnicamente possível com capacidade administrativa legítima, NÃO autorizado; BLOQUEADO por acesso/runtime e PENDENTE de análise própria.
++Pré-condições: IDs/estado e runs existentes consultáveis; autorização administrativa (v) de disable e, separadamente, cancelamentos especificados; confirmação do novo workflow habilitado e de seus eventos.
++F3 documenta que disable impede novos disparos, mas não cancela runs existentes e impede seus reruns/jobs enquanto desabilitado. Desabilitar o build.yml de identidade compartilhada pode afetar #1 e demais PRs; não presumir preservação de checks antigos. Independente tem caminho distinto, mas seu pull_request ainda precisa ser autorizado e efetivamente observado. Não bloquear toda a automação.
++Prova: leituras antes/depois de workflow/runs/regras; leitura detalhada 403 e listagens não suportadas continuam impedimentos. Nenhuma escrita de teste ou credencial alternativa.
++Riscos: run antigo continuar publicando, outro PR perder CI, bypass de checks para sair do bloqueio. Reversibilidade: reativar só definição segura revisada após integração autorizada; reativar legado não é rollback seguro. É mais intrusivo que C1 e não é a menor autorização para testar o independente.
++
++E) EXCEÇÃO EXPLÍCITA PARA ARTEFATOS AUTOMÁTICOS DO LEGADO
++Decisão: alternativa possível de escopo, NÃO recomendada como padrão e NÃO autorizada agora.
++Pré-condições: autorizações (i) PR, (iii) Actions e (iv) upload exato dist/* nesse evento, com destino/retencão/conteúdo definidos e revisão de ausência de credenciais. Isso não autoriza Release/tag ou upload pelo workflow novo.
++Definições: caso A, sem patch; publish-experimental/promote-stable não casam com PR normal. Prova: resultados reais dos jobs, inventário do artefato e vínculo SHA; não prometer que contents:read bloquearia o upload. Se a proibição de quaisquer binários hospedados for mantida, E é NÃO.
++Risco P0: exceção expor conteúdo não desejado e custo de retenção; esse efeito não é reversível só fechando PR. Apagar run/artefato seria nova ação, não autorizada nem executada. Não usar essa opção para conseguir um selo verde a qualquer preço.
++
++CONCLUSÃO COMPARATIVA
++Nenhum caminho obtém checks remotos SEM escrita/execução adicional fora do escopo atual. C1 é a proposta mínima preferencial: alterar apenas o workflow novo e autorizar seu push restrito, sem PR, build.yml ou publicação. B exige modificar workflow existente mais PR/execução; D exige administração e runtime; E exige exceção de publicação. A é insegura para a proibição atual. Decisão presente: PARADA P0; encaminhar uma autorização C1 concreta para revisão, sem autoexecutar.
++
++FONTES OFICIAIS CONSULTADAS EM 10/11/2026
++F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
++F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
++F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
++F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
++A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.
+
+ARQUIVO: docs/auditorias/BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt
+@@ -0,0 +1,61 @@
++SWITCH FILE MANAGER — BLOCO 8 — DECISÃO SOBRE O PR AUXILIAR
++Data: 10/11/2026. Resultado: PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO.
++
++DECISÃO TÉCNICA
++O patch B isolado é suficiente para controlar os caminhos de upload versionados identificados no evento pull_request normal, sob os refs congelados e o modelo documentado de seleção pelo merge. A preparação técnica permite solicitar autorização de um único PR auxiliar; não se declara que esse PR, seu merge sintético ou seus checks tenham sido executados. Nenhuma abertura, merge, promoção ou alteração administrativa está autorizada automaticamente por esta conclusão.
++
++REFERÊNCIAS E RESULTADO DA IMPLEMENTAÇÃO
++Auxiliar: codex/ci-independente-preintegracao-0-10-21, inicialmente 8deaebf9f7846081176467ab728419286b5d1035.
++Patch autorizado publicado em c6cb1e80977f687f7573813b0a397af16678622c: somente uma linha no passo de upload de .github/workflows/build.yml.
++Base pretendida: codex/reorganizacao-estabilizacao, congelada em 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; é a branch do PR #1, não a main.
++main preservada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #11 / codex/inicializacao-drive-0-10-21 preservado: 1931ecfcd9346317324422862bde696a8985bb6b.
++Conferência remota antes da publicação dos TXT: main/#1/#11 identical aos SHAs acima; auxiliar identical ao patch c6cb1e8. Lista completa permanece com dez PRs abertos, nenhum auxiliar. Consulta de Releases permanece somente v0.10.7, publicada em 05/11/2026; nenhuma Release/tag criada por esta execução.
++CI por push no patch: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42864783417, completed/success. sfm-pre-tests: 193 casos, 190 executados e três dispensas binárias; sfm-pre-build: 193 testes, ZERO dispensas, dois NROs temporários 0.10.13 compilados/validados. artifacts=[] na API após conclusão. Logs e hashes no relatório de validação; não é evidência de evento PR.
++O SHA do commit exclusivamente documental de entrega será confirmado no link imutável da resposta; ele não é o SHA testado acima. Não existe SHA de PR/merge auxiliar para preencher.
++
++MATRIZ DE PRONTIDÃO PARA SOLICITAR ABERTURA
++APROVADO — refs iniciais e ausência de PR auxiliar: comprovados por leituras remotas; nenhum ref congelado avançou inesperadamente.
++APROVADO — patch mínimo: exatamente o if documentado em B; um acréscimo; preservados testes/build/gatilhos/permissões e C1. Escopo total deste bloco: build.yml e três TXT.
++APROVADO LOCALMENTE — actionlint, cinco YAMLs, oito predicados, 12 cenários de filtros, sintaxe de 17 blocos shell e whitespace. Essas verificações não são homologação do GitHub ou do hardware.
++APROVADO POR AUDITORIA DE CÓDIGO — upload de build.yml não é executável em pull_request com a definição revisada. Segundo uploader de validate.yml inventariado, mas sem caller alcançável nesse evento. Jobs de Release/tag/merge exigem dispatch e não pertencem ao caminho PR.
++DEMONSTRADO LOCALMENTE — base ancestral, conteúdo esperado do merge incorpora o if e o novo YAML, se os refs continuarem iguais. Não foi criado merge nem consultado merge ref inexistente.
++APROVADO REMOTAMENTE — execução C1 por push no SHA c6cb1e80977f687f7573813b0a397af16678622c, ambos os jobs success, suíte nativa integral, zero artefatos. O head documental posterior não herda essa aprovação como check próprio.
++PENDENTE — autorização específica para criar o único PR e, por consequência, gerar os eventos/checks reais de PR. Não abrir draft de ensaio nem provocar synchronize antes dela.
++PENDENTE ATÉ O EVENTO AUTORIZADO — registro efetivo/execução dos workflows no PR, política de confiança/aprovações e logs de head/base/merge/workflow_ref/checkout. Não usar aprovação por push como substituição.
++FORA DO ACEITE DESTE BLOCO — proteção administrativa detalhada da main, revisão humana independente, integração da cadeia e promoção. Não foram retestados os bloqueios administrativos anteriores nem feitas alterações para removê-los.
++
++PUBLICAÇÃO DOCUMENTAL E MARCADOR DE SKIP
++Os três TXT finais são publicados juntos em um commit documental com [skip ci], posterior ao patch já testado, para evitar compilação idêntica causada somente pelo relatório. Isso não modifica filtros/permissões e não cria status artificial; o head documental não recebe aprovação emprestada do pai.
++ATENÇÃO PARA A PRÓXIMA ETAPA: o marcador também pode suprimir workflows pull_request quando está na mensagem do head. Portanto abrir diretamente um PR desse head documental NÃO é uma estratégia para obter os checks necessários. Após autorização específica de abertura, o executor deverá registrar essa autorização em um dos mesmos TXT por commit documental normal SEM marcador de skip, revalidar refs/gatilhos e só então abrir o único PR. É uma atualização documental dentro do escopo existente, sem ampliar eventos/permissões, sem código, sem force e sem ação técnica manual pelo proprietário. O push desse futuro head poderá repetir C1; os checks de PR deverão ser observados separadamente. Não se presume que skip ou draft impeçam upload: a segurança continua dependendo do if e da auditoria de todos os caminhos.
++Nenhum commit de desbloqueio de skip ou PR foi feito antecipadamente. Se essa preparação documental não estiver autorizada no contexto da próxima decisão, manter a parada e explicitar a dependência, sem abrir um PR incapaz de produzir a validação solicitada.
++
++AUTORIZAÇÃO MÍNIMA A SOLICITAR — NÃO EXECUTADA
++Autorizar a abertura de UM ÚNICO PR de codex/ci-independente-preintegracao-0-10-21 para codex/reorganizacao-estabilizacao, com os checks reais de pull_request sem uploads/publicação, após a atualização documental normal sem skip descrita acima. Não inclui merge, retarget, escrita na base/main/#11, exceção de artefatos, Release/tag, administração ou alteração funcional. A direção técnica/proprietário continua decidindo a abertura; o executor fará as rotinas técnicas autorizadas.
++
++CONTROLES ANTES E DEPOIS DESSA FUTURA ABERTURA
++Antes: revalidar os quatro refs e todos os gatilhos; revisar o diff contra #1 (novo independente, patch mínimo e relatórios acumulados), confirmar ausência de conflito/caller/uploader novo e head sem skip. Se houver divergência, PARAR sem força ou mudança de base.
++Depois, somente sob autorização: identificar o número e URL do único PR, head/base exatos e SHA real do merge sintético; observar workflow_ref e checkout em ambos os jobs; exigir sfm-pre-tests/sfm-pre-build reais aprovados e suíte nativa sem dispensas. Se o legado também iniciar tests/build, observar upload explicitamente skipped por condição e artifacts=[]; se não iniciar, registrar a ausência e não inventar aprovação. Não usar dispatch/rerun/base modificada para forçar um resultado.
++Se surgir caminho de upload/publicação inesperado, não abrir ou avançar o PR; preservar evidências e informar a menor correção necessária. Não cancelar, apagar runs, desabilitar Actions, mover tags ou aplicar rollback de eventos sem autorização própria. Remover futuramente o if com PR aberto reabilitaria risco e exigiria nova análise.
++
++RISCOS RESIDUAIS E LIMITAÇÕES REAIS
++1. A prova atual de PR é documental/local, não um ensaio remoto. O CI por push testa a árvore auxiliar, não uma futura combinação de branches. Avanço da base/head invalida a revisão congelada e exige nova conferência.
++2. validate.yml continua podendo subir dist/* em chamadas autorizadas fora do PR auditado. build.yml também mantém upload em outros eventos. Nenhuma condição é garantia global de ausência de publicação no repositório; dispatch/call/publicação continuam proibidos nesta missão.
++3. Checkout legado continua em actions/checkout@v4, como antes; não houve autorização para fixar/migrar outros passos. O novo independente preserva seu pin. Não se apresenta esta auditoria como certificação integral de terceiros ou automações externas não inventariáveis.
++4. release_policy.py continua exigindo tests/build e o workflow legado; os novos contexts não promovem nada automaticamente. Merge/Release seguem BLOQUEADOS e exigem processo próprio, sem enfraquecer gates.
++5. VERSION=0.10.13 e seus NROs temporários não são a candidata 0.10.21. Os cinco cenários físicos aprovados desta última são relato do proprietário preservado. Testes físicos antigos 6/tamanho e 19/FTP continuam SUSPENSOS, sem execução ou solicitação.
++
++ENTREGA E PARADA
++Três relatórios em docs/auditorias/: BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt, BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt, BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt. Contêm diff, inventário, evidência local/remota e dependências. Publicação somente na auxiliar por avanço normal, conferindo pai esperado e sem force; nenhum arquivo adicional pertence ao diff deste bloco.
++PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO específica exigida pelo ponto de parada do Bloco 8.
++
++ADENDO — AUTORIZAÇÃO DE ABERTURA CONTROLADA RECEBIDA EM 10/11/2026
++O proprietário autorizou expressamente um único PR de codex/ci-independente-preintegracao-0-10-21 para codex/reorganizacao-estabilizacao, um commit exclusivamente documental sem marcador de skip para permitir os checks e o acompanhamento dos SHAs, testes e ausência de artefatos. A decisão PR NÃO ABERTO acima é o registro histórico da preparação anterior; a autorização atual permite superar somente esse ponto de parada.
++
++Pré-voo desta etapa: main db81e91ff73852a933f8c93a5d4177c3a98de2f0, #1 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, #11 1931ecfcd9346317324422862bde696a8985bb6b e auxiliar c722c485884c5a47393d4fedf8d79719cb449f58 conferidos por comparação remota; todos identical aos valores esperados. Dez PRs abertos consultados, nenhum auxiliar. Base #1 ancestral da auxiliar; nenhum conflito indicado por esse histórico. Cinco blobs de workflows relidos e idênticos aos já auditados.
++Revalidação local: actionlint 1.7.7 sobre os cinco YAMLs, PyYAML 6.0.3, oito predicados, 12 cenários de filtros, bash -n sobre 17 blocos e git diff --check aprovados. O if do upload em build.yml continua excluindo todo pull_request. validate.yml conserva seu uploader, porém só é chamado pelos caminhos dispatch/call de distribuição não alcançáveis pelo PR normal. C1 permanece contents:read, sem upload, sem alteração de pins, permissões ou gatilhos. Nenhum código funcional ou outro workflow alterado neste adendo.
++
++Este adendo é a única mudança do commit de preparação, cuja mensagem não contém marcador de skip. O push poderá executar C1, além dos workflows de pull_request após a abertura autorizada. Resultados ainda NÃO são atribuídos antecipadamente: exigir sfm-pre-tests e sfm-pre-build reais, 193 testes nativos sem dispensas, identidade de head/base/merge/checkout e artifacts=[]; se o legado executar, comprovar seu passo de upload skipped pela condição, sem confundir ausência de upload com mera permissão contents:read.
++A auditoria final com resultados e URLs reais será entregue em TXT separado para download após os checks, sem avançar novamente o head do PR e sem atribuir ao novo head checks do pai. Este arquivo permanece um registro de preparação, não certificação prévia do evento PR.
++
++Continuam proibidos merge, Release, tags, upload de artefatos/binários, mudanças na main, branches/PRs #1/#11, administração e código funcional. Nenhum dispatch/rerun/cancel/disable, token pessoal ou teste físico antigo 6/19 será executado. Se surgir divergência, publicação alcançável ou falha inesperada, interromper e apresentar evidências antes de prosseguir.
+
+ARQUIVO: docs/auditorias/BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt
+@@ -0,0 +1,55 @@
++SWITCH FILE MANAGER — BLOCO 8 — PATCH DE SEGURANÇA DO UPLOAD
++Data: 10/11/2026. Missão: preparação do PR auxiliar, sem abri-lo.
++
++AUTORIZAÇÃO E IDENTIDADES CONFERIDAS ANTES DE ALTERAR
++Repositório: https://github.com/TemudjinBR/switch-file-manager
++Única branch de escrita: codex/ci-independente-preintegracao-0-10-21.
++Head remoto inicial: 8deaebf9f7846081176467ab728419286b5d1035.
++main: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++PR #1 / codex/reorganizacao-estabilizacao: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
++PR #11 / codex/inicializacao-drive-0-10-21: 1931ecfcd9346317324422862bde696a8985bb6b.
++As quatro comparações de refs pela API retornaram identical, ahead_by=0 e behind_by=0 em relação às referências congeladas. Dez PRs abertos foram consultados, nenhum da branch auxiliar. Nenhum PR criado ou retargetado.
++
++BASE LOCAL PRESERVADA
++A worktree original permanece no PR #11. A auxiliar estava limpa em db124849d0de8cbf32f4c3714a3d2d19cac12041, commit documental local preservado da entrega anterior. Sua árvore 0d507e60fee7e36cac1386baf6bfd7260d5ea774 é idêntica à árvore do head remoto 8deaebf; somente metadados do commit diferem. Não houve rebase, reset, merge ou force para alinhar histórias. Todos os novos commits remotos usam explicitamente o pai remoto esperado, não o SHA documental local.
++Os cinco workflows foram relidos no SHA remoto inicial pelo conector e seus blobs confrontados com a cópia local. O patch foi aplicado somente depois dessa conferência. Não se atribuiu a divergência documental local esperada a uma mudança remota inesperada.
++
++REFERÊNCIAS OBRIGATÓRIAS REUTILIZADAS
++Lidos integralmente os três BLOCO_6_*.txt, os três BLOCO_7_*.txt e PATCH_C1_RESULTADOS_CI_REMOTO_0.10.21.txt. C1 já estava validado por push no SHA 7b04e86666207a98e6eb7a979754367930691870, run 42858090044. Não foram refeitas missões anteriores nem alteradas suas conclusões históricas. Este bloco aplica exatamente a proposta B do BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt, agora expressamente autorizada.
++
++DIFF EXATO DO PATCH
++diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
++index 3ed2107..4cf89d0 100644
++--- a/.github/workflows/build.yml
+++++ b/.github/workflows/build.yml
++@@ -76,6 +76,7 @@ jobs:
++         shell: bash
++         run: bash scripts/ci_build.sh
++       - name: Disponibilizar distribuição de teste
+++        if: ${{ github.event_name != 'pull_request' }}
++         uses: actions/upload-artifact@v4
++         with:
++           name: SwitchFileManager-validado
++
++O único acréscimo executável é essa linha. O passo continua após compilação/validação/empacotamento, conserva uses/with e permanece sujeito ao sucesso dos passos anteriores. Jobs tests/build, needs, demais passos, todos os eventos, condições de distribuição, pins, inputs e permissões são idênticos aos anteriores.
++O predicado exclui TODO evento pull_request que use essa definição, independentemente de base, head ou draft. Não bloqueia nem autoriza push/dispatch/call por si só: esses eventos continuam regidos pelos gatilhos e gates originais. Não constitui bloqueio global de publicação do repositório ou de outras branches.
++
++COMMIT DE IMPLEMENTAÇÃO PUBLICADO E RELIDO
++SHA: c6cb1e80977f687f7573813b0a397af16678622c.
++Pai único: 8deaebf9f7846081176467ab728419286b5d1035.
++Árvore: e2e9e598715a528c8e0613a23185489f2d30b089.
++https://github.com/TemudjinBR/switch-file-manager/commit/c6cb1e80977f687f7573813b0a397af16678622c
++Compare remoto confirmou ahead_by=1, behind_by=0, somente build.yml, 1 inserção e 0 remoções, antes da atualização da ref. Leitura posterior do arquivo confirmou o blob 4cf89d07e4ea1fb4ba71d10c8206821d61b7e028 e conteúdo integral idêntico ao validado localmente.
++Publicação feita pelo conector GitHub autorizado, com atualização fast-forward, force=false e expected_sha=8deaebf9f7846081176467ab728419286b5d1035. Resposta success=true. Não se usaram novas credenciais, identidade emprestada ou alteração de configuração Git/administrativa.
++
++HASHES SHA-256
++build.yml anterior: 0538a4b4d2948fd3dd7e9545a12560f918e7e5684b3903f893bf1427a70fe22d.
++build.yml revisado: 0b479addb90b41dbce768743f103f4d0514d962e6c2d6a45ec392acec3b99660.
++sfm-preintegracao.yml preservado: 23208b5c36eb5f85258ff7e0a9769801483e7721a9607b6cd6bdf0e09da98261.
++O novo workflow mantém C1, contents:read, persist-credentials:false, checkout fixado e imagem devkitPro fixada, jobs/checks únicos sfm-pre-tests e sfm-pre-build. Nenhum novo evento, token, secret ou permissão foi acrescentado.
++
++ESCOPO TOTAL DESTE BLOCO
++Desde 8deaebf: somente uma linha em .github/workflows/build.yml e os três TXT BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt, BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt e BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt em docs/auditorias/. Nenhum arquivo funcional, VERSION, Makefile, assets, política de Release ou workflow reutilizável foi alterado. O diff acumulado desde #1 contém também o novo workflow e relatórios anteriores já autorizados; esses não são alterações novas deste bloco.
++
++PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO.
++O CI por push, inventário completo dos caminhos de publicação e limites de seleção do merge esperado estão nos outros dois relatórios deste bloco. Testes físicos antigos 6 e 19 permanecem SUSPENSOS.
+
+ARQUIVO: docs/auditorias/BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt
+@@ -0,0 +1,125 @@
++SWITCH FILE MANAGER — BLOCO 8 — VALIDAÇÃO ANTES DO PR
++Data: 10/11/2026. Nenhum evento pull_request foi deliberadamente criado.
++
++IDENTIDADES
++Branch auxiliar: codex/ci-independente-preintegracao-0-10-21.
++Head remoto inicial: 8deaebf9f7846081176467ab728419286b5d1035.
++Patch B publicado: c6cb1e80977f687f7573813b0a397af16678622c.
++Pai: 8deaebf9f7846081176467ab728419286b5d1035; árvore: e2e9e598715a528c8e0613a23185489f2d30b089.
++Base pretendida #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, branch codex/reorganizacao-estabilizacao.
++main e branch #11 continuam nas referências congeladas db81e91ff73852a933f8c93a5d4177c3a98de2f0 e 1931ecfcd9346317324422862bde696a8985bb6b.
++A branch auxiliar tem VERSION=0.10.13. O nome desta missão referencia a candidata separada 0.10.21, sem importar seu código ou sua homologação para esta base de CI.
++
++VALIDAÇÃO LOCAL EXECUTADA
++actionlint 1.7.7 sobre TODOS os cinco YAMLs da auxiliar: exit 0, sem diagnósticos.
++PyYAML 6.0.3 com BaseLoader: cinco definições carregadas; comparação estrutural e byte a byte comprovou somente o if adicional no passo de upload de build.yml. Todas as demais definições e C1 são idênticas ao início remoto; permissões, jobs, pins, filtros e credenciais persistidas conferidos.
++Validador temporário fora do repositório: /workspace/work/bloco8_validate.py; nenhum teste/script novo foi acrescentado ao projeto. Oito casos do predicado extraído e 12 casos de filtros: aprovados; bash -n sobre 17 blocos run: aprovado. Esses números são controles locais de configuração, não testes do aplicativo ou simulação do servidor GitHub.
++git diff --check: exit 0. python3 scripts/check_docs.py: 34 documentos Markdown, links/âncoras/imagens válidos. Os TXT deste bloco receberam conferência separada de UTF-8, whitespace, escopo e ausência de placeholders antes da publicação.
++Oito casos do predicado: pull_request e sua variação de caixa recusados; push, workflow_dispatch, workflow_call, pull_request_target, release e workflow_run não recusados pelo predicado isolado. Estes últimos NÃO ficam autorizados ou habilitados: não há gatilho pull_request_target/release/workflow_run em nenhum dos cinco YAMLs. O sucesso anterior do job continua condição implícita do passo.
++
++MATRIZ LOCAL DOS GATILHOS
++push auxiliar: somente sfm-preintegracao.yml.
++push main: somente build.yml. push outra branch: nenhum desses workflows.
++pull_request para #1, tipos opened/synchronize/reopened: build.yml e sfm-preintegracao.yml; upload do primeiro bloqueado pelo novo if; independente sem upload.
++pull_request para #1, ready_for_review: somente independente; closed: nenhum.
++pull_request opened para main: build.yml e independente. Para outra base: somente build.yml. Em ambos os casos upload do build.yml revisado bloqueado.
++pull_request_target: nenhum. Draft, quando o mesmo evento PR é emitido, não altera a seleção nem serve de barreira de publicação. Não foi aberto draft.
++dispatch/call, inputs e seus gates permanecem como antes e não foram executados. Não tratar a aprovação dessa matriz como execução remota de PR.
++
++INVENTÁRIO COMPLETO DE UPLOADS, CALLERS E PUBLICAÇÃO
++Foram lidos integralmente os cinco workflows da auxiliar, comparados aos blobs remotos no head inicial. Na base #1 há quatro, todos idênticos aos da auxiliar antes deste patch; main tem somente build.yml. Nenhum workflow_run, pull_request_target, release, create, schedule, ação composta local ou caller externo foi encontrado nesse conjunto. As únicas actions usadas são checkout, upload-artifact e download-artifact.
++
++1. .github/workflows/build.yml
++Eventos: push somente main; pull_request sem filtro (tipos padrão opened/synchronize/reopened); workflow_dispatch com inputs; workflow_call com inputs.
++Jobs tests e build: testes host, compilação/validação/empacotamento por scripts/ci_build.sh. Único upload direto: job build, passo Disponibilizar distribuição de teste, actions/upload-artifact@v4, nome SwitchFileManager-validado, dist/*, if-no-files-found:error. AGORA condicionado a github.event_name != 'pull_request'. Não se alterou outro upload.
++publish-experimental: condição completa exige evento workflow_dispatch, inputs.publish_experimental, !inputs.promote_stable e ator proprietário; faz download-artifact e github_distribution.py publish --channel experimental. Em PR normal, evento falso já bloqueia o job.
++promote-stable: condição completa exige workflow_dispatch, inputs.promote_stable e ator proprietário; único caller de release.yml neste workflow. Em PR normal, falso; o reusable não é invocado. Permissões específicas de escrita desses jobs preexistentes foram preservadas, não concedidas ao CI independente nem acionadas nesta missão.
++
++2. .github/workflows/sfm-preintegracao.yml
++Eventos: push somente auxiliar; pull_request para main/#1, tipos opened/synchronize/reopened/ready_for_review. sfm-pre-tests e sfm-pre-build; contents:read. Nenhum upload/download/caller/publicação. Compila e valida os dois NROs diretamente, roda suíte integral e confere git diff; não chama ci_build.sh/package.py/github_distribution.py para distribuir.
++
++3. .github/workflows/validate.yml
++Somente workflow_call. Segundo e único outro passo de upload do conjunto: job build, actions/upload-artifact@v4, nome SwitchFileManager-validado, dist/*, sem if próprio. Continua existente e INALTERADO. Seus callers são experimental.yml/validated e release.yml/validated. Nenhum é alcançável pelo evento PR normal auditado; tests/build de build.yml não o chamam. Portanto não foi ignorado nem desabilitado fora do escopo. Se um caller novo o tornar alcançável em PR, PARAR antes de abrir PR.
++
++4. .github/workflows/experimental.yml
++Somente workflow_dispatch. validated chama validate.yml; publish depende dele, faz download-artifact e chama github_distribution.py publish --channel experimental. Pode hospedar binários/Release quando legitimamente acionado, mas não é selecionado por push auxiliar ou PR normal. Não acionado.
++
++5. .github/workflows/release.yml
++workflow_call ou workflow_dispatch. criteria verifica aprovação; validated chama validate.yml; publish depende dos dois, faz download-artifact e chama github_distribution.py publish --channel stable. Pode efetuar merge/tag/Release sob seus gates, mas não é chamado pelo ramo PR do build.yml. Não acionado.
++
++CAMINHOS INDIRETOS
++scripts/ci_build.sh chama make, validadores, tests/run.py e package.py; termina com git diff. package.py grava NROs, hashes, ZIP, manifest.json/update.json e instruções somente no disco do runner. URLs de Release gravadas no manifesto não fazem requisições. Esse empacotamento temporário não é upload e seus bytes não são entregues nesta missão.
++scripts/github_distribution.py contém escritas reais: PUT de merge de PR, POST de git/refs para tag e subprocesso gh release create com assets, além de leituras/gates. Todas as três invocações produtivas versionadas estão nos jobs de publicação descritos acima; nenhuma é alcançável em PR normal ou push auxiliar. O script não foi executado para publicar/consultar critérios.
++tests/run.py descobre a suíte existente. Os testes do controlador usam API fictícia e patch de subprocess.run; testes de rede/atualizador usam servidores locais e diretórios temporários. Não confundimos essas fixtures com chamadas reais ao Google/GitHub ou homologação do console. Makefile/prepare/version/validate_nro não contêm etapa de hospedagem de binários. Nenhum dado pessoal real foi usado.
++contents:read sozinho NÃO impede upload-artifact; a barreira específica é o if no caminho alcançável. Nenhuma garantia é inferida de workflow desabilitado ou ausência de permissões administrativas.
++
++SELEÇÃO DE YAML E MERGE SINTÉTICO ESPERADO
++Reutilizada a fundamentação oficial F1/F2 do Bloco 7: GitHub seleciona definições no SHA/ref associado ao evento; pull_request normal usa refs/pull/N/merge. Não é pull_request_target. Alterar ref de checkout não altera a seleção anterior de YAML pelo servidor.
++A base #1 congelada é ancestral do head auxiliar; merge-base --is-ancestor passou. O diff desde essa base não contém remoção conflitante de workflow ou alteração funcional. Mantendo os refs congelados, a árvore de um merge sintético esperado incorpora integralmente o head, incluindo o if revisado e o novo workflow. Isto é demonstração local de ancestralidade/conteúdo esperado, NÃO um merge feito nesta missão nem observação de refs/pull/N/merge pelo GitHub.
++Nenhum número de PR auxiliar, SHA sintético, aprovação de execução ou checkout de PR existe para citar. Não afirmar validação de merge remoto concluída. Se a base avançar, houver conflito, definição divergente, caller novo ou uploader alcançável, interromper e reavaliar antes do evento. Não modificar a base para forçar seleção/execução.
++F1: https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started
++F2: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
++
++EVIDÊNCIA REMOTA DO PUSH DESTE BLOCO
++Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42864783417
++Workflow: SFM Pre-integracao, ID 413534891; path .github/workflows/sfm-preintegracao.yml.
++Evento push; head_branch codex/ci-independente-preintegracao-0-10-21; head_sha c6cb1e80977f687f7573813b0a397af16678622c.
++Criado 2026-11-10T17:25:22Z; estado final completed/success, atualizado 2026-11-10T17:29:24Z.
++sfm-pre-tests: job 130000083584, completed/success. 193 casos em 85.302 s, OK (skipped=3): 190 executados e três verificações binárias adiadas à etapa nativa.
++https://github.com/TemudjinBR/switch-file-manager/actions/runs/42864783417/job/130000083584
++sfm-pre-build: job 130001012990, completed/success. 193 testes em 99.077 s, OK, ZERO dispensas. Guard de dependência, compilação, validadores e preservação dos arquivos versionados aprovados.
++https://github.com/TemudjinBR/switch-file-manager/actions/runs/42864783417/job/130001012990
++Check Runs reais dos dois nomes: github-actions, app ID 15368, head_sha do patch, completed/success. Não foram criados statuses ou aliases. Não somar as duas rodadas como 386 casos distintos.
++Compilação real dos dois NROs, versão 0.10.13, build v0.10.13-94550ed73efa:
++- SwitchFileManager.nro: 1033944 bytes; SHA-256 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb.
++- SfmUpdateHelper.nro: 386776 bytes; SHA-256 ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b.
++Validadores NRO/NACP/versão/build e testes binários executados no runner. São NROs temporários dessa base antiga; não são uma entrega 0.10.21 ou teste físico.
++Após conclusão, consulta de artefatos do run retornou artifacts=[]. Nenhum upload ou binário hospedado; não se baixaram NROs para conferir bytes fora do runner. As informações acima vêm dos logs/validadores reais.
++O único run observado deste push é o independente; os dois Check Runs do SHA são sfm-pre-*. Nenhum legado foi iniciado manualmente. A exclusão do upload no futuro PR é prova de configuração; não há execução remota desse passo com skipped para alegar nesta missão.
++Ambos os jobs registraram evento=push e checkout=sha_evento=head. base vazio é NÃO APLICÁVEL, não evidência de base/merge de PR. Pais/árvore correspondem ao patch. Sucesso do run anterior C1 em 7b04e86666207a98e6eb7a979754367930691870 foi relido como histórico separado e não atribuído ao novo SHA.
++
++TRECHOS REAIS HOST (UTC)
++2026-11-10T17:25:27.7473802Z evento=push
++2026-11-10T17:25:27.7474667Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T17:25:27.7475749Z head=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:25:27.7476468Z base=
++2026-11-10T17:25:27.7477053Z sha_evento=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:25:27.7478685Z workflow=TemudjinBR/switch-file-manager/.github/workflows/sfm-preintegracao.yml@refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T17:25:27.7489560Z checkout=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:25:27.7502977Z commit=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:25:27.7503902Z parents=8deaebf9f7846081176467ab728419286b5d1035
++2026-11-10T17:25:27.7504704Z tree=e2e9e598715a528c8e0613a23185489f2d30b089
++2026-11-10T17:26:53.1664229Z Ran 193 tests in 85.302s
++2026-11-10T17:26:53.1675677Z OK (skipped=3)
++
++TRECHOS REAIS NATIVOS (UTC)
++2026-11-10T17:27:16.7271400Z evento=push
++2026-11-10T17:27:16.7272659Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T17:27:16.7273559Z head=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:27:16.7274216Z base=
++2026-11-10T17:27:16.7274600Z sha_evento=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:27:16.7275348Z workflow=TemudjinBR/switch-file-manager/.github/workflows/sfm-preintegracao.yml@refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T17:27:16.7284858Z checkout=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:27:16.7296558Z commit=c6cb1e80977f687f7573813b0a397af16678622c
++2026-11-10T17:27:16.7297109Z parents=8deaebf9f7846081176467ab728419286b5d1035
++2026-11-10T17:27:16.7297421Z tree=e2e9e598715a528c8e0613a23185489f2d30b089
++2026-11-10T17:27:37.9089563Z built ... SwitchFileManager.nro
++2026-11-10T17:27:41.9759561Z built ... SfmUpdateHelper.nro
++2026-11-10T17:27:42.0092438Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1033944, 'versao': '0.10.13', 'titulo': 'Switch File Manager'}
++2026-11-10T17:27:42.0433076Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 386776, 'versao': '0.10.13', 'titulo': 'Atualizador do Switch File Manager'}
++2026-11-10T17:27:42.0527925Z 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb  SwitchFileManager.nro
++2026-11-10T17:27:42.0545928Z ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b  SfmUpdateHelper.nro
++2026-11-10T17:29:21.3056142Z Ran 193 tests in 99.077s
++2026-11-10T17:29:21.3056489Z OK
++2026-11-10T17:29:21.3422766Z Casos nativos aprovados sem dispensas: 193
++
++FONTES REMOTAS
++GET https://api.github.com/repos/TemudjinBR/switch-file-manager/actions/runs/42864783417
++GET /commits/c6cb1e80977f687f7573813b0a397af16678622c/check-runs?per_page=100
++github_fetch_workflow_run_jobs, github_fetch_workflow_job_logs e github_fetch_workflow_run_artifacts, nos IDs acima. Respostas normalizadas de sucesso; sem inventar status HTTP bruto que o conector não expôs.
++A publicação posterior destes três TXT usa [skip ci] para evitar rodada redundante. O SHA aprovado é o do patch, NÃO o head documental posterior. Este marcador precisará ser tratado pelo executor antes da futura abertura autorizada, como descrito no relatório de decisão.
++
++LIMITES
++Checks deste push não validam integração da cadeia, evento PR, main protegida, revisor humano, runtime global do legado, candidata 0.10.21 ou hardware. release_policy.py permanece exigindo contexts tests/build e workflow legado; sfm-pre-* não os substituem automaticamente. Promoção permanece BLOQUEADA.
++Os cinco cenários físicos aprovados da 0.10.21 são relato do proprietário preservado. Antigos testes físicos 6 e 19 permanecem SUSPENSOS; nenhum foi executado ou solicitado.
++Somente commit/push normal da auxiliar, patch mínimo e três TXT. PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO.
+
+ARQUIVO: docs/auditorias/PATCH_C1_RESULTADOS_CI_REMOTO_0.10.21.txt
+@@ -0,0 +1,111 @@
++SWITCH FILE MANAGER — PATCH C1 — RESULTADOS REAIS DO CI REMOTO
++Data: 10/11/2026 — America/Sao_Paulo.
++Registro posterior ao término do run; timestamps dos trechos brutos abaixo estão em UTC.
++
++AUTORIZAÇÃO E ESCOPO
++Autorização expressa do proprietário para aplicar exclusivamente o patch C1 do BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt, fazer commit/push na branch auxiliar, executar os dois jobs independentes e registrar resultados. Nenhuma autorização de PR, merge, publicação de binários/Release, tag, alteração de workflow legado, proteção, permissão administrativa ou código funcional foi utilizada.
++
++IDENTIDADES E PRÉ-VOO
++Repositório: https://github.com/TemudjinBR/switch-file-manager
++Branch autorizada: codex/ci-independente-preintegracao-0-10-21.
++Head inicial remoto/local: 865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6.
++Commit de implementação C1 efetivamente testado: 7b04e86666207a98e6eb7a979754367930691870.
++Pai: 865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6.
++Árvore do commit testado: 5816b8b037c6f06610c1687b918f0e6432690d5c.
++Base funcional do PR #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
++main preservada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
++Branch do PR #11 preservada: 1931ecfcd9346317324422862bde696a8985bb6b.
++PRs abertos consultados antes do push: dez, sem PR da branch auxiliar. Nenhum PR criado/retargetado.
++Os SHAs foram conferidos por git ls-remote; o patch foi extraído do relatório e aplicado por git apply --unidiff-zero, após --check. O primeiro commit mudou somente .github/workflows/sfm-preintegracao.yml: 12 inserções e 4 remoções, exatamente C1.
++
++VERIFICAÇÃO DOS GATILHOS E SEGURANÇA
++O novo workflow aceita push somente da branch auxiliar autorizada e conserva os eventos pull_request previamente declarados (nenhum PR aberto). Os outros workflows versionados aceitam push apenas em main ou eventos dispatch/call; o push auxiliar não corresponde aos seus gatilhos. Não foi disparado workflow legado intencionalmente.
++permissions permanece contents:read; checkout persist-credentials:false; action e imagem continuam fixadas; nenhum secret pessoal, upload/download-artifact ou script de publicação foi acrescentado.
++SHA-256 do YAML executado: 23208b5c36eb5f85258ff7e0a9769801483e7721a9607b6cd6bdf0e09da98261.
++Validações locais executadas: verificação do patch documentado, invariantes de eventos/permissões/ausência de uploads, actionlint 1.7.7 sem diagnósticos e git diff --check. Nenhuma correção adicional de workflow foi necessária após C1.
++
++RUN REAL E RESULTADOS
++URL: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044
++Workflow: SFM Pre-integracao; ID independente 413534891.
++Caminho: .github/workflows/sfm-preintegracao.yml.
++Evento confirmado pela API: push.
++head_sha confirmado: 7b04e86666207a98e6eb7a979754367930691870.
++head_branch: codex/ci-independente-preintegracao-0-10-21.
++Estado final retornado pela API: completed; conclusion=success.
++Criado em 2026-11-10T16:47:11Z (UTC), equivalente a 10/11/2026 13:47:11 em America/Sao_Paulo.
++Check Runs: sfm-pre-tests e sfm-pre-build, ambos success, github-actions/app_id=15368, associados ao SHA testado. Contextos observados reais, não status criados artificialmente.
++
++sfm-pre-tests — job 129976492079, completed/success.
++https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044/job/129976492079
++193 casos em 109.600 s, OK (skipped=3): 190 executados; três verificações dependentes de binários dispensadas só nessa etapa host.
++sfm-pre-build — job 129977715243, completed/success.
++https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044/job/129977715243
++Guard de dependência, checkout, identidade Git, compilação, validadores, suíte nativa e preservação de arquivos versionados passaram. 193 testes em 104.188 s, OK; ZERO dispensas. Os três casos de binário foram incluídos nessa rodada integral. Não somar as duas rodadas como 386 casos distintos e não tratar isso como testes físicos.
++
++SHA DO EVENTO VERSUS CHECKOUT
++Ambos os logs registram evento=push, ref exata da branch auxiliar e checkout=sha_evento=head=7b04e86666207a98e6eb7a979754367930691870.
++Campo base vazio: NÃO APLICÁVEL, pois não é evento de PR.
++Não existe merge sintético de PR nesse run e não foi usado o merge histórico 460f60a como identidade atual. A árvore/pai concretos estão registrados nos logs.
++
++COMPILAÇÃO REAL, TEMPORÁRIA E SEM DISTRIBUIÇÃO
++A base funcional do PR #1 continua VERSION=0.10.13. A missão tem referência 0.10.21, mas NÃO foi compilada uma nova versão do aplicativo 0.10.21 neste run.
++Ambos os validadores confirmaram versão 0.10.13 e build v0.10.13-94550ed73efa:
++- SwitchFileManager.nro: 1.033.944 bytes, título Switch File Manager.
++  SHA-256 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb.
++- SfmUpdateHelper.nro: 386.776 bytes, título Atualizador do Switch File Manager.
++  SHA-256 ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b.
++As evidências são logs de make, validadores NRO/ASET/NACP/versão/build e testes reais no runner. Não houve download ou conferência adicional dos bytes fora do runner: os NROs não foram hospedados/disponibilizados. São produtos temporários de CI, não pacote experimental entregue nem instalação no Switch.
++Avisos existentes do compilador/terceiros não foram ocultados ou apresentados como erro corrigido; consultar log integral para detalhes. Não houve falha que exigisse alterar código funcional.
++
++AUSÊNCIA DE PUBLICAÇÃO
++github_fetch_workflow_run_artifacts para 42858090044 retornou artifacts=[] após conclusão. Zero artefatos nesse run, comprovado pela API e pela ausência de passos de upload. Isso não afirma ausência global de artefatos antigos/outros runs.
++Consulta de Releases retornou somente v0.10.7, publicada em 05/11/2026. Nenhuma Release ou tag criada por esta missão. Nenhum git push para main ou branches #1/#11, merge, mudança administrativa ou funcional.
++
++TRECHOS RELEVANTES DO LOG HOST (UTC)
++2026-11-10T16:47:19.2372402Z evento=push
++2026-11-10T16:47:19.2372871Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T16:47:19.2373610Z head=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:47:19.2374222Z base=
++2026-11-10T16:47:19.2374689Z sha_evento=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:47:19.2394487Z checkout=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:47:19.2410245Z commit=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:47:19.2411048Z parents=865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6
++2026-11-10T16:47:19.2411578Z tree=5816b8b037c6f06610c1687b918f0e6432690d5c
++2026-11-10T16:49:09.0389561Z Ran 193 tests in 109.600s
++2026-11-10T16:49:09.0389837Z OK (skipped=3)
++
++TRECHOS RELEVANTES DO LOG NATIVO (UTC)
++2026-11-10T16:49:31.3943395Z evento=push
++2026-11-10T16:49:31.3944447Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
++2026-11-10T16:49:31.3945585Z head=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:49:31.3946316Z base=
++2026-11-10T16:49:31.3946987Z sha_evento=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:49:31.3960020Z checkout=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:49:31.3975899Z commit=7b04e86666207a98e6eb7a979754367930691870
++2026-11-10T16:49:31.3977059Z parents=865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6
++2026-11-10T16:49:31.3977502Z tree=5816b8b037c6f06610c1687b918f0e6432690d5c
++2026-11-10T16:49:54.1594460Z built ... SwitchFileManager.nro
++2026-11-10T16:49:58.3010391Z built ... SfmUpdateHelper.nro
++2026-11-10T16:49:58.3363153Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1033944, 'versao': '0.10.13', 'titulo': 'Switch File Manager'}
++2026-11-10T16:49:58.3713421Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 386776, 'versao': '0.10.13', 'titulo': 'Atualizador do Switch File Manager'}
++2026-11-10T16:49:58.3798446Z 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb  SwitchFileManager.nro
++2026-11-10T16:49:58.3817171Z ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b  SfmUpdateHelper.nro
++2026-11-10T16:51:42.7569786Z Ran 193 tests in 104.188s
++2026-11-10T16:51:42.7570146Z OK
++2026-11-10T16:51:42.7962700Z Casos nativos aprovados sem dispensas: 193
++
++FONTES DE LEITURA E REPRODUÇÃO
++GET https://api.github.com/repos/TemudjinBR/switch-file-manager/actions/runs/42858090044
++GET /commits/7b04e86666207a98e6eb7a979754367930691870/check-runs?per_page=100
++Ferramentas github_fetch_workflow_run_jobs, github_fetch_workflow_job_logs e github_fetch_workflow_run_artifacts nos IDs acima. Leituras de sucesso normalizadas, sem inventar status HTTP bruto quando não exposto.
++Git: show do patch documentado e diff do commit C1; ls-remote dos quatro refs; leitura do workflow e checks de escopo antes do commit/push. Não foram tentados endpoints administrativos/URLs alternativas, nem se usaram tokens pessoais para contornar restrições.
++
++PUBLICAÇÃO DESTE RELATÓRIO
++Este TXT é publicado na mesma branch auxiliar em commit exclusivamente documental posterior ao SHA testado. A mensagem [skip ci] evita recompilação redundante causada somente pelo relatório; não altera workflow ou seus gates e NÃO declara o head documental aprovado por testes. O run/SHAs aprovados são exatamente os acima, não o commit autorreferente do relatório. Nenhum status falso ou alias de check criado.
++O SHA documental remoto é confirmado na entrega. O diff total autorizado desde 865abb8 contém somente C1 no workflow novo e este relatório; fontes/Makefile/VERSION/assets/workflows legados/políticas permanecem intactos.
++
++LIMITES E ESTADO FINAL
++C1 e seus dois checks por push isolado foram VALIDADOS REMOTAMENTE COM SUCESSO; a circularidade com o workflow build.yml deixou de ser dependência para esta primeira validação independente.
++Não se comprova com isso execução por pull_request em base não padrão, integração da cadeia, proteção efetiva da main, disponibilidade de revisor humano, runtime global do legado, homologação integral ou autorização de Release. release_policy.py continua exigindo contexts tests/build e workflow antigo: promoção permanece BLOQUEADA.
++0.10.21 EXPERIMENTAL preservada, com cinco cenários físicos aprovados por relato do proprietário, não executados pelo Codex. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem reexecução ou solicitação; testes automatizados com fixtures não são reteste físico desses itens.
++Nenhuma próxima etapa administrativa/funcional fica autorizada automaticamente.

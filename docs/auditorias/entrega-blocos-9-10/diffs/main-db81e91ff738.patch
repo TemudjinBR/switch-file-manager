@@ -1,0 +1,39 @@
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -4,6 +4,11 @@
+   push:
+     branches: [main]
+   workflow_dispatch:
++    inputs:
++      publish_legacy:
++        description: Autorizar artifacts, persistência na main e Release do fluxo legado
++        type: boolean
++        default: false
+ 
+ permissions:
+   contents: write
+@@ -108,6 +113,7 @@
+           sha256sum SwitchFileManager.nro > SwitchFileManager.nro.sha256
+ 
+       - name: Disponibilizar NRO de teste
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-nro-teste
+@@ -118,6 +124,7 @@
+ 
+       - name: Persistir versão e notas no repositório
+         id: source
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' }}
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -147,7 +154,7 @@
+           echo "tag=v${APP_BUILD_VERSION}" >> "$GITHUB_OUTPUT"
+ 
+       - name: Publicar Release com notas específicas
+-        if: steps.release.outputs.publish == 'true'
++        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_legacy && github.actor == github.repository_owner && github.ref == 'refs/heads/main' && steps.release.outputs.publish == 'true' }}
+         uses: softprops/action-gh-release@v2
+         with:
+           tag_name: ${{ steps.release.outputs.tag }}

@@ -1,0 +1,210 @@
+SWITCH FILE MANAGER — MISSÃO BLOCO 10 — PREPARAÇÃO, SEM APLICAÇÃO
+Data de referência do pré-voo: 10/11/2026, 18:18:09 America/Sao_Paulo (21:18:09Z).
+Somente propostas locais em /workspace/output/bloco10/. Nenhum arquivo versionado alterado por este bloco.
+Sem commit/push, PR, Actions, administração, merge, Release, tag, publicação de binários ou teste físico.
+0.10.21 EXPERIMENTAL; integração e Release BLOQUEADAS; antigos testes físicos 6 e 19 SUSPENSOS.
+
+A — MAPA P0 E DEPENDÊNCIAS
+
+DECISÃO
+Proposta de contenção pronta para revisão técnica, não para execução automática. Os patches limitam publicação a intenção manual explícita e mantêm os fluxos versionados de distribuição deliberada. Não resolvem por ficção a ausência de review humano, permissão administrativa, homologação ou autorização de aplicação.
+
+FONTES OBRIGATÓRIAS
+Os três originais do Bloco 9 estavam disponíveis, foram lidos e copiados byte a byte para fontes_bloco9/. A fonte A inclui todos os 12 patches históricos no anexo. Os documentos são evidência histórica, não autorização para executar comandos neles contidos.
+SHA-256 originais e cópias, idênticos:
+1de412c77caa62d39e1288b6e424dbec74538a798a0492056ac8b8d4968cc649  fontes_bloco9/BLOCO_9_AUDITORIA_CADEIA_PRS_0.10.21.txt
+aa8e0dd864a2be98cbd92771bb9a195636085814141c45d8b3fc6f921ee20d55  fontes_bloco9/BLOCO_9_AUDITORIA_GATES_E_SEGURANCA_0.10.21.txt
+faa73613987f5539a7adcdc7c4e8165f525f907d4fd8b508eabc863c74114377  fontes_bloco9/BLOCO_9_DECISAO_PROXIMOS_PASSOS_0.10.21.txt
+
+PRÉ-VOO REMOTO ATUAL
+main db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+#1 / codex/reorganizacao-estabilizacao 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
+#11 / codex/inicializacao-drive-0-10-21 1931ecfcd9346317324422862bde696a8985bb6b.
+#12 / codex/ci-independente-preintegracao-0-10-21 e6d543f646e8c5d5ea0e7517d94a4be77eff07be.
+Merge sintético #12 66f0795381c4a14fa2c2a7d1af587761458a8188, base #1, árvore 831bf02525d5a52a40e4a9d4b303c70bfac76d00.
+
+GET /branches/main, /pulls?state=all&per_page=100, /pulls/12 e /actions/runs?per_page=100 foram refeitos. Os quatro refs essenciais e os 11 PRs coincidem com o Bloco 9. Todos os PRs foram lidos individualmente: open, merged=false e mergeable=true/clean; #2 permanece draft. Não significa autorização de merge nem ausência de conflito após mudar bases.
+Foram retornados todos os 66 runs; não houve run atualizado depois de 18:14:54Z ou criado depois de 18:10:33Z, nem evento novo atribuível a este bloco. Nenhum teste ou compilação foi iniciado. protected=false foi novamente retornado pela API de branch; não foi convertido em alegação de proteção configurada ou de conhecimento de todos os detalhes administrativos.
+As comparações de ancestralidade do Bloco 9 permanecem vinculadas aos mesmos SHAs atuais: bases ancestrais dos heads; #12 e #2 irmãos em #1; #11 descende pelo ramo #9…#2; #10 é issue, não PR. A validade do merge #12 foi reconsultada. Nenhum merge foi feito para fabricar evidência futura.
+
+CADEIA E DESTINOS DOS PATCHES
+#1 | main @ db81e91ff73852a933f8c93a5d4177c3a98de2f0 <- codex/reorganizacao-estabilizacao @ 84e3f769e69380bfae74f7a23a0e3c67f7a9188e | draft=False
+#2 | codex/reorganizacao-estabilizacao @ 84e3f769e69380bfae74f7a23a0e3c67f7a9188e <- codex/patch-menu-contextual-0-10-13 @ 02d6b065bb20a888452d7f380fb96f84f2abb402 | draft=True
+#3 | codex/patch-menu-contextual-0-10-13 @ 02d6b065bb20a888452d7f380fb96f84f2abb402 <- codex/menu-global-sobre-0-10-14 @ 46a2f1b96665160c5e38d856ef11a516b281beec | draft=False
+#4 | codex/menu-global-sobre-0-10-14 @ 46a2f1b96665160c5e38d856ef11a516b281beec <- codex/estabilizacao-final-0-10-15 @ b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 | draft=False
+#5 | codex/estabilizacao-final-0-10-15 @ b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 <- codex/correcao-ftp-ordenacao-0-10-16 @ 0ce57a0164bb3759a1a12609bd853ec8012cf2ab | draft=False
+#6 | codex/correcao-ftp-ordenacao-0-10-16 @ 0ce57a0164bb3759a1a12609bd853ec8012cf2ab <- codex/organizacao-logs-atualizacao-0-10-17 @ 6c694ffb59d9282b02b041809ba1038192075e30 | draft=False
+#7 | codex/organizacao-logs-atualizacao-0-10-17 @ 6c694ffb59d9282b02b041809ba1038192075e30 <- codex/ux-ajuda-menus-0-10-18 @ 72ca843de6c592013dd2de1811d7d9fddfc5c640 | draft=False
+#8 | codex/ux-ajuda-menus-0-10-18 @ 72ca843de6c592013dd2de1811d7d9fddfc5c640 <- codex/legibilidade-drive-progresso-0-10-19 @ 190b618d05accefc584b59035b2fb3299f3b052d | draft=False
+#9 | codex/legibilidade-drive-progresso-0-10-19 @ 190b618d05accefc584b59035b2fb3299f3b052d <- codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028 | draft=False
+#11 | codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028 <- codex/inicializacao-drive-0-10-21 @ 1931ecfcd9346317324422862bde696a8985bb6b | draft=False
+#12 | codex/reorganizacao-estabilizacao @ 84e3f769e69380bfae74f7a23a0e3c67f7a9188e <- codex/ci-independente-preintegracao-0-10-21 @ e6d543f646e8c5d5ea0e7517d94a4be77eff07be | draft=False
+
+ESCOPO REAL DOS WORKFLOWS
+- main histórica: build.yml em db81e91f; push main/dispatch; contents:write; checkout persistente; :latest; um uploader, git commit/push HEAD:main e action de tag/Release. Preparação/Makefile/scripts de patch apenas alteram arquivos do runner; o caminho remoto de persistência é o passo source que recebe guarda.
+- Moderno #1/#2/#3/#4: um uploader dist/*. #5/#6: também kit fictício work/physical-test-kit/*. #7/#8: também checklist UX. #9/#11: dist/* + checklist + relatório TXT. Esses artifacts adicionais também precisam de contenção; não são uma exceção por serem texto.
+- #12: um uploader já exclui PR pelo patch B, mas ainda permite push-main/dispatch. O workflow independente sfm-preintegracao.yml não tem efeitos de publicação e fica byte a byte intocado nesta proposta.
+- validate.yml: workflow_call, um uploader dist/*; experimental.yml/validated e release.yml/validated são callers. As três definições compartilhadas são idênticas nos dez heads funcionais, confirmado pelos objetos Git locais de SHAs remotos conhecidos, e relidas remotamente no #11. #12 deriva da mesma base e preserva essas definições.
+- build.yml/publish-experimental: download do artifact do próprio run e github_distribution.py publish experimental, somente dispatch com flag e ator proprietário. build.yml/promote-stable: chama release.yml, somente dispatch+flag+proprietário.
+- experimental.yml: dispatch explícito de publicação, validated -> validate, depois download e publisher experimental. release.yml: call/dispatch, criteria -> validate -> download/publisher estável. O publisher estável pode PUT merge, POST tag e gh release create; o experimental pode POST tag/gh release, sem merge. Nenhum desses scripts foi executado.
+- workflow_call NÃO substitui github.event_name pelo literal workflow_call: o evento do caller é preservado. A proposta verifica esse evento herdado para impedir publicação recebida de PR, mesmo com opt-in=true e ator proprietário.
+- Em pull_request, YAML vem do merge sintético; ref de checkout não muda a seleção. A candidata hoje prefere checkout do head; o independente testa github.sha/merge. Em push, vale o YAML da ref atualizada. Um patch só na base não basta como garantia universal para todos os heads/callers futuros.
+
+INVENTÁRIO COMPLETO POR SNAPSHOT — INCLUI DOWNLOADS E CALLERS
+main | build.yml/build | Disponibilizar NRO de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='SwitchFileManager.nro\nSwitchFileManager.nro.sha256'
+main | build.yml/build | Persistir versão e notas no repositório | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+main | build.yml/build | Publicar Release com notas específicas | job_if=sucesso das dependências | step_if=steps.release.outputs.publish == 'true' | uses=softprops/action-gh-release@v2 | path=''
+pr1 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr1 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr1 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr1 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr1 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr1 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr1 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr1 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr1 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr1 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr1 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr2 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr2 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr2 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr2 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr2 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr2 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr2 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr2 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr2 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr2 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr2 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr3 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr3 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr3 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr3 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr3 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr3 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr3 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr3 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr3 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr3 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr3 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr4 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr4 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr4 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr4 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr4 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr4 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr4 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr4 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr4 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr4 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr4 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr5 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr5 | build.yml/build | Disponibilizar kit fictício separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='work/physical-test-kit/*'
+pr5 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr5 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr5 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr5 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr5 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr5 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr5 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr5 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr5 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr5 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr6 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr6 | build.yml/build | Disponibilizar kit fictício separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='work/physical-test-kit/*'
+pr6 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr6 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr6 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr6 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr6 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr6 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr6 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr6 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr6 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr6 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr7 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr7 | build.yml/build | Disponibilizar checklist de UX separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='docs/CHECKLIST_UX_0_10_18.md\ndocs/RESULTADOS_FISICOS_0_10_17.md'
+pr7 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr7 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr7 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr7 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr7 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr7 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr7 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr7 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr7 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr7 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr8 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr8 | build.yml/build | Disponibilizar checklist de UX separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='docs/CHECKLIST_UX_0_10_19.md\ndocs/RESULTADOS_FISICOS_0_10_18.md'
+pr8 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr8 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr8 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr8 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr8 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr8 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr8 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr8 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr8 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr8 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr9 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr9 | build.yml/build | Disponibilizar checklist de UX separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='docs/CHECKLIST_UX_0_10_20.md\ndocs/RESULTADOS_FISICOS_0_10_19.md'
+pr9 | build.yml/build | Disponibilizar relatório TXT baixável | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='build/qa/RELATORIO_SFM.txt'
+pr9 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr9 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr9 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr9 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr9 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr9 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr9 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr9 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr9 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr9 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr11 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr11 | build.yml/build | Disponibilizar checklist de UX separado dos executáveis | job_if=sucesso das dependências | step_if=github.event_name == 'pull_request' | uses=actions/upload-artifact@v4 | path='docs/CHECKLIST_UX_0_10_21.md\ndocs/RESULTADOS_FISICOS_0_10_20.md'
+pr11 | build.yml/build | Disponibilizar relatório TXT baixável | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='build/qa/RELATORIO_SFM.txt'
+pr11 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr11 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr11 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr11 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr11 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr11 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr11 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr11 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr11 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr11 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+pr12 | build.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=${{ github.event_name != 'pull_request' }} | uses=actions/upload-artifact@v4 | path='dist/*'
+pr12 | build.yml/publish-experimental | actions/download-artifact@v4 | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr12 | build.yml/publish-experimental | Publicar somente no canal experimental | job_if=github.event_name == 'workflow_dispatch' && inputs.publish_experimental && !inputs.promote_stable && github.actor == github.repository_owner | step_if=sucesso anterior | uses= | path=''
+pr12 | build.yml | caller promote-stable -> ./.github/workflows/release.yml | if=github.event_name == 'workflow_dispatch' && inputs.promote_stable && github.actor == github.repository_owner | with={"candidate_sha": "${{ inputs.candidate_sha || github.sha }}", "pr_number": "${{ inputs.pr_number || '1' }}", "approval_comment": "${{ inputs.approval_comment }}"}
+pr12 | experimental.yml | caller validated -> ./.github/workflows/validate.yml | if=github.actor == github.repository_owner | with={"ref": "${{ inputs.candidate_sha }}", "channel": "experimental"}
+pr12 | experimental.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr12 | experimental.yml/publish | Publicar somente como experimental, sem merge | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr12 | release.yml | caller validated -> ./.github/workflows/validate.yml | if=sucesso das dependências | with={"ref": "${{ inputs.candidate_sha }}", "channel": "stable"}
+pr12 | release.yml/publish | actions/download-artifact@v4 | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/download-artifact@v4 | path='dist'
+pr12 | release.yml/publish | Revalidar gates, efetuar merge controlado e publicar | job_if=sucesso das dependências | step_if=sucesso anterior | uses= | path=''
+pr12 | validate.yml/build | Disponibilizar distribuição de teste | job_if=sucesso das dependências | step_if=sucesso anterior | uses=actions/upload-artifact@v4 | path='dist/*'
+
+P0 | EVIDÊNCIA E LIMITE | RESPONSÁVEL | DEPENDÊNCIA / DECISÃO
+Publicação involuntária | código dos uploaders/callers acima e artifacts históricos de #11; ausência de artifacts só nos runs #12 não é ausência global | Codex prepara; direção técnica revisa; proprietário autoriza | bundles atômicos por branch antes de eventos; nenhum aplicado agora.
+Revisão humana | Bloco 9 registrou reviews=[] e autor único, metadados atuais sem revisor solicitado; elegibilidade/disponibilidade de pessoa distinta não comprovada | proprietário/direção técnica e pessoa real revisora | designação/aceite legítimos; Codex só solicita review se autorizado. IA/JSON reviewed:true não substituem review.
+Proteção/administração | protected=false atual; 403 Resource not accessible by integration para detalhe da proteção no Bloco 9; rulesets visíveis=[] naquela leitura; admin=true de repo não concede escopo à integração | administrador/integração legítima sob autorização | nenhuma alteração ou tentativa de contorno aqui. Detalhe atual não foi inventado nem 403 reutilizado como prova de configuração ausente.
+Compatibilidade de gates | release_policy.py exige tests/build e workflow legado; arquivo não muda nesta contenção | executor técnico + revisão + administrador coordenados | não trocar contextos da proteção antes da migração/revisão e de novos checks reais.
+Homologação/autoridade | cinco resultados físicos 5/5 são relato parcial; hashes/ambiente no aparelho não informados; nenhuma permissão de publicar nesta missão | proprietário/direção técnica | escopo/homologação/autorização próprios; não executar ou solicitar 6/19, não preencher dados falsos.
+
+POLÍTICA E PRECEDÊNCIA — FONTE PRESERVADA
+scripts/release_policy.py, blob de4310401449bd3235f43ace6ff75885076eb655, permanece inalterado. Requer PR não draft, repo/head exatos, base main, protected=true, enforcement_level=everyone com tests/build; último run do SHA com nome Compilar e testar Switch File Manager success; comentário HOMOLOGACAO_SFM_1 do proprietário com reviewed/physical/authorize_merge_release e hashes; relatório físico/versão/documentação consistentes. github_distribution.py ainda verifica alvo, canal, binários, documentação, tags e restrições de branch e pode efetuar merge/publicação apenas no caminho produtivo.
+O fluxo estável preserva criteria ANTES de validate/artefatos/publisher. O patch só restringe criteria a dispatch herdado do caller e ator proprietário; não remove gate. reviewed:true continua declaração do proprietário, não consulta formal de review; a política por conclusão global de run não prova individualmente app/evento/merge/jobs. São limitações para migração futura, não autorização de contorno agora.
+sfm-pre-tests e sfm-pre-build existem de verdade, app github-actions 15368, workflow 413534891; não são aliases de tests/build/workflow 405605871. A contenção não exige substituir gates: os dois conjuntos podem coexistir e a política antiga deve continuar falhando fechada enquanto não houver transição aprovada.
+
+PROPOSTA MÍNIMA DE MIGRAÇÃO — CONDICIONAL, NÃO IMPLEMENTADA
+Nesta etapa, a menor alteração em release_policy.py é ZERO: bloquear upload não depende de trocar contexts; remover tests/build agora enfraqueceria/romperia a proteção. Não há diff de código de política para aplicar nesta entrega.
+Quando a direção decidir substituir/estender gates, preparar etapa própria: (1) CI independente compatível com a candidata e filtros pertinentes; (2) transição cumulativa contexts tests e build E contexts sfm-pre-tests e sfm-pre-build com origem/evento/head/base/merge confiáveis e jobs essenciais realmente success; (3) consulta verificável de reviews independentes elegíveis no head/último push; (4) testes de regressão para ausência, falha, cancelamento/skips, push mascarando PR, SHA/base/merge errados, app/workflow incorretos e reviews stale/self; (5) proteção e controlador alinhados; só depois decidir se há substituição dos antigos com equivalência comprovada. Nunca OR permissivo ou aliases/status artificiais.
+Não se oferece uma troca literal de strings como política pronta: isso não validaria review, tipo de evento ou jobs, e ainda faltam capacidade administrativa/revisão. Essa dependência é explícita, não tratada como concluída pelo patch de publicação.
+
+VERSÕES E COBERTURA
+CI #12: base 0.10.13, 193 com NROs sem skips, runs PR 42872483699 e legado 42872483889; zero artifacts nesses dois runs, conforme prova do Bloco 9. Não é suite da candidata.
+Candidata #11: 0.10.21, build v0.10.21-588967134b56, run 42850574536 do head 1931ecf, 382 com NROs sem skips e três artifacts históricos. A suíte precisa de fonte DejaVu; o independente/validate ainda não instalam esse pré-requisito. A proposta de contenção preserva os passos existentes, não simula aprovação da combinação futura e não reduz 382 a 193.
+Cinco cenários físicos da 0.10.21 seguem aprovados por relato, sem extrapolar atualização/rollback/FTP integral. Nenhum NRO foi compilado, baixado ou distribuído neste bloco.
+
+CRITÉRIOS DE PARADA E ESTADO
+Refs divergentes, fonte essencial ausente, novo publicador/caller não analisado, conflito real ou necessidade de alteração/permissão adicional interrompem a execução futura. Não houve divergência no pré-voo. As ressalvas conhecidas e a proposta completa estão em B/C. A aplicação, integração e Release continuam BLOQUEADAS.
