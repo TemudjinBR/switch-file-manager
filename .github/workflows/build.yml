@@ -76,6 +76,7 @@ jobs:
         shell: bash
         run: bash scripts/ci_build.sh
       - name: Disponibilizar distribuição de teste
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: SwitchFileManager-validado
