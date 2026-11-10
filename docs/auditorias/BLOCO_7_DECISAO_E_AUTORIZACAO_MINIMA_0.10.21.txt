@@ -1,0 +1,51 @@
+SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
+Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
+main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
+PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
+Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
+
+DECISÃO: LIBERADO SOMENTE DOCUMENTALMENTE; CI REMOTO BLOQUEADO.
+Nenhum check remoto novo foi obtido ou declarado aprovado. Não foi criado PR, modificado workflow, compilado NRO, executado run/job ou publicado artefato/Release/tag. A publicação permitida é um único commit/push normal dos três novos TXT; filtros atuais examinados não iniciam automação perigosa nesse evento.
+
+AVANÇO CONCRETO
+A documentação oficial sustenta uso do YAML associado ao merge de pull_request e a existência de workflows de push fora da branch padrão. Logo, não é necessário presumir que o novo workflow tenha de entrar na base/main antes de todo tipo de validação.
+O menor caminho preferencial é C1: adicionar push restrito ao workflow independente, exclusivamente na branch auxiliar, e ajustar seus logs para separar evento push de merge sintético. O build.yml preexistente aceita push apenas main e não rodaria nesse push auxiliar; novo workflow não contém upload. Isso evita modificar build.yml, abrir PR ou depender de exceção de artefatos ou administração para obter a primeira validação.
+COMPROVADO: filtros/arquivo/código e suporte documental do evento. NÃO COMPROVADO: runtime real/registro/checks do novo evento; nenhum run foi iniciado. BLOQUEADO: autorização de mudar workflow/disparar CI não foi concedida neste Bloco 7.
+
+PEDIDO MÍNIMO DE AUTORIZAÇÃO FUTURA — PROPOSTA C1
+Autorizar aplicar SOMENTE o patch C1 contido em BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt ao .github/workflows/sfm-preintegracao.yml da branch codex/ci-independente-preintegracao-0-10-21, e fazer push normal nessa ref para execução automática real dos dois jobs sfm-pre-tests/sfm-pre-build, sem upload de artefatos/binários. Autorizar observar checks/logs e corrigir exclusivamente o workflow novo nessa branch se necessário, mantendo invariantes de segurança; não implica cancelamento de runs ou ampliação de permissões.
+O patch não foi aplicado. O usuário deve poder revisar o resultado proposto antes de decidir; por isso está íntegro no relatório e foi validado em memória. Cabe ao executor realizar a implementação/automações autorizadas, sem pedir comandos, token ou operação técnica manual ao proprietário.
+
+AUTORIZAÇÕES SEPARADAS
+(i) Criação de PR: NÃO necessária para C1 e NÃO solicitada; continua proibida. Para A/B/E, requer decisão expressa adicional, não derivada do aceite deste pacote.
+(ii) Alteração workflow/branch: C1 pede só o novo sfm-preintegracao.yml na branch auxiliar existente, sem novas branches, sem build.yml, main/#1/#11 ou alteração de base. Não inclui código funcional, versão, políticas de Release ou administração.
+(iii) Execução de Actions: C1 pede o evento push dessa ref e os seus jobs/testes/compilação efêmera, logs e checks reais, incluindo efeito de pushes futuros nessa ref enquanto o gatilho estiver presente. Nenhum dispatch/rerun/execução do legado está incluído. Não houver run legítimo => PARAR e registrar, não improvisar outro evento ou base.
+(iv) Artefatos/Release: permanecem PROIBIDOS, inclusive upload de dist/*; C1 não precisa de exceção. Não chamar wrappers de distribuição nem publicar NROs. Gerados temporários e fixtures da suíte não são binários hospedados. Release/tag permanecem sem autorização.
+(v) Administração: NÃO necessária nem solicitada para C1; proteção, settings, secrets, permissões, disable/enable/cancel continuam proibidos. Não prometer que C1 resolve o 403, runtime global do legado ou revisão humana.
+
+CRITÉRIOS DE ACEITE FUTUROS
+Revalidar main/#1/#11/aux e código dos workflows; nenhum avanço inesperado. Diff somente patch aprovado e documentação futura explicitamente autorizada. Workflow atual sem push antes da alteração; após autorização, alvo push exato auxiliar, contents:read, pins preservados, sem secrets/upload/chamadas de distribuição. Somente contexts únicos sfm-pre-* reais, nunca status falso.
+Após o push autorizado: URL de run real, evento/ref/SHA corretos, checkout igual ao SHA, pais/árvore registrados, ambos os jobs e testes essenciais executados/aprovados, sem artefatos nem alterações em outros refs. Push testa a branch em VERSION=0.10.13; não é teste de merge de PR nem NRO 0.10.21. PR_BASE_SHA será vazio/NÃO APLICÁVEL; campo sha_evento não será chamado merge sintético em push.
+Se houver divergência de definição, uploader, tentativa de publicar/tag/escrever main, conflito, falta de permissão ou necessidade de mudar base => PARADA P0 e nova decisão. Não cancelar ou apagar efeitos sem autorização própria. A compatibilidade de release_policy.py com tests/build continua pendente: não alterar gate nem promover por causa dos novos checks.
+
+ALTERNATIVAS NÃO EXECUTADAS
+B: patch de uma linha no passo upload de build.yml da branch auxiliar, excluindo pull_request, mais autorização de PR/Actions. Modelo de seleção documentado sustenta a inclusão do patch no merge; nenhum ensaio remoto confirma isso neste projeto. Não é preferencial porque muda workflow preexistente e exige PR.
+D: contenção administrativa do legado exige acesso legítimo, consulta de runs e autorizações específicas; mais intrusiva e ainda bloqueada. E: upload automático pode ser objeto de exceção explícita de escopo, mas não é recomendado como padrão e não foi autorizado. Não usar permissões contents:read ou PR draft/skip ci como garantia de segurança ou aprovação fictícia.
+
+PRESERVAÇÕES E CONTINGÊNCIA
+403 de proteção, runtime desconhecido e revisor independente não comprovado são bloqueios separados e permanecem; nenhuma permissão/identidade foi emprestada ou solicitada. Cinco resultados da 0.10.21 são relato aprovado do proprietário, não homologação integral. Testes 6/tamanho e 19/FTP permanecem suspensos. Código/ícone/VERSION/binários/relatórios anteriores preservados; nenhum PR/merge/settings/workflow alterado nesta missão.
+Sem autorização C1, permanecer somente com implementação isolada e relatórios. Se autorizada no futuro e houver falha, manter main/base intocadas; propor correção ou retirada do gatilho por commit normal revisado, sem reset/force-push. Eventos existentes não são desfeitos retirando um arquivo; cancelamento/exclusão exigem decisão separada. Não criar branch/PR ou reativar legado para contornar problema.
+
+PUBLICAÇÃO ATUAL E STATUS
+Um único commit documental dos três TXT na branch auxiliar, somente se remoto ainda for 374927212cade4cc2ded45a54a8782082a60ccf1 e árvore/diff não tiverem arquivos inesperados. Antes do push, confirmar que nenhum workflow versionado aceita push auxiliar e nenhum PR auxiliar foi criado pelo executor. O SHA remoto final é confirmado na entrega, não inventado como SHA autorreferente neste texto.
+Estado: decisão verificável e proposta mínima publicadas, sem risco novo de execução pelos gatilhos existentes. CI remoto ainda PENDENTE; aguardar autorização específica, não iniciar etapa seguinte automaticamente.
+
+FONTES OFICIAIS CONSULTADAS EM 10/11/2026
+F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
+F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
+F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
+F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
+A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.

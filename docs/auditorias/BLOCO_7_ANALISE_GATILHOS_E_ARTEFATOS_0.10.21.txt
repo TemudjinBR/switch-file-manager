@@ -1,0 +1,53 @@
+SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
+Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
+main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
+PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
+Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
+
+ANÁLISE DOS GATILHOS E ARTEFATOS
+
+1. PRÉ-VOO E IDENTIDADES
+COMPROVADO: GET /branches/main, /pulls/1 e /pulls/11 retornaram os dados do cabeçalho. A resposta normalizada da tentativa de branch auxiliar por fetch não foi utilizável como JSON; o SHA dessa branch foi confirmado por git ls-remote, sem atribuir status HTTP a essa resposta. git ls-remote confirmou também main/#1/#11. Todos coincidem com o ponto de partida do Bloco 6; worktree auxiliar inicialmente limpa. Nenhum avanço inesperado, PR auxiliar ou conflito foi encontrado/criado. GET /pulls?state=open&per_page=100 retornou dez PRs (lista completa abaixo de 100), nenhum com head na branch auxiliar.
+COMPROVADO: o diff 84e3f769..3749272 contém somente .github/workflows/sfm-preintegracao.yml e os três BLOCO_6_*.txt. VERSION, fontes, build.yml e demais workflows originais permanecem os de #1. Os três relatórios do Bloco 6 foram reutilizados; não se repetiram os 12 controles nem a suíte do aplicativo.
+
+2. SELEÇÃO DA DEFINIÇÃO NÃO É O CHECKOUT DO CÓDIGO
+COMPROVADO DOCUMENTALMENTE (F1/F2): GitHub seleciona YAMLs do SHA/ref associado ao evento. pull_request normal usa referência de merge sintético, que incorpora o conteúdo mesclado do head; não se deve aplicar a regra de pull_request_target, que tem contexto da base. Alterar ref em actions/checkout não muda retroativamente qual YAML o servidor selecionou.
+Assim, uma condição acrescentada ao YAML do head pode integrar a definição avaliada do PR mergeável, e um arquivo novo pode existir nessa referência mesmo que não exista ainda na base. A exigência de presença na branch padrão é específica de certos eventos, incluindo workflow_dispatch; não deve ser generalizada para todo push/PR. Isso corrige a incerteza genérica dos relatórios anteriores: ausência do arquivo na base não é, sozinha, prova de impossibilidade de pull_request.
+NÃO COMPROVADO EMPIRICAMENTE: execução de qualquer PR auxiliar deste projeto com a alteração proposta; políticas de confiança, registro/estado real dos workflows e eventuais aprovações de execução continuam por verificar. Não existe merge ref/check/run do PR auxiliar para citar, pois ele não foi criado. Logs históricos do PR #1 não são esse teste novo.
+
+3. INVENTÁRIO COMPLETO DE WORKFLOWS RELACIONADOS, POR SHA
+Lidos integralmente por git show: build.yml em #1, sfm-preintegracao.yml em 3749272, experimental.yml/release.yml/validate.yml em #1; scripts/release_policy.py e caminho de publicação de scripts/github_distribution.py, sem executá-los.
+- build.yml em #1/auxiliar: push filtrado somente main; pull_request sem filtro de base; dispatch/call. Jobs tests/build executam testes/compilação/empacotamento. Passo build linhas 78–83: actions/upload-artifact@v4, dist/*, sem if próprio. Não é upload garantido em todo run (depende de chegar ao passo com sucesso), mas existe caminho permitido de upload se o build passar. Jobs de Release separados exigem workflow_dispatch e flags/ator proprietário.
+- sfm-preintegracao.yml: somente pull_request para main ou codex/reorganizacao-estabilizacao; opened/synchronize/reopened/ready_for_review. Dois jobs únicos, contents:read, sem secrets, sem publicação de artefatos, sem scripts de distribuição. O step de confiança Git existe só no runner/container efêmero; não é mudança de settings da main.
+- experimental.yml: workflow_dispatch; chama validate.yml, que também contém upload; depois pode publicar experimental. Não é chamado pelo novo CI nem por simples push auxiliar/PR normal.
+- release.yml: workflow_call/dispatch; executa critérios, chama validate.yml e caminho de merge/publicação estável. Não é chamado pelo PR normal; precisa de autorização separada e gates.
+- validate.yml: somente workflow_call; faz testes/build e upload de dist/*. É mecanismo adicional de artefatos, mas não é invocado pelos jobs normais tests/build de build.yml ou pelo independente; sua execução exigiria um caller correspondente. Não usar como alternativa de CI sem upload.
+NÃO COMPROVADO: enabled/disabled e runs globais do legado. Não se assumiu estado que impedisse upload. Bloqueios conhecidos de API não foram contornados ou retestados por credencial/rota alternativa.
+
+4. ARTEFATO NÃO É RELEASE
+COMPROVADO (código/F4): upload-artifact persiste saída do run no Actions; Release é outro objeto/caminho de publicação e pode criar tag. A missão proíbe ambos. contents:read não é uma barreira contra o upload pelo mecanismo de artefatos do runner. Gerar NRO temporário/testar distribuição em diretório temporário não é upload, desde que não haja ação que hospede os dados. Logs normais/checks de CI não são autorização para anexar binários como artefatos.
+Publicação estável segue bloqueada: release_policy.py exige contexts tests/build e workflow atual, além de proteção/homologação/aprovação. Não alterá-lo para aceitar nomes independentes nem criar aliases/status artificiais.
+
+5. POR QUE É SEGURO PUBLICAR SOMENTE ESTES TXT AGORA
+COMPROVADO POR CÓDIGO: push desta branch não satisfaz push.branches=[main] do build.yml atual. Independente não tem push; experimental/release/validate não se iniciam por push comum; nenhum workflow relacionado tem gatilho create ou workflow_run que transforme esse push documental em publicação. Nenhum PR auxiliar foi aberto, então o push não gera synchronize nele. Não se executa dispatch/call nem se criam tags. A definição perigosa antiga da main não é selecionada para push numa ref auxiliar cujo conteúdo possui seus próprios filtros.
+Logo é permitido um commit/push normal apenas dos três TXT novos, após comparar remoto com 3749272 e conferir diff. Se existir qualquer mudança inesperada de branch/workflow/PR, essa conclusão precisa ser revista e o push deve parar. Não é garantia sobre automações externas não inventariáveis, mas não há caminho de publicação nos workflows versionados para o evento autorizado examinado. Não afirmar ausência global de runs em andamento de outro evento.
+
+6. RESULTADO LOCAL DE NOVAS HIPÓTESES
+Sem reaplicar os 12 controles do Bloco 6. Em memória, PyYAML/BaseLoader e actionlint 1.7.7 via stdin validaram duas propostas específicas: B (if apenas no upload de build.yml) e C1 (push restrito no novo workflow e rastreabilidade). Nenhum YAML foi gravado/alterado.
+Predicado proposto B, modelado localmente: pull_request => não executar upload; push/dispatch => predicado permite, mas os gatilhos originais e as autorizações desses eventos continuam independentes. Isso não é simulação do servidor GitHub nem evidência de run.
+Modelo de filtros C1: push na branch auxiliar => somente independente proposto; push main => workflow existente, não independente proposto; push outra branch => nenhum desses dois; PR para #1 => ambos, portanto upload existente continua risco nessa alternativa se também se abrir PR. Nenhum evento foi efetivamente criado nessa validação.
+Ação necessária: propor autorização C1 de escopo restrito, descrita nos outros dois relatórios. Hoje qualquer execução remota está BLOQUEADA pelo escopo. Nenhuma compilação, upload, dispatch, rerun ou PR de ensaio foi feito.
+
+FONTES OFICIAIS CONSULTADAS EM 10/11/2026
+F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
+F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
+F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
+F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
+A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.
+
+SHA-256 build.yml base: 0538a4b4d2948fd3dd7e9545a12560f918e7e5684b3903f893bf1427a70fe22d
+
+SHA-256 novo workflow: abf3c40f0b55beb04f82fdff98c1b1c1c1e702cfca7bfbc9551475c7ae4a6409

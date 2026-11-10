@@ -1,0 +1,94 @@
+SWITCH FILE MANAGER — BLOCO 7 — ANÁLISE SEM EXECUÇÃO DE CI
+Rodada/redação: 2026-11-10T13:38:55-03:00 — America/Sao_Paulo.
+main remota revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #1 aberto/não merged: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main no SHA acima.
+PR #11 aberto/não merged: head 1931ecfcd9346317324422862bde696a8985bb6b; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+Branch auxiliar existente: codex/ci-independente-preintegracao-0-10-21, head remoto inicial 374927212cade4cc2ded45a54a8782082a60ccf1, pai 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; VERSION=0.10.13. Referência 0.10.21 é a candidata experimental separada, não o código funcional desta base de infraestrutura.
+Cinco testes físicos da 0.10.21 aprovados por relato do proprietário, não execução Codex ou homologação integral. Antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Somente três TXT novos deste bloco podem ser commitados e publicados nesta branch; todos os patches abaixo são PROPOSTOS, não aplicados. Validação remota dos contexts sfm-pre-tests/sfm-pre-build NÃO REALIZADA. Estado de execução: PARADA P0 até autorização adicional específica.
+
+MATRIZ DE ALTERNATIVAS — NÃO EXECUTADAS
+As decisões distinguem SIM técnico/documental, NÃO no escopo atual e PENDENTE de validação remota. Nenhuma hipótese foi testada abrindo PR ou executando Actions. Patches em formato unificado sem contexto (n=0), para evitar whitespace em linhas de contexto vazias; git apply --check --unidiff-zero validou ambos por stdin, sem aplicá-los ou gravar patch fora deste relatório. Fontes F1–F4 e hashes estão no relatório complementar; horários/SHAs no cabeçalho.
+
+A) ABRIR PR DIRETO CONTRA #1
+Decisão: NÃO no escopo atual; BLOQUEADO/PARADA P0.
+Pré-condições: autorização específica de criação e execução do evento, mergeabilidade/confiança e runtime habilitado. O escopo atual NÃO concede abertura.
+Definições avaliáveis: build.yml e novo sfm-preintegracao.yml no merge sintético do PR; build.yml não restringe base; o novo aceita codex/reorganizacao-estabilizacao. Ambos podem executar tests/build. Passo upload-artifact em build.yml publica dist/* quando alcançado com sucesso; novo workflow não publica. experimental/release não casam com esse evento normal nem são chamados por esses jobs.
+Prova faltante: run/definição efetiva/estado da automação. A ausência dessa prova não exclui o risco evidente. Draft ou skip ci não fornecem checks independentes reais seguros; não usados como atalho.
+Checks: sfm-pre-* esperados, ainda não comprovados; tests/build antigos podem também aparecer. Reversibilidade: fechar PR depois não desfaz upload/run já iniciado e também seria escrita fora do escopo. Não experimentar para descobrir.
+
+B) CONDICIONAR UPLOAD EM build.yml SOMENTE NO HEAD AUXILIAR
+Decisão: SIM como proposta técnica documental sob condições de seleção por merge; NÃO autorizado agora; PENDENTE de validação remota.
+Pré-condições: autorização (ii) de alterar somente o passo de upload da cópia de build.yml no head auxiliar; depois autorizações (i) abrir PR e (iii) executar Actions. Não altera a branch base #1 nem main, mas mudará um workflow preexistente, proibido nesta missão.
+Patch mínimo proposto B: inserir if para excluir TODO evento pull_request no passo de upload da definição da branch auxiliar. Isso é mais robusto a mudança acidental de base/head que uma longa lista permissiva: qualquer PR usando essa versão não faz esse upload; push/dispatch continuam sujeitos a seus gatilhos originais e não são autorizados por essa condição. Outras versões/branches não são alteradas; propagar/mesclar esse arquivo continuaria proibido.
+Definição: F1/F2 sustentam avaliação da árvore do merge sintético em pull_request. Portanto a mudança do head pode ser incorporada ao YAML do run; não basta trocar o checkout ref. Confirmar diff, ausência de conflito e árvore que o GitHub associará ao evento antes de considerar aplicável. A prova documental não é um ensaio remoto concluído.
+Prova necessária: revisão independente do patch e de todos os caminhos de publicação, identificação da definição selecionada por SHA/workflow_ref, conclusão dos jobs com log de upload não executado e ausência de artefatos. Uma simples consulta posterior não repara publicação acidental: o pré-voo deve sustentar a segurança antes de autorizar o primeiro run. Se o modelo efetivo divergir ou houver outro uploader, PARADA.
+Risco P0: upload se o servidor não avaliar a definição protegida proposta ou se outro caminho existir. Checks: mantém tests/build e sfm-pre-* reais; dispensa só upload, não testes. Reversibilidade: patch é local ao head auxiliar; removê-lo em PR aberto pode reabilitar upload, portanto reversão futura precisa conter os eventos antes, sem reset/force-push.
+Patch B somente neste relatório, validado em memória, NÃO aplicado:
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -78,0 +79 @@
++        if: ${{ github.event_name != 'pull_request' }}
+
+C1) PUSH RESTRITO NO WORKFLOW INDEPENDENTE EXISTENTE — PREFERENCIAL
+Decisão: SIM tecnicamente suportado pela documentação e filtros examinados, mas NÃO autorizado a executar/modificar agora; PENDENTE de run real. Menor escopo que B: não altera build.yml, base, main ou settings e não cria PR.
+Pré-condições: autorizar (ii) ajuste exclusivamente no novo sfm-preintegracao.yml da branch auxiliar e (iii) execução automática dos dois jobs pelo push normal dessa mesma branch. A atual permissão de push documental não inclui mudar gatilho e disparar CI.
+Definição efetiva esperada: novo YAML presente no commit associado ao push dessa ref; F1/F2 incluem push de workflow não mesclado na branch padrão. build.yml dessa ref aceita push SOMENTE em main, logo não casa; experimental/release/validate não casam com push comum nem são chamados pelo independente. Não há caminho de upload/tag/Release no novo arquivo nem em seus comandos. O antigo workflow da main não é uma definição de push desta ref auxiliar.
+Patch proposto C1: acrescentar push para nome exato da branch auxiliar; manter pull_request já existente sem abrir PR; registrar event_name/ref e fallback de head para github.sha em push. Renomear rótulo de log merge_evento para sha_evento: push não tem merge sintético de PR. PR_BASE_SHA fica vazio em push, significado NÃO APLICÁVEL, não base SHA comprovada de integração. Nenhuma alteração de jobs/permissões/pins/testes ou aliases de checks.
+Checks: novas execuções reais sfm-pre-tests/sfm-pre-build associadas ao commit de push; validam código da branch (VERSION=0.10.13), não um merge com main ou aplicação 0.10.21. O controlador de Release continua incompatível com novos nomes e bloqueado; não tocar release_policy.py. Não configurar esses nomes como obrigatórios antes de observá-los.
+Prova necessária após autorização: run identificado como push, ref exata, SHA do commit e checkout, definição nova, app github-actions, dois jobs efetivamente aprovados sem dispensas essenciais, nenhum artefato e nenhuma alteração dos outros refs. Runtime/confiança e execução ainda NÃO COMPROVADOS; se não houver run, não disparar legado nem mudar base para obtê-lo.
+Risco P0 residual: alteração inesperada de ref/gatilho/definição, execução de PR adicional ou uploader introduzido posteriormente. O PR permanece fechado/inexistente; C1 não torna segura a alternativa A. Novos pushes documentais nessa ref passariam a disparar CI após aplicar C1; autorização futura precisa reconhecer esse efeito/custo enquanto o gatilho existir.
+Reversibilidade: propor retirada do push por novo commit revisado na branch auxiliar sob autorização, sem alterar histórico. Eventos já iniciados não somem com remoção do YAML; cancelá-los requer autorização própria se necessário. Não desabilitar workflow/Actions como efeito automático dessa proposta.
+Patch C1 somente neste relatório, validado em memória, NÃO aplicado:
+--- a/.github/workflows/sfm-preintegracao.yml
++++ b/.github/workflows/sfm-preintegracao.yml
+@@ -3,0 +4,2 @@
++  push:
++    branches: [codex/ci-independente-preintegracao-0-10-21]
+@@ -29 +31 @@
+-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+@@ -32,0 +35,2 @@
++          EVENT_NAME: ${{ github.event_name }}
++          EVENT_REF: ${{ github.ref }}
+@@ -35 +39,2 @@
+-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
+@@ -69 +74 @@
+-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+@@ -72,0 +78,2 @@
++          EVENT_NAME: ${{ github.event_name }}
++          EVENT_REF: ${{ github.ref }}
+@@ -77 +84,2 @@
+-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
++          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
++          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
+
+C2) DISPATCH, OUTRA BRANCH OU OUTRO CALLER
+Decisão: NÃO com os arquivos/autorizações atuais; PENDENTE de projeto separado se C1 não for aceito.
+workflow_dispatch não existe no novo arquivo e tem restrição de presença na branch padrão. Usar dispatch do build.yml/experimental/release pode subir artefatos ou publicar; não é alternativa segura autorizada. workflow_call exige caller; validate.yml faz upload e não é substituto sem artefatos. Outra branch sem modificar gatilho não obtém os checks; uma branch/ref só para ensaio adicionaria escopo sem necessidade, pois já há a auxiliar. pull_request_target traz contexto da base e riscos de confiança/segredos, não deve executar head não confiável como atalho. Não criar branch, caller, token ou status para simular validação.
+
+D) CONTER TEMPORARIAMENTE build.yml
+Decisão: tecnicamente possível com capacidade administrativa legítima, NÃO autorizado; BLOQUEADO por acesso/runtime e PENDENTE de análise própria.
+Pré-condições: IDs/estado e runs existentes consultáveis; autorização administrativa (v) de disable e, separadamente, cancelamentos especificados; confirmação do novo workflow habilitado e de seus eventos.
+F3 documenta que disable impede novos disparos, mas não cancela runs existentes e impede seus reruns/jobs enquanto desabilitado. Desabilitar o build.yml de identidade compartilhada pode afetar #1 e demais PRs; não presumir preservação de checks antigos. Independente tem caminho distinto, mas seu pull_request ainda precisa ser autorizado e efetivamente observado. Não bloquear toda a automação.
+Prova: leituras antes/depois de workflow/runs/regras; leitura detalhada 403 e listagens não suportadas continuam impedimentos. Nenhuma escrita de teste ou credencial alternativa.
+Riscos: run antigo continuar publicando, outro PR perder CI, bypass de checks para sair do bloqueio. Reversibilidade: reativar só definição segura revisada após integração autorizada; reativar legado não é rollback seguro. É mais intrusivo que C1 e não é a menor autorização para testar o independente.
+
+E) EXCEÇÃO EXPLÍCITA PARA ARTEFATOS AUTOMÁTICOS DO LEGADO
+Decisão: alternativa possível de escopo, NÃO recomendada como padrão e NÃO autorizada agora.
+Pré-condições: autorizações (i) PR, (iii) Actions e (iv) upload exato dist/* nesse evento, com destino/retencão/conteúdo definidos e revisão de ausência de credenciais. Isso não autoriza Release/tag ou upload pelo workflow novo.
+Definições: caso A, sem patch; publish-experimental/promote-stable não casam com PR normal. Prova: resultados reais dos jobs, inventário do artefato e vínculo SHA; não prometer que contents:read bloquearia o upload. Se a proibição de quaisquer binários hospedados for mantida, E é NÃO.
+Risco P0: exceção expor conteúdo não desejado e custo de retenção; esse efeito não é reversível só fechando PR. Apagar run/artefato seria nova ação, não autorizada nem executada. Não usar essa opção para conseguir um selo verde a qualquer preço.
+
+CONCLUSÃO COMPARATIVA
+Nenhum caminho obtém checks remotos SEM escrita/execução adicional fora do escopo atual. C1 é a proposta mínima preferencial: alterar apenas o workflow novo e autorizar seu push restrito, sem PR, build.yml ou publicação. B exige modificar workflow existente mais PR/execução; D exige administração e runtime; E exige exceção de publicação. A é insegura para a proibição atual. Decisão presente: PARADA P0; encaminhar uma autorização C1 concreta para revisão, sem autoexecutar.
+
+FONTES OFICIAIS CONSULTADAS EM 10/11/2026
+F1 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows?learn=getting_started (seleção do arquivo pelo SHA/ref associado ao evento).
+F2 — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request, push, workflow_dispatch e workflow_call).
+F3 — https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows (disable, runs existentes e rerun).
+F4 — https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts (persistência de artefatos e ações upload/download).
+A URL antiga /en/actions/concepts/workflows-and-actions/triggering-a-workflow não foi acessível pela ferramenta pública; o índice oficial levou a https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow . A regra de seleção foi encontrada em F1. Isso foi pesquisa pública de documentação, não URL alternativa para contornar bloqueio de API do repositório.
