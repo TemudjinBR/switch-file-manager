@@ -1,50 +1,17 @@
-# Cinco verificações — 0.10.21 experimental
+# Registro do checklist — 0.10.21 experimental
 
-Ainda não executadas no Switch Lite. Instalar somente se desejar validar, com o aplicativo fechado: extrair **o par** `SwitchFileManager.nro` e `SfmUpdateHelper.nro` do ZIP do Actions em `sdmc:/switch/SwitchFileManager/`. Preservar dados, configurações e versões anteriores; não substituir NRO ativo pelo FTP do próprio app. Se usar leitor SD, desligar antes de retirar o cartão. Conferir versão 0.10.21, build e caminho em Sistema; capturas de erro não devem expor credenciais.
+Os cinco cenários foram informados como FUNCIONOU pelo proprietário no Nintendo Switch Lite. Codex não executou esses testes; não solicitar repetição. [Registro físico, ambiente não informado e rastreabilidade](validacao-console/v0.10.21.md).
 
-## 1. Abertura
+| Cenário | Resultado relatado |
+| --- | --- |
+| Tela de abertura oficial | FUNCIONOU |
+| Inicialização sem interrupções | FUNCIONOU |
+| Google Drive em segundo plano | FUNCIONOU |
+| B na primeira navegação sem ultrapassar raiz | FUNCIONOU |
+| Recuperação e estabilidade | FUNCIONOU |
 
-Ícone oficial nítido/proporcional, nome e indicador inferior; avança sem A ou B. Pode ser breve, sem espera artificial.
+A aprovação refere-se à build `v0.10.21-588967134b56`. Não estender o resultado à atualização automática, rollback ou homologação integral. Caminho instalado, Atmosphère, formato SD, modo e hashes no console: não informado. A formulação histórica incluía uso local offline e suspensão; o relato atual é registrado nos termos fornecidos, sem inventar evidência adicional.
 
-- [ ] Funcionou
-- [ ] Não funcionou
-- Comentários:
-- Imagem de erro (se houver):
+Consolidação documental somente: registrar metadados já disponíveis quando houver, sem pedir testes desnecessários. Qualquer futura validação adicional deve tratar uma lacuna real do escopo de lançamento, com dados descartáveis e sem testes destrutivos no cartão pessoal.
 
-## 2. Chegada à tela principal
-
-Dois painéis locais diretamente, sem modal de migração bem-sucedida, login/sucesso automático ou abertura automática do Drive. Se houver erro crítico, registrar aviso; não apagar configurações para provocar erro.
-
-- [ ] Funcionou
-- [ ] Não funcionou
-- Comentários:
-- Imagem de erro (se houver):
-
-## 3. Uso local sem rede
-
-Iniciar sem internet e navegar/marcar um arquivo local conhecido; a rede não deve bloquear os painéis. Sem modificar dados pessoais para o teste.
-
-- [ ] Funcionou
-- [ ] Não funcionou
-- Comentários:
-- Imagem de erro (se houver):
-
-## 4. Primeiro acesso Drive
-
-Após iniciar o app, abrir Drive explicitamente, entrar em duas subpastas conhecidas e voltar com B à raiz visível; B extra repetido permanece nela, sem tela vazia inacessível. Pasta realmente vazia continua permitida. Não trocar credenciais/escopos para testar.
-
-- [ ] Funcionou
-- [ ] Não funcionou
-- Comentários:
-- Imagem de erro (se houver):
-
-## 5. Reabertura e estabilidade
-
-Alternar para microSD, reabrir Drive, alternar painéis e repetir retorno à raiz. Observar estabilidade ao suspender/retomar; conta e configurações preservadas, sem pedir login desnecessário.
-
-- [ ] Funcionou
-- [ ] Não funcionou
-- Comentários:
-- Imagem de erro (se houver):
-
-**Testes físicos antigos 6/tamanho e 19/FTP: PENDENTES/SUSPENSOS. Não executar nem solicitar.** Não repetir os 98 testes. Sem teste destrutivo, merge, Release ou instalação automática. [Causas e limites](INICIALIZACAO_E_DRIVE_0_10_21.md).
+**Testes físicos antigos 6/tamanho e 19/FTP: SUSPENSOS, não aprovados. Não executar nem solicitar.** Sem merge, Release ou instalação automática. [Causas e limites](INICIALIZACAO_E_DRIVE_0_10_21.md).

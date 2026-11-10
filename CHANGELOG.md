@@ -2,6 +2,8 @@
 
 ## 0.10.21 — 2026-11-10 (experimental)
 
+- Regularização documental: cinco cenários físicos aprovados por relato do proprietário; [rastreabilidade e limites](docs/validacao-console/v0.10.21.md). Sem alteração funcional ou nova compilação; testes antigos 6/19 suspensos.
+
 - Splash usa exatamente o ícone oficial de 256×256, sem ampliação, nome oficial e indicador inferior baseado na fase real; sem espera artificial ou confirmação normal.
 - Migração segura mantém verificações, logs e originais; sucesso não abre modal. Bloqueio de integridade protege configuração e informa o motivo.
 - Sessão Drive salva é preparada em thread exclusiva, sem tocar na UI ou abrir painel/login automaticamente; uso local permanece livre. Cancelamento cooperativo e revalidação após intervalo de suspensão.

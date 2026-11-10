@@ -2,7 +2,7 @@
 
 ## Referência corrente — 0.10.21 experimental
 
-Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge, Release ou homologação no Lite. Seções anteriores são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
@@ -40,11 +40,13 @@ FTP mantém temporário exclusivo e recusa parcial preexistente. Falha/interrup�
 
 ## Limites preservados
 
+Atalho direto microSD↔Drive no painel ativo e autenticação híbrida são requisitos futuros, não implementações deste bloco. Os cinco resultados físicos não homologam atualização pelo auxiliar, rollback, arquivos grandes ou segurança das credenciais. Não há licença geral definida para o aplicativo; as licenças dos terceiros permanecem preservadas.
+
 - OAuth usa credenciais individuais, PKCE/state e autorização manual Android. Tokens/backups são texto no SD; não há criptografia prometida. HTTP local 8080 exige rede confiável. Não publicar configurações, tokens, logs pessoais ou parciais em PR/artefatos.
-- Favoritos/histórico persistem nos caminhos legados; erros de escrita ainda não têm a mesma propagação detalhada do gerenciador de downloads. Ordenação/filtro/marcações/painéis são estado de sessão; reload limpa marcas. Fila local tem até 20 tarefas em memória, sem rollback ou persistência entre execuções.
+- Favoritos/histórico usam a configuração ativa após migração; origens legadas são preservadas; erros de escrita ainda não têm a mesma propagação detalhada do gerenciador de downloads. Ordenação/filtro/marcações/painéis são estado de sessão; reload limpa marcas. Fila local tem até 20 tarefas em memória, sem rollback ou persistência entre execuções.
 - Estatísticas/propriedades podem omitir itens inacessíveis e limitam profundidade. Análise lista nove maiores itens imediatos. modifiedTime agora chega na listagem Drive, sem calcular tamanho total remoto de pastas nem alterar relógio.
 - Cópia/movimento/ZIP têm proteções, sem garantia transacional contra alteração concorrente. Extração valida caminhos mas não promete sandbox em qualquer filesystem com symlinks. Exclusão recursiva não tem cancelamento imediato universal.
-- Logger retorna erro e informa stderr; não há tela própria para falha do logger. Logs podem conter caminhos/IPs: revisar antes de compartilhar. O diretório novo é `sdmc:/switch/Switch File Manager/logs/`, e dados legados ficam em `sdmc:/switch/switch-manager/`.
+- Logger retorna erro e informa stderr; não há tela própria para falha do logger. Logs podem conter caminhos/IPs: revisar antes de compartilhar. A raiz ativa é `sdmc:/switch/SwitchFileManager/`, com logs em `logs/`; caminhos legados são origens preservadas pela migração.
 - Atualizador não tem homologação física nem assinatura independente do manifesto. Sem Release compatível não há versão instalável; Actions exige cópia Android. Cancelamento, auxiliar/next-load e rollback no console precisam de validação própria antes de produção. Esta missão não instalou/recuperou/publicou atualização nem mudou canal do proprietário.
 - Não há instalador NSP/XCI/NSZ, indicador de bateria/relógio nem visualizador universal. O repositório não define licença geral do aplicativo; licenças dos terceiros permanecem preservadas.
 
