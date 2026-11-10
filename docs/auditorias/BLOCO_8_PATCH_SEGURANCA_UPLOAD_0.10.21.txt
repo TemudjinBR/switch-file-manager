@@ -1,0 +1,55 @@
+SWITCH FILE MANAGER — BLOCO 8 — PATCH DE SEGURANÇA DO UPLOAD
+Data: 10/11/2026. Missão: preparação do PR auxiliar, sem abri-lo.
+
+AUTORIZAÇÃO E IDENTIDADES CONFERIDAS ANTES DE ALTERAR
+Repositório: https://github.com/TemudjinBR/switch-file-manager
+Única branch de escrita: codex/ci-independente-preintegracao-0-10-21.
+Head remoto inicial: 8deaebf9f7846081176467ab728419286b5d1035.
+main: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #1 / codex/reorganizacao-estabilizacao: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
+PR #11 / codex/inicializacao-drive-0-10-21: 1931ecfcd9346317324422862bde696a8985bb6b.
+As quatro comparações de refs pela API retornaram identical, ahead_by=0 e behind_by=0 em relação às referências congeladas. Dez PRs abertos foram consultados, nenhum da branch auxiliar. Nenhum PR criado ou retargetado.
+
+BASE LOCAL PRESERVADA
+A worktree original permanece no PR #11. A auxiliar estava limpa em db124849d0de8cbf32f4c3714a3d2d19cac12041, commit documental local preservado da entrega anterior. Sua árvore 0d507e60fee7e36cac1386baf6bfd7260d5ea774 é idêntica à árvore do head remoto 8deaebf; somente metadados do commit diferem. Não houve rebase, reset, merge ou force para alinhar histórias. Todos os novos commits remotos usam explicitamente o pai remoto esperado, não o SHA documental local.
+Os cinco workflows foram relidos no SHA remoto inicial pelo conector e seus blobs confrontados com a cópia local. O patch foi aplicado somente depois dessa conferência. Não se atribuiu a divergência documental local esperada a uma mudança remota inesperada.
+
+REFERÊNCIAS OBRIGATÓRIAS REUTILIZADAS
+Lidos integralmente os três BLOCO_6_*.txt, os três BLOCO_7_*.txt e PATCH_C1_RESULTADOS_CI_REMOTO_0.10.21.txt. C1 já estava validado por push no SHA 7b04e86666207a98e6eb7a979754367930691870, run 42858090044. Não foram refeitas missões anteriores nem alteradas suas conclusões históricas. Este bloco aplica exatamente a proposta B do BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt, agora expressamente autorizada.
+
+DIFF EXATO DO PATCH
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 3ed2107..4cf89d0 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -76,6 +76,7 @@ jobs:
+         shell: bash
+         run: bash scripts/ci_build.sh
+       - name: Disponibilizar distribuição de teste
++        if: ${{ github.event_name != 'pull_request' }}
+         uses: actions/upload-artifact@v4
+         with:
+           name: SwitchFileManager-validado
+
+O único acréscimo executável é essa linha. O passo continua após compilação/validação/empacotamento, conserva uses/with e permanece sujeito ao sucesso dos passos anteriores. Jobs tests/build, needs, demais passos, todos os eventos, condições de distribuição, pins, inputs e permissões são idênticos aos anteriores.
+O predicado exclui TODO evento pull_request que use essa definição, independentemente de base, head ou draft. Não bloqueia nem autoriza push/dispatch/call por si só: esses eventos continuam regidos pelos gatilhos e gates originais. Não constitui bloqueio global de publicação do repositório ou de outras branches.
+
+COMMIT DE IMPLEMENTAÇÃO PUBLICADO E RELIDO
+SHA: c6cb1e80977f687f7573813b0a397af16678622c.
+Pai único: 8deaebf9f7846081176467ab728419286b5d1035.
+Árvore: e2e9e598715a528c8e0613a23185489f2d30b089.
+https://github.com/TemudjinBR/switch-file-manager/commit/c6cb1e80977f687f7573813b0a397af16678622c
+Compare remoto confirmou ahead_by=1, behind_by=0, somente build.yml, 1 inserção e 0 remoções, antes da atualização da ref. Leitura posterior do arquivo confirmou o blob 4cf89d07e4ea1fb4ba71d10c8206821d61b7e028 e conteúdo integral idêntico ao validado localmente.
+Publicação feita pelo conector GitHub autorizado, com atualização fast-forward, force=false e expected_sha=8deaebf9f7846081176467ab728419286b5d1035. Resposta success=true. Não se usaram novas credenciais, identidade emprestada ou alteração de configuração Git/administrativa.
+
+HASHES SHA-256
+build.yml anterior: 0538a4b4d2948fd3dd7e9545a12560f918e7e5684b3903f893bf1427a70fe22d.
+build.yml revisado: 0b479addb90b41dbce768743f103f4d0514d962e6c2d6a45ec392acec3b99660.
+sfm-preintegracao.yml preservado: 23208b5c36eb5f85258ff7e0a9769801483e7721a9607b6cd6bdf0e09da98261.
+O novo workflow mantém C1, contents:read, persist-credentials:false, checkout fixado e imagem devkitPro fixada, jobs/checks únicos sfm-pre-tests e sfm-pre-build. Nenhum novo evento, token, secret ou permissão foi acrescentado.
+
+ESCOPO TOTAL DESTE BLOCO
+Desde 8deaebf: somente uma linha em .github/workflows/build.yml e os três TXT BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt, BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt e BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt em docs/auditorias/. Nenhum arquivo funcional, VERSION, Makefile, assets, política de Release ou workflow reutilizável foi alterado. O diff acumulado desde #1 contém também o novo workflow e relatórios anteriores já autorizados; esses não são alterações novas deste bloco.
+
+PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO.
+O CI por push, inventário completo dos caminhos de publicação e limites de seleção do merge esperado estão nos outros dois relatórios deste bloco. Testes físicos antigos 6 e 19 permanecem SUSPENSOS.

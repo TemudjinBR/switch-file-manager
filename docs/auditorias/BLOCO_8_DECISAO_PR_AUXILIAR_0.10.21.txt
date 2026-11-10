@@ -1,0 +1,50 @@
+SWITCH FILE MANAGER — BLOCO 8 — DECISÃO SOBRE O PR AUXILIAR
+Data: 10/11/2026. Resultado: PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO.
+
+DECISÃO TÉCNICA
+O patch B isolado é suficiente para controlar os caminhos de upload versionados identificados no evento pull_request normal, sob os refs congelados e o modelo documentado de seleção pelo merge. A preparação técnica permite solicitar autorização de um único PR auxiliar; não se declara que esse PR, seu merge sintético ou seus checks tenham sido executados. Nenhuma abertura, merge, promoção ou alteração administrativa está autorizada automaticamente por esta conclusão.
+
+REFERÊNCIAS E RESULTADO DA IMPLEMENTAÇÃO
+Auxiliar: codex/ci-independente-preintegracao-0-10-21, inicialmente 8deaebf9f7846081176467ab728419286b5d1035.
+Patch autorizado publicado em c6cb1e80977f687f7573813b0a397af16678622c: somente uma linha no passo de upload de .github/workflows/build.yml.
+Base pretendida: codex/reorganizacao-estabilizacao, congelada em 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; é a branch do PR #1, não a main.
+main preservada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11 / codex/inicializacao-drive-0-10-21 preservado: 1931ecfcd9346317324422862bde696a8985bb6b.
+Conferência remota antes da publicação dos TXT: main/#1/#11 identical aos SHAs acima; auxiliar identical ao patch c6cb1e8. Lista completa permanece com dez PRs abertos, nenhum auxiliar. Consulta de Releases permanece somente v0.10.7, publicada em 05/11/2026; nenhuma Release/tag criada por esta execução.
+CI por push no patch: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42864783417, completed/success. sfm-pre-tests: 193 casos, 190 executados e três dispensas binárias; sfm-pre-build: 193 testes, ZERO dispensas, dois NROs temporários 0.10.13 compilados/validados. artifacts=[] na API após conclusão. Logs e hashes no relatório de validação; não é evidência de evento PR.
+O SHA do commit exclusivamente documental de entrega será confirmado no link imutável da resposta; ele não é o SHA testado acima. Não existe SHA de PR/merge auxiliar para preencher.
+
+MATRIZ DE PRONTIDÃO PARA SOLICITAR ABERTURA
+APROVADO — refs iniciais e ausência de PR auxiliar: comprovados por leituras remotas; nenhum ref congelado avançou inesperadamente.
+APROVADO — patch mínimo: exatamente o if documentado em B; um acréscimo; preservados testes/build/gatilhos/permissões e C1. Escopo total deste bloco: build.yml e três TXT.
+APROVADO LOCALMENTE — actionlint, cinco YAMLs, oito predicados, 12 cenários de filtros, sintaxe de 17 blocos shell e whitespace. Essas verificações não são homologação do GitHub ou do hardware.
+APROVADO POR AUDITORIA DE CÓDIGO — upload de build.yml não é executável em pull_request com a definição revisada. Segundo uploader de validate.yml inventariado, mas sem caller alcançável nesse evento. Jobs de Release/tag/merge exigem dispatch e não pertencem ao caminho PR.
+DEMONSTRADO LOCALMENTE — base ancestral, conteúdo esperado do merge incorpora o if e o novo YAML, se os refs continuarem iguais. Não foi criado merge nem consultado merge ref inexistente.
+APROVADO REMOTAMENTE — execução C1 por push no SHA c6cb1e80977f687f7573813b0a397af16678622c, ambos os jobs success, suíte nativa integral, zero artefatos. O head documental posterior não herda essa aprovação como check próprio.
+PENDENTE — autorização específica para criar o único PR e, por consequência, gerar os eventos/checks reais de PR. Não abrir draft de ensaio nem provocar synchronize antes dela.
+PENDENTE ATÉ O EVENTO AUTORIZADO — registro efetivo/execução dos workflows no PR, política de confiança/aprovações e logs de head/base/merge/workflow_ref/checkout. Não usar aprovação por push como substituição.
+FORA DO ACEITE DESTE BLOCO — proteção administrativa detalhada da main, revisão humana independente, integração da cadeia e promoção. Não foram retestados os bloqueios administrativos anteriores nem feitas alterações para removê-los.
+
+PUBLICAÇÃO DOCUMENTAL E MARCADOR DE SKIP
+Os três TXT finais são publicados juntos em um commit documental com [skip ci], posterior ao patch já testado, para evitar compilação idêntica causada somente pelo relatório. Isso não modifica filtros/permissões e não cria status artificial; o head documental não recebe aprovação emprestada do pai.
+ATENÇÃO PARA A PRÓXIMA ETAPA: o marcador também pode suprimir workflows pull_request quando está na mensagem do head. Portanto abrir diretamente um PR desse head documental NÃO é uma estratégia para obter os checks necessários. Após autorização específica de abertura, o executor deverá registrar essa autorização em um dos mesmos TXT por commit documental normal SEM marcador de skip, revalidar refs/gatilhos e só então abrir o único PR. É uma atualização documental dentro do escopo existente, sem ampliar eventos/permissões, sem código, sem force e sem ação técnica manual pelo proprietário. O push desse futuro head poderá repetir C1; os checks de PR deverão ser observados separadamente. Não se presume que skip ou draft impeçam upload: a segurança continua dependendo do if e da auditoria de todos os caminhos.
+Nenhum commit de desbloqueio de skip ou PR foi feito antecipadamente. Se essa preparação documental não estiver autorizada no contexto da próxima decisão, manter a parada e explicitar a dependência, sem abrir um PR incapaz de produzir a validação solicitada.
+
+AUTORIZAÇÃO MÍNIMA A SOLICITAR — NÃO EXECUTADA
+Autorizar a abertura de UM ÚNICO PR de codex/ci-independente-preintegracao-0-10-21 para codex/reorganizacao-estabilizacao, com os checks reais de pull_request sem uploads/publicação, após a atualização documental normal sem skip descrita acima. Não inclui merge, retarget, escrita na base/main/#11, exceção de artefatos, Release/tag, administração ou alteração funcional. A direção técnica/proprietário continua decidindo a abertura; o executor fará as rotinas técnicas autorizadas.
+
+CONTROLES ANTES E DEPOIS DESSA FUTURA ABERTURA
+Antes: revalidar os quatro refs e todos os gatilhos; revisar o diff contra #1 (novo independente, patch mínimo e relatórios acumulados), confirmar ausência de conflito/caller/uploader novo e head sem skip. Se houver divergência, PARAR sem força ou mudança de base.
+Depois, somente sob autorização: identificar o número e URL do único PR, head/base exatos e SHA real do merge sintético; observar workflow_ref e checkout em ambos os jobs; exigir sfm-pre-tests/sfm-pre-build reais aprovados e suíte nativa sem dispensas. Se o legado também iniciar tests/build, observar upload explicitamente skipped por condição e artifacts=[]; se não iniciar, registrar a ausência e não inventar aprovação. Não usar dispatch/rerun/base modificada para forçar um resultado.
+Se surgir caminho de upload/publicação inesperado, não abrir ou avançar o PR; preservar evidências e informar a menor correção necessária. Não cancelar, apagar runs, desabilitar Actions, mover tags ou aplicar rollback de eventos sem autorização própria. Remover futuramente o if com PR aberto reabilitaria risco e exigiria nova análise.
+
+RISCOS RESIDUAIS E LIMITAÇÕES REAIS
+1. A prova atual de PR é documental/local, não um ensaio remoto. O CI por push testa a árvore auxiliar, não uma futura combinação de branches. Avanço da base/head invalida a revisão congelada e exige nova conferência.
+2. validate.yml continua podendo subir dist/* em chamadas autorizadas fora do PR auditado. build.yml também mantém upload em outros eventos. Nenhuma condição é garantia global de ausência de publicação no repositório; dispatch/call/publicação continuam proibidos nesta missão.
+3. Checkout legado continua em actions/checkout@v4, como antes; não houve autorização para fixar/migrar outros passos. O novo independente preserva seu pin. Não se apresenta esta auditoria como certificação integral de terceiros ou automações externas não inventariáveis.
+4. release_policy.py continua exigindo tests/build e o workflow legado; os novos contexts não promovem nada automaticamente. Merge/Release seguem BLOQUEADOS e exigem processo próprio, sem enfraquecer gates.
+5. VERSION=0.10.13 e seus NROs temporários não são a candidata 0.10.21. Os cinco cenários físicos aprovados desta última são relato do proprietário preservado. Testes físicos antigos 6/tamanho e 19/FTP continuam SUSPENSOS, sem execução ou solicitação.
+
+ENTREGA E PARADA
+Três relatórios em docs/auditorias/: BLOCO_8_PATCH_SEGURANCA_UPLOAD_0.10.21.txt, BLOCO_8_VALIDACAO_PRE_PR_0.10.21.txt, BLOCO_8_DECISAO_PR_AUXILIAR_0.10.21.txt. Contêm diff, inventário, evidência local/remota e dependências. Publicação somente na auxiliar por avanço normal, conferindo pai esperado e sem force; nenhum arquivo adicional pertence ao diff deste bloco.
+PR NÃO ABERTO — AGUARDA AUTORIZAÇÃO específica exigida pelo ponto de parada do Bloco 8.
