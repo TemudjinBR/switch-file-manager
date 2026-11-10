@@ -39,6 +39,7 @@ class FrontendTests(unittest.TestCase):
             "src/ui/guide.cpp",
             "src/ui/operation_panel.cpp",
             "src/ui/about_view.cpp",
+            "src/ui/splash_view.cpp",
             "src/core/paths.cpp",
             "src/storage/filesystem.cpp",
             "src/storage/operations.cpp",
@@ -49,6 +50,7 @@ class FrontendTests(unittest.TestCase):
             "src/network/socket_runtime.cpp",
             "src/network/wifi_transfer.cpp",
             "src/cloud/gdrive.cpp",
+            "src/cloud/session_preparation.cpp",
             "src/cloud/download_manager.cpp",
             "src/cloud/credential_store.cpp",
             "src/diagnostics/logger.cpp",
@@ -343,40 +345,97 @@ class FrontendTests(unittest.TestCase):
             server.server_close()
             worker.join()
 
-    def test_destructive_confirmation_defaults_to_cancel_even_if_caller_requests_other(self):self.run_case("ux-confirm-default")
-    def test_right_stick_navigates_real_menu_and_file_list(self):
-        self.run_case("ux-right-menu");self.run_case("ux-right-list")
-    def test_two_sticks_cannot_move_focus_twice(self):self.run_case("ux-both-menu")
-    def test_visible_help_touch_opens_guide_without_exiting(self):self.run_case("ux-help-touch")
-    def test_minus_opens_quick_menu_and_back_preserves_operations(self):self.run_case("ux-quick-cancel")
-    def test_quick_menu_cannot_reenter_drive_during_operation(self):self.run_case("ux-quick-busy")
-    def test_exit_from_main_menu_requires_explicit_confirmation(self):self.run_case("ux-main-exit")
-    def test_clear_favorites_changes_only_references_and_persists(self):self.run_case("ux-fav-clear")
-    def test_cancel_clear_favorites_preserves_list_and_files(self):self.run_case("ux-fav-cancel")
-    def test_favorites_storage_error_preserves_previous_list(self):self.run_case("ux-fav-io")
-    def test_session_screen_has_version_build_start_current_time_and_id(self):self.run_case("ux-session")
-    def test_migration_success_requires_complete_error_free_result(self):self.run_case("ux-migration-summary")
-    def test_stopping_ftp_requires_consent_and_cancel_keeps_it_running(self):self.run_case("ux-ftp-stop")
+    def test_destructive_confirmation_defaults_to_cancel_even_if_caller_requests_other(
+        self,
+    ):
+        self.run_case("ux-confirm-default")
 
-    def updater_ui_case(self,mode):
+    def test_right_stick_navigates_real_menu_and_file_list(self):
+        self.run_case("ux-right-menu")
+        self.run_case("ux-right-list")
+
+    def test_two_sticks_cannot_move_focus_twice(self):
+        self.run_case("ux-both-menu")
+
+    def test_visible_help_touch_opens_guide_without_exiting(self):
+        self.run_case("ux-help-touch")
+
+    def test_minus_opens_quick_menu_and_back_preserves_operations(self):
+        self.run_case("ux-quick-cancel")
+
+    def test_quick_menu_cannot_reenter_drive_during_operation(self):
+        self.run_case("ux-quick-busy")
+
+    def test_exit_from_main_menu_requires_explicit_confirmation(self):
+        self.run_case("ux-main-exit")
+
+    def test_clear_favorites_changes_only_references_and_persists(self):
+        self.run_case("ux-fav-clear")
+
+    def test_cancel_clear_favorites_preserves_list_and_files(self):
+        self.run_case("ux-fav-cancel")
+
+    def test_favorites_storage_error_preserves_previous_list(self):
+        self.run_case("ux-fav-io")
+
+    def test_session_screen_has_version_build_start_current_time_and_id(self):
+        self.run_case("ux-session")
+
+    def test_migration_success_requires_complete_error_free_result(self):
+        self.run_case("ux-migration-summary")
+
+    def test_stopping_ftp_requires_consent_and_cancel_keeps_it_running(self):
+        self.run_case("ux-ftp-stop")
+
+    def updater_ui_case(self, mode):
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self,*args):pass
+            def log_message(self, *args):
+                pass
+
             def do_GET(self):
-                body=json.dumps({'tag_name':'v0.10.7','draft':False,'prerelease':False,'assets':[]}).encode()
-                self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
-        server=ThreadingHTTPServer(('127.0.0.1',0),Handler);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+                body = json.dumps(
+                    {
+                        "tag_name": "v0.10.7",
+                        "draft": False,
+                        "prerelease": False,
+                        "assets": [],
+                    }
+                ).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
         try:
             with tempfile.TemporaryDirectory() as directory:
-                (Path(directory)/'sdmc:/fixtures').mkdir(parents=True)
-                subprocess.run([str(self.binary),mode,str(server.server_port)],cwd=directory,check=True,timeout=20)
-        finally:server.shutdown();server.server_close();worker.join()
+                (Path(directory) / "sdmc:/fixtures").mkdir(parents=True)
+                subprocess.run(
+                    [str(self.binary), mode, str(server.server_port)],
+                    cwd=directory,
+                    check=True,
+                    timeout=20,
+                )
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
 
-    def test_first_updater_action_really_starts_manual_check_without_reading_technical_pages(self):self.updater_ui_case('ux-update-check')
-    def test_startup_check_notice_comes_from_completed_real_http_query(self):self.updater_ui_case('ux-auto-check')
+    def test_first_updater_action_really_starts_manual_check_without_reading_technical_pages(
+        self,
+    ):
+        self.updater_ui_case("ux-update-check")
 
-    def test_direct_transfer_details_use_actual_direction_source_and_destination(self):self.run_case("ux-transfer-context")
+    def test_startup_check_notice_comes_from_completed_real_http_query(self):
+        self.updater_ui_case("ux-auto-check")
 
-    def test_modal_back_touch_wins_over_underlying_help_button(self):self.run_case("ux-modal-back-touch")
+    def test_direct_transfer_details_use_actual_direction_source_and_destination(self):
+        self.run_case("ux-transfer-context")
+
+    def test_modal_back_touch_wins_over_underlying_help_button(self):
+        self.run_case("ux-modal-back-touch")
 
     def test_quick_drive_restores_valid_saved_session_before_central_menu(self):
         self.quick_saved_case("ux19-quick-persisted")
@@ -398,63 +457,342 @@ class FrontendTests(unittest.TestCase):
 
     def quick_saved_case(self, mode):
         requests = []
+
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *args): pass
+            def log_message(self, *args):
+                pass
+
             def reply(self, status, value):
                 data = json.dumps(value).encode()
-                self.send_response(status); self.send_header('Content-Length', str(len(data)))
-                self.end_headers(); self.wfile.write(data)
-            def do_POST(self):
-                body = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
-                requests.append(('POST', parse_qs(body)))
-                if mode == 'ux19-quick-failure' or (mode == 'ux19-quick-retry' and len(requests) == 1):
-                    self.reply(503, {'error':'temporarily_unavailable'})
-                else: self.reply(200, {'access_token':'fixture-access', 'expires_in':3600})
-            def do_GET(self):
-                requests.append(('GET', self.path))
-                self.reply(200, {'files':[{'id':'fixture-folder','name':'pasta fictícia','mimeType':'application/vnd.google-apps.folder'}]})
-        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        worker = threading.Thread(target=server.serve_forever, daemon=True); worker.start()
-        try:
-            with tempfile.TemporaryDirectory(prefix='sfm-quick-saved-') as directory:
-                root = Path(directory); (root/'sdmc:/fixtures').mkdir(parents=True)
-                legacy = root/'legacy'; legacy.mkdir()
-                creds = json.dumps({'installed':{'client_id':'fixture-id','client_secret':'fixture-secret'}})
-                (legacy/'google.json').write_text(creds)
-                (legacy/'token.txt').write_text('fixture-refresh')
-                if mode == 'ux19-quick-storage': (legacy/'drive-account.json').write_text('{fixture-corrompida')
-                if mode == 'ux19-quick-disabled': (legacy/'login.disabled').write_text('1')
-                result = subprocess.run([str(self.binary), mode, str(server.server_port)], cwd=root, capture_output=True, text=True, timeout=20)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                if mode == 'ux19-quick-storage': self.assertEqual((legacy/'drive-account.json').read_text(), '{fixture-corrompida')
-                self.assertEqual((legacy/'token.txt').read_text(), 'fixture-refresh')
-                self.assertEqual((legacy/'google.json').read_text(), creds)
-                posts = [body for method, body in requests if method == 'POST']
-                self.assertEqual(len(posts), 0 if mode.endswith(('disabled','storage')) else 2 if mode.endswith(('logout', 'retry')) else 1)
-                self.assertTrue(all(body.get('grant_type') == ['refresh_token'] for body in posts))
-        finally:
-            server.shutdown(); server.server_close(); worker.join()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
 
-    def test_progress_y_never_starts_ftp_and_busy_footer_has_only_available_controls(self):
-        self.run_case('ux19-no-ftp-controls')
+            def do_POST(self):
+                body = self.rfile.read(
+                    int(self.headers.get("Content-Length", 0))
+                ).decode()
+                requests.append(("POST", parse_qs(body)))
+                if mode == "ux19-quick-failure" or (
+                    mode == "ux19-quick-retry" and len(requests) == 1
+                ):
+                    self.reply(503, {"error": "temporarily_unavailable"})
+                else:
+                    self.reply(
+                        200, {"access_token": "fixture-access", "expires_in": 3600}
+                    )
+
+            def do_GET(self):
+                requests.append(("GET", self.path))
+                if self.path.startswith("/drive/v3/files/root?"):
+                    self.reply(
+                        200,
+                        {
+                            "id": "fixture-root",
+                            "name": "Meu Drive",
+                            "mimeType": "application/vnd.google-apps.folder",
+                        },
+                    )
+                    return
+                self.reply(
+                    200,
+                    {
+                        "files": [
+                            {
+                                "id": "fixture-folder",
+                                "name": "pasta fictícia",
+                                "mimeType": "application/vnd.google-apps.folder",
+                            }
+                        ]
+                    },
+                )
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with tempfile.TemporaryDirectory(prefix="sfm-quick-saved-") as directory:
+                root = Path(directory)
+                (root / "sdmc:/fixtures").mkdir(parents=True)
+                legacy = root / "legacy"
+                legacy.mkdir()
+                creds = json.dumps(
+                    {
+                        "installed": {
+                            "client_id": "fixture-id",
+                            "client_secret": "fixture-secret",
+                        }
+                    }
+                )
+                (legacy / "google.json").write_text(creds)
+                (legacy / "token.txt").write_text("fixture-refresh")
+                if mode == "ux19-quick-storage":
+                    (legacy / "drive-account.json").write_text("{fixture-corrompida")
+                if mode == "ux19-quick-disabled":
+                    (legacy / "login.disabled").write_text("1")
+                result = subprocess.run(
+                    [str(self.binary), mode, str(server.server_port)],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                if mode == "ux19-quick-storage":
+                    self.assertEqual(
+                        (legacy / "drive-account.json").read_text(),
+                        "{fixture-corrompida",
+                    )
+                self.assertEqual((legacy / "token.txt").read_text(), "fixture-refresh")
+                self.assertEqual((legacy / "google.json").read_text(), creds)
+                posts = [body for method, body in requests if method == "POST"]
+                self.assertEqual(
+                    len(posts),
+                    (
+                        0
+                        if mode.endswith(("disabled", "storage"))
+                        else 2 if mode.endswith(("logout", "retry")) else 1
+                    ),
+                )
+                self.assertTrue(
+                    all(body.get("grant_type") == ["refresh_token"] for body in posts)
+                )
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
+
+    def test_progress_y_never_starts_ftp_and_busy_footer_has_only_available_controls(
+        self,
+    ):
+        self.run_case("ux19-no-ftp-controls")
 
     def test_structured_help_back_returns_to_categories_before_closing(self):
-        self.run_case('ux19-help-back')
+        self.run_case("ux19-help-back")
 
     def test_actual_migration_screen_has_no_unavailable_footer_or_clipped_text(self):
-        self.run_case('ux19-migration-layout')
+        self.run_case("ux19-migration-layout")
 
     def test_busy_long_paths_page_by_button_and_touch_without_cancel(self):
-        self.run_case('ux19-busy-pages')
+        self.run_case("ux19-busy-pages")
 
     def test_quick_ftp_start_cancel_never_initializes_server_or_sockets(self):
-        self.run_case('ux19-ftp-quick-cancel')
+        self.run_case("ux19-ftp-quick-cancel")
 
     def test_global_and_quick_menus_omit_help_without_removing_exit(self):
-        self.run_case('ux20-no-help-menu')
+        self.run_case("ux20-no-help-menu")
 
     def test_loading_b_cancels_only_inside_cooperative_callback(self):
-        self.run_case('ux20-wait-cancel')
+        self.run_case("ux20-wait-cancel")
 
     def test_loading_touch_uses_measured_cancel_button_without_side_effects(self):
-        self.run_case('ux20-wait-touch')
+        self.run_case("ux20-wait-touch")
+
+    def drive21_case(self, mode):
+        import time
+
+        calls = []
+        roots = 0
+        gate = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def reply(self, status, data):
+                raw = json.dumps(data).encode()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                try:
+                    self.wfile.write(raw)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                calls.append("refresh")
+                if mode in ("ux21-startup-slow", "ux21-startup-cancel"):
+                    gate.wait(1.5)
+                if mode == "ux21-startup-expired":
+                    self.reply(400, {"error": "invalid_grant"})
+                    return
+                self.reply(
+                    503 if mode == "ux21-startup-offline" else 200,
+                    {"access_token": "fixture-access", "expires_in": 3600},
+                )
+
+            def do_GET(self):
+                nonlocal roots
+                url = urlsplit(self.path)
+                calls.append(url.path)
+                if url.path.startswith("/repos/"):
+                    self.reply(404, {})
+                    return
+                if url.path.endswith("/about"):
+                    self.reply(503, {})
+                    return
+                if url.path.endswith("/files/root") or url.path.endswith(
+                    "/files/shared-root"
+                ):
+                    identity = (
+                        "shared-root"
+                        if url.path.endswith("shared-root")
+                        else "visible-root"
+                    )
+                    self.reply(
+                        200,
+                        {
+                            "id": identity,
+                            "name": "Raiz autorizada",
+                            "mimeType": "application/vnd.google-apps.folder",
+                        },
+                    )
+                    return
+                parent = parse_qs(url.query).get("q", [""])[0].split("'")[1]
+                calls.append("parent:" + parent)
+                if parent in ("visible-root", "shared-root"):
+                    roots += 1
+                    if roots == 2 and mode.endswith("failure"):
+                        self.reply(503, {})
+                        return
+                    if roots == 2 and mode.endswith("invalid"):
+                        self.reply(200, {"files": {}})
+                        return
+                    rows = (
+                        []
+                        if mode.endswith("empty")
+                        else [
+                            {
+                                "id": "folder-A",
+                                "name": "A",
+                                "mimeType": "application/vnd.google-apps.folder",
+                            }
+                        ]
+                    )
+                elif parent == "folder-A":
+                    rows = [
+                        {
+                            "id": "folder-B",
+                            "name": "B",
+                            "mimeType": "application/vnd.google-apps.folder",
+                        }
+                    ]
+                elif parent == "folder-B":
+                    rows = [
+                        {
+                            "id": "file-C",
+                            "name": "arquivo.txt",
+                            "mimeType": "application/octet-stream",
+                            "size": "12",
+                        }
+                    ]
+                else:
+                    self.reply(403, {})
+                    return
+                self.reply(200, {"files": rows})
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory(prefix="sfm-21-") as directory:
+                root = Path(directory)
+                folder = root / "sdmc:/fixtures"
+                folder.mkdir(parents=True)
+                (folder / "Beta.bin").write_bytes(b"preservar")
+                config = root / (
+                    "sdmc:/switch/SwitchFileManager/config"
+                    if mode.startswith("ux21-startup")
+                    else "legacy"
+                )
+                config.mkdir(parents=True)
+                credentials = json.dumps(
+                    {
+                        "installed": {
+                            "client_id": "fixture-id",
+                            "client_secret": "fixture-secret",
+                        }
+                    }
+                )
+                if mode != "ux21-startup-first":
+                    (config / "google.json").write_text(credentials)
+                    (config / "token.txt").write_text("fixture-refresh")
+                result = subprocess.run(
+                    [str(self.binary), mode, str(server.server_port)],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    timeout=25,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((folder / "Beta.bin").read_bytes(), b"preservar")
+                if mode == "ux21-startup-first":
+                    self.assertFalse((config / "google.json").exists())
+                    self.assertFalse((config / "token.txt").exists())
+                    self.assertNotIn("refresh", calls)
+                else:
+                    self.assertEqual((config / "google.json").read_text(), credentials)
+                    self.assertEqual(
+                        (config / "token.txt").read_text(), "fixture-refresh"
+                    )
+                if mode.startswith("ux21-startup"):
+                    self.assertFalse(
+                        any(c.startswith("/drive/v3/files") for c in calls), calls
+                    )
+                else:
+                    allowed = {
+                        "parent:visible-root",
+                        "parent:shared-root",
+                        "parent:folder-A",
+                        "parent:folder-B",
+                    }
+                    self.assertTrue(
+                        set(c for c in calls if c.startswith("parent:")) <= allowed,
+                        calls,
+                    )
+                    self.assertNotIn("parent:root", calls)
+                    if mode.endswith("empty"):
+                        self.assertEqual(roots, 1)
+        finally:
+            gate.set()
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    def test_first_drive_open_nested_back_extra_root_back_and_reopen(self):
+        self.drive21_case("ux21-navigation")
+
+    def test_authorized_shared_root_never_queries_ancestor(self):
+        self.drive21_case("ux21-navigation-shared")
+
+    def test_empty_root_is_legitimate_and_extra_back_has_no_request(self):
+        self.drive21_case("ux21-navigation-empty")
+
+    def test_failed_return_preserves_previous_folder_and_allows_retry(self):
+        self.drive21_case("ux21-navigation-failure")
+
+    def test_invalid_listing_cannot_replace_previous_folder_with_fake_empty(self):
+        self.drive21_case("ux21-navigation-invalid")
+
+    def test_first_use_without_credentials_stays_local_without_oauth(self):
+        self.drive21_case("ux21-startup-first")
+
+    def test_successful_startup_needs_no_confirmation_or_drive_panel(self):
+        self.drive21_case("ux21-startup")
+
+    def test_slow_background_drive_does_not_block_local_input(self):
+        self.drive21_case("ux21-startup-slow")
+
+    def test_offline_startup_keeps_local_use_and_saved_credentials(self):
+        self.drive21_case("ux21-startup-offline")
+
+    def test_user_can_cancel_wait_for_background_without_losing_credentials(self):
+        self.drive21_case("ux21-startup-cancel")
+
+    def test_expired_saved_session_requires_explicit_action_without_oauth_popup(self):
+        self.drive21_case("ux21-startup-expired")
+
+    def test_blocked_migration_requires_notice_and_does_not_start_drive(self):
+        self.run_case("ux21-startup-blocked")

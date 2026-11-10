@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.20 experimental — acabamento visual e acessos</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.21 experimental — inicialização e raiz Drive</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,18 +19,18 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/legibilidade-drive-progresso-0-10-19...codex/acabamento-visual-0-10-20">Candidata 0.10.20</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/acabamento-visual-0-10-20...codex/inicializacao-drive-0-10-21">Candidata 0.10.21</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
 ---
 
-## Revisão corrente — 0.10.20 experimental
+## Revisão corrente — 0.10.21 experimental
 
-Ajuda e atalhos somente na tela inicial, com guia e ajuda contextual preservados. Carregamentos agora usam cartões compactos e textos próprios; a listagem Drive segue a apresentação aprovada. [Detalhes da candidata](docs/ACABAMENTO_VISUAL_0_10_20.md).
+Inicialização com ícone oficial, migração normal sem confirmação e chegada direta aos dois painéis. Drive prepara a sessão salva em segundo plano; uso local continua disponível sem rede. A navegação conserva a pasta anterior em falhas e ancora o B na raiz visível autorizada. [Causas, implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md).
 
-O proprietário aprovou [5/5 verificações de UX da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md). A nova candidata requer apenas o [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md); testes físicos antigos 6/19 continuam PENDENTES/SUSPENSOS. ZIP/NROs e relatório TXT ficam nos artefatos do GitHub Actions vinculados ao PR, sem Release ou merge.
+Preservadas as aprovações anteriores; a candidata requer somente [cinco verificações físicas](docs/CHECKLIST_UX_0_10_21.md). Testes físicos antigos 6/19 continuam PENDENTES/SUSPENSOS. ZIP com os dois NROs e relatório TXT ficam nos artefatos do Actions vinculados ao novo PR, sem Release ou merge. Compilação e testes host não homologam o Switch Lite.
 
 ## Histórico — 0.10.17 experimental
 

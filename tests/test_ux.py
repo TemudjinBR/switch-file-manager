@@ -16,7 +16,7 @@ class UXTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix="sfm-ux-")
         cls.binary = Path(cls.tmp.name) / "ux"
-        files = ["tests/host/ux.cpp", "src/ui/dialog.cpp", "src/ui/renderer.cpp", "src/ui/guide.cpp", "src/ui/operation_panel.cpp"]
+        files = ["tests/host/ux.cpp", "src/ui/dialog.cpp", "src/ui/renderer.cpp", "src/ui/guide.cpp", "src/ui/operation_panel.cpp", "src/ui/splash_view.cpp"]
         r = subprocess.run(
             [
                 "g++",
@@ -112,3 +112,6 @@ class UXTests(unittest.TestCase):
 
     def test_known_unknown_and_variable_height_controls_never_overlap(self):
         self.run_mode("controls-geometry")
+
+    def test_splash_uses_exact_native_icon_no_confirmation_or_fake_percent(self):
+        self.run_mode("splash")

@@ -13,6 +13,7 @@
 #include "security/oauth.h"
 #include "sfm_diag.h"
 #include <set>
+#include <cctype>
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -1107,6 +1108,8 @@ static bool ensureToken() {
     return refreshToken();
 }
 
+bool validateSavedSession() { return ensureToken(); }
+
 static bool exchangeCode(const std::string& code) {
     if (!loadCreds()) {
         if (g_errorSource != ErrorSource::Storage) setErr("Credencial Google não configurada.");
@@ -1156,10 +1159,39 @@ static bool apiJson(const std::string& method, const std::string& path, const st
     return true;
 }
 
+static bool validFolderId(const std::string& id) {
+    if (id.empty() || id.size() > 512) return false;
+    for (unsigned char c : id) if (!std::isalnum(c) && c != '-' && c != '_') return false;
+    return true;
+}
+static bool listingError(const char *stage) {
+    const auto previous = g_connectionState;
+    setErr("Resposta inválida ao listar o Drive. A pasta anterior e a conta foram preservadas.", ErrorSource::Protocol);
+    g_connectionState = previous;
+    sfm_diag::write("DRIVE_NAV", std::string("etapa=") + stage + " errno=" + std::to_string(EPROTO));
+    return false;
+}
+bool resolveFolderIdentity(const std::string& reference, Item& out) {
+    if (!validFolderId(reference)) return listingError("validar-referencia-raiz");
+    JV j;
+    if (!apiJson("GET", "/drive/v3/files/" + urlEncode(reference) +
+                 "?fields=id,name,mimeType&supportsAllDrives=true", "", j)) return false;
+    const auto *id = j.get("id"), *name = j.get("name"), *mime = j.get("mimeType");
+    if (!id || id->t != JV::Str || !validFolderId(id->s) || !name || name->t != JV::Str ||
+        !mime || mime->t != JV::Str || mime->s != "application/vnd.google-apps.folder" ||
+        (reference != "root" && id->s != reference)) return listingError("validar-identidade-raiz");
+    Item value; value.id = id->s; value.name = name->s; value.mime = mime->s; value.dir = true;
+    out = std::move(value);
+    return true;
+}
 bool listFolder(const std::string& folderId, std::vector<Item>& out) {
-    out.clear();
+    if (!validFolderId(folderId)) return listingError("validar-pasta");
+    std::vector<Item> candidate;
+    std::set<std::string> tokens, ids;
     std::string pageToken;
+    unsigned pages = 0;
     do {
+        if (++pages > 1000) return listingError("limite-paginacao");
         std::string q = "'" + folderId + "' in parents and trashed=false";
         std::string path = "/drive/v3/files?q=" + urlEncode(q) +
                            "&fields=" + urlEncode("nextPageToken,files(id,name,mimeType,size,modifiedTime)") +
@@ -1168,25 +1200,29 @@ bool listFolder(const std::string& folderId, std::vector<Item>& out) {
         JV j;
         if (!apiJson("GET", path, "", j)) return false;
         const JV* files = j.get("files");
-        if (files && files->t == JV::Arr) {
-            for (auto& f : files->a) {
-                Item it;
-                it.id = f.str("id");
-                it.name = f.str("name");
-                it.mime = f.str("mimeType");
-                it.size = strtoull(f.str("size").c_str(), nullptr, 10);
-                it.modified = sfm::metadata::fileTime(f.str("modifiedTime"));
-                it.dir = it.mime == "application/vnd.google-apps.folder";
-                it.gdoc = !it.dir && it.mime.compare(0, 28, "application/vnd.google-apps.") == 0;
-                out.push_back(it);
-            }
+        if (!files || files->t != JV::Arr) return listingError("validar-listagem");
+        for (const auto& f : files->a) {
+            const auto *id = f.get("id"), *name = f.get("name"), *mime = f.get("mimeType");
+            if (f.t != JV::Obj || !id || id->t != JV::Str || !validFolderId(id->s) || id->s == folderId ||
+                !ids.insert(id->s).second || !name || name->t != JV::Str || name->s.empty() ||
+                !mime || mime->t != JV::Str || mime->s.empty()) return listingError("validar-item");
+            Item it; it.id = id->s; it.name = name->s; it.mime = mime->s;
+            it.size = strtoull(f.str("size").c_str(), nullptr, 10);
+            it.modified = sfm::metadata::fileTime(f.str("modifiedTime"));
+            it.dir = it.mime == "application/vnd.google-apps.folder";
+            it.gdoc = !it.dir && it.mime.compare(0, 28, "application/vnd.google-apps.") == 0;
+            candidate.push_back(std::move(it));
         }
-        pageToken = j.str("nextPageToken");
+        const auto *next = j.get("nextPageToken");
+        if (next && next->t != JV::Str) return listingError("validar-pagina");
+        pageToken = next ? next->s : std::string();
+        if (!pageToken.empty() && !tokens.insert(pageToken).second) return listingError("pagina-repetida");
     } while (!pageToken.empty());
-    std::sort(out.begin(), out.end(), [](const Item& a, const Item& b) {
+    std::sort(candidate.begin(), candidate.end(), [](const Item& a, const Item& b) {
         if (a.dir != b.dir) return a.dir;
         return lowerStr(a.name) < lowerStr(b.name);
     });
+    out.swap(candidate);
     return true;
 }
 

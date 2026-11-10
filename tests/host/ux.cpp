@@ -4,6 +4,8 @@
 #include "ui/help.h"
 #include "ui/operation_panel.h"
 #include "ui/renderer.h"
+#include "ui/splash_view.h"
+#include "ui/official_icon.h"
 #include "updates/update_service.h"
 #include <algorithm>
 #include <cassert>
@@ -56,7 +58,24 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
-    if (mode == "compact-loading") {
+    if(mode=="splash") {
+        drawSplash("Verificando dados do aplicativo",0,0,0);
+        for(int y=0;y<256;++y)for(int x=0;x<256;++x) {
+            const auto value=previewPixels()[(y+116)*W+x+512];const auto offset=(y*256+x)*3;
+            assert((value&255)==brand::kRgb[offset] && ((value>>8)&255)==brand::kRgb[offset+1] && ((value>>16)&255)==brand::kRgb[offset+2]);
+        }
+        std::vector<uint32_t> before(previewPixels(),previewPixels()+W*H);
+        clearPreviewText();drawSplash("Verificando dados do aplicativo",0,0,30);
+        for(const auto &row:previewText()) {
+            assert(row.original==row.rendered && row.original.find("Página")==std::string::npos && row.original.find('%')==std::string::npos);
+            assert(row.original.find("Cancelar")==std::string::npos && row.original.find("confirmar")==std::string::npos);
+        }
+        int changed=0;for(int i=0;i<W*H;++i)if(before[i]!=previewPixels()[i]){++changed;assert(i/W>=614 && i/W<622);}
+        assert(changed>0);
+        drawSplash("Verificando dados do aplicativo",1,2,0);
+        const auto pixel=previewPixels()[617*W+600];assert((pixel&255)==C_ACC.r);
+        const auto track=previewPixels()[617*W+900];assert((track&255)==C_PAN2.r);
+    } else if (mode == "compact-loading") {
         OperationPanel panel("Google Drive", "Preparando seus arquivos para exibição",
                              "Carregando informações do Google Drive...");
         assert(panel.pages.size() == 1);

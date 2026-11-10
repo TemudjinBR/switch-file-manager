@@ -2,6 +2,8 @@
 
 B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
+Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Preparação Drive ocorre em segundo plano; ao abrir Drive durante essa preparação, B cancela a espera cooperativamente sem apagar a conta. B na raiz Drive permanece nela, sem requisição de pasta ancestral; falhas de listagem conservam a pasta anterior. [Detalhes](INICIALIZACAO_E_DRIVE_0_10_21.md).
+
 ## Tela principal
 
 | Entrada | Ação |

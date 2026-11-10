@@ -1,4 +1,6 @@
 #include "cloud/credential_store.h"
+#include "cloud/session_preparation.h"
+#include "ui/splash_view.h"
 #include "ui/guide.h"
 #include "ui/operation_panel.h"
 #include "storage/migration.h"
@@ -60,6 +62,10 @@ static void globalMenu();
 static void quickMenu(bool operationActive = false);
 static void helpMenu();
 static bool g_quickOpen = false, g_startupBusy = false;
+static bool awaitDrivePreparation();
+static bool driveNetworkPump();
+static void startDrivePreparation();
+static std::string g_initNotice, g_driveNotice;
 static unsigned g_operationDepth = 0;
 struct OperationScope {
     OperationScope() { ++g_operationDepth; }
@@ -169,6 +175,9 @@ static bool driveLoad(Pane& p);
 struct Pane {
     std::string path = "sdmc:/";
     bool drive = false;
+    std::string driveRootReference = "root", driveRootId;
+    bool driveRootResolved = false, rootBoundaryLogged = false;
+    // A raiz é fixa; a pilha contém somente descendentes.
     std::vector<std::pair<std::string, std::string>> dstack;  // (id, nome) das pastas abertas no Drive
     std::vector<Entry> items;
     int cur = 0, scroll = 0;
@@ -321,7 +330,7 @@ struct Pane {
         return std::string(nm[sortMode]) + " (" + (sortDesc ? dsc[sortMode] : asc[sortMode]) + ")";
     }
 
-    std::string driveId() const { return dstack.empty() ? "root" : dstack.back().first; }
+    std::string driveId() const { return dstack.empty() ? (driveRootResolved ? driveRootId : driveRootReference) : dstack.back().first; }
     void setDrivePath() {
         path = "Google Drive:/";
         for (size_t i = 0; i < dstack.size(); i++) {
@@ -330,11 +339,11 @@ struct Pane {
         }
     }
 
-    void reload(const std::string& focus = "") {
-        items.clear();
+    bool reload(const std::string& focus = "") {
         if (drive) {
-            driveLoad(*this);
+            if (!driveLoad(*this)) return false;
         } else {
+            items.clear();
             historyAdd(path);
             for (auto& n : listNames(path)) {
                 struct stat st;
@@ -364,6 +373,7 @@ struct Pane {
                 if (items[i].name == focus) { cur = i; scroll = std::max(0, i - 3); break; }
         }
         clamp();
+        return true;
     }
     int maxScroll() const { return std::max(0, (int)items.size() - ROWS); }
     void clamp() {
@@ -488,8 +498,8 @@ static void drawMain() {
         fillRound(365, 605, 550, 30, 8, C_PAN2);
         drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
     }
-    if (g_hint.empty() && !g_updateNotice.empty())
-        drawText(fS, g_updateNotice, 330, 609, C_DIM, 920);
+    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
+    if (g_hint.empty() && !notice.empty()) drawText(fS, notice, 330, 609, C_READ, 920);
     drawFooter();
 }
 
@@ -500,6 +510,11 @@ static Touch tp;
 
 static void pump() {
     sfm_diag::flushDue();
+    gd::preparation::finish();
+    const auto state = gd::preparation::state();
+    g_driveNotice = state == gd::preparation::State::Preparing ? "Drive: preparando sessão em segundo plano" :
+                    state == gd::preparation::State::Unavailable ? "Drive indisponível; veja Transferências. Uso local disponível." :
+                    state == gd::preparation::State::Cancelled ? "Preparação Drive cancelada; conta salva preservada." : "";
     if (g_autoAttempt) {
         auto status = g_updates.status();
         if (!status.busy) {
@@ -830,6 +845,35 @@ static bool driveNetworkPump() {
     return !g_cancel;
 }
 
+static void startDrivePreparation() {
+    gd::preparation::finish();
+    if (sfm::paths::storageReady) gd::preparation::start(driveNetworkPump);
+}
+static bool awaitDrivePreparation() {
+    if (!sfm::paths::storageReady) {
+        message("Configuração protegida", "Conclua a verificação da migração em Sistema antes de usar o Drive.");
+        return false;
+    }
+    if (!gd::preparation::running()) { gd::preparation::finish(); return !g_quit; }
+    OperationScope operation;
+    showBusy({"Google Drive", "Preparando a conexão", "Restaurando a sessão salva em segundo plano..."}, true);
+    while (gd::preparation::running()) {
+        if (!appletMainLoop()) { g_quit = true; gd::preparation::cancel(); return false; }
+        padUpdate(&pad); updateTouch(); pump();
+        const auto down = padGetButtonsDown(&pad);
+        if ((down & HidNpadButton_B) || (tp.released && !tp.moved &&
+            g_operationControls.hit(tp.x, tp.y) == PanelAction::Cancel)) {
+            gd::preparation::cancel(); return false;
+        }
+        if (down & HidNpadButton_Plus) { g_session.menu(); return false; }
+        if (down & HidNpadButton_Minus) quickMenu(true);
+        if (g_quit || g_session.menuPending) return false;
+        renderBusy(true);
+    }
+    gd::preparation::finish();
+    return !g_quit && !g_session.menuPending;
+}
+
 struct LocalProgress : sfm::storage::Progress {
     bool cancelled() const override { return g_cancel; }
     void update(const std::string& name, uint64_t bytes, bool completed) override {
@@ -899,40 +943,38 @@ static Bridge g_bridge;
 static int g_skipped = 0;
 
 static bool driveLoad(Pane& p) {
+    if (!awaitDrivePreparation()) return false;
     showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."});
-    std::vector<gd::Item> v;
-    if (!gd::listFolder(p.driveId(), v)) {
-        std::string e = gd::lastError();
-        p.items.clear();
-        message("Google Drive", "Não foi possível abrir a pasta.\n" + wrapText(e, 52));
-        if (!gd::isLoggedIn()) {
-            // login expirou: volta o painel para o cartão SD
-            p.drive = false;
-            p.dstack.clear();
-            p.path = "sdmc:/";
-            p.cur = 0;
-            p.scroll = 0;
-            p.reload();
-        }
+    gd::Item root;
+    if (!p.driveRootResolved && !gd::resolveFolderIdentity(p.driveRootReference, root)) {
+        sfm_diag::write("DRIVE_NAV", "etapa=resolver-raiz resultado=falha");
+        message("Google Drive", "Não foi possível validar a raiz. A pasta anterior foi preservada.\n" + gd::lastError());
         return false;
     }
-    for (auto& it : v) {
-        Entry e;
-        e.name = it.name;
-        e.id = it.id;
-        e.key = it.id;
-        e.dir = it.dir;
-        e.gdoc = it.gdoc;
-        e.sizeKnown = !it.gdoc;
-        e.size = it.size;
-        e.sizeCatalog = it.size;
-        e.mtime = static_cast<time_t>(it.modified);
-        p.items.push_back(e);
+    const auto rootId = p.driveRootResolved ? p.driveRootId : root.id;
+    const auto folderId = p.dstack.empty() ? rootId : p.dstack.back().first;
+    std::vector<gd::Item> v;
+    if (!gd::listFolder(folderId, v)) {
+        sfm_diag::write("DRIVE_NAV", "etapa=listar-pasta resultado=falha profundidade=" + std::to_string(p.dstack.size()));
+        message("Google Drive", "Não foi possível abrir a pasta. A pasta anterior foi preservada.\n" + wrapText(gd::lastError(), 52));
+        return false;
     }
+    std::vector<Entry> entries;
+    for (const auto& it : v) {
+        Entry e;
+        e.name = it.name; e.id = it.id; e.key = it.id; e.dir = it.dir; e.gdoc = it.gdoc;
+        e.sizeKnown = !it.gdoc; e.size = it.size; e.sizeCatalog = it.size;
+        e.mtime = static_cast<time_t>(it.modified);
+        entries.push_back(std::move(e));
+    }
+    if (!p.driveRootResolved) sfm_diag::write("DRIVE_NAV", "etapa=fixar-raiz validada=1 profundidade=0");
+    p.driveRootId = rootId; p.driveRootResolved = true;
+    p.items.swap(entries);
     return true;
 }
 
 static bool ensureDriveLogin(bool newAccount = false) {
+    if (!awaitDrivePreparation()) return false;
     OperationScope operation;
     g_cancel = false;
     if (!gd::netInit()) {
@@ -1013,12 +1055,12 @@ static void toggleDrive() {
         return;
     }
     if (!ensureDriveLogin()) return;
-    p.drive = true;
-    p.dstack.clear();
-    p.setDrivePath();
-    p.cur = 0;
-    p.scroll = 0;
-    p.reload();
+    Pane next = p;
+    next.drive = true; next.dstack.clear(); next.driveRootReference = "root";
+    next.driveRootResolved = false; next.driveRootId.clear(); next.rootBoundaryLogged = false;
+    next.setDrivePath(); next.cur = 0; next.scroll = 0;
+    g_cancel = false;
+    if (next.reload()) p = std::move(next);
 }
 
 // Preflight: calcula o total antes do download e falha de forma explícita
@@ -1318,6 +1360,7 @@ static void propsMenu() {
 // ---------------------------------------------------------------- ações
 
 static void doCopyMove(bool move) {
+    if ((panes[active].drive || panes[1-active].drive) && !awaitDrivePreparation()) return;
     Pane& s = panes[active];
     Pane& d = panes[1 - active];
     auto sel = selection(s);
@@ -1435,6 +1478,7 @@ static void doCopyMove(bool move) {
 }
 
 static void doDelete() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     auto sel = selection(p);
     if (sel.empty()) return;
@@ -1468,6 +1512,7 @@ static void doDelete() {
 }
 
 static void doRename() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     const auto chosen = selection(p);
     if (chosen.size() != 1) return;
@@ -1491,6 +1536,7 @@ static void doRename() {
 }
 
 static void doMkdir() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     std::string nn;
     if (!askText("Nome da nova pasta", "", nn)) return;
@@ -1534,8 +1580,15 @@ static void openCur() {
     Entry e = p.items[p.cur];
     if (e.dir) {
         if (p.drive) {
-            p.dstack.push_back(std::make_pair(e.id, e.name));
-            p.setDrivePath();
+            if (e.id == p.driveRootId || std::any_of(p.dstack.begin(), p.dstack.end(), [&](const auto& item) { return item.first == e.id; })) {
+                message("Limite da navegação", "Esta pasta já pertence ao caminho atual. A raiz foi preservada."); return;
+            }
+            Pane next = p;
+            next.dstack.push_back(std::make_pair(e.id, e.name)); next.setDrivePath();
+            next.rootBoundaryLogged = false; next.cur = 0; next.scroll = 0; next.filter.clear();
+            g_cancel = false;
+            if (next.reload()) p = std::move(next);
+            return;
         } else {
             p.path = join(p.path, e.name);
         }
@@ -1564,12 +1617,15 @@ static void openCur() {
 static void goUp() {
     Pane& p = panes[active];
     if (p.drive) {
-        if (p.dstack.empty()) return;
-        std::string was = p.dstack.back().second;
-        p.dstack.pop_back();
-        p.setDrivePath();
-        p.filter.clear();
-        p.reload(was);
+        if (p.dstack.empty()) {
+            if (!p.rootBoundaryLogged) { sfm_diag::write("DRIVE_NAV", "etapa=limite-raiz profundidade=0 sem-requisicao=1"); p.rootBoundaryLogged = true; }
+            return;
+        }
+        Pane next = p;
+        std::string was = next.dstack.back().second;
+        next.dstack.pop_back(); next.setDrivePath(); next.filter.clear();
+        g_cancel = false;
+        if (next.reload(was)) p = std::move(next);
         return;
     }
     if (p.path == "sdmc:/") return;
@@ -1598,10 +1654,13 @@ static void resetDrivePanels() {
         p.path = "sdmc:/"; p.cur = 0; p.scroll = 0; p.reload();
     }
 }
-static void openFreshDrivePanel() {
-    Pane& p = panes[active];
-    p.drive = true; p.dstack.clear(); p.marks.clear(); p.items.clear(); p.filter.clear();
-    p.setDrivePath(); p.cur = 0; p.scroll = 0; p.reload();
+static void openFreshDrivePanel(const std::string& rootReference = "root") {
+    Pane next = panes[active];
+    next.drive = true; next.dstack.clear(); next.marks.clear(); next.items.clear(); next.filter.clear();
+    next.driveRootReference = rootReference; next.driveRootResolved = false; next.driveRootId.clear();
+    next.rootBoundaryLogged = false; next.setDrivePath(); next.cur = 0; next.scroll = 0;
+    g_cancel = false;
+    if (next.reload()) panes[active] = std::move(next);
 }
 static void logoutAll() {
     bool saved = gd::logout();
@@ -1612,6 +1671,7 @@ static void logoutAll() {
 // O mesmo caminho atende inicialização, menu central e menu rápido.
 // Falha transitória mantém a conta salva e nunca abre OAuth automaticamente.
 static void restoreDriveForMenu() {
+    if (!awaitDrivePreparation()) return;
     if (gd::isLoggedIn() || !gd::autoLoginAvailable()) return;
     OperationScope operation;
     g_cancel = false;
@@ -1619,10 +1679,14 @@ static void restoreDriveForMenu() {
     if (gd::netInit()) gd::loadSavedLogin();
 }
 static std::string driveMenuLabel() {
+    if (gd::preparation::running()) return "Google Drive (preparando sessão)";
+    gd::preparation::finish();
+    if (!sfm::paths::storageReady) return "Google Drive (configuração protegida)";
     const auto status = gd::sessionStatus();
     return "Google Drive (" + (status.connected ? std::string("Conectado") : gd::connectionLabel()) + ")";
 }
 static void cloudMenu() {
+    if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
     restoreDriveForMenu();
     for (;;) {
@@ -1644,7 +1708,7 @@ static void cloudMenu() {
                 continue;
             }
             if (session.connected) {
-                if (panes[active].drive) panes[active].reload();
+                if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
                 else openFreshDrivePanel();
                 return;
             } else if (session.saved) {
@@ -1992,6 +2056,8 @@ static void transferQueueMenu() {
 }
 
 static void networkDiagnostic() {
+    if (gd::preparation::running()) { message("Diagnóstico de rede", wifi::diagnostics() + "\nDrive: preparação em segundo plano."); return; }
+    gd::preparation::finish();
     message("Diagnóstico FTP / Drive", wifi::diagnostics() + "\nDrive: " + gd::networkDiagnostics());
 }
 static void wifiMenu() {
@@ -2038,6 +2104,7 @@ static void wifiMenu() {
     }
 }
 static void downloadsMenu() {
+    if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Downloads do Drive");
     while (!g_quit && !g_session.menuPending) {
         std::vector<gd::downloads::Job> jobs;
@@ -2108,7 +2175,7 @@ static void downloadsMenu() {
         }
     }
 }
-static sfm::migration::Result verifyMigration(bool recheck) {
+static sfm::migration::Result verifyMigration(bool recheck, bool startup = false) {
     uint64_t last = 0;
     sfm::migration::Phase latest;
     return sfm::migration::run(
@@ -2120,14 +2187,21 @@ static sfm::migration::Result verifyMigration(bool recheck) {
             if (!changed && !(phase.total && phase.completed >= phase.total) && now - last < 80)
                 return;
             last = now;
-            OperationPanel panel("Organização dos dados", phase.name,
-                                 phase.name == "Migração concluída" ? "Verificação finalizada. Dados preservados."
-                                 : phase.total ? std::to_string(std::min(phase.completed, phase.total)) + " de " +
-                                       std::to_string(phase.total) + " arquivos conferidos"
-                                 : "Os dados anteriores permanecem preservados.");
-            panel.done = phase.completed; panel.total = phase.total;
-            panel.active = phase.name != "Migração concluída";
-            panel.draw(now / 120);
+            if (startup) {
+                const auto label = phase.name == "Copiando e conferindo arquivos" ? "Organizando dados do aplicativo" :
+                                   phase.name == "Conferindo novamente os originais" ? "Conferindo integridade dos dados" :
+                                   phase.name == "Migração concluída" ? "Dados verificados" : "Verificando dados do aplicativo";
+                drawSplash(label, phase.completed, phase.total, now / 80);
+            } else {
+                OperationPanel panel("Organização dos dados", phase.name,
+                                     phase.name == "Migração concluída" ? "Verificação finalizada. Dados preservados."
+                                     : phase.total ? std::to_string(std::min(phase.completed, phase.total)) + " de " +
+                                           std::to_string(phase.total) + " arquivos conferidos"
+                                     : "Os dados anteriores permanecem preservados.");
+                panel.done = phase.completed; panel.total = phase.total;
+                panel.active = phase.name != "Migração concluída";
+                panel.draw(now / 120);
+            }
             present();
         });
 }
@@ -2161,6 +2235,8 @@ static void logsMenu() {
                         "\nMigração: " + g_migrationState.stage +
                         " errno=" + std::to_string(g_migrationState.code) + "\n" + g_migrationState.detail);
         else if (choice == 1) {
+            if (gd::preparation::running()) { message("Verificação adiada", "Aguarde o fim da preparação do Drive antes de verificar a migração."); continue; }
+            gd::preparation::finish();
             auto state = verifyMigration(true);
             g_migrationState = state;
             sfm::paths::storageReady = state.ready;
@@ -2169,6 +2245,7 @@ static void logsMenu() {
                 g_hist = loadLines("historico.txt");
                 g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
             }
+            if (state.ready) { g_initNotice.clear(); startDrivePreparation(); }
             message("Verificação da migração", migrationSummary(state));
         }
     }
@@ -2469,7 +2546,7 @@ static void transfersMenu() {
     while (!g_quit && !g_session.menuPending) {
         std::vector<gd::downloads::Job> jobs;
         unsigned invalid = 0;
-        bool known = gd::pendingDownloads(jobs, invalid);
+        bool known = !gd::preparation::running() && sfm::paths::storageReady && gd::pendingDownloads(jobs, invalid);
         std::string status =
             "Fila local: " + std::to_string(g_transferQueue.size()) + " tarefa(s)" +
             "\nFTP: " + (wifi::running() ? std::string("ativo") : std::string("desligado")) + "\nDrive: " +
@@ -2533,7 +2610,7 @@ static void quickMenu(bool operationActive) {
         ~Reset() { g_quickOpen = false; }
     } reset;
     nav::MenuScope level(g_menuStack, "Menu rápido");
-    if (!operationActive) restoreDriveForMenu();
+    if (!operationActive && gd::preparation::state() == gd::preparation::State::Idle) startDrivePreparation();
     while (!g_quit && !g_session.menuPending) {
         int choice = modal("Menu rápido",
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
@@ -2790,6 +2867,42 @@ static void handleInput() {
 
 // ---------------------------------------------------------------- main
 
+static void initializeLocalUi() {
+    g_startupBusy = true;
+    drawSplash("Preparando o aplicativo"); present();
+    auto migration = verifyMigration(false, true);
+    g_migrationState = migration;
+    sfm::paths::storageReady = migration.ready;
+    std::string warning;
+    if (migration.ready) {
+        if (!sfm::migration::retireLegacyExecutables(warning)) {
+            sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0, warning);
+            g_initNotice = "Instalação precisa de atenção; detalhes em Sistema.";
+        }
+        sfm_diag::write("INICIO", "etapa=migracao-verificada pronta=1");
+    } else {
+        g_initNotice = "Configurações protegidas: conclua a migração em Sistema.";
+        int choice = modal("Preparação dos dados não concluída", migrationSummary(migration),
+                           {"Continuar no aplicativo", "Detalhes técnicos"});
+        if (choice == 1) message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +
+                                  std::to_string(migration.code) + "\n" + migration.detail);
+    }
+    if (g_quit) { g_startupBusy = false; return; }
+    gd::setNetworkPump(driveNetworkPump);
+    drawSplash("Carregando pastas locais"); present();
+    if (sfm::paths::storageReady) {
+        g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
+        std::string error;
+        if (g_updates.check(true,error)) g_autoAttempt = g_updates.status().attempt;
+        else g_updateNotice = updateSimple();
+    }
+    g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
+    refreshSpace(); panes[0].reload(); panes[1].reload();
+    g_startupBusy = false;
+    drawMain(); present();
+    startDrivePreparation();
+}
+
 int main(int argc, char** argv) {
     if (argc > 0 && argv && argv[0])
         g_executable = argv[0];
@@ -2802,49 +2915,16 @@ int main(int argc, char** argv) {
     hidInitializeTouchScreen();
 
     const bool graphicsReady = initialize();
-    g_startupBusy = true;
-    sfm::migration::Result migration;
-    std::string installationWarning;
-    if (graphicsReady)
-        migration = verifyMigration(false);
-    g_migrationState = migration;
-    sfm::paths::storageReady = migration.ready;
-    if (migration.ready && !sfm::migration::retireLegacyExecutables(installationWarning))
-        sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0,
-                        installationWarning);
-
     if (graphicsReady) {
-        if (!installationWarning.empty())
-            message("Instalação / cópias preservadas", installationWarning);
-        if (migration.ready)
-            message("Verificação da migração", migrationSummary(migration));
-        if (!migration.ready) {
-            int choice = modal("Migração não concluída", migrationSummary(migration),
-                               {"Continuar no aplicativo", "Detalhes técnicos"});
-            if (choice == 1)
-                message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +
-                                                 std::to_string(migration.code) + "\n" + migration.detail);
-        }
-        gd::setNetworkPump(driveNetworkPump);
-        g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
-        std::string updateError;
-        if (sfm::paths::storageReady) {
-            if (g_updates.check(true, updateError))
-                g_autoAttempt = g_updates.status().attempt;
-            else
-                g_updateNotice = updateSimple();
-        }
-        g_favs = loadLines("favoritos.txt");
-        g_hist = loadLines("historico.txt");
-        refreshSpace();
-        panes[0].reload();
-        panes[1].reload();
-        restoreDriveForMenu();
-        g_startupBusy = false;
+        initializeLocalUi();
+        uint64_t lastFrame = progressNowMs();
         int frame = 0;
         while (!g_quit && appletMainLoop()) {
             padUpdate(&pad);
             updateTouch();
+            const auto now = progressNowMs();
+            if (now - lastFrame > 60000) startDrivePreparation();
+            lastFrame = now;
             pump();
             handleInput();
             if (g_session.menuPending && !g_quit) globalMenu();
@@ -2863,6 +2943,7 @@ int main(int argc, char** argv) {
     }
 
     g_updates.stop();
+    gd::preparation::stop();
     gd::setNetworkPump({});
     wifi::stop();
     gd::netExit();
