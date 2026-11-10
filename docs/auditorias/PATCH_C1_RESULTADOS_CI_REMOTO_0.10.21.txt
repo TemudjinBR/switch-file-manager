@@ -1,0 +1,111 @@
+SWITCH FILE MANAGER — PATCH C1 — RESULTADOS REAIS DO CI REMOTO
+Data: 10/11/2026 — America/Sao_Paulo.
+Registro posterior ao término do run; timestamps dos trechos brutos abaixo estão em UTC.
+
+AUTORIZAÇÃO E ESCOPO
+Autorização expressa do proprietário para aplicar exclusivamente o patch C1 do BLOCO_7_MATRIZ_ALTERNATIVAS_CI_REMOTO_0.10.21.txt, fazer commit/push na branch auxiliar, executar os dois jobs independentes e registrar resultados. Nenhuma autorização de PR, merge, publicação de binários/Release, tag, alteração de workflow legado, proteção, permissão administrativa ou código funcional foi utilizada.
+
+IDENTIDADES E PRÉ-VOO
+Repositório: https://github.com/TemudjinBR/switch-file-manager
+Branch autorizada: codex/ci-independente-preintegracao-0-10-21.
+Head inicial remoto/local: 865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6.
+Commit de implementação C1 efetivamente testado: 7b04e86666207a98e6eb7a979754367930691870.
+Pai: 865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6.
+Árvore do commit testado: 5816b8b037c6f06610c1687b918f0e6432690d5c.
+Base funcional do PR #1: 84e3f769e69380bfae74f7a23a0e3c67f7a9188e.
+main preservada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+Branch do PR #11 preservada: 1931ecfcd9346317324422862bde696a8985bb6b.
+PRs abertos consultados antes do push: dez, sem PR da branch auxiliar. Nenhum PR criado/retargetado.
+Os SHAs foram conferidos por git ls-remote; o patch foi extraído do relatório e aplicado por git apply --unidiff-zero, após --check. O primeiro commit mudou somente .github/workflows/sfm-preintegracao.yml: 12 inserções e 4 remoções, exatamente C1.
+
+VERIFICAÇÃO DOS GATILHOS E SEGURANÇA
+O novo workflow aceita push somente da branch auxiliar autorizada e conserva os eventos pull_request previamente declarados (nenhum PR aberto). Os outros workflows versionados aceitam push apenas em main ou eventos dispatch/call; o push auxiliar não corresponde aos seus gatilhos. Não foi disparado workflow legado intencionalmente.
+permissions permanece contents:read; checkout persist-credentials:false; action e imagem continuam fixadas; nenhum secret pessoal, upload/download-artifact ou script de publicação foi acrescentado.
+SHA-256 do YAML executado: 23208b5c36eb5f85258ff7e0a9769801483e7721a9607b6cd6bdf0e09da98261.
+Validações locais executadas: verificação do patch documentado, invariantes de eventos/permissões/ausência de uploads, actionlint 1.7.7 sem diagnósticos e git diff --check. Nenhuma correção adicional de workflow foi necessária após C1.
+
+RUN REAL E RESULTADOS
+URL: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044
+Workflow: SFM Pre-integracao; ID independente 413534891.
+Caminho: .github/workflows/sfm-preintegracao.yml.
+Evento confirmado pela API: push.
+head_sha confirmado: 7b04e86666207a98e6eb7a979754367930691870.
+head_branch: codex/ci-independente-preintegracao-0-10-21.
+Estado final retornado pela API: completed; conclusion=success.
+Criado em 2026-11-10T16:47:11Z (UTC), equivalente a 10/11/2026 13:47:11 em America/Sao_Paulo.
+Check Runs: sfm-pre-tests e sfm-pre-build, ambos success, github-actions/app_id=15368, associados ao SHA testado. Contextos observados reais, não status criados artificialmente.
+
+sfm-pre-tests — job 129976492079, completed/success.
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044/job/129976492079
+193 casos em 109.600 s, OK (skipped=3): 190 executados; três verificações dependentes de binários dispensadas só nessa etapa host.
+sfm-pre-build — job 129977715243, completed/success.
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42858090044/job/129977715243
+Guard de dependência, checkout, identidade Git, compilação, validadores, suíte nativa e preservação de arquivos versionados passaram. 193 testes em 104.188 s, OK; ZERO dispensas. Os três casos de binário foram incluídos nessa rodada integral. Não somar as duas rodadas como 386 casos distintos e não tratar isso como testes físicos.
+
+SHA DO EVENTO VERSUS CHECKOUT
+Ambos os logs registram evento=push, ref exata da branch auxiliar e checkout=sha_evento=head=7b04e86666207a98e6eb7a979754367930691870.
+Campo base vazio: NÃO APLICÁVEL, pois não é evento de PR.
+Não existe merge sintético de PR nesse run e não foi usado o merge histórico 460f60a como identidade atual. A árvore/pai concretos estão registrados nos logs.
+
+COMPILAÇÃO REAL, TEMPORÁRIA E SEM DISTRIBUIÇÃO
+A base funcional do PR #1 continua VERSION=0.10.13. A missão tem referência 0.10.21, mas NÃO foi compilada uma nova versão do aplicativo 0.10.21 neste run.
+Ambos os validadores confirmaram versão 0.10.13 e build v0.10.13-94550ed73efa:
+- SwitchFileManager.nro: 1.033.944 bytes, título Switch File Manager.
+  SHA-256 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb.
+- SfmUpdateHelper.nro: 386.776 bytes, título Atualizador do Switch File Manager.
+  SHA-256 ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b.
+As evidências são logs de make, validadores NRO/ASET/NACP/versão/build e testes reais no runner. Não houve download ou conferência adicional dos bytes fora do runner: os NROs não foram hospedados/disponibilizados. São produtos temporários de CI, não pacote experimental entregue nem instalação no Switch.
+Avisos existentes do compilador/terceiros não foram ocultados ou apresentados como erro corrigido; consultar log integral para detalhes. Não houve falha que exigisse alterar código funcional.
+
+AUSÊNCIA DE PUBLICAÇÃO
+github_fetch_workflow_run_artifacts para 42858090044 retornou artifacts=[] após conclusão. Zero artefatos nesse run, comprovado pela API e pela ausência de passos de upload. Isso não afirma ausência global de artefatos antigos/outros runs.
+Consulta de Releases retornou somente v0.10.7, publicada em 05/11/2026. Nenhuma Release ou tag criada por esta missão. Nenhum git push para main ou branches #1/#11, merge, mudança administrativa ou funcional.
+
+TRECHOS RELEVANTES DO LOG HOST (UTC)
+2026-11-10T16:47:19.2372402Z evento=push
+2026-11-10T16:47:19.2372871Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
+2026-11-10T16:47:19.2373610Z head=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:47:19.2374222Z base=
+2026-11-10T16:47:19.2374689Z sha_evento=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:47:19.2394487Z checkout=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:47:19.2410245Z commit=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:47:19.2411048Z parents=865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6
+2026-11-10T16:47:19.2411578Z tree=5816b8b037c6f06610c1687b918f0e6432690d5c
+2026-11-10T16:49:09.0389561Z Ran 193 tests in 109.600s
+2026-11-10T16:49:09.0389837Z OK (skipped=3)
+
+TRECHOS RELEVANTES DO LOG NATIVO (UTC)
+2026-11-10T16:49:31.3943395Z evento=push
+2026-11-10T16:49:31.3944447Z ref=refs/heads/codex/ci-independente-preintegracao-0-10-21
+2026-11-10T16:49:31.3945585Z head=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:49:31.3946316Z base=
+2026-11-10T16:49:31.3946987Z sha_evento=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:49:31.3960020Z checkout=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:49:31.3975899Z commit=7b04e86666207a98e6eb7a979754367930691870
+2026-11-10T16:49:31.3977059Z parents=865abb8a2dd6f6d3947a3964fbf68deb3db8c7b6
+2026-11-10T16:49:31.3977502Z tree=5816b8b037c6f06610c1687b918f0e6432690d5c
+2026-11-10T16:49:54.1594460Z built ... SwitchFileManager.nro
+2026-11-10T16:49:58.3010391Z built ... SfmUpdateHelper.nro
+2026-11-10T16:49:58.3363153Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SwitchFileManager.nro', 'bytes': 1033944, 'versao': '0.10.13', 'titulo': 'Switch File Manager'}
+2026-11-10T16:49:58.3713421Z {'build': 'v0.10.13-94550ed73efa', 'arquivo': 'SfmUpdateHelper.nro', 'bytes': 386776, 'versao': '0.10.13', 'titulo': 'Atualizador do Switch File Manager'}
+2026-11-10T16:49:58.3798446Z 82095b325d05911c8350bc941a55f8fd1c66295238a511c35bca0336a95ef5bb  SwitchFileManager.nro
+2026-11-10T16:49:58.3817171Z ac93ae86f83a51facbc84e7183786f9c8ff3f1582f91cb9ea873cf9f7bf1a77b  SfmUpdateHelper.nro
+2026-11-10T16:51:42.7569786Z Ran 193 tests in 104.188s
+2026-11-10T16:51:42.7570146Z OK
+2026-11-10T16:51:42.7962700Z Casos nativos aprovados sem dispensas: 193
+
+FONTES DE LEITURA E REPRODUÇÃO
+GET https://api.github.com/repos/TemudjinBR/switch-file-manager/actions/runs/42858090044
+GET /commits/7b04e86666207a98e6eb7a979754367930691870/check-runs?per_page=100
+Ferramentas github_fetch_workflow_run_jobs, github_fetch_workflow_job_logs e github_fetch_workflow_run_artifacts nos IDs acima. Leituras de sucesso normalizadas, sem inventar status HTTP bruto quando não exposto.
+Git: show do patch documentado e diff do commit C1; ls-remote dos quatro refs; leitura do workflow e checks de escopo antes do commit/push. Não foram tentados endpoints administrativos/URLs alternativas, nem se usaram tokens pessoais para contornar restrições.
+
+PUBLICAÇÃO DESTE RELATÓRIO
+Este TXT é publicado na mesma branch auxiliar em commit exclusivamente documental posterior ao SHA testado. A mensagem [skip ci] evita recompilação redundante causada somente pelo relatório; não altera workflow ou seus gates e NÃO declara o head documental aprovado por testes. O run/SHAs aprovados são exatamente os acima, não o commit autorreferente do relatório. Nenhum status falso ou alias de check criado.
+O SHA documental remoto é confirmado na entrega. O diff total autorizado desde 865abb8 contém somente C1 no workflow novo e este relatório; fontes/Makefile/VERSION/assets/workflows legados/políticas permanecem intactos.
+
+LIMITES E ESTADO FINAL
+C1 e seus dois checks por push isolado foram VALIDADOS REMOTAMENTE COM SUCESSO; a circularidade com o workflow build.yml deixou de ser dependência para esta primeira validação independente.
+Não se comprova com isso execução por pull_request em base não padrão, integração da cadeia, proteção efetiva da main, disponibilidade de revisor humano, runtime global do legado, homologação integral ou autorização de Release. release_policy.py continua exigindo contexts tests/build e workflow antigo: promoção permanece BLOQUEADA.
+0.10.21 EXPERIMENTAL preservada, com cinco cenários físicos aprovados por relato do proprietário, não executados pelo Codex. Testes físicos antigos 6/tamanho e 19/FTP SUSPENSOS, sem reexecução ou solicitação; testes automatizados com fixtures não são reteste físico desses itens.
+Nenhuma próxima etapa administrativa/funcional fica autorizada automaticamente.
