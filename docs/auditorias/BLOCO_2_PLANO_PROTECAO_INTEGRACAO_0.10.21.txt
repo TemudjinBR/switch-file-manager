@@ -1,0 +1,48 @@
+SWITCH FILE MANAGER — BLOCO 2
+PLANO DE PROTEÇÃO E INTEGRAÇÃO — NÃO APLICADO
+10/11/2026 — America/Sao_Paulo
+
+Referência congelada: main db81e91ff73852a933f8c93a5d4177c3a98de2f0; candidata documental 2b4c3d1e909c76a5d6b7b5d3a98bddee0db13bf5. Detalhes por SHA e diff em BLOCO_2_AUDITORIA_INTEGRACAO_0.10.21.txt, na mesma pasta. Este plano depende de análise independente pela direção técnica e de autorizações futuras do proprietário. Não autoriza execução.
+
+1. PRÉ-REQUISITOS E PONTOS DE APROVAÇÃO
+Aprovação A: direção técnica analisa os três relatórios, devolve achados ou recomenda próxima etapa. O Bloco 2 não é considerado homologado pelo próprio executor.
+Aprovação B: proprietário autoriza explicitamente desenho/aplicação administrativa de proteção, por capacidade administrativa legítima; leitura atual não prova permissão de escrita. Nenhuma credencial pessoal deve ser solicitada ou restrição contornada.
+Aprovação C: proprietário autoriza separadamente a integração de SHAs revisados e o modo de rollback. Não autorizar automaticamente publicação ou downgrade no aparelho. Registrar onde ficam checkpoints e os commits aceitos.
+Aprovação D: eventual promoção só após escopo físico definido, artefatos identificados e aprovação explícita de publicação vinculada ao head final, versão e hashes. Os cinco testes relatados não atendem sozinhos esse gate.
+
+2. DESENHO DE PROTEÇÃO PROPOSTO, SEM ALTERAR CONFIGURAÇÃO
+- Exigir PR para main; bloquear push direto, force-push e deleção; aplicar também aos administradores e não criar exceção de bypass para robô/proprietário como atalho.
+- Checks publicados observados: tests e build, app github-actions (ID 15368). Ambos existem nos heads de todos os dez PRs consultados; o build do HEAD documental estava em execução na consulta inicial e foi confirmado como success no encerramento da redação. Não tornar promote-stable ou publish-experimental obrigatórios: são condicionais/skipped e dependem de autorização; isso pode criar ciclo de promoção ou exigência indevida.
+- Exigir conclusão com sucesso dos dois checks no SHA final; validar pelo GitHub os nomes/contextos efetivamente exigidos, pois chamadas reutilizáveis podem usar nomes compostos. Não presumir que contexto vazio ou mero status legado pending seja prova de execução. Não inventar nomes de checks para satisfazer configuração.
+- Exigir revisão independente e resolução de conversas. Aprovações antigas devem ser revistas quando houver alteração substancial; tornar obsoletas aprovações após novos commits conforme política aprovada. Se só houver o proprietário, ele não pode aprovar o próprio PR no GitHub: disponibilidade de revisor elegível é pendência, não justificativa para bypass.
+- A atualização da branch com a base pode ser exigida quando o fluxo estiver reconciliado. Numa cadeia longa, ativar requisito estrito sem preparar as branches pode multiplicar builds e bloquear o fluxo; planejar a convergência antes, sem desativar tests/build. Merge queue não é pressuposta: depende de suporte/configuração e checks específicos ainda não auditados para merge_group.
+- Não exigir histórico linear simultaneamente à estratégia de merge commits proposta. Se a política preferir squash/linear, resolver antes o efeito de perda de ancestralidade descrito abaixo.
+- Guardar evidência anterior/posterior de regras e testar a eficácia numa futura operação autorizada; não confundir gravação de um JSON com aplicação real de proteção. Privilégios organizacionais e bypass de administradores precisam de verificação pelo acesso autorizado disponível.
+
+3. SEQUÊNCIA CONCRETA DE INTEGRAÇÃO FUTURA
+0) Reconsultar main e todos os heads/bases/checks/reviews; comparar com snapshot do relatório. Qualquer mudança não revisada interrompe o plano. Preservar referências/checkpoints locais dos SHAs; não mover tags existentes nem publicar tags só para congelar a auditoria.
+1) Revisar o cumulativo de 48 commits/284 arquivos, incluindo alterações de infraestrutura, código e dados. Aprovar o escopo e cada elo: main -> #1 -> #2 -> #3 -> #4 -> #5 -> #6 -> #7 -> #8 -> #9 -> #11. Não anexar automaticamente a branch externa copilot-write-validation ou outras branches obtidas pelo fetch.
+2) Planejar, com autorização própria, branch descartável de ensaio de integração para as bases exatas e checks pertinentes. A auditoria atual não a criou. CI dos heads não equivale a CI dos futuros merge commits. Sem publicação nos ensaios.
+3) Aplicar somente a proteção previamente aprovada. Antes de qualquer ação em main, revisar o workflow legado: push/main ou dispatch pode gerar commit e Release. A revisão que entrar primeiro deve substituir esse comportamento por validação sem publicação automática. Não executar o workflow legado para testar a proteção.
+4) Integrar primeiro #1 por merge commit após revisão/CI e autorização de integração. Confirmar que o conteúdo do merge corresponde ao esperado, que o workflow seguro está efetivamente na main e que os novos checks passaram. Não disparar promote-stable/publish-experimental.
+5) Reconciliar #2: confirmar que o head de #1 é ancestral da main após o merge; verificar a base exibida pelo GitHub (não depender de retarget automático). Somente com autorização, mudar a base de #2 para main e revisar o diff residual; trazer avanço da main por merge de atualização se necessário para checks/estrito, sem rebase destrutivo. Validar head/resultado novos antes do merge.
+6) Repetir a disciplina para #3, #4, #5, #6, #7, #8 e #9, um por vez, checando árvore, workflow, CI, escopo e autorização a cada parada. Os heads futuros podem diferir dos congelados após merges de atualização; novo SHA exige evidência correspondente.
+7) Só então reconciliar #11 com main, revisar o residual funcional/documental e validar a identidade final. Nunca retargetar #11 diretamente para main antes de reconciliar ancestrais: isso esconderia o escopo já embutido como se fosse uma mudança isolada pequena.
+8) Após integração aprovada, revisar versão/canal/documentação/artefatos e lacunas físicas para eventual proposta de publicação. Preservar 5/5 como relato da build informada, sem transferir homologação automaticamente para novos binários. Nem integração de código nem CI verde autorizam Release.
+
+4. MERGE COMMITS VERSUS SQUASH/REBASE
+Merge commits preservam os IDs dos 48 commits e permitem provar que cada base antiga está alcançável na main. Facilitam comparação e reversão localizada; ainda exigem teste do resultado da mesclagem com uma main que evoluiu.
+Squash mantém o conteúdo agregado, mas troca a identidade dos ancestrais: PRs descendentes podem reapresentar commits já incorporados, produzir diffs grandes ou conflitos espúrios. Rebase reescreve os commits dos descendentes e pode exigir force-push, não autorizado. Evitar ambos para esta cadeia. Se uma política futura os exigir, interromper e preparar plano separado de reconstrução/reconciliação explícita com mapa de commits/árvores, mantendo branches originais; não executar sob autorização de merge simples.
+Fast-forward não substitui revisões e critérios de PR; não usar push direto de toda a cadeia para main como atalho.
+
+5. CRITÉRIOS DE PARADA
+Head/base divergentes; árvore inesperada; conflito; patch duplicado; workflow de publicação automática restaurado; revisão ausente; proteção não efetiva; check obrigatório sem execução ou falho; binários/hashes diferentes dos aprovados; dados de homologação inventados/incompletos; escopo de risco sem decisão do proprietário. Parar e registrar, sem forçar, contornar ou preencher aprovação fictícia.
+A suspensão de 6/19 permanece: este plano não solicita reativação e não promete homologação integral de FTP/tamanho. Direção técnica e proprietário precisam decidir escopo e restrições de eventual lançamento, sem converter suspensão em aprovação.
+
+6. ROLLBACK FUTURO, SOB AUTORIZAÇÃO
+Antes de cada merge, guardar SHA anterior de main, merge commit produzido, árvore e estado do pipeline. Em falha, interromper a sequência e qualquer publicação; criar PR de reversão explícita, geralmente revert -m 1 do merge afetado, revisando exatamente o patch e o resultado. Reverter dependentes em ordem inversa quando necessário; não usar reset/force-push, não apagar PRs/branches/tags ou histórico.
+Cuidado especial com #1: sua reversão integral pode restaurar workflow que escreve em main/publica Release. Separar reversão funcional da preservação dos mecanismos seguros de validação/publicação; qualquer mudança de workflow precisa de revisão específica. Não desligar proteção para conseguir reverter.
+Rollback de código não é rollback de dados no SD. Não restaurar tokens, journals ou configurações antigas automaticamente; preservar cópias e compatibilidade. Não instalar/downgradear no Switch nesta etapa. Uma Release futura, se vier a existir, exige procedimento próprio de retirada/substituição sem mover tags ou sobrescrever binários; não existe autorização atual para isso.
+
+7. RESULTADO DESTA ETAPA
+Plano somente documental. Nada aplicado à main, bases, proteção, workflows ou binários. Próxima ação permitida por esta entrega: análise independente dos relatórios; qualquer execução descrita acima requer a aprovação correspondente.
