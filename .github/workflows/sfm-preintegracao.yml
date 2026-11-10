@@ -1,6 +1,8 @@
 name: SFM Pre-integracao
 
 on:
+  push:
+    branches: [codex/ci-independente-preintegracao-0-10-21]
   pull_request:
     branches: [main, codex/reorganizacao-estabilizacao]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -26,13 +28,16 @@ jobs:
           persist-credentials: false
       - name: Registrar a identidade efetivamente testada
         env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EVENT_MERGE_SHA: ${{ github.sha }}
           WORKFLOW_REF: ${{ github.workflow_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
             "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
           actual=$(git rev-parse HEAD)
           printf 'checkout=%s\n' "$actual"
@@ -66,15 +71,18 @@ jobs:
           persist-credentials: false
       - name: Validar contexto Git e registrar a revisão nativa
         env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EVENT_MERGE_SHA: ${{ github.sha }}
           WORKFLOW_REF: ${{ github.workflow_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           # Confiança somente no checkout efêmero deste runner/container.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          printf 'head=%s\nbase=%s\nmerge_evento=%s\nworkflow=%s\n' \
+          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
             "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
           actual=$(git rev-parse HEAD)
           printf 'checkout=%s\n' "$actual"
