@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.18 experimental — ajuda e navegação intuitiva</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.19 experimental — ajuda legível e acesso direto ao Drive</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,18 +19,18 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/organizacao-logs-atualizacao-0-10-17...codex/ux-ajuda-menus-0-10-18">Candidata 0.10.18</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/ux-ajuda-menus-0-10-18...codex/legibilidade-drive-progresso-0-10-19">Candidata 0.10.19</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
 ---
 
-## Revisão corrente — 0.10.18 experimental
+## Revisão corrente — 0.10.19 experimental
 
-**Ajuda e atalhos** está disponível na tela inicial e no menu. Descrições acompanham a opção destacada; **−** abre o menu rápido, com Drive, FTP e saída confirmada. Ambos analógicos navegam; B volta um nível. Atualizações começa pelas ações e distingue consulta nova, cache e falha. Limpar favoritos remove somente referências com confirmação. [Guia da revisão](docs/UX_0_10_18.md).
+Ajuda em cartões e capítulos, descrições maiores e com mais contraste, sessão Drive compartilhada pelos acessos central/rápido e carregamentos sem atalhos FTP fora de contexto. +, X, −, dois analógicos e os recursos existentes são preservados. [Detalhes da candidata](docs/CORRECOES_UX_0_10_19.md).
 
-O [relato físico da 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preserva suas aprovações, sem homologação completa. A criação da raiz foi confirmada, mas **origens legadas não foram testadas em hardware**, pois haviam sido removidas manualmente. **Testes antigos 6 e 19 permanecem PENDENTES/SUSPENSOS**; seguir somente o [checklist UX desta revisão](docs/CHECKLIST_UX_0_10_18.md). Históricos abaixo não convocam novos retestes.
+O [relato físico da 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md) registra aprovações e defeitos, sem homologação completa. **Testes físicos antigos 6 e 19 continuam PENDENTES/SUSPENSOS**; somente o [checklist focado](docs/CHECKLIST_UX_0_10_19.md) se aplica à candidata. Não houve merge, Release ou instalação no console.
 
 ## Histórico — 0.10.17 experimental
 

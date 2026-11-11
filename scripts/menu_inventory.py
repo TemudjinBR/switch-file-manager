@@ -81,7 +81,7 @@ def inventory(root=ROOT):
         code = masked(text)
         functions = list(
             re.finditer(
-                r"^\s*(?:static\s+)?[\w:<>,&* ]+\s+([\w:~]+)\s*\([^;{}]*\)\s*\{",
+                r"^\s*(?:static\s+)?[\w:<>,&* ]+\s+([\w:~]+)\s*\([^;{}]*\)\s*(?:const\s*)?\{",
                 code,
                 re.M,
             )
@@ -153,7 +153,7 @@ def markdown(entries):
     ]
     for entry in entries:
         label = (
-            entry["titulo_expr"].replace("\n", " ").replace("|", "\\|").replace("`", "")
+            entry["titulo_expr"].replace("\n", " ").replace("|", "\\|").replace("`", "").replace("[", "\\[").replace("]", "\\]")
         )
         rows.append(
             f"| {entry['id']} | {entry['arquivo']}:{entry['linha']} | {entry['funcao']} | {entry['tipo']} | {label} |"

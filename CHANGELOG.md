@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.19 — experimental (08/11/2026)
+
+- Descrições maiores e com mais contraste; ajuda em categorias/cartões e capítulos paginados.
+- Sessão Drive restaurada pelo mesmo caminho nos menus central e rápido, sem OAuth automático em falha e sem reabrir sessão já válida.
+- Progresso/carregamento com texto completo e controles contextuais, sem Y iniciar/parar FTP.
+- Preservado o [relato físico 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
+
 ## 0.10.18 — experimental (08/11/2026)
 
 - Ajuda interna e descrições contextuais, ações do atualizador visíveis desde a primeira página, + com Ajuda/Sair, − com menu rápido e confirmações seguras.

@@ -104,8 +104,8 @@ jobs:
         with:
           name: SwitchFileManager-checklist-UX
           path: |
-            docs/CHECKLIST_UX_0_10_18.md
-            docs/RESULTADOS_FISICOS_0_10_17.md
+            docs/CHECKLIST_UX_0_10_19.md
+            docs/RESULTADOS_FISICOS_0_10_18.md
           if-no-files-found: error
 
   publish-experimental:

@@ -16,7 +16,7 @@ class UXTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix="sfm-ux-")
         cls.binary = Path(cls.tmp.name) / "ux"
-        files = ["tests/host/ux.cpp", "src/ui/dialog.cpp", "src/ui/renderer.cpp"]
+        files = ["tests/host/ux.cpp", "src/ui/dialog.cpp", "src/ui/renderer.cpp", "src/ui/guide.cpp", "src/ui/operation_panel.cpp"]
         r = subprocess.run(
             [
                 "g++",
@@ -94,3 +94,12 @@ class UXTests(unittest.TestCase):
         text = self.run_mode("guide")
         self.assertIn("Não há promessa de retomada de upload", text)
         self.assertIn("FTP e uploads não fazem parte", text)
+
+    def test_context_font_and_real_palette_contrast_on_focus_and_panels(self):
+        self.run_mode("contrast")
+
+    def test_structured_help_cards_touch_back_and_all_pages_preserve_content(self):
+        self.run_mode("guide-cards")
+
+    def test_operation_scenarios_paginate_without_truncation_or_fake_percent(self):
+        self.run_mode("operation-pages")

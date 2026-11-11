@@ -4,8 +4,10 @@
 #include <algorithm>
 namespace sfm::ui {
 void drawFooter() {
-    fillRound(22, 604, 290, 34, 8, C_PAN2);
-    drawText(fS, "Toque: Ajuda e atalhos", 167, 609, C_TXT, 0, 2);
+    fillRound(20, 602, 294, 38, 9, C_ACC);
+    fillRound(22, 604, 290, 34, 8, C_ACCD);
+    drawText(fM, "?", 35, 607, C_TXT);
+    drawText(fM, "Ajuda e atalhos", 64, 607, C_TXT);
     for (unsigned i = 0; i < navigation::footer.size(); ++i) {
         int bx = 22 + int(i) * 178;
         fillRound(bx, 646, 168, 58, 12, C_PANEL);

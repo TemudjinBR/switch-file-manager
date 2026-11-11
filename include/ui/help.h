@@ -16,6 +16,8 @@ inline std::string description(const std::string &title, const std::string &opti
                "não cancela outras transferências.";
     using Pair = std::pair<const char *, const char *>;
     static const std::vector<Pair> entries = {
+        {"Verificar erro de armazenamento",
+         "Mostra a falha de leitura da conta no SD. Preserva a autorização e não inicia um novo login."},
         {"Confirmar", "Confirma a ação descrita nesta tela. Confira o aviso antes de prosseguir; Cancelar "
                       "mantém o estado atual."},
         {"Abrir o Google Drive",

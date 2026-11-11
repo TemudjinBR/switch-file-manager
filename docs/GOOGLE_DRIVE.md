@@ -84,4 +84,6 @@ Essas mudancas nao implementam retomada de upload nem alteram a autorizacao apro
 
 ## FTP durante navegação e transferências
 
-Na 0.10.12, o callback da thread UI mantém controles durante esperas TCP/TLS: B cancela a operação Drive, Y inicia/para FTP. A primeira ativação FTP exige o aviso existente; parar um serviço libera só sua posse. Não chamar outra API Drive no callback: OAuth/parser/SSL não são reentrantes nem uma API para múltiplas threads. Consultar [concorrência](FTP.md#simultaneidade-ftp--drive--01012) e [downloads](DOWNLOADS_DRIVE.md). A sequência física aprovada de acesso/persistência/reconexão deve ser revalidada sem pedir segredos ao proprietário.
+Na 0.10.19, B solicita cancelamento durante esperas TCP/TLS atendidas pelo callback; − abre o menu rápido com gestão FTP e confirmação. Y não inicia/para FTP nesse contexto. Cada serviço libera somente sua posse de sockets. Não chamar outra API Drive no callback: OAuth/parser/SSL não são reentrantes nem uma API para múltiplas threads. Consultar [concorrência](FTP.md#simultaneidade-ftp--drive--01012) e [downloads](DOWNLOADS_DRIVE.md). A sequência física aprovada de acesso/persistência/reconexão deve ser revalidada sem pedir segredos ao proprietário.
+
+Na candidata 0.10.19, inicialização e menus central/rápido usam a mesma restauração de conta salva. Falha transitória preserva autorização, sem novo OAuth automático; sessão desconectada voluntariamente exige Reconectar conta salva. Acesso repetido ao painel não alterna para o SD. [Evidência e limites](CORRECOES_UX_0_10_19.md).

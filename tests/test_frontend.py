@@ -36,6 +36,8 @@ class FrontendTests(unittest.TestCase):
             "src/ui/renderer.cpp",
             "src/ui/menu_view.cpp",
             "src/ui/dialog.cpp",
+            "src/ui/guide.cpp",
+            "src/ui/operation_panel.cpp",
             "src/ui/about_view.cpp",
             "src/core/paths.cpp",
             "src/storage/filesystem.cpp",
@@ -375,3 +377,75 @@ class FrontendTests(unittest.TestCase):
     def test_direct_transfer_details_use_actual_direction_source_and_destination(self):self.run_case("ux-transfer-context")
 
     def test_modal_back_touch_wins_over_underlying_help_button(self):self.run_case("ux-modal-back-touch")
+
+    def test_quick_drive_restores_valid_saved_session_before_central_menu(self):
+        self.quick_saved_case("ux19-quick-persisted")
+
+    def test_quick_drive_does_not_restore_explicitly_disconnected_account(self):
+        self.quick_saved_case("ux19-quick-disabled")
+
+    def test_quick_drive_failure_preserves_token_without_oauth(self):
+        self.quick_saved_case("ux19-quick-failure")
+
+    def test_quick_drive_reflects_logout_and_explicit_reconnect(self):
+        self.quick_saved_case("ux19-quick-logout")
+
+    def test_quick_drive_retries_transient_startup_restore_without_oauth(self):
+        self.quick_saved_case("ux19-quick-retry")
+
+    def test_quick_drive_unreadable_account_preserves_data_without_new_oauth(self):
+        self.quick_saved_case("ux19-quick-storage")
+
+    def quick_saved_case(self, mode):
+        requests = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def reply(self, status, value):
+                data = json.dumps(value).encode()
+                self.send_response(status); self.send_header('Content-Length', str(len(data)))
+                self.end_headers(); self.wfile.write(data)
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
+                requests.append(('POST', parse_qs(body)))
+                if mode == 'ux19-quick-failure' or (mode == 'ux19-quick-retry' and len(requests) == 1):
+                    self.reply(503, {'error':'temporarily_unavailable'})
+                else: self.reply(200, {'access_token':'fixture-access', 'expires_in':3600})
+            def do_GET(self):
+                requests.append(('GET', self.path))
+                self.reply(200, {'files':[{'id':'fixture-folder','name':'pasta fictícia','mimeType':'application/vnd.google-apps.folder'}]})
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True); worker.start()
+        try:
+            with tempfile.TemporaryDirectory(prefix='sfm-quick-saved-') as directory:
+                root = Path(directory); (root/'sdmc:/fixtures').mkdir(parents=True)
+                legacy = root/'legacy'; legacy.mkdir()
+                creds = json.dumps({'installed':{'client_id':'fixture-id','client_secret':'fixture-secret'}})
+                (legacy/'google.json').write_text(creds)
+                (legacy/'token.txt').write_text('fixture-refresh')
+                if mode == 'ux19-quick-storage': (legacy/'drive-account.json').write_text('{fixture-corrompida')
+                if mode == 'ux19-quick-disabled': (legacy/'login.disabled').write_text('1')
+                result = subprocess.run([str(self.binary), mode, str(server.server_port)], cwd=root, capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                if mode == 'ux19-quick-storage': self.assertEqual((legacy/'drive-account.json').read_text(), '{fixture-corrompida')
+                self.assertEqual((legacy/'token.txt').read_text(), 'fixture-refresh')
+                self.assertEqual((legacy/'google.json').read_text(), creds)
+                posts = [body for method, body in requests if method == 'POST']
+                self.assertEqual(len(posts), 0 if mode.endswith(('disabled','storage')) else 2 if mode.endswith(('logout', 'retry')) else 1)
+                self.assertTrue(all(body.get('grant_type') == ['refresh_token'] for body in posts))
+        finally:
+            server.shutdown(); server.server_close(); worker.join()
+
+    def test_progress_y_never_starts_ftp_and_busy_footer_has_only_available_controls(self):
+        self.run_case('ux19-no-ftp-controls')
+
+    def test_structured_help_back_returns_to_categories_before_closing(self):
+        self.run_case('ux19-help-back')
+
+    def test_actual_migration_screen_has_no_unavailable_footer_or_clipped_text(self):
+        self.run_case('ux19-migration-layout')
+
+    def test_busy_long_paths_page_by_button_and_touch_without_cancel(self):
+        self.run_case('ux19-busy-pages')
+
+    def test_quick_ftp_start_cancel_never_initializes_server_or_sockets(self):
+        self.run_case('ux19-ftp-quick-cancel')

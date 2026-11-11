@@ -37,6 +37,13 @@ enum class ConnectionState { Connected, Disconnected, AuthorizationRequired, Inv
 ConnectionState connectionState();
 std::string connectionLabel();
 std::string accountName();
+struct SessionStatus {
+    bool connected = false, saved = false, automatic = false;
+    ConnectionState state = ConnectionState::AuthorizationRequired;
+    bool readable = false;
+};
+// Estado compartilhado por todos os acessos da UI; não renova nem inicia OAuth.
+SessionStatus sessionStatus();
 
 // ---- login
 bool isLoggedIn();

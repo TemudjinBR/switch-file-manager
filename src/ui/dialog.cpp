@@ -165,24 +165,28 @@ void Dialog::draw() const {
     fillRound(x, y, width, height, 18, C_PANEL);
     drawText(fL, textWidth(fL, title_) > width - 56 ? "Detalhes" : title_, x + 28, y + 20, C_TXT);
     drawText(fS, "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()), x + width - 28,
-             y + 72, C_DIM, 0, 1);
+             y + 72, C_READ, 0, 1);
     for (size_t i = 0; i < pages[page].size(); ++i) {
         const auto &row = pages[page][i];
         int yy = contentY + int(i) * lineHeight;
         if (row.option >= 0)
             fillRound(x + 20, yy - 1, width - 40, lineHeight - 2, 5,
                       row.option == selected ? C_ACCD : C_PAN2);
-        drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_DIM);
+        if (row.option == selected && row.option >= 0)
+            fillRound(x + 23, yy + 3, 5, lineHeight - 10, 2, C_ACC);
+        drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_READ);
     }
     if (!descriptions_.empty()) {
-        fillRound(x + 20, 402, width - 40, 134, 8, C_PAN2);
+        fillRound(x + 20, 370, width - 40, 174, 8, C_PAN2);
+        drawText(fS, "O QUE ESTA OPÇÃO FAZ", x + 40, 379, C_ACC);
         const auto lines = wrapMeasured(focusedDescription(), width - 80,
-                                        [](const std::string &value) { return textWidth(fS, value); });
-        // O catálogo é validado para até quatro linhas; não reduzir nem cortar descrições.
+                                        [](const std::string &value) { return textWidth(fM, value); });
+        // O catálogo é validado para até quatro linhas; não reduzir nem cortar
+        // descrições.
         for (size_t i = 0; i < lines.size(); ++i)
-            drawText(fS, lines[i], x + 40, 410 + int(i) * 28, C_TXT);
+            drawText(fM, lines[i], x + 40, 410 + int(i) * 32, C_TXT);
     }
-    drawText(fS, "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar", x + 28, 550, C_DIM);
+    drawText(fS, "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar", x + 28, 550, C_READ);
     fillRound(148, 574, 200, 44, 9, C_PAN2);
     drawText(fM, "B  Voltar", 248, 581, C_TXT, 0, 2);
     fillRound(650, 574, 220, 44, 9, C_PAN2);

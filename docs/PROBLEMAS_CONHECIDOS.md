@@ -1,14 +1,14 @@
-# Problemas conhecidos — 0.10.16 experimental
+# Problemas conhecidos
 
-## Referência corrente — 0.10.18 experimental
+## Referência corrente — 0.10.19 experimental
 
-Base PR #6 (`6c694ffb59d9282b02b041809ba1038192075e30`), branch `codex/ux-ajuda-menus-0-10-18`. [UX, implementação e limites](UX_0_10_18.md) · [Relato físico 0.10.17](RESULTADOS_FISICOS_0_10_17.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). Preservar aprovações; migração de origens legadas não foi testada no hardware. **Testes antigos 6/19 PENDENTES/SUSPENSOS**, sem convocação de reteste nesta missão. Seções de versões anteriores abaixo são históricas. Sem merge, Release ou instalação em dispositivo.
+Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
 Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
 
-## Estado físico mais recente
+## Histórico físico — 0.10.15 (não corrente)
 
 [0.10.15: 16 aprovados, duas falhas e sete não testados](VALIDACAO_FISICA_0_10_15_FINAL.md). B em quatro níveis e downloads Drive/pausa/cancelamento foram aprovados pelo proprietário; não reabrir essas falhas antigas. Pendências desta missão: **6, tamanho; 19, FTP 226 sem arquivo visível**. A 0.10.16 tem proteção de publicação e metadados/diagnósticos reforçados, ainda sem reteste físico. O comportamento normal não falha no host; simulações não demonstram a causa exclusiva no Lite.
 
