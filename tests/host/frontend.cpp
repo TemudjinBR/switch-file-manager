@@ -1,0 +1,806 @@
+#include "app_input.h"
+#define main sfm_application_main
+#include "../../src/app/main.cpp"
+#undef main
+#include "updates/update_http.h"
+#include <cassert>
+#include <fstream>
+#include <iostream>
+#include <thread>
+namespace sfm::ui {
+bool initialize() { return initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); }
+} // namespace sfm::ui
+static void seed() {
+    g_session = {};
+    g_hint.clear();
+    active = 0;
+    panes[0] = {};
+    panes[1] = {};
+    panes[0].path = "sdmc:/fixtures";
+    panes[0].reload();
+    host_input::reset();
+    gd::testDir = "legacy";
+    tp = {};
+}
+static void snapshot(const std::string &path) {
+    std::ofstream out(path, std::ios::binary);
+    out << "P6\n" << W << " " << H << "\n255\n";
+    const auto *pixels = previewPixels();
+    for (int i = 0; i < W * H; ++i) {
+        char rgb[] = {char(pixels[i]), char(pixels[i] >> 8), char(pixels[i] >> 16)};
+        out.write(rgb, 3);
+    }
+    assert(out.good());
+}
+int main(int argc, char **argv) {
+    assert((argc == 2 || argc == 3) && initialize());
+    std::string mode = argv[1];
+    seed();
+    if (mode.rfind("ux21-navigation",0)==0) {
+        gd::testDir="legacy";gd::testPort=atoi(argv[2]);
+        assert(gd::netInit() && gd::loadSavedLogin());
+        host_input::frames.assign(10000,0);
+        auto mount = [&] { openFreshDrivePanel(mode=="ux21-navigation-shared"?"shared-root":"root");assert(panes[active].drive); };
+        mount();
+        auto &pane=panes[active];
+        assert(pane.driveRootResolved && pane.dstack.empty());
+        const auto root=pane.driveRootId;
+        if(mode=="ux21-navigation-empty") {
+            assert(pane.items.empty());for(int i=0;i<8;++i)goUp();assert(pane.drive && pane.dstack.empty());
+        } else {
+            assert(pane.items[0].id=="folder-A");openCur();assert(pane.dstack.size()==1);
+            if(mode=="ux21-navigation-failure" || mode=="ux21-navigation-invalid") {
+                const auto before=pane.path;auto items=pane.items;
+                host_input::reset();host_input::tap(HidNpadButton_A);
+                goUp();assert(pane.path==before && pane.dstack.size()==1 && pane.items.size()==items.size());
+                goUp();assert(pane.dstack.empty());
+            } else {
+                openCur();assert(pane.dstack.size()==2);
+                goUp();assert(pane.dstack.size()==1);
+                g_cancel=true;gd::setNetworkPump([] {return !g_cancel;});
+                goUp();gd::setNetworkPump({});assert(pane.dstack.empty() && !g_cancel);
+            }
+            auto count=pane.items.size();for(int i=0;i<8;++i)goUp();
+            assert(pane.driveRootId==root && pane.dstack.empty() && pane.items.size()==count);
+            // Outra abertura e outro painel não herdam histórico/âncoras antigas.
+            toggleDrive();assert(!pane.drive);mount();goUp();assert(pane.driveRootId==root);
+            active=1;mount();openCur();goUp();goUp();assert(panes[1].dstack.empty());
+            active=0;assert(panes[0].dstack.empty());
+            assert(gd::logout());assert(gd::reconnectSavedLogin());resetDrivePanels();mount();goUp();
+        }
+        assert(!g_quit);gd::netExit();
+    } else if (mode.rfind("ux21-startup",0)==0 && mode!="ux21-startup-blocked") {
+        gd::testDir=CFG_DIR;gd::testPort=atoi(argv[2]);sfm::updates::httpTestPort=gd::testPort;
+        host_input::frames.assign(10000,0);clearPreviewText();
+        initializeLocalUi();
+        assert(!g_startupBusy && !g_quit && host_input::position==0);
+        assert(!panes[0].drive && !panes[1].drive && pathExists("sdmc:/fixtures/Beta.bin"));
+        for(const auto &row:previewText()) {
+            assert(row.original!="Verificação da migração");
+            assert(row.original.find("Migração concluída com sucesso")==std::string::npos);
+            assert(row.original!="Google Drive");
+        }
+        if(mode=="ux21-startup-slow" || mode=="ux21-startup-cancel") {
+            assert(gd::preparation::running());
+            host_input::reset();host_input::frames={HidNpadButton_Y};padUpdate(&pad);handleInput();
+            assert(!panes[0].marks.empty()); // uso local enquanto a rede está bloqueada no servidor fictício
+            if(mode=="ux21-startup-cancel") {
+                host_input::reset();host_input::frames={HidNpadButton_B,0};
+                assert(!awaitDrivePreparation());assert(!g_quit);
+            }
+        }
+        if(mode!="ux21-startup-slow" && mode!="ux21-startup-cancel") {
+            for(int i=0;i<5000 && gd::preparation::running();++i)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            assert(!gd::preparation::running());gd::preparation::finish();
+        }
+        gd::preparation::stop();pump();
+        if(mode=="ux21-startup-first")assert(gd::preparation::state()==gd::preparation::State::NoSavedSession);
+        if(mode=="ux21-startup") {
+            startDrivePreparation();
+            for(int i=0;i<5000 && gd::preparation::running();++i)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            assert(!gd::preparation::running());gd::preparation::finish();
+            assert(gd::preparation::state()==gd::preparation::State::Ready && !panes[0].drive);
+        }
+        assert(!panes[0].drive && !panes[1].drive);
+        if(mode=="ux21-startup-offline" || mode=="ux21-startup-expired")assert(gd::preparation::state()==gd::preparation::State::Unavailable);
+        if(mode=="ux21-startup-offline") {
+            assert(!g_driveNotice.empty());
+            assert(gd::reconnectSavedLogin());pump();
+            assert(g_driveNotice.empty() && gd::isLoggedIn());
+        }
+    } else if(mode=="ux21-startup-blocked") {
+        sfm::migration::testFault("espaco", EIO);
+        host_input::tap(HidNpadButton_A);initializeLocalUi();
+        assert(!sfm::paths::storageReady && !g_initNotice.empty() && !gd::preparation::running());
+        assert(pathExists("sdmc:/fixtures/Beta.bin") && !panes[0].drive);
+        assert(g_migrationState.stage=="espaco" && g_migrationState.code==EIO);
+    } else if(mode=="preview-splash") {
+        drawSplash("Verificando dados do aplicativo",0,0,30);snapshot(argv[2]);
+    } else if (mode == "ux20-no-help-menu") {
+        clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
+        int choices=0;
+        for (const auto &row : previewText()) if (row.y>=Dialog::contentY && row.y<360) {
+            assert(row.original != "Ajuda e atalhos");
+            if(row.original=="Sair do aplicativo") ++choices;
+        }
+        assert(choices==1 && !g_quit);
+        host_input::reset();clearPreviewText();host_input::frames={0,HidNpadButton_B,0};quickMenu();
+        for(const auto &row:previewText()) if(row.y>=Dialog::contentY && row.y<360) assert(row.original!="Ajuda e atalhos");
+    } else if (mode == "ux20-wait-cancel" || mode == "ux20-wait-touch") {
+        showBusy({"Google Drive","Preparando seus arquivos para exibição","Carregando informações do Google Drive..."});
+        assert(g_operationControls.cancel.w == 0);
+        host_input::frames={0,0};g_lastUI=0;assert(driveNetworkPump());
+        auto cancel=g_operationControls.cancel;assert(cancel.w>0);
+        host_input::reset();tp={};
+        if(mode=="ux20-wait-touch") {
+            host_input::frames={0,0};const int x=cancel.x+cancel.w/2,y=cancel.y+cancel.h/2;
+            host_input::touches={{true,x,y},{false,x,y}};
+            assert(driveNetworkPump());assert(!driveNetworkPump());
+        } else {host_input::frames={HidNpadButton_B};assert(!driveNetworkPump());}
+        assert(g_cancel && !g_quit && !g_dlPaused && !wifi::running());
+        assert(panes[0].path=="sdmc:/fixtures" && pathExists("sdmc:/fixtures/Beta.bin"));
+    } else if (mode.rfind("ux19-quick-", 0) == 0) {
+        assert(argc == 3);
+        gd::testPort = std::atoi(argv[2]); gd::testDir = "legacy";
+        if (mode == "ux19-quick-retry") { assert(gd::netInit()); assert(!gd::loadSavedLogin()); }
+        startDrivePreparation();
+        for(int i=0;i<5000 && gd::preparation::running();++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        assert(!gd::preparation::running());gd::preparation::finish();gd::setNetworkPump({});
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        padUpdate(&pad); handleInput();
+        const bool expected = mode != "ux19-quick-disabled" && mode != "ux19-quick-failure" && mode != "ux19-quick-storage";
+        assert(gd::isLoggedIn() == expected && !g_quit && !g_cancel);
+        if (expected) {
+            host_input::reset();
+            host_input::tap(HidNpadButton_A); // Drive no menu rápido
+            host_input::tap(HidNpadButton_A); // abrir painel, sem novo OAuth
+            host_input::tap(HidNpadButton_B);
+            quickMenu();
+            assert(panes[active].drive && gd::isLoggedIn());
+            assert(panes[active].items.size() == 1 && panes[active].items[0].name == "pasta fictícia");
+            host_input::reset();
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_A); // repetir: não alternar para SD
+            host_input::tap(HidNpadButton_B);
+            quickMenu();
+            assert(panes[active].drive && gd::isLoggedIn());
+            if (mode == "ux19-quick-logout") {
+                assert(gd::logout());
+                host_input::reset();host_input::tap(HidNpadButton_B);quickMenu();
+                assert(!gd::isLoggedIn());
+                assert(gd::reconnectSavedLogin());
+                host_input::reset();host_input::tap(HidNpadButton_B);quickMenu();
+                assert(gd::isLoggedIn());
+            }
+        }
+        assert(!g_quit);
+        if (mode == "ux19-quick-storage") {
+            assert(!gd::sessionStatus().readable);
+            host_input::reset();host_input::tap(HidNpadButton_A);host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B); // aviso
+            host_input::tap(HidNpadButton_B); // conta
+            host_input::tap(HidNpadButton_B); // menu rápido
+            quickMenu();assert(!gd::isLoggedIn() && !g_quit);
+        } else assert(gd::sessionStatus().saved);
+        gd::netExit();
+    } else if (mode == "ux19-ftp-quick-cancel") {
+        host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A); // FTP no menu rápido
+        host_input::tap(HidNpadButton_A); // pedir início
+        host_input::tap(HidNpadButton_A); // Cancelar é o padrão
+        host_input::tap(HidNpadButton_B);host_input::tap(HidNpadButton_B);
+        quickMenu();
+        assert(!wifi::running() && !g_quit && !g_cancel && socketInitCalls == 0);
+    } else if (mode == "ux19-no-ftp-controls") {
+        clearPreviewText();
+        g_pTitle = "Cópia local";g_pName = "sdmc:/fixtures/ação";
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_Y, 0};
+        tickProgress(true);
+        assert(!wifi::running() && !g_cancel && !g_quit);
+        for (const auto &row : previewText()) assert(row.original.find("FTP") == std::string::npos);
+        clearPreviewText();
+        showBusy({"Pasta local", "Carregando uma pasta local...", ""});
+        for (const auto &row : previewText()) {
+            assert(row.original.find("FTP") == std::string::npos);
+            assert(row.original.find("Cancelar") == std::string::npos);
+        }
+    } else if (mode == "ux19-migration-layout") {
+        host_input::frames.assign(100,0);
+        clearPreviewText();
+        auto result = verifyMigration(false);
+        assert(result.ready && !result.code && !g_cancel);
+        for (const auto &row : previewText()) {
+            assert(row.original.find("FTP") == std::string::npos);
+            assert(row.original.find("Cancelar") == std::string::npos);
+            assert(row.original == row.rendered && row.x >= 120 && row.x + row.width <= 1160);
+        }
+    } else if (mode == "ux19-busy-pages") {
+        const std::string text = std::string(2500,'x') + "\nFINAL DO CAMINHO";
+        showBusy({"Conferindo texto", text, ""}, true);
+        host_input::frames = {HidNpadButton_Right, 0};
+        g_lastUI = 0; assert(driveNetworkPump());
+        assert(g_operationPage == 1 && !g_cancel && !wifi::running());
+        host_input::reset();tp = {};
+        host_input::frames = {0,0};
+        const auto next = g_operationControls.next;
+        const int nx = next.x + next.w / 2, ny = next.y + next.h / 2;
+        host_input::touches = {{true,nx,ny},{false,nx,ny}};
+        g_lastUI = 0; assert(driveNetworkPump());
+        g_lastUI = 0; assert(driveNetworkPump());
+        assert(g_operationPage == 2 && !g_cancel && !g_quit);
+    } else if (mode == "ux19-help-back") {
+        clearPreviewText();drawMain();bool visible = false;
+        for (const auto &row : previewText())
+            if (row.original == "Ajuda e atalhos") { visible = true;assert(row.px == fM.px && row.y + row.px <= 638); }
+        assert(visible);
+        host_input::tap(HidNpadButton_A); // capítulo
+        host_input::tap(HidNpadButton_B); // índice
+        host_input::tap(HidNpadButton_B); // sair
+        helpMenu();
+        assert(host_input::position >= host_input::frames.size() - 1 && !g_quit && !g_cancel);
+    } else if (mode == "ux-modal-back-touch") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 200, 610}, {false, 200, 610}};
+        const auto result = modal("Teste do retorno", "", {"Voltar", "Informações"});
+        assert(result == -1 && !g_quit && host_input::position == 2);
+    } else if (mode == "ux-transfer-context") {
+        const std::string destination = "sdmc:/destino";
+        assert(mkdir(destination.c_str(), 0777) == 0);
+        panes[1].path = destination;
+        panes[0].marks = {"Beta.bin"};
+        for (int i = 0; i < 40; ++i)
+            host_input::frames.push_back(0);
+        doCopyMove(false);
+        assert(pathExists(destination + "/Beta.bin") && pathExists("sdmc:/fixtures/Beta.bin"));
+        assert(g_transferContext.find("microSD → microSD") != std::string::npos &&
+               g_transferContext.find("Origem: sdmc:/fixtures") != std::string::npos &&
+               g_transferContext.find("Destino: sdmc:/destino") != std::string::npos);
+    } else if (mode == "ux-update-check" || mode == "ux-auto-check") {
+        assert(argc == 3);
+        sfm::updates::httpTestPort = atoi(argv[2]);
+        g_updates.initialize(sfm::paths::kMainNro, SFM_VERSION, SFM_BUILD_ID);
+        if (mode == "ux-update-check") {
+            host_input::tap(HidNpadButton_A);
+            for (int i = 0; i < 40; ++i)
+                host_input::frames.push_back(0);
+            host_input::tap(HidNpadButton_B);
+            host_input::tap(HidNpadButton_B);
+            updatesMenu();
+        } else {
+            std::string error;
+            assert(g_updates.check(true, error));
+            g_autoAttempt = g_updates.status().attempt;
+        }
+        for (int i = 0; i < 2000 && g_updates.status().busy; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        auto status = g_updates.status();
+        assert(status.attempt == 1 && status.outcome == sfm::updates::Outcome::Current);
+        if (mode == "ux-auto-check") {
+            pump();
+            assert(g_autoAttempt == 0 &&
+                   g_updateNotice.find("seu aplicativo está atualizado") != std::string::npos);
+        }
+        assert(!g_quit && g_updateHelper.empty());
+        g_updates.stop();
+    } else if (mode == "ux-confirm-default") {
+        host_input::tap(HidNpadButton_A);
+        assert(modal("Apagar", "Apagar arquivos somente após confirmação.", {"Cancelar", "Apagar"}, 1) == 0);
+        assert(!g_quit);
+    } else if (mode == "ux-right-menu" || mode == "ux-both-menu") {
+        host_input::tap(mode == "ux-right-menu" ? HidNpadButton_StickRDown
+                                                : HidNpadButton_StickLDown | HidNpadButton_StickRDown);
+        host_input::tap(HidNpadButton_A);
+        assert(modal("Teste de menu", "", {"Primeiro", "Segundo", "Terceiro"}) == 1);
+    } else if (mode == "ux-right-list") {
+        const int before = panes[0].cur;
+        host_input::frames = {HidNpadButton_StickRDown};
+        padUpdate(&pad);
+        handleInput();
+        assert(panes[0].cur == before + 1);
+    } else if (mode == "ux-help-touch") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 150, 620}, {false, 150, 620}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(!g_quit && g_menuStack.levels.empty());
+        assert(host_input::position >= 4);
+    } else if (mode == "ux-quick-cancel") {
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        padUpdate(&pad);
+        handleInput();
+        assert(!g_quit && !g_cancel && g_menuStack.levels.empty());
+    } else if (mode == "ux-quick-busy") {
+        OperationScope operation;
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
+        quickMenu();
+        assert(!g_quit && !g_cancel && socketInitCalls == 0);
+    } else if (mode == "ux-main-exit") {
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        globalMenu();
+        assert(g_quit && g_cancel);
+    } else if (mode == "ux-fav-clear" || mode == "ux-fav-cancel" || mode == "ux-fav-io") {
+        g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
+        saveLines("favoritos.txt", g_favs);
+        const auto original = g_favs;
+        std::ofstream personal("sdmc:/fixtures/folder space/pessoal.txt");
+        personal << "preservar";
+        personal.close();
+        std::ofstream token(std::string(CFG_DIR) + "/token.txt");
+        token << "fixture-privado";
+        token.close();
+        if (mode == "ux-fav-io")
+            gd::persist::testFaults({{"sincronizar-temporario", 5}});
+        if (mode != "ux-fav-cancel")
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        clearFavorites();
+        assert((mode == "ux-fav-clear" ? g_favs.empty() : g_favs == original));
+        assert(loadLines("favoritos.txt") == g_favs);
+        std::string contents;
+        std::ifstream read("sdmc:/fixtures/folder space/pessoal.txt");
+        read >> contents;
+        assert(contents == "preservar");
+        std::ifstream auth(std::string(CFG_DIR) + "/token.txt");
+        auth >> contents;
+        assert(contents == "fixture-privado");
+    } else if (mode == "ux-session") {
+        assert(sfm_diag::beginSession(SFM_VERSION, SFM_BUILD_ID,
+                                      "sdmc:/switch/SwitchFileManager/SwitchFileManager.nro"));
+        const auto text = sessionText();
+        assert(text.find(SFM_VERSION) != std::string::npos && text.find(SFM_BUILD_ID) != std::string::npos &&
+               text.find("Início (UTC)") != std::string::npos &&
+               text.find("Agora (UTC)") != std::string::npos &&
+               text.find("Sessão: SFM-") != std::string::npos);
+        sfm_diag::endSession();
+    } else if (mode == "ux-migration-summary") {
+        sfm::migration::Result state;
+        assert(migrationSummary(state).find("sucesso") == std::string::npos);
+        state.ready = true;
+        assert(migrationSummary(state).find("Nenhum erro encontrado") != std::string::npos);
+        state.code = 5;
+        assert(migrationSummary(state).find("sucesso") == std::string::npos);
+    } else if (mode == "ux-ftp-stop") {
+        std::string error;
+        assert(wifi::start(error));
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        wifiMenu();
+        assert(wifi::running());
+        host_input::reset();
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        wifiMenu();
+        assert(!wifi::running() && !g_cancel && !g_quit);
+    } else if (mode == "preview-help-chapter") {
+        Guide guide;guide.selected = 5;guide.open();guide.draw();snapshot(argv[2]);
+    } else if (mode == "preview-progress") {
+        g_pTitle = "Baixando do Google Drive";
+        g_pName = "pasta de exemplo/arquivo com nome longo para demonstrar quebra completa no painel de progresso.bin";
+        g_pDone = 128*1024;g_pTotal = 1024*1024;
+        g_dlActive = true;g_dlStatus.state = gd::downloads::State::Downloading;
+        g_dlStatus.attempt = 1;g_dlStatus.maxAttempts = 5;
+        drawProgressOverlay();snapshot(argv[2]);
+    } else if (mode == "preview-other-wait") {
+        showBusy({"Atualização da lista", "Atualizando os itens exibidos", "Conferindo as informações da pasta..."});snapshot(argv[2]);
+    } else if (mode == "preview-busy") {
+        showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."}, true);snapshot(argv[2]);
+    } else if (mode == "preview-updates") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        updatesMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-help") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        helpMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-quick") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        quickMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-main-help") {
+        assert(argc == 3);
+        drawMain();
+        snapshot(argv[2]);
+    } else if (mode.rfind("preview-", 0) == 0) {
+        assert(argc == 3);
+        panes[0].marks = {"Beta.bin"};
+        panes[0].contextFocused = true;
+        if (mode == "preview-size" || mode == "preview-size-panel") {
+            panes[0].sortMode = 1;
+            panes[0].sortDesc = true;
+            panes[0].resort();
+            if (mode == "preview-size") {
+                host_input::frames = {0, HidNpadButton_B, 0};
+                sortMenu();
+            } else
+                drawMain();
+        } else if (mode == "preview-about") {
+            host_input::frames = {0, HidNpadButton_B, 0};
+            aboutScreen();
+        } else if (mode == "preview-menu") {
+            host_input::frames = {0, HidNpadButton_B, 0};
+            globalMenu();
+        } else if (mode == "preview-sort") {
+            nav::MenuScope root(g_menuStack, "Menu principal");
+            nav::MenuScope org(g_menuStack, "Organização");
+            host_input::frames = {0, HidNpadButton_B, 0};
+            sortMenu();
+        } else {
+            std::string text =
+                "Fixture do teste, não é log de hardware.\nSD: etapa=examinar-descritor-parcial; errno=13.\n";
+            text += "Caminho técnico: sdmc:/switch/switch-manager/downloads/fixture/partial-0\n";
+            for (int i = 0; i < 14; ++i)
+                text +=
+                    "Dados preservados; detalhes integrais, opção Voltar e indicadores de página visíveis.\n";
+            host_input::frames = {0};
+            if (mode == "preview-error-last")
+                for (int i = 0; i < 12; ++i)
+                    host_input::tap(HidNpadButton_ZR);
+            host_input::tap(HidNpadButton_B);
+            message("Diagnóstico completo (fixture)", text);
+        }
+        snapshot(argv[2]);
+    } else if (mode == "hierarchy") {
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A); // Organização
+        host_input::tap(HidNpadButton_A); // Ordenar e buscar
+        host_input::tap(HidNpadButton_B); // volta Organização
+        host_input::tap(HidNpadButton_B); // volta raiz
+        host_input::tap(HidNpadButton_B); // fecha raiz
+        globalMenu();
+        assert(host_input::position >= host_input::frames.size() - 1);
+        assert(!g_quit);
+    } else if (mode == "layout-long") {
+        std::string longText;
+        for (int i = 0; i < 120; ++i)
+            longText += "erro UTF-8: ação não concluída; caminho técnico preservado\n";
+        std::vector<std::string> options(30, std::string(240, 'x'));
+        Dialog dialog("Teste integral", longText, options, 0,
+                      [](const std::string &t) { return textWidth(fM, t); });
+        assert(dialog.pages.size() > 10);
+        for (const auto &page : dialog.pages) {
+            assert(page.size() <= 13);
+            for (const auto &row : page)
+                assert(textWidth(fM, row.text) <= Dialog::width - 80);
+        }
+        assert(Dialog::contentY + 13 * Dialog::lineHeight < 574);
+        assert(Dialog::y + Dialog::height < 646);
+        dialog.draw();
+    } else if (mode == "selection-combination") {
+        host_input::frames = {
+            HidNpadButton_ZL, HidNpadButton_ZL | HidNpadButton_Y, 0, HidNpadButton_A, 0, HidNpadButton_B, 0};
+        padUpdate(&pad);
+        padUpdate(&pad);
+        handleInput();
+        assert(panes[0].marks.size() == panes[0].items.size());
+        assert(panes[0].marks.size() >= 3);
+    } else if (mode == "sort-size") {
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].sortMode == 1 && panes[0].sortDesc);
+        u64 previous = UINT64_MAX;
+        for (const auto &e : panes[0].items)
+            if (!e.dir) {
+                assert(e.size <= previous);
+                previous = e.size;
+            }
+    } else if (mode == "sort-modes") {
+        const std::vector<std::vector<std::string>> expected = {{"alpha.zip", "Beta.bin", "zebra.txt"},
+                                                                {"zebra.txt", "Beta.bin", "alpha.zip"},
+                                                                {"Beta.bin", "zebra.txt", "alpha.zip"},
+                                                                {"Beta.bin", "zebra.txt", "alpha.zip"},
+                                                                {"zebra.txt", "Beta.bin", "alpha.zip"}};
+        for (int choice = 0; choice < 5; ++choice) {
+            seed();
+            for (int i = 0; i < choice; ++i)
+                host_input::tap(HidNpadButton_Down);
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B);
+            sortMenu();
+            std::vector<std::string> names;
+            for (const auto &item : panes[0].items)
+                if (!item.dir)
+                    names.push_back(item.name);
+            assert(names == expected[choice]);
+            assert(panes[0].marks.empty());
+        }
+    } else if (mode == "selection-options") {
+        for (int choice = 0; choice < 5; ++choice) {
+            seed();
+            if (choice >= 3)
+                panes[0].marks.insert("Beta.bin");
+            host_input::frames = {HidNpadButton_ZL, HidNpadButton_ZL | HidNpadButton_Y, 0};
+            for (int i = 0; i < choice; ++i)
+                host_input::tap(HidNpadButton_Down);
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B);
+            padUpdate(&pad);
+            padUpdate(&pad);
+            handleInput();
+            const auto &marks = panes[0].marks;
+            if (choice == 0)
+                assert(marks.size() == 4);
+            if (choice == 1)
+                assert(marks == std::set<std::string>({"alpha.zip", "Beta.bin", "zebra.txt"}));
+            if (choice == 2)
+                assert(marks == std::set<std::string>({"folder space"}));
+            if (choice == 3)
+                assert(marks == std::set<std::string>({"alpha.zip", "folder space", "zebra.txt"}));
+            if (choice == 4)
+                assert(marks.empty());
+            assert(!g_quit && g_menuStack.levels.empty());
+        }
+    } else if (mode == "plus-reset") {
+        panes[0].marks = {"Beta.bin"};
+        panes[0].contextFocused = true;
+        panes[0].cur = 2;
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_Plus);
+        for (int i = 0; i < 4; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
+        globalMenu();
+        assert(!g_quit && g_menuStack.levels.empty());
+        assert(panes[0].marks == std::set<std::string>{"Beta.bin"} && panes[0].cur == 2);
+        assert(host_input::position >= host_input::frames.size() - 1);
+    } else if (mode == "touch-footer") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 960, 675}, {false, 960, 675}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(!g_quit && g_menuStack.levels.empty());
+        host_input::reset();
+        tp = {};
+        host_input::frames = {0, 0};
+        host_input::touches = {{true, 620, 675}, {false, 620, 675}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(g_hint == "Selecione um arquivo ou pasta" && !g_quit);
+    } else if (mode == "progress-controls") {
+        g_dlActive = true;
+        g_dlPaused = false;
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0};
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Pause);
+        tickProgress(true);
+        assert(g_dlPaused);
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Continue);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Cancel);
+        g_dlActive = false;
+    } else if (mode == "exit-progress") {
+        g_dlActive = true;
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_Minus};
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
+        tickProgress(true);
+        assert(!g_quit && !g_cancel);
+        host_input::reset();
+        host_input::frames = {HidNpadButton_Minus};
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        tickProgress(true);
+        assert(g_quit && g_cancel);
+        g_dlActive = false;
+    } else if (mode == "size-realistic" || mode == "size-stale" || mode == "size-unknown") {
+        const std::string dir = "sdmc:/fixtures/tamanhos";
+        assert(mkdir(dir.c_str(), 0777) == 0);
+        const std::vector<std::pair<std::string, size_t>> fixtures = {
+            {"a-1.bin", 1},         {"b-9.bin", 9},    {"c-10.bin", 10}, {"d-1024.bin", 1024},
+            {"e-2m.bin", 2u << 20}, {"f-zero.bin", 0}, {"g-tie.bin", 9}};
+        for (const auto &item : fixtures) {
+            std::ofstream file(dir + "/" + item.first, std::ios::binary);
+            file << std::string(item.second, 'a');
+            assert(file.good());
+        }
+        assert(mkdir((dir + "/z-folder").c_str(), 0777) == 0);
+        assert(mkdir((dir + "/a-folder").c_str(), 0777) == 0);
+        if (mode == "size-stale")
+            setenv("SFM_TEST_SIZE_STALE_STAT", "1", 1);
+        if (mode == "size-unknown")
+            setenv("SFM_TEST_SIZE_FSTAT_ERROR", "1", 1);
+        panes[0].path = dir;
+        panes[0].reload();
+        for (size_t i = 0; i < panes[0].items.size(); ++i)
+            if (panes[0].items[i].key == "a-1.bin")
+                panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        std::vector<std::string> names;
+        for (const auto &item : panes[0].items)
+            names.push_back(item.name);
+        std::vector<std::string> expected = {"a-folder", "z-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
+                                             "b-9.bin",  "g-tie.bin", "a-1.bin",  "f-zero.bin"};
+        if (mode == "size-unknown")
+            expected = {"a-folder",  "z-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
+                        "g-tie.bin", "a-1.bin",  "f-zero.bin", "e-2m.bin"};
+        assert(names == expected);
+        assert(panes[0].items[panes[0].cur].key == "a-1.bin" && panes[0].marks.empty());
+        if (mode == "size-unknown")
+            assert(g_lastSort.find("desconhecidos=1") != std::string::npos);
+        host_input::reset();
+        for (int i = 0; i < 4; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        names.clear();
+        for (const auto &item : panes[0].items)
+            if (!item.dir)
+                names.push_back(item.name);
+        expected = {"f-zero.bin", "a-1.bin", "b-9.bin", "g-tie.bin", "c-10.bin", "d-1024.bin", "e-2m.bin"};
+        assert(names == expected && !g_quit);
+    } else if (mode == "queue-smoke") {
+        const std::string source = "sdmc:/fixtures/queue-smoke", destination = "sdmc:/queue-dest";
+        assert(mkdir(source.c_str(), 0777) == 0 && mkdir(destination.c_str(), 0777) == 0);
+        for (int i = 0; i < 20; ++i) {
+            std::ofstream file(source + "/tarefa " + std::to_string(i) + ".bin", std::ios::binary);
+            file << "fixture íntegra " << i;
+            assert(file.good());
+        }
+        panes[0].path = source;
+        panes[0].reload();
+        panes[1].path = destination;
+        panes[1].reload();
+        for (int i = 0; i < 20; ++i) {
+            panes[0].marks = {"tarefa " + std::to_string(i) + ".bin"};
+            host_input::reset();
+            host_input::tap(HidNpadButton_A);
+            enqueueTransfer(i == 19);
+            assert(g_transferQueue.size() == size_t(i + 1));
+        }
+        host_input::reset();
+        host_input::tap(HidNpadButton_A);
+        enqueueTransfer(false);
+        assert(g_transferQueue.size() == 20 && QUEUE_LIMIT == 20);
+        active = 1;
+        host_input::reset();
+        for (int i = 0; i < 500; ++i)
+            host_input::tap(HidNpadButton_A);
+        runTransferQueue();
+        assert(g_transferQueue.empty() && !g_cancel && !g_quit && g_err.empty());
+        assert(active == 1 && panes[0].path == source && panes[1].path == destination);
+        for (int i = 0; i < 20; ++i) {
+            const std::string name = "/tarefa " + std::to_string(i) + ".bin";
+            std::ifstream file(destination + name, std::ios::binary);
+            std::string data((std::istreambuf_iterator<char>(file)), {});
+            assert(data == "fixture íntegra " + std::to_string(i));
+            assert(pathExists(source + name) == (i != 19));
+        }
+    } else if (mode == "favorites-history-smoke") {
+        g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
+        saveLines("favoritos.txt", g_favs);
+        assert(loadLines("favoritos.txt") == g_favs);
+        const std::string path = "sdmc:/fixtures/Favorito ação com espaços";
+        assert(mkdir(path.c_str(), 0777) == 0);
+        panes[0].path = path;
+        panes[0].reload();
+        host_input::tap(HidNpadButton_A); // adicionar favorito no menu real
+        host_input::tap(HidNpadButton_A); // fechar confirmação
+        host_input::tap(HidNpadButton_B);
+        favMenu();
+        assert(g_favs.size() == 3 && g_favs.back() == path);
+        assert(loadLines("favoritos.txt") == g_favs);
+        g_hist.clear();
+        for (int i = 0; i < 20; ++i)
+            historyAdd("sdmc:/fictício " + std::to_string(i));
+        assert(g_hist.size() == 15);
+        historyAdd(path);
+        historyAdd(path);
+        assert(g_hist.size() == 15 && g_hist.front() == path);
+        assert(loadLines("historico.txt") == g_hist);
+        panes[0].path = "sdmc:/fixtures";
+        panes[0].reload(); // navegar registra a pasta atual antes do histórico anterior
+        assert(g_hist[0] == "sdmc:/fixtures" && g_hist[1] == path);
+        host_input::reset();
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        historyList();
+        assert(panes[0].path == path && !g_quit);
+        assert(loadLines("favoritos.txt") == g_favs && loadLines("historico.txt") == g_hist);
+    } else if (mode == "drive-tree") {
+        assert(argc == 3);
+        gd::testPort = std::atoi(argv[2]);
+        gd::testDir = "legacy";
+        assert(gd::netInit() && gd::loadSavedLogin());
+        Entry entry;
+        entry.name = "Árvore de teste";
+        entry.id = "tree";
+        entry.dir = true;
+        beginTransferProgress();
+        std::set<std::string> seen;
+        assert(scanDriveTree(entry, 0, seen));
+        assert(g_pFilesTotal == 2 && g_pTotal == 1024 + (3u << 20));
+        std::string destination;
+        bool ok = dlTree(entry, "sdmc:/fixtures", destination, 0);
+        if (!ok)
+            std::cerr << g_err << " " << gd::lastError() << std::endl;
+        assert(ok && isDir(destination));
+        gd::netExit();
+    } else if (mode == "sort-focus") {
+        for (size_t i = 0; i < panes[0].items.size(); ++i)
+            if (panes[0].items[i].key == "alpha.zip")
+                panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        panes[0].marks.insert("Beta.bin");
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items[panes[0].cur].key == "alpha.zip");
+        assert(panes[0].marks == std::set<std::string>{"Beta.bin"});
+    } else if (mode == "filter-clear") {
+        host_input::text = "zebra";
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items.size() == 1 && panes[0].items[0].name == "zebra.txt");
+        host_input::reset();
+        for (int i = 0; i < 6; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items.size() >= 3);
+    } else
+        return 2;
+    gd::preparation::stop();
+    g_updates.stop();
+    shutdown();
+}

@@ -1,0 +1,94 @@
+AUDITORIA PRÉ-LANÇAMENTO — SWITCH FILE MANAGER 0.10.21
+Consolidação da última auditoria apresentada na conversa
+Data: 10/11/2026 — America/Sao_Paulo
+
+REFERÊNCIA E ALCANCE
+PR #11: https://github.com/TemudjinBR/switch-file-manager/pull/11
+Commit auditado: 7a8bbaa0b2e86ac13ead88de4f01ac168de6902d
+Build: v0.10.21-588967134b56
+Actions #55: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42809142266
+
+Este documento reúne matriz de prontidão, riscos e pendências, checklist físico mínimo e plano por prioridade/dependência. Preserva as conclusões da auditoria anterior; não constitui nova execução de testes ou autorização para publicação.
+
+Limitação da auditoria: o arquivo MISSAO_CODEX_SFM_AUDITORIA_PRE_LANCAMENTO.txt não foi localizado nos anexos disponíveis ou no workspace. Não se afirma que ele foi lido. A auditoria atende ao escopo descrito pelo proprietário na mensagem e ainda precisa ser confrontada com esse TXT para confirmar exigências adicionais. Esta consolidação não elimina essa pendência.
+
+PARTE 1 — CONCLUSÃO E MATRIZ DE PRONTIDÃO
+
+A 0.10.21 passou nos cinco testes físicos informados pelo proprietário, mas ainda não está pronta para promoção estável pelo processo atual. Os bloqueios encontrados são de governança, rastreabilidade da homologação e documentação. Não foi identificada nesta auditoria uma nova falha funcional comprovada.
+
+1. Cinco testes físicos da 0.10.21 — APROVADOS.
+A confirmação do proprietário nesta conversa substitui a indicação anterior de pendência desses cinco testes. Não representa aprovação automática de todas as funções. Os cinco itens abrangem splash oficial, chegada direta à tela principal, uso local sem rede, primeira navegação Drive/B na raiz e reabertura/estabilidade.
+
+2. Compilação e testes automatizados — APROVADOS.
+Actions #55 concluído com sucesso. O registro da execução anterior contém 382 testes na suíte com os binários, sem dispensas. Nenhuma compilação nova foi executada nesta auditoria.
+
+3. Distribuição experimental — DISPONÍVEL.
+Dois NROs, pacote, hashes e relatório já foram entregues e conferidos na execução anterior.
+
+4. Integração para lançamento — PENDENTE.
+PR #11 está aberto e tem como base a branch da 0.10.20, não main. A cadeia de dependências precisa de revisão antes de qualquer integração.
+
+5. Proteção da main — BLOQUEIO CONFIRMADO.
+Na consulta da auditoria, a API retornou protected: false e a lista de rulesets estava vazia. O controlador estável exige proteção e checks obrigatórios. A configuração consultada não satisfaz esses critérios.
+
+6. Registro formal de homologação — PENDENTE DOCUMENTAL.
+Não existe docs/validacao-console/v0.10.21.md. A consulta retornou zero comentários e zero revisões no PR #11. Isso não invalida os cinco resultados físicos informados pelo proprietário. Falta consolidar a rastreabilidade exigida pelo processo de promoção.
+
+7. Documentação de lançamento — INCONSISTENTE.
+Checklist e documentos ainda indicam ausência de validação física. O README contém trechos históricos apresentados como estado mais recente e convoca retestes atualmente suspensos. É necessário distinguir histórico, aprovação atual e limitações.
+
+8. Atualização no console e recuperação — COBERTURA FÍSICA NÃO DEMONSTRADA PELOS CINCO TESTES.
+Os cinco resultados não comprovam instalação pelo auxiliar, next-load e rollback reais. Não se afirma que esses fluxos falharam; sua homologação física não foi demonstrada por essa evidência.
+
+9. Testes antigos 6 e 19 — SUSPENSOS.
+Continuam fora da execução e do checklist. Não foram considerados corrigidos ou aprovados. O teste antigo 6 trata de ordenação por tamanho; o 19, de FTP/persistência.
+
+PARTE 2 — RISCOS, PENDÊNCIAS E CHECKLIST FÍSICO MÍNIMO
+
+RISCOS RELEVANTES
+
+- Perda ou destino incorreto de arquivos: a pendência histórica do FTP não pode ser encerrada pelos cinco testes desta versão. Seu alcance precisa permanecer explícito na classificação do produto.
+- Segurança da rede e do SD: FTP anônimo sem TLS, configuração OAuth local por HTTP e credenciais armazenadas no cartão são limitações existentes. Exigem orientação clara sobre rede confiável e compartilhamento de logs.
+- Interrupções: DNS e serviços síncronos podem atrasar cancelamento/saída. Compilação e testes host não comprovam resistência a falha elétrica ou corrupção do cartão.
+- Informação contraditória: documentação desatualizada pode levar o usuário a repetir testes suspensos ou interpretar uma aprovação localizada como homologação integral.
+- Governança: a configuração consultada da main não satisfaz os próprios critérios automatizados de promoção.
+
+Esses riscos não constituem novas falhas físicas demonstradas nesta auditoria.
+
+CHECKLIST FÍSICO MÍNIMO
+
+Não repetir os cinco testes aprovados. Para consolidar a evidência:
+
+[ ] Vincular os cinco resultados ao build, caminho instalado e par de NROs efetivamente testado.
+[ ] Registrar versão do Atmosphère e formato do SD, sem coletar credenciais ou dados pessoais.
+[ ] Caso o lançamento inclua atualização automática como funcionalidade homologada, validar futuramente instalação pelo auxiliar e recuperação controlada, em ambiente dedicado e com dados descartáveis.
+
+Os testes antigos 6 e 19 continuam suspensos: não executar nem solicitar. Não provocar desligamento forçado, corrupção ou falta de espaço no cartão pessoal.
+
+PARTE 3 — PLANO AGRUPADO POR PRIORIDADE E DEPENDÊNCIA
+
+P0 — EVIDÊNCIA E ESCOPO
+Trabalho futuro: consolidar os cinco resultados aprovados e delimitar exatamente o que será anunciado como homologado. Manter 6/19 suspensos e visíveis como restrições.
+Dependência: identidade do pacote testado.
+
+P0 — GOVERNANÇA
+Trabalho futuro: revisar a cadeia de PRs e preparar proteção real da main, com checks obrigatórios, antes de qualquer promoção.
+Dependências: revisão das dependências e capacidade administrativa autorizada.
+
+P1 — DOCUMENTAÇÃO
+Trabalho futuro: atualizar estado físico, checklist, README e notas; separar claramente histórico, aprovação atual e limitações.
+Dependência: escopo definido no P0.
+
+P1 — ATUALIZADOR
+Trabalho futuro: determinar se a validação física disponível cobre auxiliar/recuperação. Se não cobrir, manter essa homologação pendente e planejar teste dirigido.
+Dependência: escopo do lançamento.
+
+P2 — CORREÇÕES TÉCNICAS
+Trabalho futuro: abrir lotes pequenos somente para defeitos comprovados pela auditoria completa; cada lote com regressões proporcionais e nova identidade quando alterar binários.
+Dependências: TXT integral e evidência concreta.
+
+CONFERÊNCIA FINAL DE ESCOPO
+
+Esta auditoria trata da prontidão pré-lançamento da 0.10.21 / PR #11, incorporando os cinco testes físicos aprovados. Não refaz a missão 0.10.19. Na auditoria não foram alterados arquivos, compilados binários, criados PRs ou publicadas Releases.
+
+Falta o TXT mencionado para conferir exigências adicionais e concluir a auditoria integral solicitada. A presente gravação do relatório foi autorizada posteriormente pelo proprietário, exclusivamente como documento na branch experimental, sem mudança de código, compilação, merge ou Release.

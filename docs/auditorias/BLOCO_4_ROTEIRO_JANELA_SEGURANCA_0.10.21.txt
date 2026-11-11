@@ -1,0 +1,94 @@
+SWITCH FILE MANAGER — BLOCO 4
+ROTEIRO FUTURO DA JANELA DE SEGURANÇA
+10/11/2026 — America/Sao_Paulo
+
+STATUS: PREPARAÇÃO DOCUMENTAL CONCLUÍDA, APLICAÇÃO BLOQUEADA até revisão independente. Cada fase operacional abaixo é NÃO AUTORIZADA nesta missão. Leituras e publicação dos três relatórios documentais são as únicas ações executadas, conforme escopo do Bloco 4; não confundir esses trabalhos com execução deste roteiro.
+Referências: BLOCO_4_VERIFICACAO_PRE_OPERACIONAL_0.10.21.txt (horário, fontes, respostas e matriz) e BLOCO_3_PLANO_APLICACAO_PROTECAO_0.10.21.txt (desenho propositivo de proteção). Histórico do Bloco 3 preservado: 2258c499 foi inicialmente local e posteriormente publicado sob autorização documental limitada; está remoto.
+main congelada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11: head remoto inicial 2258c4997566736006bcf6751600ef055b91b8f0; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+PR #1: head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; base main. Merge sintético observado 460f60aac461e4500583ac39ccbabf4e531ab5ca, árvore fa80e6fb5fddebec65db79033788739f9a14d9e9, igual à árvore do head nesse snapshot.
+0.10.21 experimental; cinco cenários aprovados por relato do proprietário, não homologação integral. Testes físicos antigos 6/tamanho e 19/FTP suspensos, sem executar/solicitar. Nenhum roteiro instala ou altera dados no Switch.
+
+PRINCÍPIO DE AUTORIZAÇÃO
+Primeiro a direção técnica avalia os três documentos. Depois o proprietário decide, separadamente, capacidade de acesso/revisor, contenção/cancelamentos, proteção, verificação, integração de #1, reativação/validação segura e demais integrações. Não há autorização implícita de Release ou dispensa de gate. Preferir executor com conector/capacidade legítima; não transferir tarefas rotineiras ao proprietário quando houver execução legítima disponível. Acesso administrativo atual é insuficiente para verificar tudo; autorização do proprietário não faz desaparecer escopo 403 da aplicação.
+
+0. [NÃO AUTORIZADA] QUALIFICAR A JANELA E O EXECUTOR
+Responsável futuro: direção técnica e proprietário definem escopo; executor legitimamente autorizado coleta evidências por leitura.
+Pré-condições: aceite independente dos documentos; acesso capaz de inspecionar proteção detalhada e estado/runs de workflow; revisor independente identificado, elegível e disponível. Hoje nenhuma pessoa distinta do autor foi comprovada nessa condição. Listagem de colaboradores está indisponível na ferramenta, e revisão solicitada/registrada em #1/#11 está vazia. Não declarar ausência total de colaboradores.
+Alternativas legítimas para decisão futura: identificar colaborador já elegível e obter disponibilidade; ou, sob autorização administrativa própria, conceder a uma pessoa real os privilégios mínimos necessários. Verificar seu papel por ferramenta dedicada antes de solicitar revisão em missão autorizada. Revisão textual por IA ou uso da conta do autor não é aprovação independente no GitHub. Não reduzir exigência, fabricar review ou criar bypass.
+Verificação: registrar capacidade/papel sem tokens, SHAs, revisão/autor e aceite do escopo. Não comprovado => PARAR antes de conter/alterar qualquer configuração.
+Reversibilidade: nenhuma configuração alterada nesta fase. Não convidar ou modificar permissões sob autorização genérica de auditoria.
+
+1. [NÃO AUTORIZADA] CONGELAR IDENTIDADES E PREPARAR CHECKS
+Responsável: executor com leitura legítima; revisor técnico independente.
+Pré-condições: autorização da janela e escopo exato. Capturar main, todos os heads/bases relevantes, checks e suas origens, definição de build.yml por SHA, ID/estado do workflow e runs pendentes/em curso. Revalidar o plano dos PRs encadeados sem retarget.
+Confirmar tests e build do PR #1 concluídos com sucesso e inequívocos no conteúdo a integrar. O snapshot atual de Actions 42271864123 existe, mas testa merge sintético. Comparar pais/árvore/definição com a base atual; nova main/head/merge exige revisão e evidência atualizadas. Não equiparar Check Run associado ao head ao checkout do binário.
+Verificação: fotografia assinável de IDs/SHAs/conclusões e controles, sem dados pessoais/segredos. A consulta atual não comprova runtime do legado; obter por futura capacidade de Ações legítima ou interface observada sob autorização, sem URL alternativa de contorno.
+Parada: workflow/runs não verificáveis; revisão indisponível; SHA divergente; check ambíguo/falho/pendente; falta de capacidade. Nunca desabilitar CI antes de preparar seu caminho seguro.
+Reversibilidade: apenas fotografia de leitura; nenhuma branch ou tag criada automaticamente.
+
+2. [NÃO AUTORIZADA] CONTER WORKFLOW LEGADO E RUNS
+Responsável: executor com Ações autorizadas; proprietário aprova alvo e janela.
+Pré-condições: fase 1 satisfeita e autorização específica de contenção. Identificar o build.yml legado real, seu estado e runs associados. Se já desabilitado, preservar e registrar.
+Operação futura proposta: desabilitar somente a identidade do workflow legado; listar/verificar runs queued/in_progress e cancelar apenas aqueles expressamente autorizados. Desabilitar não garante cancelamento dos existentes; definição perigosa pode continuar executando. Não tocar outros workflows indiscriminadamente. Não tratar erro de push de bot ou tag existente como prova de ausência de publicação.
+Verificação: nova leitura de estado e runs; evidência de que nenhuma execução perigosa permanece capaz de publicar. Se já houver publicação/alteração, registrar e parar; não apagar, mover tags ou reescrever automaticamente.
+Parada: não conseguir determinar IDs/estado ou controlar execução autorizada. Uma resposta vazia de ferramenta filtrada por PR não é prova de inexistência de runs da main.
+Reversibilidade: registrar estado anterior e mudanças realizadas. Não restaurar workflow inseguro ativo como rollback automático; a recuperação segura pode exigir mantê-lo desabilitado e aplicação bloqueada.
+
+3. [NÃO AUTORIZADA] APLICAR PROTEÇÃO APROVADA
+Responsável: executor com Administração legítima; proprietário autoriza configuração exata.
+Pré-condições: contenção verificada, checks prévios corretos e revisor disponível. Nenhum merge ou push main nesta fase.
+Configuração proposta, como no Bloco 3: alvo main; PR obrigatório; 1 aprovação independente; descarte de aprovações obsoletas; aprovação do último push revisável; resolução de conversas; checks exatos tests/build da app github-actions (15368); enforce_admins=true; sem bypass automático; force-push/deleção bloqueados; sem linear history obrigatório para preservar merge commits. Não exigir jobs condicionais promote-stable ou publish-experimental. Não inferir compatibilidade de rulesets com o controlador clássico sem confirmar retorno de campos e gates.
+strict=false apenas como bootstrap expressamente aprovado com identidade congelada e revisão do resultado; não implica integração testada contra toda base futura. strict=true após o bootstrap demanda atualização/revisão/checks quando a base muda; não alternar durante bloqueio como atalho. Usar o desenho aceito, sem remoção silenciosa de requisitos.
+Verificação: leitura administrativa detalhada e visualização efetiva dos controles, incluindo origem dos checks, admins e exceções. Get de branch com protected=true isolado não comprova todos os campos. 403 continua bloqueio de verificação, não autorização de escrita.
+Parada: recurso não suportado, configuração parcial, divergência de proposta ou incapacidade de confirmar efeito. Papel admin do usuário não é evidência de escopo da integração.
+Reversibilidade: guardar configuração anterior, regra criada/alterada e plano autorizado de correção; não retirar proteção para liberar merge. Repositório é público pessoal, merge commits permitidos; restrições nominalmente reservadas a organizações não devem ser prometidas.
+
+4. [NÃO AUTORIZADA] VERIFICAR GATES SEM ALTERAR A MAIN
+Responsável: executor com leitura legítima e revisor independente.
+Pré-condições: proteção aplicada e comprovada numa missão futura.
+Conferir PR #1 e seus checks/reviews efetivos enquanto build.yml está contido. Desabilitar o MESMO caminho pode afetar CI de todas as branches que o usam. O reconhecimento de resultados pré-existentes, validade das aprovações e possibilidade de merge nesse estado são hipóteses ainda não ensaiadas.
+Verificação: servidor/UI mostra os gates corretos e seus estados no SHA/diff esperado; confirmar conversations e ausência de bypass. Não fazer push destrutivo contra main para demonstrar bloqueio.
+Parada: check ausente/invalidado/ambíguo; revisão vencida; CI novo necessário sem caminho seguro. Não reativar legado, dispensar check, zerar revisões ou usar bypass. Exigir nova proposta de validação independente segura e autorização correspondente antes de retomar. Esta missão não cria workflow, PR ou branch de ensaio para resolver isso.
+Reversibilidade: manter contenção/proteção e congelar novas atualizações; reabrir desenho com direção técnica.
+
+5. [NÃO AUTORIZADA] INTEGRAR FUTURAMENTE SOMENTE O PR #1
+Responsável: executor autorizado a integrar; proprietário dá autorização específica de merge, além da administrativa.
+Pré-condições: fases 0–4 aceitas; revisão independente válida; checks exatos reconhecidos; conteúdo completo de #1 revisado; main/head não divergentes; workflow perigoso contido. O PR #11 não será retargetado diretamente para main.
+Operação futura: merge commit preservando ancestralidade do PR #1, conforme plano do Bloco 2. Não squash/rebase/force-push ou push direto. A API deve receber head esperado, sujeita às regras reais do GitHub.
+Verificação: registrar merge commit, pais, árvore, main antes/depois, ancestralidade e definição do workflow pelo novo SHA. O código de push/main após o merge deve ser o conteúdo seguro de #1; não supor que o legado foi substituído se não se leu o resultado. Não se presume execução de push ocorrido enquanto workflow desabilitado.
+Parada: tree/parents/workflow inesperados ou publicação/escrita não prevista. Bloquear demais PRs e tratar sob nova decisão; integração parcial não autoriza Release nem instalação da versão intermediária.
+Reversibilidade: revert via PR de mudança funcional, se autorizado; não restaurar integralmente o antigo workflow perigoso como efeito colateral. Guardar checkpoints sem mover tags.
+
+6. [NÃO AUTORIZADA] SUBSTITUIÇÃO CONFIRMADA E REATIVAÇÃO SEGURA
+Responsável: executor com Ações legítimas, após aprovação específica do proprietário.
+Pré-condições: main contém definição revisada; ausência de run perigoso pendente/em curso comprovada; ID/caminho conferidos. Publicação continua sem autorização.
+Operação futura: habilitar apenas a identidade que agora usa a definição segura, se necessário. Não habilitar toda automação ou restaurar permissões amplas. Reativação pode permitir eventos subsequentes; não realizar até revisar configurações/arquivo.
+Verificação: ler estado e definição efetiva por SHA. Confirmar contents:read padrão, nenhum push automático e publicação bloqueada por flags/evento/ator, conforme workflow revisado. Publicação condicional continua existindo e exige governança, não chamar isso de remoção de todos os caminhos de Release.
+Parada: definição/contexto diferente, legacy ativo, ID incerto ou autorização insuficiente.
+Reversibilidade: nova contenção autorizada da identidade segura se comportamento inesperado, mantendo proteção e preservando evidências. Nenhum cancelamento automático sem escopo autorizado.
+
+7. [NÃO AUTORIZADA] VALIDAR PÓS-JANELA E DECIDIR DEMAIS PRS
+Responsável: executor e revisor independente; proprietário autoriza eventual validação e integrações posteriores separadamente.
+Pré-condições: workflow seguro e protegido confirmado. Sem supor replay de push anterior.
+Operação futura: somente se autorizado, obter CI do resultado final por caminho seguro; eventual dispatch deve usar a definição segura com publish_experimental=false e promote_stable=false. Não executá-lo nesta missão. Preferir mecanismo legítimo que já produza a evidência necessária, sem testes ou builds redundantes.
+Verificação: tests/build executados e aprovados no SHA apropriado, app/contextos corretos, nenhuma publicação, regras mantidas. Confirmar documentação de segurança e revisão. strict=true só na fase aprovada de reconciliação, com CI disponível e atualização por merges autorizados.
+Parada: qualquer requisito ausente. Demais PRs continuam sem autorização; a sequência #2→#3→#4→#5→#6→#7→#8→#9→#11 exige revisão/aceite próprios e atualização das evidências do Bloco 2. Não avançar por automatismo.
+Reversibilidade: manter proteção e estado seguro; corrigir via PR autorizado e nova validação, sem reset/force-push.
+
+8. [NÃO AUTORIZADA] CONTINGÊNCIA/RECUPERAÇÃO
+Responsável: direção técnica define resposta, proprietário autoriza, executor capaz aplica somente escopo aprovado.
+Pré-condições: falha identificada com antes/depois e risco de publicação avaliado. A decisão segura pode ser manter operação bloqueada e workflow desabilitado.
+Opções legítimas: obter capacidade administrativa de aplicação autorizada sem token pessoal; identificar revisor elegível existente ou pessoa real a autorizar; revisar um caminho independente e seguro de CI se houver bloqueio circular. Não solicitar intervenção técnica manual enquanto houver alternativa legítima do executor/conector. Contingência de interface do proprietário só quando a capacidade legítima não estiver disponível e após autorização; nesta entrega não é pedido que execute passos.
+Recuperação de integração: reverts revisados em PR, geralmente do merge afetado com parent correto, considerando dependentes e preservando workflow seguro. Não resetar a main, apagar histórico/branches/backup/tag, fazer retag ou sobrescrever Release. Não tentar rollback administrativo restaurando cegamente configuração insegura.
+Verificação: reler regras, workflow, runs, main e artefatos eventualmente existentes; documentar efeito e lacunas. Correção de código não é rollback de SD, tokens ou dados do proprietário. Nenhuma instalação/downgrade é autorizada.
+Parada: falta de acesso/escopo ou de evidência de eficácia; nova decisão necessária.
+
+9. [NÃO AUTORIZADA] ACEITAR FUTURA APLICAÇÃO ADMINISTRATIVA
+Responsável: direção técnica analisa evidências de cada fase; proprietário decide continuidade. Este ponto não aceita automaticamente o Bloco 4 ou aplicação futura.
+Critérios: identidade preservada/revisada; legado contido; proteção efetiva lida; revisão independente válida; checks reconhecidos/verdadeiros; nenhum bypass; definição segura na main antes de reativar; ausência de publicação não autorizada; riscos residuais documentados. Evidência de ensaio destrutivo não será exigida no repositório principal; qualquer ensaio controlado precisa de missão própria.
+Registro: timestamps/fuso, URLs e SHAs, códigos reais das APIs, executor e capacidade, ação autorizada, verificação e contingência. Nunca coletar secrets/tokens pessoais.
+
+FONTES E NÃO EXECUTADO
+Matriz do Bloco 4, com endpoints e horário; relatórios preservados dos Blocos 1/2/3; definições build.yml por SHA de main e #1; log de build 128079169961 e checks Actions 42271864123/42846502903; política scripts/release_policy.py e docs/PROMOCAO_E_RELEASES.md, somente lidas.
+Apenas os três TXT desta missão podem ser commitados/publicados na branch documental autorizada. Não houve aplicação de regra, alteração de settings/workflow/permissão/secrets/base, disable/enable/cancel/dispatch, merge, tag, Release, mudança funcional, compilação, instalação ou execução/solicitação de 6/19. Roteiro proposto, não aplicado; aguardar revisão independente.

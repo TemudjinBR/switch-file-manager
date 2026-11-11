@@ -1,0 +1,133 @@
+#include "ui/operation_panel.h"
+#include "ui/dialog.h"
+#include "ui/renderer.h"
+#include <algorithm>
+#include <utility>
+namespace sfm::ui {
+PanelAction PanelControls::hit(int x, int y) const {
+    if (cancel.contains(x, y))
+        return PanelAction::Cancel;
+    if (pause.contains(x, y))
+        return PanelAction::Pause;
+    if (previous.contains(x, y))
+        return PanelAction::Previous;
+    if (next.contains(x, y))
+        return PanelAction::Next;
+    return PanelAction::None;
+}
+OperationPanel::OperationPanel(std::string heading, const std::string &primary, const std::string &detail)
+    : title(std::move(heading)) {
+    auto widest = [](const Fnt &font, const std::string &text) {
+        int width = 0;
+        for (size_t at = 0; at < text.size();) {
+            const auto end = text.find('\n', at);
+            width =
+                std::max(width, textWidth(font, text.substr(at, end == std::string::npos ? end : end - at)));
+            if (end == std::string::npos)
+                break;
+            at = end + 1;
+        }
+        return width;
+    };
+    width_ = std::clamp(std::max({widest(fL, title) + 96, widest(fM, primary) + 64, widest(fS, detail) + 64}),
+                        680, 820);
+    auto measure = [](const std::string &s) { return textWidth(fM, s); };
+    titleLines_ = wrapMeasured(title, width_ - 96, [](const std::string &s) { return textWidth(fL, s); });
+    const bool longTitle = titleLines_.size() > 2;
+    auto lines = wrapMeasured(longTitle ? title + "\n" + primary : primary, width_ - 64, measure);
+    if (longTitle) {
+        title = "Operação em andamento";
+        titleLines_ = wrapMeasured(title, width_ - 96, [](const std::string &s) { return textWidth(fL, s); });
+    }
+    primaryRows_ = lines.size();
+    if (!detail.empty()) {
+        const auto extra =
+            wrapMeasured(detail, width_ - 64, [](const std::string &s) { return textWidth(fS, s); });
+        lines.insert(lines.end(), extra.begin(), extra.end());
+    }
+    for (size_t at = 0; at < lines.size(); at += pageRows)
+        pages.emplace_back(lines.begin() + at, lines.begin() + std::min(at + pageRows, lines.size()));
+    if (pages.empty())
+        pages.emplace_back();
+}
+void OperationPanel::turn(int delta) {
+    page = size_t(std::clamp(int(page) + delta, 0, int(pages.size()) - 1));
+}
+PanelLayout OperationPanel::layout() const {
+    PanelLayout out;
+    out.titleY = 28;
+    out.bodyY = out.titleY + int(titleLines_.size()) * 40 + 14;
+    int cursor = out.bodyY;
+    for (size_t i = 0; i < pages[page].size(); ++i) {
+        if (i && secondary(i) && !secondary(i - 1))
+            cursor += 8;
+        cursor += secondary(i) ? 28 : 34;
+    }
+    out.indicatorY = cursor + 16;
+    cursor = out.indicatorY + (total ? 42 : 18);
+    const bool footer = cancellable || download || pages.size() > 1;
+    out.footerY = cursor + 16;
+    if (footer)
+        cursor = out.footerY + 44;
+    if (quick && (download || total))
+        cursor += 28;
+    const int height = cursor + 24;
+    out.card = {(W - width_) / 2, (H - height) / 2, width_, height};
+    out.titleY += out.card.y;
+    out.bodyY += out.card.y;
+    out.indicatorY += out.card.y;
+    out.footerY += out.card.y;
+    if (download)
+        out.controls.pause = {out.card.x + 32, out.footerY, 196, 44};
+    if (cancellable)
+        out.controls.cancel = {out.card.x + 32 + (download ? 208 : 0), out.footerY, download ? 196 : 220, 44};
+    if (pages.size() > 1) {
+        out.controls.previous = {out.card.x + width_ - 212, out.footerY, 50, 44};
+        out.controls.next = {out.card.x + width_ - 82, out.footerY, 50, 44};
+    }
+    return out;
+}
+void OperationPanel::draw(uint64_t frame) const {
+    const auto box = layout();
+    const auto &r = box.card;
+    fillRect(0, 0, W, H, C_BG);
+    fillRound(r.x, r.y, r.w, r.h, 18, C_PANEL);
+    fillRound(r.x + 28, box.titleY + 7, 5, 26, 2, C_ACC);
+    for (size_t i = 0; i < titleLines_.size(); ++i)
+        drawText(fL, titleLines_[i], r.x + 48, box.titleY + int(i) * 40, C_TXT);
+    int y = box.bodyY;
+    for (size_t i = 0; i < pages[page].size(); ++i) {
+        if (i && secondary(i) && !secondary(i - 1))
+            y += 8;
+        drawText(secondary(i) ? fS : fM, pages[page][i], r.x + 32, y, secondary(i) ? C_READ : C_TXT);
+        y += secondary(i) ? 28 : 34;
+    }
+    if (total) {
+        const double ratio = double(std::min(done, total)) / double(total);
+        fillRound(r.x + 32, box.indicatorY, r.w - 64, 8, 4, C_PAN2);
+        if (ratio > 0)
+            fillRound(r.x + 32, box.indicatorY, std::max(8, int((r.w - 64) * ratio)), 8, 4, C_GRN);
+        drawText(fS, std::to_string(int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
+                 1);
+    } else if (active) {
+        for (unsigned i = 0; i < 4; ++i)
+            fillRound(r.x + 32 + int(i) * 14, box.indicatorY + 4, 7, 7, 3, i == frame % 4 ? C_ACC : C_PAN2);
+    }
+    auto button = [](const PanelRect &area, const std::string &text) {
+        if (!area.w)
+            return;
+        fillRound(area.x, area.y, area.w, area.h, 8, C_PAN2);
+        drawText(fM, text, area.x + area.w / 2, area.y + 8, C_TXT, 0, 2);
+    };
+    button(box.controls.cancel, "B — Cancelar");
+    button(box.controls.pause, paused ? "X — Continuar" : "X — Pausar");
+    if (pages.size() > 1) {
+        button(box.controls.previous, "←");
+        button(box.controls.next, "→");
+        drawText(fS, std::to_string(page + 1) + "/" + std::to_string(pages.size()), r.x + r.w - 122,
+                 box.footerY + 12, C_READ, 0, 2);
+    }
+    if (quick && (download || total))
+        drawText(fS, "ZR — Detalhes", r.x + 32, box.footerY + 50, C_READ);
+}
+} // namespace sfm::ui

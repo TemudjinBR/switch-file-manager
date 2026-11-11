@@ -1,0 +1,107 @@
+{
+  "versao": "0.10.15",
+  "commit": "b80ac256e0bdf62535781fcbba2fb5c90b6f71f3",
+  "origem": "Relato físico do proprietário no TXT da correção dirigida; nenhuma medição física executada pela equipe",
+  "resultados": [
+    {
+      "id": 1,
+      "estado": "aprovado"
+    },
+    {
+      "id": 2,
+      "estado": "aprovado"
+    },
+    {
+      "id": 3,
+      "estado": "aprovado"
+    },
+    {
+      "id": 4,
+      "estado": "aprovado"
+    },
+    {
+      "id": 5,
+      "estado": "aprovado"
+    },
+    {
+      "id": 6,
+      "estado": "falhou"
+    },
+    {
+      "id": 7,
+      "estado": "aprovado"
+    },
+    {
+      "id": 8,
+      "estado": "aprovado"
+    },
+    {
+      "id": 9,
+      "estado": "aprovado"
+    },
+    {
+      "id": 10,
+      "estado": "aprovado"
+    },
+    {
+      "id": 11,
+      "estado": "aprovado"
+    },
+    {
+      "id": 12,
+      "estado": "aprovado"
+    },
+    {
+      "id": 13,
+      "estado": "aprovado"
+    },
+    {
+      "id": 14,
+      "estado": "aprovado"
+    },
+    {
+      "id": 15,
+      "estado": "aprovado"
+    },
+    {
+      "id": 16,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 17,
+      "estado": "aprovado"
+    },
+    {
+      "id": 18,
+      "estado": "aprovado"
+    },
+    {
+      "id": 19,
+      "estado": "falhou"
+    },
+    {
+      "id": 20,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 21,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 22,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 23,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 24,
+      "estado": "nao_testado"
+    },
+    {
+      "id": 25,
+      "estado": "nao_testado"
+    }
+  ]
+}

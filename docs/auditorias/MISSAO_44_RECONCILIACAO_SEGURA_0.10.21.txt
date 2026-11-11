@@ -1,0 +1,56 @@
+MISSAO 44 — RECONCILIACAO SEGURA DA CANDIDATA 0.10.21
+Data: 2026-11-11
+Repositório: TemudjinBR/switch-file-manager (PRIVADO)
+
+OBJETIVO
+Preparar, sem integrar a main, uma candidata 0.10.21 cuja arvore funcional
+seja identica a candidata homologada por testes automatizados, incorporando
+o principio de seguranca da Missao 43: nenhum workflow pode enviar commits,
+publicar Release ou alterar a main de forma automatica.
+
+FONTES IMUTAVEIS
+main apos PR #16: 87a4e4372e93b3d04bb17f4d8362cf23baeaa0f3
+PR #15 de revisao (original preservado): 01058f56ed12207ebde21b2338f2d6c1380c5a6e
+Arvore funcional 0.10.21 documentada no PR #15 e PR #11:
+d6dc602a4fed504294910cfc0d991800610bf4d1
+
+PROCEDIMENTO
+Construir uma arvore Git a partir da arvore funcional exata, substituindo
+somente quatro workflows por variantes sem publicacao, e adicionando
+este registro documental. Nao promover a PR #15, nao modificar seus commits,
+nem alterar codigo-fonte, iconografia, assets, versao, dados ou funcionalidades.
+A simulacao sfm-preintegracao.yml do PR #15 fica preservada naquele PR original,
+mas nao e propagada para a nova candidata: utiliza base historica obsoleta.
+Caso a branch resultante use um commit com dois pais, isto representa apenas
+reconciliacao de historico numa branch isolada, NAO merge na main.
+
+POLITICA DE CI E PUBLICACAO
+- Evento PR para main, push para main e workflow_dispatch: apenas seguranca,
+  testes e compilacao em leitura, sem qualquer upload de distribuicao.
+- Checkout sem credenciais persistentes; token contents:read; Actions v7.
+- Workflows experimental e estavel sao bloqueios explicitos (falham caso
+  alguem tente executar); o script controlador original fica preservado.
+- Workflow reutilizavel apenas valida, sem distribuir.
+- Nenhum job executa publicacao, push, criacao de tag ou merge.
+- GitHub Free privado nao oferece protecao obrigatoria de branch.
+  Esta preparacao NAO resolve o bloqueio administrativo da Issue #13.
+
+CRITERIOS DE QUALIDADE
+- Auditar diff: alterar apenas .github/workflows/ e este relatorio comparado
+  a arvore funcional original (a arvore do PR #15 inclui documentacao e
+  workflow da simulacao historica que aqui nao sao propagados).
+- Confirmar workflow security, tests e build com conclusao success no GitHub.
+- Inspecionar logs, dois NROs, numero de testes nativos e eventuais avisos.
+- Aprovacoes anteriores nao equivalem a homologacao fisica adicional.
+- Cinco relatos fisicos 0.10.21: FUNCIONOU conforme PR #15; itens antigos 6 e 19
+  seguem SUSPENSOS, nao devem ser solicitados ou presumidos aprovados.
+- Nao realizar merge, Release, tag ou promocao de canal sem autorizacao
+  inequívoca posterior do proprietario.
+
+PENDENCIAS
+1. Executar e conferir o novo pipeline no PR de pre-integracao.
+2. Auditar historico dos PRs originais vs snapshots do PR #15 (Issue #14).
+3. Decidir com o proprietario a abordagem final de integracao quando validada.
+4. Resolver limitacoes de protecao administrativa sem publicar codigo.
+
+Este documento e um registro tecnico, nao uma autorizacao de integracao.

@@ -1,0 +1,156 @@
+# Changelog
+
+## 0.10.21 — 2026-11-10 (experimental)
+
+- Regularização documental: cinco cenários físicos aprovados por relato do proprietário; [rastreabilidade e limites](docs/validacao-console/v0.10.21.md). Sem alteração funcional ou nova compilação; testes antigos 6/19 suspensos.
+
+- Splash usa exatamente o ícone oficial de 256×256, sem ampliação, nome oficial e indicador inferior baseado na fase real; sem espera artificial ou confirmação normal.
+- Migração segura mantém verificações, logs e originais; sucesso não abre modal. Bloqueio de integridade protege configuração e informa o motivo.
+- Sessão Drive salva é preparada em thread exclusiva, sem tocar na UI ou abrir painel/login automaticamente; uso local permanece livre. Cancelamento cooperativo e revalidação após intervalo de suspensão.
+- Raiz Drive validada e fixada por painel, sem consultar ancestrais ou ampliar escopo OAuth. Entrada/retorno de pasta só publicam estado após listagem válida; B na raiz não pede rede. Erros preservam pasta/seleção/conta; pasta vazia legítima continua válida.
+- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
+
+## 0.10.20 — experimental (08/11/2026)
+
+- Ajuda somente na tela inicial; guia e ajuda contextual aprovados preservados. Menu + com seis entradas, mantendo Sair.
+- Modal compacto, centralizado e dimensionado pelo conteúdo; listagem Drive com textos aprovados, atividade discreta e cancelamento somente quando atendido.
+- Total conhecido com progresso real; sem Página 1/1 ou mensagem técnica de total desconhecido. Desenho e toque compartilham as áreas dos controles.
+- [5/5 verificações da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
+
+## 0.10.19 — experimental (08/11/2026)
+
+- Descrições maiores e com mais contraste; ajuda em categorias/cartões e capítulos paginados.
+- Sessão Drive restaurada pelo mesmo caminho nos menus central e rápido, sem OAuth automático em falha e sem reabrir sessão já válida.
+- Progresso/carregamento com texto completo e controles contextuais, sem Y iniciar/parar FTP.
+- Preservado o [relato físico 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
+
+## 0.10.18 — experimental (08/11/2026)
+
+- Ajuda interna e descrições contextuais, ações do atualizador visíveis desde a primeira página, + com Ajuda/Sair, − com menu rápido e confirmações seguras.
+- Analógico direito/esquerdo e direcional com zona morta/repetição e uma direção por leitura.
+- Migração por fases e sessão completa na interface; Limpar favoritos transacional sem excluir arquivos reais.
+- Transferências separadas e estados de consulta nova/cache/offline/falha explícitos, sem instalação ou canal automático.
+- [Relato 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
+
+## 0.10.17 — experimental (08/11/2026)
+
+- Migração preservando dados para raiz canônica única, staging por geração e SHA, pré-checagens e bloqueio em falha.
+- Par principal/auxiliar atualizado com journal v2, backups e recuperação após saída do app; FTP protege executáveis em uso e áreas privadas.
+- Sessões de log com versão/build/caminho, UTC/offset, duração monotônica, recuperação, mensagens completas e retenção configurável sem excluir evidências.
+- Drive classifica checkpoint ausente/órfão/corrompido/E/S; evita duplicação ENOENT e varreduras imediatas redundantes.
+- [Detalhes, limitações e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
+
+## 0.10.16 — experimental, correção dirigida de FTP e tamanho
+
+- Preserva o contrato físico da 0.10.15: 16 aprovados, duas falhas, sete não testados; PR #4 intacto.
+- STOR só confirma 226 após reabrir, conferir tamanho/SHA-256 do destino e verificar o backup da substituição. Falhas preservam arquivos e registram caminhos/etapas/errno/Result/rename/resposta; comandos de alteração posteriores são rastreados.
+- Tamanho local consultado por fstat, zero e desconhecido separados, ordenação numérica/inversão/desempate/foco e diagnóstico de metadados. Pastas continuam por nome, sem varredura recursiva.
+- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
+
+## 0.10.15 — experimental, estabilização final (07/11/2026)
+
+- Preserva o contrato físico da 0.10.14: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados; não reclassifica host como aprovação no console.
+- Download usa fstat no descritor aberto; distingue errno/Result, arquivo ausente, tipo, prefixo curto e CRC. Salva registro inicial antes da primeira escrita, recupera backup validado sem alterar a listagem, preserva sufixos não confirmados em geração anterior e diagnostica material órfão.
+- B retorna um nível do menu; diálogos medem largura real, paginam UTF-8/opções e mantêm botões alcançáveis. Ordenação conserva foco por chave, seleção avançada também em Organização; Drive passa a fornecer modifiedTime para ordenar por data.
+- FTP preserva parcial/backup, verifica flush/fsync/close antes de 226 e bloqueia STOR relativo após CWD recusado. UI separa pasta remota do cliente dos painéis e mantém último resultado técnico.
+- Atualizador distingue rede, cache, intervalo, consulta/erro e limite HTTP; tentativa sem resposta não consome intervalo de consulta. Notas integrais paginadas, mensagem explícita quando ausentes.
+- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
+
+## 0.10.14 — experimental, Missão 3.6 (07/11/2026)
+
+- **+** Menu global com cinco categorias fixas; X exclusivamente contextual; − Sair com confirmação, cancelamento cooperativo e encerramento normal dos serviços.
+- Rodapé físico/tátil compartilhado, seleção preservada ao abrir menus, SD↔Drive em Arquivos e pastas; ZL+Y/ZL+X preservados.
+- Sobre diretamente na raiz, sem duplicação em Sistema; removido atalho redundante para configurações do atualizador. Mover remoto deixa de ser oferecido quando não é suportado.
+- Ícone do Sobre derivado do JPEG oficial, RGB888 256×256 nativo, blit direto; JPEG NACP e matriz Pix originais preservados. Apoio voluntário abaixo das informações.
+- Diagnóstico de cópias mostra SHA-256 somente por leitura; ferramenta de inspeção cobre ocultos e extensão NRO em maiúsculas, sem exclusão automática.
+- Novos testes executáveis de atalhos/contexto/toque/saída durante cópia, renderização real em host e fidelidade de ícone/QR. Instalação Android documentada; homologação no Lite pendente.
+
+## 0.10.13 — experimental, Missão 3.3 (06/11/2026)
+
+- Atualizações com canal estável padrão, experimental explícito, consulta em worker, preferências, notas, tamanho/progresso e confirmação de download/instalação.
+- Manifesto público oficial por HTTPS, SHA-256 incremental, validação NRO/NACP/build e caminho oficial; nenhum token pessoal embutido.
+- Auxiliar separado instala após encerrar o principal, com parcial exclusivo, backup, journal, recuperação e rollback; falhas não autorizam sobrescrever dados desconhecidos.
+- Terceira posse de sockets para o atualizador, sem encerrar donos FTP/Drive.
+- Workflows manuais de pré-Release e promoção: revisão, proteção real, CI e homologação com commit/hashes exatos; sem publicação automática por CI verde ou reutilização de versão/canal.
+- Pacote com dois NROs, notas e checksums; testes de falhas/transação/canais e documentação de confiança/limites. Nenhuma homologação física, merge ou Release nesta missão.
+
+## 0.10.12 — experimental, simultaneidade e recuperação (06/11/2026)
+
+- Matriz física corrigida pelo novo anexo: FTP isolado/antes/depois do Drive aprovados; simultaneidade, retomada e versão exibida reprovadas na 0.10.10. Preservado o trabalho posterior de c78ce35/0.10.11.
+- Orçamento de oito sessões BSD, fallback diagnosticado para três somente em erros explícitos de recursos; buffers padrão preservados.
+- FTP usa sockets não bloqueantes e espera fora do IPC BSD. Cada worker fecha seus próprios descritores, evitando shutdown pela UI sobre números reutilizados.
+- Navegação, envio e download Drive consultam a UI durante espera TCP/TLS; Y inicia/para FTP, B cancela. TLS mantém verificação de certificados. DNS e E/S SD ainda dependem do sistema.
+- Encerramento Drive em requisição pendente adia liberação do SSL/sockets até fechar a conexão, preservando a posse FTP. Estado OAuth legado e persistência aprovados preservados.
+- Downloads verificam espaço para bytes restantes/margem, aceleram CRC compatível com journals existentes e oferecem reinício seguro com preservação do parcial anterior.
+- Testes no mesmo processo sobrepõem navegação/download/upload Drive e até quatro transferências FTP, com barreiras e comparação de conteúdo; regressões de ENOSPC, consentimento e prefixo esparso de 1,2 GiB em arquivo de 2 GiB.
+- Identidade/NACP/pacote 0.10.12, instalação pelo Android e novo checklist físico. Sem merge/main/Release; não homologado no Switch Lite.
+
+## 0.10.11 — experimental, Missao 3.2 (06/11/2026)
+
+- Relato inicialmente recebido foi incorporado; o anexo posterior retifica FTP: isolado e sequencial funcionaram, simultaneo falhou. Versao e recuperacao de download falharam. A 3.1 nao esta aprovada para producao.
+- FTP usa IP local NIFM/BSD, sem sondagem externa, com diagnosticos de etapa/Result/errno/pthread na tela e threads com retorno verificado.
+- Downloads passam a ter area tecnica, checkpoints/CRC, Range/If-Range, revisao remota, backoff limitado, pausa/continuacao/cancelamento e recuperacao explicita apos reinicio.
+- Mudanca de versao remota ou Range recusado reinicia em outro parcial; destinos pessoais/concluidos sao preservados. Nenhuma retomada de upload implementada.
+- SSL dos downloads usa operacoes nao bloqueantes, com limite de espera sem ignorar erros de certificado.
+- Versao/build visiveis no cabecalho e diagnostico de caminho/copias do NRO somente leitura; pacote exige identidade correspondente aos fontes.
+- Autenticacao aprovada, dados legados, logo oficial e estrutura preservados. Sem merge/main/Release.
+
+## 0.10.10 — experimental, Missão 3.1 (05/11/2026)
+
+- FTP e Drive compartilham inicialização/encerramento de sockets, com posse idempotente, retry e diagnóstico Result/contexto de applet/memória.
+- VERSION autoritativo mesmo com override antigo; NACP conferido por conteúdo, versão visível no menu Ações e caminho em log/manifesto/instruções.
+- Menu de contas: Entrar com Google, Manter conectado, Reconectar conta salva, Desconectar conta, Trocar de conta e Esquecer esta conta.
+- Troca só publica sessão após persistência/releitura; cancelamento restaura sessão anterior válida e sucesso limpa listagens dos painéis.
+- PKCE S256, state e nonce dos formulários; status de conexão e identificação opcional sem segredos nos logs.
+- Estado único em drive-account.json com precedência sobre legados preservados. Esquecimento local exige confirmação, identifica cópias e informa resíduos; não revoga no Google.
+- Slots descobertos em 64 bits removem o limite artificial de 128 sem expurgo automático.
+- Testes ampliados com rede compartilhada, contas fictícias, falhas SD, recuperação, exclusão parcial, PKCE, NACP, duplicados e distribuição sem segredos.
+- Causas físicas de FTP/versão ainda exigem confirmação pelo Result/caminho no Switch Lite; sem merge ou Release.
+
+## 0.10.9 — experimental, persistência OAuth (05/11/2026)
+
+- Persistência separada com mkdir verificado, escrita parcial/EINTR, sincronização, fechamento e releitura.
+- Substituição compatível com rename sem sobrescrita do libnx; backup, rollback e recuperação preservam arquivos anteriores.
+- Login confirmado somente depois de gravar/reler; nova tentativa local do candidato já autorizado.
+- Falhas SD identificam etapa/errno; respostas Google e erros de rede são distintos, sem registrar segredos.
+- Erros OAuth, inclusive invalid_grant, não removem tokens. Desconexão usa marcador e preserva token/credencial.
+- Testes com dados fictícios, falhas de armazenamento, semântica fsdev, renovação e primeiro login.
+- A falha com destino existente foi reproduzida no host; a causa exata do relato no Lite e a validação física permanecem pendentes. Sem Release.
+
+## 0.10.8 — base das Missões 1/2 (05/11/2026)
+
+- Fontes separados em aplicação, núcleo, interface, armazenamento, rede, nuvem, arquivos compactados, diagnósticos e segurança.
+- miniz e stb_truetype mantidos em `third_party`; ícone em `assets`; materiais antigos preservados em `docs/legacy` e notas em `release-notes`.
+- Migrações antes executadas no `make` incorporadas ao código. Preparação idempotente gera somente cabeçalho de versão.
+- `VERSION` unifica versão do NACP, pacote e log de inicialização.
+- Logs em `sdmc:/switch/Switch File Manager/logs/`, com rotação de aproximadamente 1 MiB, proteção entre threads e retorno de erros.
+- Correção de downloads Drive incompletos, HTTP 416 e intervalos de bytes inconsistentes; destino existente preservado.
+- Resposta JSON reiniciada ao renovar autorização após HTTP 401, evitando listagem vazia por mistura de respostas.
+- Salvamento OAuth em arquivo temporário com substituição somente após gravação bem-sucedida; falhas são informadas. Caminho legado preservado.
+- Cópia local cria destino exclusivo; limpeza de cópia falha não apaga destino preexistente. Erros de listagem são propagados nas operações locais.
+- Extração ZIP detecta falhas de flush e fechamento; sanitização mantém caracteres UTF-8 completos.
+- Testes automatizados no host para arquivos, logs, FTP, API Drive simulada, versão, preparação, estrutura, NRO e distribuição.
+- CI para branches e PRs, imagem devkitPro fixada por digest, confiança Git restrita ao workspace e remoção de commits automáticos na `main`.
+- Publicação manual separada, com tag existente, correspondência de versão, notas, relatório no console e nova compilação/testes.
+
+### Apresentação e documentação — Missão 2
+
+- README com a marca oficial intacta, introdução, benefícios e catálogo completo de 12 categorias, sem reduzir o aplicativo a poucas funções.
+- Guias de funcionalidades, controles, armazenamento, FTP e ZIP; índice de documentação e regras para capturas reais.
+- Registro do relato de falha de persistência do login Drive no Switch Lite; causa exata não confirmada e nenhuma correção OAuth nesta missão.
+- Validação adicional de links/âncoras/imagens, inventário de menus e preservação do ícone do NRO.
+- Relatório da Missão 1 preservado em histórico; resultados novos separados por execução.
+- Sem novas funções do aplicativo, sem troca de ícone e sem alteração de versão. Metadados administrativos só são considerados aplicados quando confirmados no GitHub.
+
+Esta versão não foi publicada como Release nesta auditoria e ainda requer validação física.
+
+## 0.10.7 — Release pública anterior
+
+Tag e Release já existentes no início da auditoria. O build aplicava patches Python para ativar diagnósticos e otimizações FTP; os fontes versionados não representavam integralmente o código compilado. A Release contém NRO e SHA-256. Os workflows seguintes compilaram, mas falharam na etapa de persistência Git.
+
+## Notas anteriores
+
+- [v0.10.3](release-notes/CHANGELOG-v0.10.3.md)
+- [v0.10.2](release-notes/CHANGELOG-v0.10.2.md)
+
+O histórico Git é a fonte para versões antigas sem notas individuais. Arquivos de atualização anteriores permanecem em `docs/legacy/` e não orientam a compilação atual.

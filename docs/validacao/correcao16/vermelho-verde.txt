@@ -1,0 +1,198 @@
+BASELINE FÍSICO DO CÓDIGO: b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 / PR #4. Somente fixtures temporárias. Não são testes no Switch.
+As falhas abaixo foram executadas antes das respectivas alterações; os shims modelam hipóteses, não uma causa física comprovada.
+
+VERMELHO — ftp-vermelho.log
+FF..FFFFFFFFFF
+======================================================================
+FAIL: test_backup_must_be_verified_before_replacing_destination (test_ftp_publication.FtpPublicationTests.test_backup_must_be_verified_before_replacing_destination) (fault='backup-corrupt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 85, in test_backup_must_be_verified_before_replacing_destination
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+target.name,io.BytesIO(b'novo'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_flush_sync_close_and_rename_failures_keep_previous_bytes (test_ftp_publication.FtpPublicationTests.test_flush_sync_close_and_rename_failures_keep_previous_bytes) (stage='renomear-upload')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 95, in test_flush_sync_close_and_rename_failures_keep_previous_bytes
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+target.name,io.BytesIO(b'novo'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_rename_success_without_publication_cannot_send_226 (test_ftp_publication.FtpPublicationTests.test_rename_success_without_publication_cannot_send_226) (previous=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 72, in test_rename_success_without_publication_cannot_send_226
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+NAME,io.BytesIO(b'novo-ficticio'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_rename_success_without_publication_cannot_send_226 (test_ftp_publication.FtpPublicationTests.test_rename_success_without_publication_cannot_send_226) (previous=b'original')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 72, in test_rename_success_without_publication_cannot_send_226
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+NAME,io.BytesIO(b'novo-ficticio'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_success_diagnostic_distinguishes_publication_from_received_bytes (test_ftp_publication.FtpPublicationTests.test_success_diagnostic_distinguishes_publication_from_received_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 108, in test_success_diagnostic_distinguishes_publication_from_received_bytes
+    self.assertIn(evidence,log)
+AssertionError: 'real=sdmc:/TEMPORARIO/diag.bin' not found in '[2026-11-08 03:00:17] [REDE] etapa=sockets-iniciados Result=0x00000000 modo=host-simulado\n[2026-11-08 03:00:17] [FTP] Aguardando conexao\n[2026-11-08 03:00:17] [FTP] Conectado: 127.0.0.1\n[2026-11-08 03:00:17] [FTP] CWD=/TEMPORARIO\n[2026-11-08 03:00:17] [FTP] STOR cwd=/TEMPORARIO destino=/TEMPORARIO/diag.bin\n[2026-11-08 03:00:17] [FTP] Inicio upload\n[2026-11-08 03:00:17] [FTP] STOR codigo=226 destino=/TEMPORARIO/diag.bin bytes=7\n[2026-11-08 03:00:17] [FTP] Concluido: STOR sdmc:/TEMPORARIO/diag.bin\n[2026-11-08 03:00:17] [FTP] Listagem: /TEMPORARIO\n[2026-11-08 03:00:17] [FTP] Concluido: NLST sdmc:/TEMPORARIO\n[2026-11-08 03:00:17] [FTP] Desconectado: 127.0.0.1\n[2026-11-08 03:00:17] [REDE] etapa=sockets-encerrados\n'
+
+======================================================================
+FAIL: test_verification_open_stat_read_close_and_path_failures_do_not_claim_success (test_ftp_publication.FtpPublicationTests.test_verification_open_stat_read_close_and_path_failures_do_not_claim_success) (fault='post-open')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 90, in test_verification_open_stat_read_close_and_path_failures_do_not_claim_success
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'fixture'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_verification_open_stat_read_close_and_path_failures_do_not_claim_success (test_ftp_publication.FtpPublicationTests.test_verification_open_stat_read_close_and_path_failures_do_not_claim_success) (fault='post-fstat')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 90, in test_verification_open_stat_read_close_and_path_failures_do_not_claim_success
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'fixture'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_verification_open_stat_read_close_and_path_failures_do_not_claim_success (test_ftp_publication.FtpPublicationTests.test_verification_open_stat_read_close_and_path_failures_do_not_claim_success) (fault='post-read')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 90, in test_verification_open_stat_read_close_and_path_failures_do_not_claim_success
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'fixture'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_verification_open_stat_read_close_and_path_failures_do_not_claim_success (test_ftp_publication.FtpPublicationTests.test_verification_open_stat_read_close_and_path_failures_do_not_claim_success) (fault='post-close')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 90, in test_verification_open_stat_read_close_and_path_failures_do_not_claim_success
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'fixture'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_verification_open_stat_read_close_and_path_failures_do_not_claim_success (test_ftp_publication.FtpPublicationTests.test_verification_open_stat_read_close_and_path_failures_do_not_claim_success) (fault='path-hidden')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 90, in test_verification_open_stat_read_close_and_path_failures_do_not_claim_success
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'fixture'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_wrong_size_or_hash_after_rename_cannot_send_226 (test_ftp_publication.FtpPublicationTests.test_wrong_size_or_hash_after_rename_cannot_send_226) (fault='rename-short')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 80, in test_wrong_size_or_hash_after_rename_cannot_send_226
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'conteudo-ficticio'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+======================================================================
+FAIL: test_wrong_size_or_hash_after_rename_cannot_send_226 (test_ftp_publication.FtpPublicationTests.test_wrong_size_or_hash_after_rename_cannot_send_226) (fault='rename-corrupt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_ftp_publication.py", line 80, in test_wrong_size_or_hash_after_rename_cannot_send_226
+    with self.assertRaises(ftplib.error_temp):ftp.storbinary('STOR '+fault+'.bin',io.BytesIO(b'conteudo-ficticio'))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: error_temp not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 7.671s
+
+FAILED (failures=12)
+
+VERMELHO — sort-vermelho.log
+.frontend: /workspace/switch-file-manager/tests/host/frontend.cpp:248: int main(int, char**): Assertion `names==expected' failed.
+Efrontend: /workspace/switch-file-manager/tests/host/frontend.cpp:248: int main(int, char**): Assertion `names==expected' failed.
+E
+======================================================================
+ERROR: test_size_sort_refreshes_stale_path_metadata_from_descriptor (test_frontend.FrontendTests.test_size_sort_refreshes_stale_path_metadata_from_descriptor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 179, in test_size_sort_refreshes_stale_path_metadata_from_descriptor
+    self.run_case("size-stale")
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 125, in run_case
+    subprocess.run(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/sfm-frontend-build-zuoq102q/frontend', 'size-stale']' died with <Signals.SIGABRT: 6>.
+
+======================================================================
+ERROR: test_size_sort_explains_unknown_instead_of_treating_it_as_zero (test_frontend.FrontendTests.test_size_sort_explains_unknown_instead_of_treating_it_as_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 182, in test_size_sort_explains_unknown_instead_of_treating_it_as_zero
+    self.run_case("size-unknown")
+  File "/workspace/switch-file-manager/tests/test_frontend.py", line 125, in run_case
+    subprocess.run(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/sfm-frontend-build-zuoq102q/frontend', 'size-unknown']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 3 tests in 23.590s
+
+FAILED (errors=2)
+
+VERDE DIRIGIDO — ftp-verde1.log
+........
+----------------------------------------------------------------------
+Ran 8 tests in 9.068s
+
+OK
+
+VERDE DIRIGIDO — ftp-verde2.log
+........
+----------------------------------------------------------------------
+Ran 8 tests in 9.012s
+
+OK
+
+VERDE DIRIGIDO — sort-frontend-verde.log
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 27.640s
+
+OK
+
+VERDE DIRIGIDO — regressoes-dirigidas.log
+.........................................................................................................................................
+----------------------------------------------------------------------
+Ran 137 tests in 137.189s
+
+OK
+
+VERDE DIRIGIDO — ftp-14-verde.log
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 10.980s
+
+OK
+
+VERDE DIRIGIDO — doc-inventario-verde.log
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+
+VERDE DIRIGIDO — previas.log
+.
+----------------------------------------------------------------------
+Ran 1 test in 24.344s
+
+OK
