@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Código na main: 0.10.21 (experimental)</strong> · Release existente: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a> (acesso restrito ao repositório privado)<br>
+  <strong>Código na main: 0.10.21 experimental</strong> · Release existente: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a> (acesso restrito ao repositório privado)<br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
