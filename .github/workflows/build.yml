@@ -9,6 +9,27 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar politica de publicacao
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          workflow = Path('.github/workflows/build.yml').read_text()
+          forbidden = ('contents: write', 'git push ', 'action-gh-release', 'gh release create', 'pull_request_target:')
+          for marker in forbidden:
+              if marker in workflow:
+                  raise SystemExit(f'Workflow inseguro: {marker}')
+          assert 'contents: read' in workflow
+          assert 'persist-credentials: false' in workflow
+          print('OK: CI sem permissao de escrita ou publicacao automatica')
+          PY
   build:
     runs-on: ubuntu-latest
     container: devkitpro/devkita64:latest
@@ -19,9 +40,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Recuperação de um único arquivo: converte 0.10.7 em 0.10.8,
-      # ativa o script de correção já existente e prepara notas da versão.
-      # Após compilação bem-sucedida, essas duas alterações são salvas na main.
+      # Prepara apenas arquivos temporários no workspace do runner.
+      # Nenhuma alteração é enviada ao repositório.
       - name: Preparar versão, correção e notas
         shell: bash
         run: |
