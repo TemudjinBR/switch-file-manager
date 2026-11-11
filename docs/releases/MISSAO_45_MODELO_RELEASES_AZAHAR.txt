@@ -1,0 +1,126 @@
+MISSÃO 45 — MODELO PROFISSIONAL DE RELEASES (REFERÊNCIA AZAHAR)
+Status: PROPOSTA DOCUMENTAL, NÃO AUTORIZA PUBLICAÇÃO
+Versão de código na main: 0.10.21 experimental
+Release existente exibida anteriormente: v0.10.7
+Repositório: privado
+
+OBJETIVO
+Preparar um padrão de lançamento profissional, legível no celular,
+inspirado na organização da página de Releases do Azahar:
+https://github.com/azahar-emu/azahar/releases
+Sem copiar marca, arte, textos ou política de distribuição do Azahar.
+
+DECISÃO DE SEGURANÇA
+- Esta missão NÃO cria, altera ou exclui Releases, tags ou assets.
+- Não reativa os workflows experimental.yml e release.yml.
+- Não ativa o atualizador, canais de distribuição ou endpoints.
+- Não modifica a main, README ou os PRs históricos.
+- A versão 0.10.21 é EXPERIMENTAL. Não usar o selo Estável sem
+  homologação e autorização específicas.
+- O repositório permanece privado. Nenhum link deve prometer
+  download público enquanto não houver publicação autorizada.
+- A Release v0.10.7 deve permanecer intacta até autorização específica
+  para arquivar/excluir versões anteriores. Excluir Releases/tags é
+  ação potencialmente irreversível; requer inventário e confirmação.
+- O GitHub Free privado não impõe a proteção obrigatória solicitada
+  para a main. Não descrever a proteção como resolvida.
+
+PADRÃO DE TÍTULO
+  Switch File Manager vX.Y.Z — Experimental
+  Switch File Manager vX.Y.Z — Estável
+Experimental: marcar prerelease=true; estável: prerelease=false,
+somente após homologação formal. O rótulo Latest é determinado pelo
+GitHub; não prometer que estará presente numa prerelease.
+
+MODELO DE TEXTO PARA UMA RELEASE FUTURA
+============================================================
+# Switch File Manager v0.10.21 — Experimental
+
+> Versão de teste para Nintendo Switch desbloqueado com Atmosphère,
+> incluindo Switch Lite. NÃO é uma versão estável homologada.
+> Publicação pendente de autorização do proprietário.
+
+## Principais novidades
+- Inicialização com identidade visual oficial e acesso direto aos painéis.
+- Preparação de sessão salva do Google Drive em segundo plano.
+- Tratamento da navegação de retorno à raiz visível do Drive.
+- Preservação das operações locais, FTP, ZIP e interface de dois painéis.
+
+## Funcionalidades
+- Dois painéis de arquivos e operações locais em lote.
+- Navegação e transferências FTP e Google Drive experimental.
+- Compactação e extração ZIP, logs e diagnósticos.
+- Atualizador com estrutura de canais experimental/estável no código.
+  IMPORTANTE: publicação e ativação do atualizador NÃO estão autorizadas.
+
+## Validação e limitações
+- CI da candidata pré-merge: security, tests e build aprovados.
+- 382 testes nativos concluídos, dois NROs compilados.
+- Cinco cenários físicos registrados como Funcionou na candidata.
+- Testes físicos antigos 6 (ordenação por tamanho) e 19 (FTP)
+  permanecem suspensos. Não alegar homologação total.
+- Google Drive continua experimental. Fazer backup antes de operações
+  importantes. Não incluir credenciais nem tokens nos relatórios.
+
+## Downloads
+Disponibilizar SOMENTE quando houver autorização e validação dos
+arquivos reais, assinaturas/hashes e integridade dos nomes:
+- SwitchFileManager.nro — aplicativo principal
+- SfmUpdateHelper.nro — auxiliar, se necessário para esta distribuição
+- SwitchFileManager-v0.10.21.zip — pacote de instalação
+- SHA-256 de cada binário e pacote
+- update.json — somente quando o canal de atualização for autorizado
+
+Não anunciar um arquivo inexistente ou utilizar hashes de outra
+compilação. Os arquivos automáticos Source code (zip/tar.gz) são
+gerados pelo GitHub e não equivalem ao pacote instalável.
+
+## Como instalar ou atualizar
+1. Fazer backup dos arquivos importantes e da configuração.
+2. Baixar os arquivos da Release oficial somente quando publicados.
+3. Seguir o caminho e os passos de instalação confirmados no README
+   vigente; não inventar pastas nem instruções não verificadas.
+4. Reiniciar o aplicativo e conferir a versão na tela Sobre.
+
+## Histórico e informações
+- Documentação e changelog técnico: links de arquivos existentes.
+- Commit e PR de origem: inserir links verificados no lançamento.
+- Segurança: descrever somente verificações comprovadas.
+============================================================
+
+POLÍTICA DE APRESENTAÇÃO E ORGANIZAÇÃO
+1. Um único título, resumo inicial e changelog sem links duplicados.
+2. Seções: Novidades, Funcionalidades, Correções, Limitações,
+   Downloads, Instalação, Verificação SHA-256, Histórico.
+3. Experimental claramente rotulada como prerelease; estável apenas
+   depois de homologação. Sem selo Latest enganoso.
+4. Preservar o ícone oficial e a identidade Switch File Manager.
+5. Português brasileiro, termos simples, boa leitura no Android.
+6. Não incluir datas, métricas, correções ou compatibilidade
+   não verificadas.
+7. Não remover a Release antiga sem inventário e ordem expressa.
+8. A Release pública do Azahar é REFERÊNCIA DE ORGANIZAÇÃO,
+   não autorização para tornar este repositório público.
+9. A versão de código na main não é automaticamente a versão
+   disponível para download. Distinguir claramente as duas.
+
+CHECKLIST DE PRÉ-PUBLICAÇÃO (TODOS OBRIGATÓRIOS)
+[ ] Autorização explícita para Release e canal específico.
+[ ] Confirmar se o repositório permanecerá privado.
+[ ] Resolver ou aceitar formalmente a limitação de proteção da main.
+[ ] Confirmar se a versão será experimental ou estável.
+[ ] Conferir versão, commit, tags, nomes e hashes dos binários.
+[ ] Validar pacote e instruções de instalação no console.
+[ ] Verificar dependências, changelog, links e descrição final.
+[ ] Definir política para Release antiga sem exclusão implícita.
+[ ] Auditar publicação/update.json e efeitos do atualizador.
+[ ] Reexecutar CI para o commit exato e verificar testes físicos.
+[ ] Revalidar ausência de segredos e permissões excessivas.
+[ ] Registrar a autorização e resultado da operação.
+
+CRITÉRIOS DE ACEITE DESTA MISSÃO
+- Somente este documento é acrescentado à branch isolada.
+- PR aberto como draft para revisão, sem merge automático.
+- Sem alterações em workflow, código, README, Release, tags,
+  assets, PRs antigos, visibilidade ou configuração do repositório.
+- Esta entrega é preparação documental, não publicação.
