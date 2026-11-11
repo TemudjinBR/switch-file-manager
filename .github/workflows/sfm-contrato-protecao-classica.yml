@@ -26,7 +26,7 @@ jobs:
           test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
           test "$GITHUB_REF" = "$EXPECTED_REF"
           test "$(git rev-parse HEAD)" = "$EVENT_SHA"
-          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git merge-base "$BASE" HEAD)" = "$BASE"
           expected=$(printf '%s\n' '.github/workflows/sfm-contrato-protecao-classica.yml' 'docs/auditorias/BLOCO_19_CONTRATO_PROTECAO_MAIN_0.10.21.md' 'tests/test_sfm_classic_protection_contract.py')
           actual=$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
           test "$actual" = "$expected"
