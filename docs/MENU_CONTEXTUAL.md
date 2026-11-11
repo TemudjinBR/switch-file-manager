@@ -1,22 +1,20 @@
 # Menu global e contextual — Missão 3.6
 
-## Revisão corrente — 0.10.19 experimental
+## Revisão corrente — 0.10.20 experimental
 
-[Legibilidade, ajuda em cartões, sessão Drive e carregamentos](CORRECOES_UX_0_10_19.md). Base PR #7, preservado. [Relato físico da 0.10.18](RESULTADOS_FISICOS_0_10_18.md) e [checklist focado](CHECKLIST_UX_0_10_19.md) prevalecem sobre históricos. +/X/−/B e seleção ZL+Y preservados; descrições ampliadas e comandos de carregamento contextuais. Testes físicos antigos 6 e 19 PENDENTES/SUSPENSOS; nenhum merge, Release ou instalação.
-
-+ mantém **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema**, **Sobre**, **Ajuda e atalhos** e **Sair do aplicativo**. − abre o menu rápido; X permanece contextual; B volta um nível. Cancelar é o padrão das confirmações. Textos e opções longos são paginados por largura medida; o [inventário automático](INVENTARIO_MENUS.md) é conferido no host. [Controles atuais](CONTROLES.md).
++ mantém **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema**, **Sobre** e **Sair do aplicativo**. Ajuda e atalhos permanece somente no botão inicial; guia e ajuda contextual preservados. − mantém Drive, FTP e Sair; B retorna um nível. Cancelar continua padrão. [Acabamento visual](ACABAMENTO_VISUAL_0_10_20.md) · [Relato físico 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Testes físicos antigos 6/19 suspensos; roteiros históricos abaixo não são pedidos de reteste.
 
 ## Matriz de entrada
 
 | Contexto nos dois painéis | + Menu | X Ações |
 | --- | --- | --- |
-| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias + Ajuda e Sair | Selecione um arquivo ou pasta |
-| Um arquivo/pasta local | Cinco categorias + Ajuda e Sair | Copiar, Mover, Selecionar tudo, Excluir, Renomear, Compactar em ZIP |
-| Um ZIP local | Cinco categorias + Ajuda e Sair | Mesmas ações, com Extrair ZIP no lugar de Compactar em ZIP |
-| Vários arquivos/pastas locais | Cinco categorias + Ajuda e Sair | Copiar, Mover, Desmarcar tudo, Excluir, Compactar em ZIP |
-| Vários ZIPs locais | Cinco categorias + Ajuda e Sair | Copiar, Mover, Desmarcar tudo, Excluir, Extrair ZIP (todos os selecionados) |
-| Um item Drive | Cinco categorias + Ajuda e Sair | Copiar, Selecionar tudo, Excluir, Renomear |
-| Vários itens Drive | Cinco categorias + Ajuda e Sair | Copiar, Desmarcar tudo, Excluir |
+| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias + Sair | Selecione um arquivo ou pasta |
+| Um arquivo/pasta local | Cinco categorias + Sair | Copiar, Mover, Selecionar tudo, Excluir, Renomear, Compactar em ZIP |
+| Um ZIP local | Cinco categorias + Sair | Mesmas ações, com Extrair ZIP no lugar de Compactar em ZIP |
+| Vários arquivos/pastas locais | Cinco categorias + Sair | Copiar, Mover, Desmarcar tudo, Excluir, Compactar em ZIP |
+| Vários ZIPs locais | Cinco categorias + Sair | Copiar, Mover, Desmarcar tudo, Excluir, Extrair ZIP (todos os selecionados) |
+| Um item Drive | Cinco categorias + Sair | Copiar, Selecionar tudo, Excluir, Renomear |
+| Vários itens Drive | Cinco categorias + Sair | Copiar, Desmarcar tudo, Excluir |
 
 Um destaque inicial automático não equivale a foco contextual. Mover o cursor, tocar ou marcar atribui foco. Marcações têm prioridade sobre o cursor; abrir/fechar menus não as altera. Recarga por modificação externa invalida a seleção e cancela o contextual se necessário.
 

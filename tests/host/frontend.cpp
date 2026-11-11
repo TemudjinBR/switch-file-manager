@@ -36,7 +36,30 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode.rfind("ux19-quick-", 0) == 0) {
+    if (mode == "ux20-no-help-menu") {
+        clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
+        int choices=0;
+        for (const auto &row : previewText()) if (row.y>=Dialog::contentY && row.y<360) {
+            assert(row.original != "Ajuda e atalhos");
+            if(row.original=="Sair do aplicativo") ++choices;
+        }
+        assert(choices==1 && !g_quit);
+        host_input::reset();clearPreviewText();host_input::frames={0,HidNpadButton_B,0};quickMenu();
+        for(const auto &row:previewText()) if(row.y>=Dialog::contentY && row.y<360) assert(row.original!="Ajuda e atalhos");
+    } else if (mode == "ux20-wait-cancel" || mode == "ux20-wait-touch") {
+        showBusy({"Google Drive","Preparando seus arquivos para exibição","Carregando informações do Google Drive..."});
+        assert(g_operationControls.cancel.w == 0);
+        host_input::frames={0,0};g_lastUI=0;assert(driveNetworkPump());
+        auto cancel=g_operationControls.cancel;assert(cancel.w>0);
+        host_input::reset();tp={};
+        if(mode=="ux20-wait-touch") {
+            host_input::frames={0,0};const int x=cancel.x+cancel.w/2,y=cancel.y+cancel.h/2;
+            host_input::touches={{true,x,y},{false,x,y}};
+            assert(driveNetworkPump());assert(!driveNetworkPump());
+        } else {host_input::frames={HidNpadButton_B};assert(!driveNetworkPump());}
+        assert(g_cancel && !g_quit && !g_dlPaused && !wifi::running());
+        assert(panes[0].path=="sdmc:/fixtures" && pathExists("sdmc:/fixtures/Beta.bin"));
+    } else if (mode.rfind("ux19-quick-", 0) == 0) {
         assert(argc == 3);
         gd::testPort = std::atoi(argv[2]); gd::testDir = "legacy";
         if (mode == "ux19-quick-retry") { assert(gd::netInit()); assert(!gd::loadSavedLogin()); }
@@ -93,7 +116,7 @@ int main(int argc, char **argv) {
         assert(!wifi::running() && !g_cancel && !g_quit);
         for (const auto &row : previewText()) assert(row.original.find("FTP") == std::string::npos);
         clearPreviewText();
-        showBusy("Carregando uma pasta local...");
+        showBusy({"Pasta local", "Carregando uma pasta local...", ""});
         for (const auto &row : previewText()) {
             assert(row.original.find("FTP") == std::string::npos);
             assert(row.original.find("Cancelar") == std::string::npos);
@@ -110,13 +133,15 @@ int main(int argc, char **argv) {
         }
     } else if (mode == "ux19-busy-pages") {
         const std::string text = std::string(2500,'x') + "\nFINAL DO CAMINHO";
-        showBusy(text, true);
+        showBusy({"Conferindo texto", text, ""}, true);
         host_input::frames = {HidNpadButton_Right, 0};
         g_lastUI = 0; assert(driveNetworkPump());
         assert(g_operationPage == 1 && !g_cancel && !wifi::running());
         host_input::reset();tp = {};
         host_input::frames = {0,0};
-        host_input::touches = {{true,1010,610},{false,1010,610}};
+        const auto next = g_operationControls.next;
+        const int nx = next.x + next.w / 2, ny = next.y + next.h / 2;
+        host_input::touches = {{true,nx,ny},{false,nx,ny}};
         g_lastUI = 0; assert(driveNetworkPump());
         g_lastUI = 0; assert(driveNetworkPump());
         assert(g_operationPage == 2 && !g_cancel && !g_quit);
@@ -213,7 +238,7 @@ int main(int argc, char **argv) {
         quickMenu();
         assert(!g_quit && !g_cancel && socketInitCalls == 0);
     } else if (mode == "ux-main-exit") {
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < 5; ++i)
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
         for (int i = 0; i < 5; ++i)
@@ -292,8 +317,10 @@ int main(int argc, char **argv) {
         g_dlActive = true;g_dlStatus.state = gd::downloads::State::Downloading;
         g_dlStatus.attempt = 1;g_dlStatus.maxAttempts = 5;
         drawProgressOverlay();snapshot(argv[2]);
+    } else if (mode == "preview-other-wait") {
+        showBusy({"Atualização da lista", "Atualizando os itens exibidos", "Conferindo as informações da pasta..."});snapshot(argv[2]);
     } else if (mode == "preview-busy") {
-        showBusy("Abrindo a pasta no Google Drive. Aguarde a resposta da rede.",true);snapshot(argv[2]);
+        showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."}, true);snapshot(argv[2]);
     } else if (mode == "preview-updates") {
         assert(argc == 3);
         host_input::frames = {0, HidNpadButton_B, 0};

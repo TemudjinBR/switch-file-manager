@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.20 — experimental (08/11/2026)
+
+- Ajuda somente na tela inicial; guia e ajuda contextual aprovados preservados. Menu + com seis entradas, mantendo Sair.
+- Modal compacto, centralizado e dimensionado pelo conteúdo; listagem Drive com textos aprovados, atividade discreta e cancelamento somente quando atendido.
+- Total conhecido com progresso real; sem Página 1/1 ou mensagem técnica de total desconhecido. Desenho e toque compartilham as áreas dos controles.
+- [5/5 verificações da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
+
 ## 0.10.19 — experimental (08/11/2026)
 
 - Descrições maiores e com mais contraste; ajuda em categorias/cartões e capítulos paginados.

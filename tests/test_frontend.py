@@ -449,3 +449,12 @@ class FrontendTests(unittest.TestCase):
 
     def test_quick_ftp_start_cancel_never_initializes_server_or_sockets(self):
         self.run_case('ux19-ftp-quick-cancel')
+
+    def test_global_and_quick_menus_omit_help_without_removing_exit(self):
+        self.run_case('ux20-no-help-menu')
+
+    def test_loading_b_cancels_only_inside_cooperative_callback(self):
+        self.run_case('ux20-wait-cancel')
+
+    def test_loading_touch_uses_measured_cancel_button_without_side_effects(self):
+        self.run_case('ux20-wait-touch')

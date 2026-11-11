@@ -672,7 +672,9 @@ static bool g_pCountFiles = false;
 static bool g_dlActive = false, g_dlPaused = false;
 static bool g_progressVisible = false;
 static int g_operationPage = 0;
-static std::string g_driveBusyText;
+struct WaitText { std::string title, primary, secondary; };
+static WaitText g_waitText;
+static PanelControls g_operationControls;
 static gd::downloads::Status g_dlStatus;
 static u64 g_dlBase = 0, g_dlOtherTotal = 0;
 static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
@@ -716,14 +718,26 @@ static void drawProgressOverlay() {
         body += "\n" + std::string(gd::downloads::label(g_dlStatus.state)) + " | tentativa " +
                 std::to_string(g_dlStatus.attempt) + "/" + std::to_string(g_dlStatus.maxAttempts);
         if (g_dlStatus.delayMs) body += " | espera " + std::to_string((g_dlStatus.delayMs + 999) / 1000) + " s";
-        if (!g_dlStatus.reason.empty()) body += "\n" + g_dlStatus.reason;
+
     }
     OperationPanel panel(g_pTitle, body);
     panel.cancellable = true; panel.quick = true;
     panel.download = g_dlActive; panel.paused = g_dlPaused;
     panel.done = g_pDone; panel.total = g_pTotal;
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
-    panel.draw();
+    g_operationControls = panel.layout().controls;
+    panel.draw(progressNowMs() / 120);
+}
+
+static void operationTouch() {
+    if (!tp.released || tp.moved) return;
+    switch (g_operationControls.hit(tp.x, tp.y)) {
+        case PanelAction::Cancel: g_cancel = true; break;
+        case PanelAction::Pause: if (g_dlActive) g_dlPaused = !g_dlPaused; break;
+        case PanelAction::Previous: --g_operationPage; break;
+        case PanelAction::Next: ++g_operationPage; break;
+        default: break;
+    }
 }
 
 static void tickProgress(bool force = false) {
@@ -745,17 +759,8 @@ static void tickProgress(bool force = false) {
     updateTouch();
     if (down & HidNpadButton_Left) --g_operationPage;
     if (down & HidNpadButton_Right) ++g_operationPage;
-    if (tp.released && !tp.moved && tp.y >= 590 && tp.y < 632) {
-        if (tp.x >= 440 && tp.x < 720) g_cancel = true;
-        if (tp.x >= 780 && tp.x < 920) --g_operationPage;
-        if (tp.x >= 940 && tp.x < 1080) ++g_operationPage;
-    }
-    if (g_dlActive) {
-        if (down & HidNpadButton_X) g_dlPaused = !g_dlPaused;
-        if (tp.released && !tp.moved) {
-            if (inRect(tp.x, tp.y, 140, 590, 280, 42)) g_dlPaused = !g_dlPaused;
-        }
-    }
+    operationTouch();
+    if (g_dlActive && (down & HidNpadButton_X)) g_dlPaused = !g_dlPaused;
     if (!force && now - g_lastUI < 80) return;
     g_lastUI = now;
     pump();
@@ -784,14 +789,19 @@ static std::string wrapText(const std::string& s, size_t width) {
     return out;
 }
 
-static void showBusy(const std::string& text, bool interactive = false) {
-    if (g_driveBusyText != text) g_operationPage = 0;
-    g_driveBusyText = text;
-    OperationPanel panel("Aguarde", text);
-    panel.cancellable = interactive; panel.quick = interactive;
+static void renderBusy(bool interactive) {
+    OperationPanel panel(g_waitText.title, g_waitText.primary, g_waitText.secondary);
+    panel.cancellable = interactive;
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
-    panel.draw();
+    g_operationControls = panel.layout().controls;
+    panel.draw(progressNowMs() / 120);
     present();
+}
+static void showBusy(const WaitText& text, bool interactive = false) {
+    if (g_waitText.title != text.title || g_waitText.primary != text.primary || g_waitText.secondary != text.secondary)
+        g_operationPage = 0;
+    g_waitText = text;
+    renderBusy(interactive);
 }
 
 // A UI e o Drive permanecem na mesma thread; somente FTP possui workers.
@@ -807,19 +817,15 @@ static bool driveNetworkPump() {
         if (down & HidNpadButton_Minus)
             quickMenu(true);
         if (down & HidNpadButton_ZR)
-            message("Detalhes da operação", g_driveBusyText + "\n" + gd::lastError());
+            message("Detalhes da operação", g_waitText.title + "\n" + g_waitText.primary + "\n" + g_waitText.secondary + "\n" + gd::lastError());
         if (down & HidNpadButton_B) g_cancel = true;
 
         updateTouch();
         if (down & HidNpadButton_Left) --g_operationPage;
         if (down & HidNpadButton_Right) ++g_operationPage;
-        if (tp.released && !tp.moved && tp.y >= 590 && tp.y < 632) {
-            if (tp.x >= 440 && tp.x < 720) g_cancel = true;
-            if (tp.x >= 780 && tp.x < 920) --g_operationPage;
-            if (tp.x >= 940 && tp.x < 1080) ++g_operationPage;
-        }
+        operationTouch();
         u64 now = progressNowMs();
-        if (now - g_lastUI >= 80) { g_lastUI = now; showBusy(g_driveBusyText, true); }
+        if (now - g_lastUI >= 80) { g_lastUI = now; renderBusy(true); }
     }
     return !g_cancel;
 }
@@ -893,7 +899,7 @@ static Bridge g_bridge;
 static int g_skipped = 0;
 
 static bool driveLoad(Pane& p) {
-    showBusy("Carregando o Google Drive...");
+    showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."});
     std::vector<gd::Item> v;
     if (!gd::listFolder(p.driveId(), v)) {
         std::string e = gd::lastError();
@@ -934,7 +940,7 @@ static bool ensureDriveLogin(bool newAccount = false) {
         return false;
     }
     if (!newAccount && gd::isLoggedIn()) return true;
-    showBusy("Conectando ao Google Drive...");
+    showBusy({"Google Drive", "Verificando a conexão", "Preparando a conexão com o serviço..."});
     if (!newAccount && gd::loadSavedLogin()) return true;
 
     if (!newAccount && (gd::lastErrorSource() == gd::ErrorSource::Storage ||
@@ -1341,7 +1347,7 @@ static void doCopyMove(bool move) {
                         "\nDestino: " + place(d);
     g_transferContextTitle = g_pTitle;
     if (s.drive) {
-        showBusy("Analisando pastas e arquivos do Drive...");
+        showBusy({"Google Drive", "Calculando a transferência", "Conferindo pastas e arquivos selecionados..."});
         std::set<std::string> seen;
         bool scanOk = true;
         for (const auto& e : sel) {
@@ -1435,7 +1441,7 @@ static void doDelete() {
     std::string what = sel.size() == 1 ? "\"" + sel[0].name + "\"" : std::to_string(sel.size()) + " itens";
     if (p.drive) {
         if (modal("Apagar", "Mover " + what + " para a lixeira do Google Drive?\nVocê pode restaurar depois pelo próprio Drive.", {"Cancelar", "Apagar (lixeira)"}, 0) != 1) return;
-        showBusy("Apagando...");
+        showBusy({"Exclusão", "Excluindo os itens selecionados", "Aguarde a conclusão da operação..."});
         int fail = 0;
         for (auto& e : sel) if (!gd::trashItem(e.id)) fail++;
         std::string err = gd::lastError();
@@ -1471,7 +1477,7 @@ static void doRename() {
     if (!validName(nn)) { message("Nome inválido", "O nome contém caracteres não permitidos."); return; }
     if (nn == cur.name) return;
     if (p.drive) {
-        showBusy("Renomeando...");
+        showBusy({"Renomear", "Aplicando o novo nome", "Atualizando as informações do item..."});
         if (!gd::renameItem(cur.id, nn)) { message("Erro", wrapText(gd::lastError(), 52)); return; }
     } else {
         if (pathExists(join(p.path, nn))) { message("Já existe", "Já existe um item com esse nome."); return; }
@@ -1490,7 +1496,7 @@ static void doMkdir() {
     if (!askText("Nome da nova pasta", "", nn)) return;
     if (!validName(nn)) { message("Nome inválido", "O nome contém caracteres não permitidos."); return; }
     if (p.drive) {
-        showBusy("Criando a pasta...");
+        showBusy({"Nova pasta", "Criando a pasta solicitada", "Aguarde a conclusão da operação..."});
         std::string nid;
         if (!gd::createFolder(p.driveId(), nn, nid)) { message("Erro", wrapText(gd::lastError(), 52)); return; }
     } else if (mkdir(join(p.path, nn).c_str(), 0777) != 0) {
@@ -1609,7 +1615,7 @@ static void restoreDriveForMenu() {
     if (gd::isLoggedIn() || !gd::autoLoginAvailable()) return;
     OperationScope operation;
     g_cancel = false;
-    showBusy("Restaurando conta Google Drive...", true);
+    showBusy({"Google Drive", "Verificando a conexão", "Restaurando a sessão salva..."});
     if (gd::netInit()) gd::loadSavedLogin();
 }
 static std::string driveMenuLabel() {
@@ -1643,13 +1649,13 @@ static void cloudMenu() {
                 return;
             } else if (session.saved) {
                 g_cancel = false;
-                showBusy("Reconectando conta salva...", true);
+                showBusy({"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."});
                 if (gd::netInit() && gd::reconnectSavedLogin()) { openFreshDrivePanel(); return; }
                 message("Google Drive", gd::lastError());
             } else if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
         } else if (r == 1) {
             g_cancel = false;
-            showBusy("Reconectando conta salva...", true);
+            showBusy({"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."});
             if (gd::netInit() && gd::reconnectSavedLogin()) { resetDrivePanels(); openFreshDrivePanel(); return; }
             message("Google Drive", wrapText(gd::lastError(), 52));
         } else if (r == 2) {
@@ -2114,27 +2120,14 @@ static sfm::migration::Result verifyMigration(bool recheck) {
             if (!changed && !(phase.total && phase.completed >= phase.total) && now - last < 80)
                 return;
             last = now;
-            fillRect(0, 0, W, H, C_BG);
-            fillRound(120, 200, 1040, 300, 18, C_PANEL);
-            drawText(fL, "Verificando a organização dos dados", 160, 225, C_TXT);
-            drawText(fM, phase.name, 160, 285, C_TXT);
-            if (phase.name == "Migração concluída") {
-                drawText(fM, "Verificação finalizada — 100%", 160, 330, C_READ);
-                fillRound(160, 375, 960, 16, 8, C_GRN);
-            } else if (phase.total) {
-                const auto count = std::min(phase.completed, phase.total);
-                const auto percent = count * 100 / phase.total;
-                drawText(fM,
-                         std::to_string(count) + " / " + std::to_string(phase.total) +
-                             " arquivos conferidos — " + std::to_string(percent) + "%",
-                         160, 330, C_READ);
-                fillRound(160, 375, 960, 16, 8, C_PAN2);
-                if (percent)
-                    fillRound(160, 375, std::max(16, int(percent * 960 / 100)), 16, 8, C_GRN);
-            } else {
-                drawText(fM, "Em andamento " + std::string((now / 250) % 4 + 1, '.') + "", 160, 330, C_READ);
-            }
-            drawText(fS, "Aguarde. Os dados anteriores permanecem preservados.", 160, 425, C_READ);
+            OperationPanel panel("Organização dos dados", phase.name,
+                                 phase.name == "Migração concluída" ? "Verificação finalizada. Dados preservados."
+                                 : phase.total ? std::to_string(std::min(phase.completed, phase.total)) + " de " +
+                                       std::to_string(phase.total) + " arquivos conferidos"
+                                 : "Os dados anteriores permanecem preservados.");
+            panel.done = phase.completed; panel.total = phase.total;
+            panel.active = phase.name != "Migração concluída";
+            panel.draw(now / 120);
             present();
         });
 }
@@ -2199,7 +2192,7 @@ static void buildMenu() {
         if (choice == 0)
             executablePath();
         else if (choice == 1) {
-            showBusy("Conferindo NROs, somente leitura...");
+            showBusy({"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."});
             auto scan = sfm::build::inspect("sdmc:/switch", []() {
                 padUpdate(&pad);
                 return appletMainLoop() && !(padGetButtonsDown(&pad) & HidNpadButton_B);
@@ -2646,8 +2639,6 @@ static void globalMenu() {
         else if (choice == 4)
             aboutScreen();
         else if (choice == 5)
-            helpMenu();
-        else if (choice == 6)
             requestExit();
         if (g_session.menuPending) {
             g_session.menuPending = false;

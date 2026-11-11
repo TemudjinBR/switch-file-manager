@@ -56,7 +56,91 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
-    if (mode == "contrast") {
+    if (mode == "compact-loading") {
+        OperationPanel panel("Google Drive", "Preparando seus arquivos para exibição",
+                             "Carregando informações do Google Drive...");
+        assert(panel.pages.size() == 1);
+        const auto before = panel.layout();
+        assert(before.card.w >= 680 && before.card.w <= 820 && before.card.h < 300);
+        assert(before.card.x * 2 + before.card.w == W);
+        assert(std::abs(before.card.y * 2 + before.card.h - H) <= 1);
+        clearPreviewText();
+        panel.draw();
+        geometry();
+        for (const auto &row : previewText()) {
+            assert(row.original != "Aguarde" && row.original.find("Página") == std::string::npos);
+            assert(row.original.find("total ainda desconhecido") == std::string::npos);
+            assert(row.original.find("Cancelar") == std::string::npos);
+        }
+        panel.cancellable = true;
+        const auto box = panel.layout();
+        clearPreviewText();
+        panel.draw();
+        geometry();
+        bool cancel = false, primary = false, secondary = false;
+        for (const auto &row : previewText()) {
+            assert(row.x >= box.card.x + 20 && row.x + row.width <= box.card.x + box.card.w - 20);
+            assert(row.y >= box.card.y + 20 && row.y + row.px <= box.card.y + box.card.h - 12);
+            cancel |= row.original == "B — Cancelar";
+            primary |= row.original == "Preparando seus arquivos para exibição";
+            secondary |= row.original == "Carregando informações do Google Drive...";
+        }
+        assert(cancel && primary && secondary);
+        const auto target = box.controls.cancel;
+        assert(box.controls.hit(target.x + target.w / 2, target.y + target.h / 2) == PanelAction::Cancel);
+        assert(before.controls.hit(target.x, target.y) == PanelAction::None);
+    } else if (mode == "activity") {
+        OperationPanel panel("Lista", "Atualizando os itens", "Conferindo informações...");
+        panel.draw(0);
+        std::vector<uint32_t> first(previewPixels(), previewPixels() + W * H);
+        panel.draw(1);
+        int changed = 0;
+        const auto box = panel.layout();
+        for (int i = 0; i < W * H; ++i)
+            if (first[i] != previewPixels()[i]) {
+                ++changed;
+                const int x = i % W, y = i / W;
+                assert(x >= box.card.x + 32 && x <= box.card.x + 82 && y >= box.indicatorY &&
+                       y <= box.indicatorY + 14);
+            }
+        assert(changed > 0 && changed < 256);
+    } else if (mode == "controls-geometry") {
+        for (bool cancel : {false, true})
+            for (bool download : {false, true})
+                for (bool known : {false, true}) {
+                    OperationPanel panel("Transferência",
+                                         "Ação com acentuação\nlinha\nlinha\nlinha\nlinha\nlinha\nlinha",
+                                         "Dados preservados.");
+                    panel.cancellable = cancel;
+                    panel.download = download;
+                    panel.quick = true;
+                    panel.total = known ? 100 : 0;
+                    panel.done = 30;
+                    for (size_t page = 0; page < panel.pages.size(); ++page) {
+                        panel.page = page;
+                        const auto box = panel.layout();
+                        clearPreviewText();
+                        panel.draw(1);
+                        geometry();
+                        assert(box.card.h <= 560);
+                        std::vector<PanelRect> areas = {box.controls.cancel, box.controls.pause,
+                                                        box.controls.previous, box.controls.next};
+                        for (size_t i = 0; i < areas.size(); ++i)
+                            if (areas[i].w) {
+                                auto a = areas[i];
+                                assert(a.x >= box.card.x && a.x + a.w <= box.card.x + box.card.w &&
+                                       a.y + a.h <= box.card.y + box.card.h);
+                                for (size_t j = i + 1; j < areas.size(); ++j)
+                                    if (areas[j].w)
+                                        assert(a.x + a.w <= areas[j].x || areas[j].x + areas[j].w <= a.x);
+                            }
+                        for (const auto &row : previewText()) {
+                            assert(row.original.find("Página 1/1") == std::string::npos);
+                            assert(row.y + row.px <= box.card.y + box.card.h - 10);
+                        }
+                    }
+                }
+    } else if (mode == "contrast") {
         assert(fM.px >= 26 && fM.px > fS.px);
         assert(contrast(C_TXT, C_ACCD) >= 4.5);
         assert(contrast(C_TXT, C_PANEL) >= 7);

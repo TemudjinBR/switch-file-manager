@@ -49,9 +49,9 @@ inline Action touch(int x, int y) {
     }
   return Action::None;
 }
-inline constexpr std::array<const char *, 7> sections = {
+inline constexpr std::array<const char *, 6> sections = {
     "Arquivos e pastas", "Transferências",    "Organização", "Sistema", "Sobre",
-    "Ajuda e atalhos",   "Sair do aplicativo"};
+    "Sair do aplicativo"};
 // Estado explícito dos níveis; escopos acompanham a pilha de chamadas da UI.
 struct MenuLevel {
     std::string name;

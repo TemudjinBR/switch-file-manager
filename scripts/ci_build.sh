@@ -7,7 +7,9 @@ make clean
 make -j2
 python3 scripts/validate_nro.py SwitchFileManager.nro
 python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
-python3 tests/run.py --nro SwitchFileManager.nro
+mkdir -p build/qa
+python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee build/qa/tests.log
 SFM_SOURCE_COMMIT="$(git rev-parse HEAD)" python3 scripts/package.py --channel "${SFM_CHANNEL:-experimental}"
 cat dist/SwitchFileManager.nro.sha256 dist/SfmUpdateHelper.nro.sha256 dist/SwitchFileManager-v*.zip.sha256
+python3 scripts/ci_report.py --log build/qa/tests.log --output build/qa/RELATORIO_SFM.txt
 git diff --exit-code

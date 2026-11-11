@@ -1,12 +1,12 @@
-# Controles e navegação — 0.10.19 experimental
+# Controles e navegação — 0.10.20 experimental
 
-B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.18 preserva esses controles e acrescenta ajuda/menu rápido. Testes antigos 6/19 estão suspensos; o [relato 0.10.17](RESULTADOS_FISICOS_0_10_17.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
+B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
 ## Tela principal
 
 | Entrada | Ação |
 | --- | --- |
-| + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Ajuda e atalhos, Sair do aplicativo. Não altera seleção. |
+| + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Sair do aplicativo. Não altera seleção. |
 | X | Somente ações contextuais. Sem foco/marcações, orientação “Selecione um arquivo ou pasta”. |
 | − | Menu rápido: Drive, FTP e Sair. A saída pede confirmação; abrir/voltar não cancela a operação. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
@@ -44,6 +44,8 @@ A fila local é somente em memória e a saída avisa que tarefas ainda não exec
 
 ## Ajuda e direção
 
-Ajuda e atalhos é tocável na tela inicial e existe no menu principal, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Correções da revisão](CORRECOES_UX_0_10_19.md).
+Ajuda e atalhos é tocável somente na tela inicial, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Acabamento da revisão](ACABAMENTO_VISUAL_0_10_20.md).
 
 A ajuda atual usa cartões e capítulos. B volta do capítulo ao índice antes de fechar; toque e dois analógicos navegam. Painéis de operação usam ←/→ ou setas tocáveis para textos longos; X pausa somente downloads Drive, e B cancela apenas quando indicado. Não há comando Y/FTP nessas telas.
+
+Carregamentos usam cartões compactos. B — Cancelar aparece somente no callback cooperativo; antes dele não há promessa de cancelamento. Setas/contador aparecem apenas com conteúdo suficiente para mais de uma página. As áreas desenhadas dos botões são as mesmas usadas no toque. A listagem Drive usa os textos aprovados, sem Página 1/1 ou atalhos alheios.
