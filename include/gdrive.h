@@ -13,6 +13,7 @@ struct Item {
     uint64_t size = 0;
     bool dir = false;
     bool gdoc = false;  // arquivo nativo do Google (Docs, Planilhas...) - não baixável
+    int64_t modified = 0; // RFC3339 convertido para UTC; 0 quando indisponível
 };
 
 // Recebe os bytes enviados/recebidos. Retorne false para cancelar.
@@ -57,7 +58,8 @@ void loginServerStop();
 // ---- Drive
 bool listFolder(const std::string& folderId, std::vector<Item>& out);
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* pr);
-bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid);
+bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,
+                      std::vector<downloads::Issue> *issues = nullptr);
 bool resumeDownload(const downloads::Job& job, Progress* progress);
 bool cancelDownload(const downloads::Job& job);
 bool uploadFile(const std::string& srcPath, const std::string& parentId, const std::string& name, Progress* pr);

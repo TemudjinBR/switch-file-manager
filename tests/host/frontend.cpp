@@ -1,0 +1,342 @@
+#include "app_input.h"
+#define main sfm_application_main
+#include "../../src/app/main.cpp"
+#undef main
+#include <cassert>
+#include <fstream>
+#include <iostream>
+namespace sfm::ui {
+bool initialize() { return initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); }
+} // namespace sfm::ui
+static void seed() {
+    g_session = {};
+    g_hint.clear();
+    active = 0;
+    panes[0] = {};
+    panes[1] = {};
+    panes[0].path = "sdmc:/fixtures";
+    panes[0].reload();
+    host_input::reset();
+    tp = {};
+}
+static void snapshot(const std::string &path) {
+    std::ofstream out(path, std::ios::binary);
+    out << "P6\n" << W << " " << H << "\n255\n";
+    const auto *pixels = previewPixels();
+    for (int i = 0; i < W * H; ++i) {
+        char rgb[] = {char(pixels[i]), char(pixels[i] >> 8), char(pixels[i] >> 16)};
+        out.write(rgb, 3);
+    }
+    assert(out.good());
+}
+int main(int argc, char **argv) {
+    assert((argc == 2 || argc == 3) && initialize());
+    std::string mode = argv[1];
+    seed();
+    if (mode.rfind("preview-", 0) == 0) {
+        assert(argc == 3);
+        panes[0].marks = {"Beta.bin"};
+        panes[0].contextFocused = true;
+        if (mode == "preview-about") {
+            host_input::frames = {0, HidNpadButton_B, 0};
+            aboutScreen();
+        } else if (mode == "preview-menu") {
+            host_input::frames = {0, HidNpadButton_B, 0};
+            globalMenu();
+        } else if (mode == "preview-sort") {
+            nav::MenuScope root(g_menuStack, "Menu principal");
+            nav::MenuScope org(g_menuStack, "Organização");
+            host_input::frames = {0, HidNpadButton_B, 0};
+            sortMenu();
+        } else {
+            std::string text =
+                "Fixture do teste, não é log de hardware.\nSD: etapa=examinar-descritor-parcial; errno=13.\n";
+            text += "Caminho técnico: sdmc:/switch/switch-manager/downloads/fixture/partial-0\n";
+            for (int i = 0; i < 14; ++i)
+                text +=
+                    "Dados preservados; detalhes integrais, opção Voltar e indicadores de página visíveis.\n";
+            host_input::frames = {0};
+            if (mode == "preview-error-last")
+                for (int i = 0; i < 12; ++i)
+                    host_input::tap(HidNpadButton_ZR);
+            host_input::tap(HidNpadButton_B);
+            message("Diagnóstico completo (fixture)", text);
+        }
+        snapshot(argv[2]);
+    } else if (mode == "hierarchy") {
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A); // Organização
+        host_input::tap(HidNpadButton_A); // Ordenar e buscar
+        host_input::tap(HidNpadButton_B); // volta Organização
+        host_input::tap(HidNpadButton_B); // volta raiz
+        host_input::tap(HidNpadButton_B); // fecha raiz
+        globalMenu();
+        assert(host_input::position >= host_input::frames.size() - 1);
+        assert(!g_quit);
+    } else if (mode == "layout-long") {
+        std::string longText;
+        for (int i = 0; i < 120; ++i)
+            longText += "erro UTF-8: ação não concluída; caminho técnico preservado\n";
+        std::vector<std::string> options(30, std::string(240, 'x'));
+        Dialog dialog("Teste integral", longText, options, 0,
+                      [](const std::string &t) { return textWidth(fM, t); });
+        assert(dialog.pages.size() > 10);
+        for (const auto &page : dialog.pages) {
+            assert(page.size() <= 13);
+            for (const auto &row : page)
+                assert(textWidth(fM, row.text) <= Dialog::width - 80);
+        }
+        assert(Dialog::contentY + 13 * Dialog::lineHeight < 574);
+        assert(Dialog::y + Dialog::height < 646);
+        dialog.draw();
+    } else if (mode == "selection-combination") {
+        host_input::frames = {
+            HidNpadButton_ZL, HidNpadButton_ZL | HidNpadButton_Y, 0, HidNpadButton_A, 0, HidNpadButton_B, 0};
+        padUpdate(&pad);
+        padUpdate(&pad);
+        handleInput();
+        assert(panes[0].marks.size() == panes[0].items.size());
+        assert(panes[0].marks.size() >= 3);
+    } else if (mode == "sort-size") {
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].sortMode == 1 && panes[0].sortDesc);
+        u64 previous = UINT64_MAX;
+        for (const auto &e : panes[0].items)
+            if (!e.dir) {
+                assert(e.size <= previous);
+                previous = e.size;
+            }
+    } else if (mode == "sort-modes") {
+        const std::vector<std::vector<std::string>> expected = {{"alpha.zip", "Beta.bin", "zebra.txt"},
+                                                                {"zebra.txt", "Beta.bin", "alpha.zip"},
+                                                                {"Beta.bin", "zebra.txt", "alpha.zip"},
+                                                                {"Beta.bin", "zebra.txt", "alpha.zip"},
+                                                                {"zebra.txt", "Beta.bin", "alpha.zip"}};
+        for (int choice = 0; choice < 5; ++choice) {
+            seed();
+            for (int i = 0; i < choice; ++i)
+                host_input::tap(HidNpadButton_Down);
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B);
+            sortMenu();
+            std::vector<std::string> names;
+            for (const auto &item : panes[0].items)
+                if (!item.dir)
+                    names.push_back(item.name);
+            assert(names == expected[choice]);
+            assert(panes[0].marks.empty());
+        }
+    } else if (mode == "selection-options") {
+        for (int choice = 0; choice < 5; ++choice) {
+            seed();
+            if (choice >= 3)
+                panes[0].marks.insert("Beta.bin");
+            host_input::frames = {HidNpadButton_ZL, HidNpadButton_ZL | HidNpadButton_Y, 0};
+            for (int i = 0; i < choice; ++i)
+                host_input::tap(HidNpadButton_Down);
+            host_input::tap(HidNpadButton_A);
+            host_input::tap(HidNpadButton_B);
+            padUpdate(&pad);
+            padUpdate(&pad);
+            handleInput();
+            const auto &marks = panes[0].marks;
+            if (choice == 0)
+                assert(marks.size() == 4);
+            if (choice == 1)
+                assert(marks == std::set<std::string>({"alpha.zip", "Beta.bin", "zebra.txt"}));
+            if (choice == 2)
+                assert(marks == std::set<std::string>({"folder space"}));
+            if (choice == 3)
+                assert(marks == std::set<std::string>({"alpha.zip", "folder space", "zebra.txt"}));
+            if (choice == 4)
+                assert(marks.empty());
+            assert(!g_quit && g_menuStack.levels.empty());
+        }
+    } else if (mode == "plus-reset") {
+        panes[0].marks = {"Beta.bin"};
+        panes[0].contextFocused = true;
+        panes[0].cur = 2;
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_Plus);
+        for (int i = 0; i < 4; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
+        globalMenu();
+        assert(!g_quit && g_menuStack.levels.empty());
+        assert(panes[0].marks == std::set<std::string>{"Beta.bin"} && panes[0].cur == 2);
+        assert(host_input::position >= host_input::frames.size() - 1);
+    } else if (mode == "touch-footer") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 960, 675}, {false, 960, 675}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(!g_quit && g_menuStack.levels.empty());
+        host_input::reset();
+        tp = {};
+        host_input::frames = {0, 0};
+        host_input::touches = {{true, 620, 675}, {false, 620, 675}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(g_hint == "Selecione um arquivo ou pasta" && !g_quit);
+    } else if (mode == "progress-controls") {
+        g_dlActive = true;
+        g_dlPaused = false;
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0};
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Pause);
+        tickProgress(true);
+        assert(g_dlPaused);
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Continue);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_bridge.action() == gd::downloads::Action::Cancel);
+        g_dlActive = false;
+    } else if (mode == "exit-progress") {
+        g_dlActive = true;
+        beginTransferProgress();
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_A, 0};
+        tickProgress(true);
+        assert(!g_quit && !g_cancel);
+        host_input::reset();
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
+        tickProgress(true);
+        assert(g_quit && g_cancel);
+        g_dlActive = false;
+    } else if (mode == "queue-smoke") {
+        const std::string source = "sdmc:/fixtures/queue-smoke", destination = "sdmc:/queue-dest";
+        assert(mkdir(source.c_str(), 0777) == 0 && mkdir(destination.c_str(), 0777) == 0);
+        for (int i = 0; i < 20; ++i) {
+            std::ofstream file(source + "/tarefa " + std::to_string(i) + ".bin", std::ios::binary);
+            file << "fixture íntegra " << i;
+            assert(file.good());
+        }
+        panes[0].path = source;
+        panes[0].reload();
+        panes[1].path = destination;
+        panes[1].reload();
+        for (int i = 0; i < 20; ++i) {
+            panes[0].marks = {"tarefa " + std::to_string(i) + ".bin"};
+            host_input::reset();
+            host_input::tap(HidNpadButton_A);
+            enqueueTransfer(i == 19);
+            assert(g_transferQueue.size() == size_t(i + 1));
+        }
+        host_input::reset();
+        host_input::tap(HidNpadButton_A);
+        enqueueTransfer(false);
+        assert(g_transferQueue.size() == 20 && QUEUE_LIMIT == 20);
+        active = 1;
+        host_input::reset();
+        for (int i = 0; i < 500; ++i)
+            host_input::tap(HidNpadButton_A);
+        runTransferQueue();
+        assert(g_transferQueue.empty() && !g_cancel && !g_quit && g_err.empty());
+        assert(active == 1 && panes[0].path == source && panes[1].path == destination);
+        for (int i = 0; i < 20; ++i) {
+            const std::string name = "/tarefa " + std::to_string(i) + ".bin";
+            std::ifstream file(destination + name, std::ios::binary);
+            std::string data((std::istreambuf_iterator<char>(file)), {});
+            assert(data == "fixture íntegra " + std::to_string(i));
+            assert(pathExists(source + name) == (i != 19));
+        }
+    } else if (mode == "favorites-history-smoke") {
+        g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
+        saveLines("favoritos.txt", g_favs);
+        assert(loadLines("favoritos.txt") == g_favs);
+        const std::string path = "sdmc:/fixtures/Favorito ação com espaços";
+        assert(mkdir(path.c_str(), 0777) == 0);
+        panes[0].path = path;
+        panes[0].reload();
+        host_input::tap(HidNpadButton_A); // adicionar favorito no menu real
+        host_input::tap(HidNpadButton_A); // fechar confirmação
+        host_input::tap(HidNpadButton_B);
+        favMenu();
+        assert(g_favs.size() == 3 && g_favs.back() == path);
+        assert(loadLines("favoritos.txt") == g_favs);
+        g_hist.clear();
+        for (int i = 0; i < 20; ++i)
+            historyAdd("sdmc:/fictício " + std::to_string(i));
+        assert(g_hist.size() == 15);
+        historyAdd(path);
+        historyAdd(path);
+        assert(g_hist.size() == 15 && g_hist.front() == path);
+        assert(loadLines("historico.txt") == g_hist);
+        panes[0].path = "sdmc:/fixtures";
+        panes[0].reload(); // navegar registra a pasta atual antes do histórico anterior
+        assert(g_hist[0] == "sdmc:/fixtures" && g_hist[1] == path);
+        host_input::reset();
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        historyList();
+        assert(panes[0].path == path && !g_quit);
+        assert(loadLines("favoritos.txt") == g_favs && loadLines("historico.txt") == g_hist);
+    } else if (mode == "drive-tree") {
+        assert(argc == 3);
+        gd::testPort = std::atoi(argv[2]);
+        gd::testDir = "legacy";
+        assert(gd::netInit() && gd::loadSavedLogin());
+        Entry entry;
+        entry.name = "Árvore de teste";
+        entry.id = "tree";
+        entry.dir = true;
+        beginTransferProgress();
+        std::set<std::string> seen;
+        assert(scanDriveTree(entry, 0, seen));
+        assert(g_pFilesTotal == 2 && g_pTotal == 1024 + (3u << 20));
+        std::string destination;
+        bool ok = dlTree(entry, "sdmc:/fixtures", destination, 0);
+        if (!ok)
+            std::cerr << g_err << " " << gd::lastError() << std::endl;
+        assert(ok && isDir(destination));
+        gd::netExit();
+    } else if (mode == "sort-focus") {
+        for (size_t i = 0; i < panes[0].items.size(); ++i)
+            if (panes[0].items[i].key == "alpha.zip")
+                panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        panes[0].marks.insert("Beta.bin");
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items[panes[0].cur].key == "alpha.zip");
+        assert(panes[0].marks == std::set<std::string>{"Beta.bin"});
+    } else if (mode == "filter-clear") {
+        host_input::text = "zebra";
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items.size() == 1 && panes[0].items[0].name == "zebra.txt");
+        host_input::reset();
+        for (int i = 0; i < 6; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        assert(panes[0].items.size() >= 3);
+    } else
+        return 2;
+    shutdown();
+}

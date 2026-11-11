@@ -283,7 +283,9 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
         }
         if (response.status != 200) {
             error = "HTTP " + std::to_string(response.status) +
-                    (response.status == 403 || response.status == 429 ? "; aguarde o limite da API" : "");
+                    (rateLimited(response)    ? "; aguarde o limite da API"
+                     : response.status == 403 ? "; acesso recusado pela API"
+                                              : "");
             return false;
         }
         // Transfer-Encoding chunked e aceito, com tamanho total e linhas limitados.

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Prioridade atual — candidata 0.10.15
+
+Concluir o reteste físico dirigido das dez falhas da 0.10.14 e dos downloads dependentes. Implementação e teste host/build estão no [relatório de estabilização](ESTABILIZACAO_0_10_15.md); não marcar produção com base apenas em CI. O contrato de 81 aprovações deve permanecer. IDs 83/95 estão dispensados definitivamente: entrada de acentos no teclado não é requisito. Preservar nomes UTF-8 e espaços existentes.
+
+A falha histórica “Falha ao salvar login no cartão SD.” não é uma nova pendência: acesso, manter conectado e reconectar foram aprovados na 0.10.14. Não refazer OAuth nem apagar dados para testar download. Recursos futuros abaixo continuam fora desta missão.
+
 ## Etapa atual: atualizador experimental 0.10.13 e gates de distribuição
 
 As Missões 1/2/3 continuam preservadas. A Missão 3.1 acrescenta ciclo compartilhado de sockets, versão identificável e gerenciamento de contas com PKCE/state e persistência verificada. O relato “Falha ao salvar login no cartão SD.” é histórico: o anexo posterior aprova acesso/persistência/reconexão Drive e FTP isolado/sequencial, mas reprova simultaneidade, retomada e versão exibida.

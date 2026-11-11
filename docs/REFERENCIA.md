@@ -1,5 +1,17 @@
 # Referência do Switch File Manager
 
+## Ponto de continuação — 0.10.15 experimental
+
+Branch `codex/estabilizacao-final-0-10-15`, base exata `46a2f1b96665160c5e38d856ef11a516b281beec` do PR #3. Novo PR deve ter como base `codex/menu-global-sobre-0-10-14`; não usar main nem alterar PRs #1/#2/#3. [Relatório de entrega](ESTABILIZACAO_0_10_15.md) e [contrato físico](VALIDACAO_FISICA_0_10_14_FINAL.md) prevalecem sobre relatos históricos mais abaixo.
+
+- `src/ui/dialog.cpp` / `include/ui/dialog.h`: texto e opções paginados com largura medida; `navigation.h`: pilha de níveis e atalhos. `main.cpp`: callbacks reais, resort por chave e detalhes completos por ZR.
+- `src/cloud/download_manager.cpp`: SFMDL2 mantido; fstat no parcial aberto, checkpoint inicial, prefixo CRC, recuperação de cópia validada somente leitura, lista de Issues sem apagar material. Persistência de credenciais não foi reescrita.
+- `include/core/file_time.h`: conversão RFC3339 UTC de modifiedTime da API; não muda relógio do console.
+- `wifi_transfer.cpp`: CWD explícito, publicação sem sobrescrita, parcial/backup preservados, resultado final 226 após E/S. `update_service.cpp`: rede/cache/intervalo/HTTP e notas.
+- `scripts/menu_inventory.py --check`: inventário gerado a partir dos fontes. `tests/host/frontend.cpp` inclui o main.cpp de produção, com HID/toque/teclado fictícios e arquivos temporários. Teste host não executa libnx/TLS nem autoriza homologação física.
+
+Preservar os 81 cenários aprovados. Retestar somente os grupos dirigidos do relatório. IDs 83/95 dispensados, 5 aprovado, 34 diferente de 42. Nenhuma limpeza automática de journals, backups, credenciais ou dados pessoais.
+
 Documento de entrada para uma pessoa ou IA continuar o projeto. O [índice de documentação](README.md) separa guias de uso, inventário e evidências de cada missão. Leia este arquivo, `ARQUITETURA.md`, `TESTES.md` e `PROBLEMAS_CONHECIDOS.md` antes de editar. A organização segue o propósito da referência do Omni36OS, adaptado ao Switch e à libnx.
 
 ## Identidade e invariantes

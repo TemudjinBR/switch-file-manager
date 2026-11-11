@@ -23,11 +23,11 @@ class ConcurrentNetworkTests(unittest.TestCase):
         cls.binary = Path(cls.build.name) / 'concurrent'
         files = ['tests/host/concurrent.cpp', 'src/network/socket_runtime.cpp', 'src/network/wifi_transfer.cpp',
                  'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/security/oauth.cpp',
-                 'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp']
+                 'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp','tests/host/download_fsdev.cpp']
         sanitizer = ['-fsanitize=thread', '-g', '-fno-omit-frame-pointer'] if os.environ.get('SFM_TEST_TSAN') else []
         result = subprocess.run(['g++', *sanitizer, '-std=c++17', '-O2', '-pthread', '-DHOST_TEST',
                                  '-I'+str(ROOT/'include'), '-I'+str(ROOT/'tests/stubs'),
-                                 *[str(ROOT/p) for p in files], '-Wl,--wrap=rename', '-o', str(cls.binary)], capture_output=True, text=True)
+                                 *[str(ROOT/p) for p in files], '-Wl,--wrap=rename,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat', '-o', str(cls.binary)], capture_output=True, text=True)
         if result.returncode: raise RuntimeError(result.stderr)
 
     @classmethod
@@ -101,10 +101,11 @@ class ConcurrentNetworkTests(unittest.TestCase):
             self.assertEqual(self.process.returncode,0,err)
         self.server.shutdown(); self.server.server_close(); self.worker.join()
 
-    def start(self, order='ftp-first'):
+    def start(self, order='ftp-first', fsdev=False):
         self.lines=queue.Queue()
         self.process=subprocess.Popen([str(self.binary),str(self.server.server_port),str(self.config),order],cwd=self.root,
-                                      stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1)
+                                      stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,
+                                      env=dict(os.environ,**({'SFM_TEST_FSDEV_EXCLUSIVE':'1'} if fsdev else {})))
         def reader():
             for line in self.process.stdout: self.lines.put(line.strip())
         threading.Thread(target=reader,daemon=True).start()
@@ -131,8 +132,8 @@ class ConcurrentNetworkTests(unittest.TestCase):
             ftp.quit()
         self.assertEqual((self.root/'sdmc:/ftp.bin').read_bytes(),data)
 
-    def overlap(self, mode, order='ftp-first'):
-        self.start(order); self.mode=mode
+    def overlap(self, mode, order='ftp-first', fsdev=False):
+        self.start(order,fsdev); self.mode=mode
         if mode=='upload':
             source=self.root/'upload.bin'; source.write_bytes(self.data); command='upload='+str(source)
         elif mode=='download': command='download='+str(self.root/'download.bin')
@@ -147,6 +148,7 @@ class ConcurrentNetworkTests(unittest.TestCase):
 
     def test_ftp_during_drive_navigation_in_same_process(self): self.overlap('list')
     def test_ftp_upload_download_during_drive_download(self): self.overlap('download')
+    def test_drive_download_and_ftp_with_fsdev_reopen_refusal(self): self.overlap('download',fsdev=True)
     def test_drive_first_then_concurrent_upload_and_ftp(self): self.overlap('upload','drive-first')
 
     def test_ftp_restart_while_drive_response_is_pending(self):

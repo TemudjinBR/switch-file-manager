@@ -1,4 +1,8 @@
-# Validação — Missão 3.3, atualizações e distribuição
+# Relatórios de validação
+
+## Entrega corrente — estabilização 0.10.15
+
+O relatório atual é [ESTABILIZACAO_0_10_15.md](ESTABILIZACAO_0_10_15.md), usando o [consolidado dos 98 testes físicos](VALIDACAO_FISICA_0_10_14_FINAL.md) como contrato. Os registros abaixo permanecem como evidência histórica de execuções anteriores, sem reclassificação retroativa.
 
 ## Base, estado remoto e preservação
 

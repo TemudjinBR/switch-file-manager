@@ -1,6 +1,8 @@
 # Menu global e contextual — Missão 3.6
 
-Candidata **0.10.14 experimental**, derivada do PR #2 (`02d6b065bb20a888452d7f380fb96f84f2abb402`), que depende do PR #1 (`84e3f769e69380bfae74f7a23a0e3c67f7a9188e`). Ambos preservados. **PENDENTE DE TESTE FÍSICO**.
+Candidata **0.10.15 experimental**, sobre o SHA físico `46a2f1b` do PR #3. PRs #1 → #2 → #3 preservados; [resultados dos 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md). **Reteste das correções pendente**.
+
+A hierarquia agora mantém cada nível: B retorna um, + pede a raiz, − confirma saída. Corpo e opções usam páginas com largura medida, incluindo nomes dinâmicos e UTF-8. O [inventário gerado dos fontes](INVENTARIO_MENUS.md) e o teste do renderer percorrem todos os pontos, sem delegar ao proprietário uma inspeção de dezenas de telas. [Controles completos](CONTROLES.md).
 
 ## Matriz de entrada
 
@@ -18,7 +20,7 @@ Um destaque inicial automático não equivale a foco contextual. Mover o cursor,
 
 ## Inventário antes/depois
 
-| Antes: patch sobre 0.10.13 | Agora: 0.10.14 |
+| Antes: patch sobre 0.10.13 | Agora: 0.10.15 |
 | --- | --- |
 | + encerrava; − abria nuvem | + Menu global; − Sair com confirmação |
 | X sem alvo abria quatro categorias | X sem alvo apenas orienta; menu independente em + |
@@ -42,6 +44,8 @@ A/B/Y/L/R, direção, toque, ZL+Y e ZL+X são mantidos. ZIP usa os motores exist
 − pede confirmação, sinaliza cancelamento cooperativo e encerra os serviços na saída normal. Recusar não altera tarefas/seleção. A fila local não persiste entre execuções; downloads Drive preservam recuperação existente, sem alegar retomada de upload. + durante operação síncrona aguarda retorno seguro. Teclado do sistema e auxiliar transacional têm regras próprias. [Controles](CONTROLES.md).
 
 ## Checklist no Switch Lite
+
+O checklist completo abaixo é histórico da Missão 3.6. Para esta correção usar a [lista curta dirigida](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), preservando as 81 aprovações existentes.
 
 **Todos os itens abaixo: PENDENTE DE TESTE FÍSICO.** Instalar conforme [guia Android](VERSAO_E_INSTALACAO.md).
 

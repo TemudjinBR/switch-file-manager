@@ -1,9 +1,10 @@
 #include "network/socket_runtime.h"
 #include "sfm_diag.h"
-#include <switch.h>
-#include <mutex>
-#include <cstdio>
 #include <arpa/inet.h>
+#include <chrono>
+#include <cstdio>
+#include <mutex>
+#include <switch.h>
 #include <unistd.h>
 
 namespace sfm::net {
@@ -118,6 +119,45 @@ bool localAddress(unsigned& address, std::string& error) {
     }
     // IP local basta para FTP LAN, mesmo sem acesso a um servidor da internet.
     address = ip; return true;
+#endif
+}
+NetworkStatus networkStatus(bool fresh) {
+    std::lock_guard<std::mutex> guard(lock);
+#ifdef HOST_TEST
+    (void)fresh;
+    return {true, networkAvailable,
+            networkAvailable ? "Rede local simulada disponível; consulta GitHub é separada"
+                             : "Sem Wi-Fi / rede local simulada"};
+#else
+    static NetworkStatus cached;
+    static auto last = std::chrono::steady_clock::time_point{};
+    const auto now = std::chrono::steady_clock::now();
+    if (!fresh && now - last < std::chrono::seconds(1))
+        return cached;
+    last = now;
+    Result init = nifmInitialize(NifmServiceType_User);
+    if (R_FAILED(init)) {
+        cached = {false, false, "Estado de rede indisponível: " + resultText(init)};
+        return cached;
+    }
+    NifmInternetConnectionType type{};
+    NifmInternetConnectionStatus status{};
+    u32 strength = 0, ip = 0;
+    Result state = nifmGetInternetConnectionStatus(&type, &strength, &status);
+    Result address = nifmGetCurrentIpAddress(&ip);
+    nifmExit();
+    if (R_FAILED(state) || R_FAILED(address)) {
+        cached = {false, false,
+                  "Falha na consulta da rede: status=" + resultText(state) + " IP=" + resultText(address)};
+    } else if (!ip || ip == 0xffffffffu) {
+        cached = {true, false,
+                  "Sem Wi-Fi/IP atribuído: NIFM=" + std::to_string(int(status)) + "; consulta não iniciada"};
+    } else if (status != NifmInternetConnectionStatus_Connected) {
+        cached = {true, false,
+                  "Rede local com IP, internet ainda não confirmada: NIFM=" + std::to_string(int(status))};
+    } else
+        cached = {true, true, "Rede local com IP; isso não comprova uma consulta ao GitHub"};
+    return cached;
 #endif
 }
 #ifdef HOST_TEST

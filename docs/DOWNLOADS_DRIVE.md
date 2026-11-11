@@ -1,4 +1,17 @@
-# Downloads recuperaveis — 0.10.12 experimental
+# Downloads recuperáveis — 0.10.15 experimental
+
+## Correção da falha física 26/35/37/38
+
+O relato da 0.10.14 foi `SD: etapa=tamanho-parcial; codigo=5`. Esse texto agrupava erros diferentes. No libnx 4.12.0, lstat/stat reabre o caminho; fstat usa o descritor já aberto. A candidata usa fstat no parcial exclusivo e captura etapa, errno e Result nativo quando fornecido. O bloqueio de reabertura foi reproduzido por shim de host; não se conhece o Result original do Lite nem se conclui defeito no cartão.
+
+- Novo arquivo: cria exclusivo e grava journal inicial antes de consultar/escrever os primeiros bytes. Tarefa vazia pode ser retomada com segurança após falha inicial.
+- Retomada: exige tipo, tamanho suficiente e CRC do prefixo. Arquivo ausente com bytes confirmados, prefixo curto, erro de descritor e material de outra conta geram diagnósticos distintos, sem adoção nem exclusão.
+- Bytes após o último checkpoint não são truncados: copia-se o prefixo validado para nova geração, mantendo todo o parcial anterior. Isso pode exigir espaço adicional proporcional ao prefixo.
+- Registro principal inválido: lê cópias conhecidas por ordem, validando formato/CRC/vínculo da tarefa; não renomeia nem altera arquivos ao listar. A UI avisa a origem recuperada. A escrita seguinte mantém os backups existentes. Até 8192 cópias são examinadas; exceder informa limite, sem apagar.
+- Área marcada: registros inválidos, parciais órfãos, material desconhecido e tarefas de outra conta são apresentados em diagnósticos completos paginados. Não editar, limpar ou mover seus arquivos internos para tentar recuperar.
+- Flush, fsync, close e publicação final são verificados. Falha não substitui destino pessoal existente. Alteração de versão remota/Range recusado só reinicia com escolha explícita e preserva a geração anterior.
+
+Acesso: **+ → Transferências → Downloads do Drive**. Progresso: X pausa/continua, B cancela preservando parcial, ZR abre detalhes completos. Após fechar/reabrir o app, continuar exige escolher a tarefa. Upload retomável e persistência integral de uma árvore ainda não são oferecidos. [Evidências e reteste curto](ESTABILIZACAO_0_10_15.md). Os detalhes anteriores abaixo continuam aplicáveis.
 
 ## Escopo e relato
 

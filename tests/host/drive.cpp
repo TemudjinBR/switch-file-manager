@@ -59,10 +59,15 @@ int main(int argc, char** argv) {
         std::cout << "logged=" << gd::isLoggedIn() << '\n' << "state=" << gd::connectionLabel() << '\n'; return 1;
     }
     bool ok = command == "reconnect";
-    if (command == "list") {
+    if (command == "list" || command == "list-times") {
         std::vector<gd::Item> items;
         ok = gd::listFolder("root", items);
-        for (const auto& item : items) std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+        for (const auto &item : items) {
+            if (command == "list-times")
+                std::cout << item.id << '|' << item.modified << '\n';
+            else
+                std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+        }
     } else if (command == "download" && argc >= 6) {
         gd::Item item; item.id = "test-file"; item.size = std::strtoull(argv[5], nullptr, 10);
         ok = gd::downloadFile(item, argv[4], nullptr);

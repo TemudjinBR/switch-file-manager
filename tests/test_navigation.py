@@ -70,7 +70,7 @@ class NavigationTests(unittest.TestCase):
         self.assertLess(code.index('wifi::stop();', code.index('g_updates.stop();')),
                         code.index('gd::netExit();', code.index('g_updates.stop();')))
         self.assertNotIn('B_CLOUD', code)
-        self.assertIn('else if (choice == 4) toggleDrive();', code)
+        self.assertRegex(code, r'else if\s*\(choice\s*==\s*4\)\s*toggleDrive\(\);')
         system = code[code.index('static void systemMenu()'):code.index('static void globalMenu() {')]
         self.assertNotIn('Sobre', system)
         self.assertNotIn('Configurações do atualizador', system)
@@ -111,7 +111,7 @@ class AboutTests(unittest.TestCase):
             executable, preview = Path(directory)/'preview', Path(directory)/'about.ppm'
             subprocess.run(['g++', '-std=c++17', '-O2', '-DHOST_TEST', '-I', str(ROOT/'include'),
                             '-I', str(ROOT/'third_party/stb'), str(ROOT/'tests/host/about_preview.cpp'),
-                            str(ROOT/'src/ui/renderer.cpp'), str(ROOT/'src/ui/about_view.cpp'), str(ROOT/'src/ui/menu_view.cpp'),
+                            str(ROOT/'src/ui/renderer.cpp'), str(ROOT/'src/ui/about_view.cpp'), str(ROOT/'src/ui/menu_view.cpp'), str(ROOT/'src/ui/dialog.cpp'),
                             '-o', str(executable)], check=True, capture_output=True, text=True)
             subprocess.run([str(executable), str(font), str(preview)], check=True, timeout=15)
             data = preview.read_bytes().split(b'\n', 3)[3]

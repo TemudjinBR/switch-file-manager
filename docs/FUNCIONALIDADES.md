@@ -1,5 +1,11 @@
 # Inventário completo de funcionalidades
 
+## Estado atual — 0.10.15 experimental
+
+O [relatório físico da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md) registra 81 aprovações; os resultados históricos nas tabelas abaixo não substituem esse consolidado. Correções da candidata: downloads/checkpoints/diagnósticos, menu hierárquico e páginas integrais, ordenação preservando foco, data remota, seleção avançada acessível também por Organização, FTP com destino/resultado explícito e estado offline/cache/notas do atualizador.
+
+O [inventário de todos os pontos reais da UI](INVENTARIO_MENUS.md) é regenerado e verificado automaticamente. Testes de main.cpp/renderer/dados temporários constituem validação host, não homologação no Lite. [Entrega e limites](ESTABILIZACAO_0_10_15.md). Nenhuma nova função de acentuação de teclado, retomada de upload ou instalador de jogos.
+
 O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `97382fc` da Missão 2 no PR #1. A Missão 3 acrescentou persistência recuperável. Na **0.10.10 experimental**, a Missão 3.1 acrescenta gerenciamento de contas, sockets compartilhados e identificação de versão, preservando as demais categorias. O [catálogo para o usuário](../README.md#funcionalidades) apresenta os recursos; este documento permite conferi-los no código.
 
 ## Como ler os estados
@@ -28,7 +34,7 @@ O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `973
 
 As funções da aplicação mencionadas estão em [src/app/main.cpp](../src/app/main.cpp). Os guias de [controles](CONTROLES.md), [armazenamento](ARMAZENAMENTO.md), [Drive](GOOGLE_DRIVE.md), [FTP](FTP.md) e [ZIP](ZIP.md) detalham o comportamento e suas restrições.
 
-## Menu global e contextual — 0.10.14
+## Menu global e contextual — 0.10.15
 
 **+** abre sempre Arquivos e pastas → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** confirma saída segura. [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
 

@@ -4,14 +4,15 @@
 #ifndef HOST_TEST
 #include <switch.h>
 #endif
-#include "gdrive.h"
-#include "security/oauth.h"
-#include <set>
-#include "network/socket_runtime.h"
-#include "network/io_wait.h"
-#include "core/paths.h"
 #include "cloud/credential_store.h"
+#include "core/file_time.h"
+#include "core/paths.h"
+#include "gdrive.h"
+#include "network/io_wait.h"
+#include "network/socket_runtime.h"
+#include "security/oauth.h"
 #include "sfm_diag.h"
+#include <set>
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -1155,7 +1156,8 @@ bool listFolder(const std::string& folderId, std::vector<Item>& out) {
     std::string pageToken;
     do {
         std::string q = "'" + folderId + "' in parents and trashed=false";
-        std::string path = "/drive/v3/files?q=" + urlEncode(q) + "&fields=" + urlEncode("nextPageToken,files(id,name,mimeType,size)") +
+        std::string path = "/drive/v3/files?q=" + urlEncode(q) +
+                           "&fields=" + urlEncode("nextPageToken,files(id,name,mimeType,size,modifiedTime)") +
                            "&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true";
         if (!pageToken.empty()) path += "&pageToken=" + urlEncode(pageToken);
         JV j;
@@ -1168,6 +1170,7 @@ bool listFolder(const std::string& folderId, std::vector<Item>& out) {
                 it.name = f.str("name");
                 it.mime = f.str("mimeType");
                 it.size = strtoull(f.str("size").c_str(), nullptr, 10);
+                it.modified = sfm::metadata::fileTime(f.str("modifiedTime"));
                 it.dir = it.mime == "application/vnd.google-apps.folder";
                 it.gdoc = !it.dir && it.mime.compare(0, 28, "application/vnd.google-apps.") == 0;
                 out.push_back(it);
@@ -1189,6 +1192,12 @@ std::string downloadOwner() {
 }
 void downloadError(const downloads::Error& error) {
     std::string message = "etapa=" + error.stage + "; codigo=" + std::to_string(error.code) + ". " + error.message;
+    if (!error.path.empty())
+        message += "\nCaminho técnico: " + error.path;
+    if (error.code)
+        message += "\nCausa: " + std::string(strerror(error.code));
+    if (error.result)
+        message += "\nResult FS: " + std::to_string(error.result);
     ConnectionState previous = g_connectionState;
     setErr((error.kind == downloads::Kind::Storage ? "SD: " : "Download: ") + message,
            error.kind == downloads::Kind::Storage ? ErrorSource::Storage :
@@ -1298,10 +1307,14 @@ bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress
     if (!ok) downloadError(error); else { clearError(); g_connectionState = ConnectionState::Connected; }
     return ok;
 }
-bool pendingDownloads(std::vector<downloads::Job>& jobs, unsigned& invalid) {
+bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,
+                      std::vector<downloads::Issue> *issues) {
     if (!loadCreds() || !loadAccount()) return false;
     downloads::Error error;
-    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error)) { downloadError(error); return false; }
+    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error, issues)) {
+        downloadError(error);
+        return false;
+    }
     return true;
 }
 bool resumeDownload(const downloads::Job& job, Progress* progress) {

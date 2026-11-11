@@ -116,6 +116,87 @@ class NetworkTests(unittest.TestCase):
                     ftp.sendcmd(command)
             ftp.quit()
 
+    def test_ftp_cwd_relative_absolute_spaces_pasv_epsv_and_port(self):
+        (self.root/'sdmc:/sub pasta').mkdir()
+        (self.root/'sdmc:/outra pasta').mkdir()
+        with self.server_process([self.ftp_binary]) as url:
+            for mode in ('pasv','epsv','port'):
+                ftp=self.ftp_connect(url)
+                ftp.cwd('/sub pasta')
+                self.assertEqual(ftp.pwd(),'/sub pasta')
+                if mode=='port':ftp.set_pasv(False)
+                if mode=='epsv':
+                    ftp.makepasv=lambda:(ftp.sock.getpeername()[0],ftplib.parse229(ftp.sendcmd('EPSV'),ftp.sock.getpeername())[1])
+                name=mode+' arquivo.bin'
+                self.assertTrue(ftp.storbinary('STOR '+name,io.BytesIO(b'relativo')).startswith('226'))
+                self.assertTrue(ftp.storbinary('STOR /outra pasta/'+name,io.BytesIO(b'absoluto')).startswith('226'))
+                self.assertEqual((self.root/'sdmc:/sub pasta'/name).read_bytes(),b'relativo')
+                self.assertEqual((self.root/'sdmc:/outra pasta'/name).read_bytes(),b'absoluto')
+                self.assertFalse((self.root/'sdmc:'/name).exists())
+                ftp.quit()
+
+    def test_failed_cwd_cannot_silently_upload_relative_file_to_old_root(self):
+        (self.root/'sdmc:/destino').mkdir()
+        with self.server_process([self.ftp_binary]) as url:
+            ftp=self.ftp_connect(url)
+            with self.assertRaises(ftplib.error_perm):ftp.cwd('/destino-inexistente')
+            with self.assertRaises(ftplib.error_perm):
+                ftp.storbinary('STOR nao-gravar-na-raiz.bin',io.BytesIO(b'fixture'))
+            self.assertFalse((self.root/'sdmc:/nao-gravar-na-raiz.bin').exists())
+            ftp.cwd('/destino')
+            self.assertTrue(ftp.storbinary('STOR correto.bin',io.BytesIO(b'correto')).startswith('226'))
+            self.assertEqual((self.root/'sdmc:/destino/correto.bin').read_bytes(),b'correto')
+            ftp.quit()
+
+    def test_ftp_overwrite_keeps_previous_file_as_backup(self):
+        folder=self.root/'sdmc:/sub';folder.mkdir()
+        target=folder/'keep.bin';target.write_bytes(b'original-pessoal')
+        with self.server_process([self.ftp_binary]) as url:
+            ftp=self.ftp_connect(url);ftp.cwd('/sub')
+            self.assertTrue(ftp.storbinary('STOR keep.bin',io.BytesIO(b'novo')).startswith('226'))
+            self.assertEqual(target.read_bytes(),b'novo')
+            backups=list(folder.glob('keep.bin.sfm-backup*'))
+            self.assertTrue(any(p.read_bytes()==b'original-pessoal' for p in backups))
+            ftp.quit()
+
+    def test_ftp_interrupted_upload_preserves_partial_and_destination(self):
+        import struct
+        folder=self.root/'sdmc:/sub';folder.mkdir()
+        target=folder/'keep.bin';target.write_bytes(b'original-pessoal')
+        with self.server_process([self.ftp_binary]) as url:
+            ftp=self.ftp_connect(url);ftp.cwd('/sub');ftp.voidcmd('TYPE I')
+            data=ftp.transfercmd('STOR keep.bin')
+            data.sendall(b'parcial-ficticio'*1000)
+            data.setsockopt(socket.SOL_SOCKET,socket.SO_LINGER,struct.pack('ii',1,0));data.close()
+            with self.assertRaises(ftplib.error_temp) as error:ftp.voidresp()
+            self.assertTrue(str(error.exception).startswith('426'))
+            self.assertEqual(target.read_bytes(),b'original-pessoal')
+            self.assertTrue((folder/'keep.bin.sfm-part').exists())
+            ftp.quit()
+
+    def test_ftp_sync_and_close_error_do_not_claim_success_or_unauthorized(self):
+        for stage in ('sincronizar-upload','fechar-upload'):
+            with self.subTest(stage=stage), self.server_process([self.ftp_binary,stage]) as url:
+                target=self.root/('sdmc:/'+stage+'.bin');target.write_bytes(b'original')
+                ftp=self.ftp_connect(url)
+                with self.assertRaises(ftplib.error_temp) as error:
+                    ftp.storbinary('STOR '+target.name,io.BytesIO(b'novo'))
+                self.assertTrue(str(error.exception).startswith('451'))
+                self.assertIn(stage,str(error.exception))
+                self.assertEqual(target.read_bytes(),b'original')
+                self.assertEqual(Path(str(target)+'.sfm-part').read_bytes(),b'novo')
+                ftp.quit()
+
+    def test_drive_listing_requests_modification_time_for_date_sort(self):
+        config=self.config()
+        with self.mock_drive() as (port,state):
+            result=self.drive(port,config,'list-times')
+            self.assertEqual(result.returncode,0,result.stderr)
+            listing=[request for request in state['requests'] if '/files?' in request]
+            self.assertTrue(listing)
+            self.assertTrue(all('modifiedTime' in request for request in listing))
+            self.assertEqual(result.stdout.splitlines(),['folder|1704067200','file|1735689600'])
+
     @contextlib.contextmanager
     def mock_drive(self, mode='normal'):
         state = {'mode': mode, 'token_requests': 0, 'requests': [], 'unauthorized': False, 'data': b'dados-drive' * 20000}
@@ -197,8 +278,8 @@ class NetworkTests(unittest.TestCase):
                     self.respond(401, {'error': {'message': 'Token expirado de teste'}})
                 elif mode == 'api-error': self.respond(403, {'error': {'message': 'Acesso negado de teste'}})
                 elif 'pageToken=' in self.path:
-                    self.respond(200, {'files': [{'id': 'file', 'name': 'arquivo.bin', 'mimeType': 'application/octet-stream', 'size': '12'}]})
-                else: self.respond(200, {'nextPageToken': 'pagina-2', 'files': [{'id': 'folder', 'name': 'Pasta', 'mimeType': 'application/vnd.google-apps.folder'}]})
+                    self.respond(200, {'files': [{'id': 'file', 'name': 'arquivo.bin', 'mimeType': 'application/octet-stream', 'size': '12', 'modifiedTime':'2025-01-01T00:00:00.000Z'}]})
+                else: self.respond(200, {'nextPageToken': 'pagina-2', 'files': [{'id': 'folder', 'name': 'Pasta', 'mimeType': 'application/vnd.google-apps.folder', 'modifiedTime':'2024-01-01T00:00:00Z'}]})
             def do_PUT(self):
                 state['upload'] = self.rfile.read(int(self.headers.get('Content-Length', 0)))
                 self.respond(200, {'id': 'uploaded'})

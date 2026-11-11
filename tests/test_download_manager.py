@@ -5,6 +5,7 @@ import hashlib
 import struct
 import zlib
 import tempfile
+import os
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,9 +21,9 @@ class DownloadManagerTests(unittest.TestCase):
         cls.build = tempfile.TemporaryDirectory(prefix='sfm-download-build-')
         cls.binary = Path(cls.build.name) / 'downloads'
         files = ['tests/host/downloads.cpp', 'src/cloud/download_manager.cpp', 'src/cloud/credential_store.cpp',
-                 'src/diagnostics/logger.cpp', 'src/security/oauth.cpp', 'tests/host/fsdev_rename.cpp']
+                 'src/diagnostics/logger.cpp', 'src/security/oauth.cpp', 'tests/host/fsdev_rename.cpp', 'tests/host/download_fsdev.cpp']
         subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra','-pthread','-DHOST_TEST','-I'+str(ROOT/'include'),
-                        *[str(ROOT/p) for p in files],'-Wl,--wrap=rename','-o',str(cls.binary)],check=True,capture_output=True)
+                        *[str(ROOT/p) for p in files],'-Wl,--wrap=rename,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat','-o',str(cls.binary)],check=True,capture_output=True)
 
     @classmethod
     def tearDownClass(cls): cls.build.cleanup()
@@ -32,12 +33,112 @@ class DownloadManagerTests(unittest.TestCase):
         self.root=Path(self.tmp.name);(self.root/'sdmc:').mkdir()
         self.area=self.root/'technical';self.dest=self.root/'personal'/'download.bin';self.dest.parent.mkdir()
 
-    def run_job(self, mode='normal', hook=None, code=0, command='run', dest=None):
+    def run_job(self, mode='normal', hook=None, code=0, command='run', dest=None, env=None):
         args=[str(self.binary),command,str(self.area),str(dest or self.dest),mode]
         if hook:args.append(hook)
-        result=subprocess.run(args,cwd=self.root,capture_output=True,text=True,timeout=15)
+        result=subprocess.run(args,cwd=self.root,capture_output=True,text=True,timeout=15,env=dict(os.environ, **(env or {})))
         self.assertEqual(result.returncode,code,result.stderr+'\n'+result.stdout[-2000:])
         return result
+
+    def test_libnx_path_stat_reopen_conflict_new_file_and_resume(self):
+        native = {'SFM_TEST_FSDEV_EXCLUSIVE': '1'}
+        self.run_job('cancel', code=1, env=native)
+        self.assertFalse(self.dest.exists())
+        result = self.run_job(env=native)
+        self.assertEqual(self.dest.read_bytes(), expected())
+        self.assertIn('state=Concluido', result.stdout)
+
+    def test_descriptor_error_is_not_masked_as_size_or_generic_eio(self):
+        result = self.run_job(code=1, env={'SFM_TEST_PARTIAL_FSTAT_ERROR':'13'})
+        self.assertIn('stage=examinar-descritor-parcial code=13', result.stderr)
+        self.assertNotIn('stage=tamanho-parcial', result.stderr)
+        listing = self.run_job(command='list')
+        self.assertIn('job=fixture-id', listing.stdout)
+        self.run_job()
+        self.assertEqual(self.dest.read_bytes(), expected())
+
+    def test_unknown_suffix_is_preserved_when_recovering_checkpoint(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        part=next(p for p in self.area.glob('*/partial-*') if p.stat().st_size)
+        before=part.read_bytes()+b'sufixo-nao-validado-preservar'
+        part.write_bytes(before)
+        self.run_job()
+        self.assertTrue(part.exists())
+        self.assertEqual(part.read_bytes(),before)
+        self.assertEqual(self.dest.read_bytes(),expected())
+
+    def test_missing_partial_explains_checkpoint_instead_of_generic_eio(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        part=next(p for p in self.area.glob('*/partial-*') if p.stat().st_size)
+        part.rename(part.with_name('fixture-missing-backup'))
+        result=self.run_job(code=1)
+        self.assertIn('stage=parcial-ausente code=2',result.stderr)
+        self.assertNotIn('tamanho-parcial',result.stderr)
+
+    def test_new_one_kib_and_several_megabytes_with_fsdev_reopen_refusal(self):
+        for mode,size in [('tiny',1024),('megabytes',3<<20)]:
+            target=self.dest.parent/(mode+' com espaço.bin')
+            self.run_job(mode,dest=target,env={'SFM_TEST_FSDEV_EXCLUSIVE':'1'})
+            self.assertEqual(target.read_bytes(),bytes((i*17+3)%251 for i in range(size)))
+
+    def test_initial_journal_failure_is_visible_orphan_and_retry_preserves_partial(self):
+        self.run_job(hook='fail=salvar-checkpoint',code=1)
+        parts={p:p.read_bytes() for p in self.area.glob('*/partial-*')}
+        listing=self.run_job(command='list')
+        self.assertIn('invalid=1',listing.stdout)
+        self.assertIn('issue=arquivo-ausente',listing.stdout)
+        self.run_job()
+        self.assertTrue(all(p.exists() and p.read_bytes()==value for p,value in parts.items()))
+        self.assertEqual(self.dest.read_bytes(),expected())
+
+    def test_invalid_journals_and_other_account_are_explained_read_only(self):
+        self.run_job('cancel',code=1)
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list-other')
+        self.assertIn('issue=outra-conta',listing.stdout)
+        self.assertNotIn('job=fixture-id',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+        for journal in self.area.glob('*/transfer.bin*'):journal.write_bytes(b'invalid-fixture')
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list')
+        self.assertIn('invalid=1',listing.stdout)
+        self.assertIn('issue=',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+
+    def test_short_partial_preserves_real_range_error_and_existing_bytes(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        part=next(p for p in self.area.glob('*/partial-*') if p.stat().st_size)
+        part.write_bytes(b'curto')
+        result=self.run_job(code=1)
+        self.assertIn('stage=checkpoint-alem-do-parcial code=34',result.stderr)
+        self.assertEqual(part.read_bytes(),b'curto')
+        self.assertFalse(self.dest.exists())
+
+    def test_close_failure_preserves_finalizing_partial_and_recovers(self):
+        result=self.run_job(hook='fail=fechar-parcial',code=1)
+        self.assertIn('stage=fechar-parcial code=5',result.stderr)
+        self.assertFalse(self.dest.exists())
+        self.run_job();self.assertEqual(self.dest.read_bytes(),expected())
+
+    def test_corrupt_latest_journal_falls_back_to_valid_copy_without_list_mutation(self):
+        self.run_job(hook='crash=apos-checkpoint',code=77)
+        journal=next(self.area.glob('*/transfer.bin'))
+        corrupted=bytearray(journal.read_bytes());corrupted[-1]^=1;journal.write_bytes(corrupted)
+        saved={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        listing=self.run_job(command='list')
+        self.assertIn('job=fixture-id',listing.stdout)
+        self.assertIn('issue=registro-recuperado',listing.stdout)
+        self.assertEqual(saved,{p:p.read_bytes() for p in saved})
+        self.run_job()
+        self.assertEqual(self.dest.read_bytes(),expected())
+        self.assertTrue(any(p.read_bytes()==corrupted for p in self.area.glob('*/transfer.bin*')))
+
+    def test_unknown_material_in_marked_area_is_explained_and_preserved(self):
+        self.run_job('cancel',code=1)
+        personal=self.area/'.material-externo';personal.write_bytes(b'nao-adotar-nao-apagar')
+        listing=self.run_job(command='list')
+        self.assertIn('issue=material-nao-reconhecido',listing.stdout)
+        self.assertEqual(personal.read_bytes(),b'nao-adotar-nao-apagar')
 
     def test_normal_chunks_publish_only_complete_file(self):
         result=self.run_job();self.assertEqual(self.dest.read_bytes(),expected())
