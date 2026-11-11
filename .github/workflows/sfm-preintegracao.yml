@@ -43,7 +43,7 @@ jobs:
           test "$EVENT_NAME" = "push"
           test "$EVENT_REF" = "refs/heads/codex/preintegracao-consolidada-0-10-21"
           test "$(git merge-base "99c553f15bedc45685606c2ae5537a018059b06d" HEAD)" = "99c553f15bedc45685606c2ae5537a018059b06d"
-          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "2"
+          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "3"
           expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_16_SNAPSHOT_PREINTEGRACAO_0.10.21.md')
           actual_files=$(git diff --name-only "99c553f15bedc45685606c2ae5537a018059b06d" HEAD | LC_ALL=C sort)
           test "$actual_files" = "$expected_files"
@@ -96,11 +96,17 @@ jobs:
           test "$EVENT_NAME" = "push"
           test "$EVENT_REF" = "refs/heads/codex/preintegracao-consolidada-0-10-21"
           test "$(git merge-base "99c553f15bedc45685606c2ae5537a018059b06d" HEAD)" = "99c553f15bedc45685606c2ae5537a018059b06d"
-          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "2"
+          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "3"
           expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_16_SNAPSHOT_PREINTEGRACAO_0.10.21.md')
           actual_files=$(git diff --name-only "99c553f15bedc45685606c2ae5537a018059b06d" HEAD | LC_ALL=C sort)
           test "$actual_files" = "$expected_files"
           git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
+      - name: Instalar fonte nativa para testes de interface
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends fonts-dejavu-core
+          test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
       - name: Compilar ambos os NROs e validar sem publicar binários
         run: |
           set -euo pipefail
