@@ -42,7 +42,8 @@ jobs:
           test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
           test "$EVENT_NAME" = "push"
           test "$EVENT_REF" = "refs/heads/codex/preintegracao-consolidada-0-10-21"
-          test "$(git rev-parse HEAD^)" = "99c553f15bedc45685606c2ae5537a018059b06d"
+          test "$(git merge-base "99c553f15bedc45685606c2ae5537a018059b06d" HEAD)" = "99c553f15bedc45685606c2ae5537a018059b06d"
+          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "2"
           expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_16_SNAPSHOT_PREINTEGRACAO_0.10.21.md')
           actual_files=$(git diff --name-only "99c553f15bedc45685606c2ae5537a018059b06d" HEAD | LC_ALL=C sort)
           test "$actual_files" = "$expected_files"
@@ -94,7 +95,8 @@ jobs:
           test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
           test "$EVENT_NAME" = "push"
           test "$EVENT_REF" = "refs/heads/codex/preintegracao-consolidada-0-10-21"
-          test "$(git rev-parse HEAD^)" = "99c553f15bedc45685606c2ae5537a018059b06d"
+          test "$(git merge-base "99c553f15bedc45685606c2ae5537a018059b06d" HEAD)" = "99c553f15bedc45685606c2ae5537a018059b06d"
+          test "$(git rev-list --count "99c553f15bedc45685606c2ae5537a018059b06d..HEAD")" = "2"
           expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_16_SNAPSHOT_PREINTEGRACAO_0.10.21.md')
           actual_files=$(git diff --name-only "99c553f15bedc45685606c2ae5537a018059b06d" HEAD | LC_ALL=C sort)
           test "$actual_files" = "$expected_files"
@@ -119,13 +121,7 @@ jobs:
           from pathlib import Path
           log = (Path(os.environ['RUNNER_TEMP']) / 'sfm-pre-native-tests.log').read_text()
           count = re.search(r'^Ran ([1-9][0-9]*) tests? in [0-9.]+s$', log, re.M)
-          if not count or int(count[1]) != 382 or not re.search(r'^OK
-              raise SystemExit('Suíte nativa não foi aprovada integralmente sem dispensas.')
-          print('Casos nativos aprovados sem dispensas:', count[1])
-          PY
-      - name: Conferir preservação dos arquivos versionados
-        run: git diff --exit-code
-, log, re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped ', log, re.M):
+          if not count or int(count[1]) != 382 or not re.search(r'^OK$', log, re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped ', log, re.M):
               raise SystemExit('Suíte nativa não foi aprovada integralmente sem dispensas.')
           print('Casos nativos aprovados sem dispensas:', count[1])
           PY
