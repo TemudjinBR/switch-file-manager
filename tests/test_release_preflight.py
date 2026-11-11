@@ -22,12 +22,12 @@ class ReleasePreflightTests(unittest.TestCase):
 
     def test_checksum_line_requires_exact_filename_and_format(self):
         digest = sha256(b"somente-um-teste")
-        check_digest_line(f"{digest}  SwitchFileManager.nro\\n", "SwitchFileManager.nro", digest)
+        check_digest_line(f"{digest}  SwitchFileManager.nro\n", "SwitchFileManager.nro", digest)
         for value in (
-            f"{digest}  SfmUpdateHelper.nro\\n",
-            f"{digest} SwitchFileManager.nro\\n",
+            f"{digest}  SfmUpdateHelper.nro\n",
+            f"{digest} SwitchFileManager.nro\n",
             f"{digest}  SwitchFileManager.nro",
-            f"{'0' * 64}  SwitchFileManager.nro\\n",
+            f"{'0' * 64}  SwitchFileManager.nro\n",
         ):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 check_digest_line(value, "SwitchFileManager.nro", digest)
