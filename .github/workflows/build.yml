@@ -22,7 +22,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           workflow = Path('.github/workflows/build.yml').read_text()
-          forbidden = ('contents: write', 'git push ', 'action-gh-release', 'gh release create', 'pull_request_target:')
+          forbidden = ('contents:' + ' write', 'git ' + 'push ', 'action-gh-' + 'release', 'gh release ' + 'create', 'pull_request_' + 'target:')
           for marker in forbidden:
               if marker in workflow:
                   raise SystemExit(f'Workflow inseguro: {marker}')
