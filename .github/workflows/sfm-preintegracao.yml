@@ -1,0 +1,173 @@
+name: SFM Simulacao Linear Isolada 0.10.21
+
+on:
+  push:
+    branches: [codex/reconciliacao-linear-simulada-0-10-21]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sfm-pre-tests:
+    name: sfm-pre-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obter o merge de teste sem persistir credenciais
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Registrar a identidade efetivamente testada
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_MERGE_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
+            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
+          actual=$(git rev-parse HEAD)
+          printf 'checkout=%s\n' "$actual"
+          test "$actual" = "$EVENT_MERGE_SHA"
+          test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
+          test "$EVENT_NAME" = "push"
+          test "$EVENT_REF" = "refs/heads/codex/reconciliacao-linear-simulada-0-10-21"
+          test "$(git merge-base "db81e91ff73852a933f8c93a5d4177c3a98de2f0" HEAD)" = "db81e91ff73852a933f8c93a5d4177c3a98de2f0"
+          test "$(git rev-parse HEAD^)" = "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d"
+          test "$(git rev-parse "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d^{tree}")" = "d6dc602a4fed504294910cfc0d991800610bf4d1"
+          actual_chain=$(git rev-list --first-parent --reverse "db81e91ff73852a933f8c93a5d4177c3a98de2f0..HEAD")
+          expected_chain=$(printf '%s\n' '208d9a79ca6c25c1d3cb8e977df1a6e0b9c8c076' 'c9dbaba98fb97096245bd5cbc9794cccaa033cb5' '54d1c25c981a81fa9932b413cb993f92e887b408' 'c64dd2f06d7f064df4e001e55191b70bd668bbfb' '83aea99ec2150ae24e1faa60b27a6ce1498c13b4' '2cfb174ff1809a3760a9f2290212afc214bc855a' '0ed86d388f7fce793274bd923f41dac4d5977c4a' '2e32c7640f7939b1c3f1462b187044d80e83c3ec' 'c97774020ac567622e06aaa9768d38b17a4abcd0' 'ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d' "$EVENT_MERGE_SHA")
+          test "$actual_chain" = "$expected_chain"
+          for pair in \
+            "208d9a79ca6c25c1d3cb8e977df1a6e0b9c8c076:4986e4e51d26cc9a6b850f6e98e7fc900fd809b5" \
+            "c9dbaba98fb97096245bd5cbc9794cccaa033cb5:40e54c84eb29277361112f491c4dac9e5d8658ce" \
+            "54d1c25c981a81fa9932b413cb993f92e887b408:700b8ef66a0b9f4e78471c9b6da0060f06d7c97d" \
+            "c64dd2f06d7f064df4e001e55191b70bd668bbfb:b1db632893dc4a16e98bf91469e80328ca915345" \
+            "83aea99ec2150ae24e1faa60b27a6ce1498c13b4:b70a52691d6f7ef8c53a2732fbfa833478167daf" \
+            "2cfb174ff1809a3760a9f2290212afc214bc855a:08c7a156cc26f7135e81a76e5e54d55d34c731de" \
+            "0ed86d388f7fce793274bd923f41dac4d5977c4a:d0ba09878f82c4e854728a2720e8232fd92e0e1b" \
+            "2e32c7640f7939b1c3f1462b187044d80e83c3ec:abb844b0c0ef14850c914beecbc5084de45d2605" \
+            "c97774020ac567622e06aaa9768d38b17a4abcd0:1f9c615a37cdc9b4d738e0410ee2d718f0562a06" \
+            "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d:d6dc602a4fed504294910cfc0d991800610bf4d1"; do
+            stage_sha="${pair%%:*}"
+            expected_tree="${pair#*:}"
+            test "$(git rev-parse "${stage_sha}^{tree}")" = "$expected_tree"
+          done
+          expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_17_RECONCILIACAO_LINEAR_ISOLADA_0.10.21.md')
+          actual_files=$(git diff --name-only "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d" HEAD | LC_ALL=C sort)
+          test "$actual_files" = "$expected_files"
+          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
+      - name: Executar a suíte host real
+        run: python3 tests/run.py
+
+  sfm-pre-build:
+    name: sfm-pre-build
+    needs: sfm-pre-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    steps:
+      - name: Recusar dependência falha, cancelada ou dispensada
+        env:
+          HOST_RESULT: ${{ needs.sfm-pre-tests.result }}
+        run: |
+          set -euo pipefail
+          if [ "$HOST_RESULT" != success ]; then
+            printf 'Suíte host não aprovada: %s\n' "$HOST_RESULT" >&2
+            exit 1
+          fi
+      - name: Obter o snapshot de teste sem persistir credenciais
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, SHA conferido no pré-voo
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validar contexto Git e registrar a revisão nativa
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_MERGE_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          # Confiança somente no checkout efêmero deste runner/container.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          printf 'evento=%s\nref=%s\n' "$EVENT_NAME" "$EVENT_REF"
+          printf 'head=%s\nbase=%s\nsha_evento=%s\nworkflow=%s\n' \
+            "$PR_HEAD_SHA" "$PR_BASE_SHA" "$EVENT_MERGE_SHA" "$WORKFLOW_REF"
+          actual=$(git rev-parse HEAD)
+          printf 'checkout=%s\n' "$actual"
+          test "$actual" = "$EVENT_MERGE_SHA"
+          test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
+          test "$EVENT_NAME" = "push"
+          test "$EVENT_REF" = "refs/heads/codex/reconciliacao-linear-simulada-0-10-21"
+          test "$(git merge-base "db81e91ff73852a933f8c93a5d4177c3a98de2f0" HEAD)" = "db81e91ff73852a933f8c93a5d4177c3a98de2f0"
+          test "$(git rev-parse HEAD^)" = "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d"
+          test "$(git rev-parse "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d^{tree}")" = "d6dc602a4fed504294910cfc0d991800610bf4d1"
+          actual_chain=$(git rev-list --first-parent --reverse "db81e91ff73852a933f8c93a5d4177c3a98de2f0..HEAD")
+          expected_chain=$(printf '%s\n' '208d9a79ca6c25c1d3cb8e977df1a6e0b9c8c076' 'c9dbaba98fb97096245bd5cbc9794cccaa033cb5' '54d1c25c981a81fa9932b413cb993f92e887b408' 'c64dd2f06d7f064df4e001e55191b70bd668bbfb' '83aea99ec2150ae24e1faa60b27a6ce1498c13b4' '2cfb174ff1809a3760a9f2290212afc214bc855a' '0ed86d388f7fce793274bd923f41dac4d5977c4a' '2e32c7640f7939b1c3f1462b187044d80e83c3ec' 'c97774020ac567622e06aaa9768d38b17a4abcd0' 'ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d' "$EVENT_MERGE_SHA")
+          test "$actual_chain" = "$expected_chain"
+          for pair in \
+            "208d9a79ca6c25c1d3cb8e977df1a6e0b9c8c076:4986e4e51d26cc9a6b850f6e98e7fc900fd809b5" \
+            "c9dbaba98fb97096245bd5cbc9794cccaa033cb5:40e54c84eb29277361112f491c4dac9e5d8658ce" \
+            "54d1c25c981a81fa9932b413cb993f92e887b408:700b8ef66a0b9f4e78471c9b6da0060f06d7c97d" \
+            "c64dd2f06d7f064df4e001e55191b70bd668bbfb:b1db632893dc4a16e98bf91469e80328ca915345" \
+            "83aea99ec2150ae24e1faa60b27a6ce1498c13b4:b70a52691d6f7ef8c53a2732fbfa833478167daf" \
+            "2cfb174ff1809a3760a9f2290212afc214bc855a:08c7a156cc26f7135e81a76e5e54d55d34c731de" \
+            "0ed86d388f7fce793274bd923f41dac4d5977c4a:d0ba09878f82c4e854728a2720e8232fd92e0e1b" \
+            "2e32c7640f7939b1c3f1462b187044d80e83c3ec:abb844b0c0ef14850c914beecbc5084de45d2605" \
+            "c97774020ac567622e06aaa9768d38b17a4abcd0:1f9c615a37cdc9b4d738e0410ee2d718f0562a06" \
+            "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d:d6dc602a4fed504294910cfc0d991800610bf4d1"; do
+            stage_sha="${pair%%:*}"
+            expected_tree="${pair#*:}"
+            test "$(git rev-parse "${stage_sha}^{tree}")" = "$expected_tree"
+          done
+          expected_files=$(printf '%s\n' '.github/workflows/sfm-preintegracao.yml' 'docs/auditorias/BLOCO_17_RECONCILIACAO_LINEAR_ISOLADA_0.10.21.md')
+          actual_files=$(git diff --name-only "ddff3004db27a7d4055bb0e95dd51db4dfbfbe8d" HEAD | LC_ALL=C sort)
+          test "$actual_files" = "$expected_files"
+          git show -s --format='commit=%H%nparents=%P%ntree=%T' HEAD
+      - name: Instalar fonte nativa para testes de interface
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends fonts-dejavu-core
+          test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Compilar ambos os NROs e validar sem publicar binários
+        run: |
+          set -euo pipefail
+          export DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64
+          export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
+          make clean
+          make -j2
+          python3 scripts/validate_nro.py SwitchFileManager.nro
+          python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
+          sha256sum SwitchFileManager.nro SfmUpdateHelper.nro
+      - name: Executar suíte com binários reais e recusar dispensas
+        run: |
+          set -euo pipefail
+          python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee "$RUNNER_TEMP/sfm-pre-native-tests.log"
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          log = (Path(os.environ['RUNNER_TEMP']) / 'sfm-pre-native-tests.log').read_text()
+          count = re.search(r'^Ran ([1-9][0-9]*) tests? in [0-9.]+s$', log, re.M)
+          if not count or int(count[1]) != 382 or not re.search(r'^OK$', log, re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped ', log, re.M):
+              raise SystemExit('Suíte nativa não foi aprovada integralmente sem dispensas.')
+          print('Casos nativos aprovados sem dispensas:', count[1])
+          PY
+      - name: Conferir preservação dos arquivos versionados
+        run: git diff --exit-code
