@@ -1,0 +1,27 @@
+SWITCH FILE MANAGER — BLOCO 12 — 0.10.21 EXPERIMENTAL
+Estado: BLOQUEADO POR INFRAESTRUTURA. Sem homologação, integração ou Release.
+Conferência: 2026-11-10 23:46:33 UTC (UTC; horário de Brasília UTC−3).
+Fonte candidata: 1931ecfcd9346317324422862bde696a8985bb6b, PR #11.
+Bloco 11: commit f10b9da23b964bfa8dabeca7c1ed01f225182b76, docs/auditorias/entrega-bloco-11/INDICE.md.
+Blocos 9/10: commit 285c9cee252b5669058f5f081fbe158d5dcdbcd5, docs/auditorias/entrega-blocos-9-10/INDICE.md.
+Os índices foram lidos integralmente e as refs atuais reconsultadas. Os hashes históricos não substituem execução atual.
+Testes físicos antigos 6 e 19 SUSPENSOS: não executados nem solicitados.
+
+2 — COMPILAÇÃO E TESTES NATIVOS
+Resultado: BLOQUEADO POR INFRAESTRUTURA. NROs novos = 0; nenhuma validação nativa concluída.
+Compilações iniciadas nesta missão = 0; docker run = 0. Portanto não há novo exit 125, erro de compilador, SHA-256 de NRO ou log de build a apresentar. O log do Bloco 11 é evidência histórica, não execução deste bloco.
+Suíte binária atual: não iniciada; coletados/executados = 0, failures/errors/skipped não aferidos por unittest. As TRÊS verificações binárias estão PENDENTES/NÃO EXECUTADAS, e NÃO APROVADAS. Não chamar ausência de execução de zero falhas aprovado. A contagem histórica da candidata é 382 casos, dos quais três foram dispensados no Bloco 11; 193 da base antiga não substituem a candidata. Nenhuma suíte host foi repetida aqui para sugerir nova cobertura nativa.
+Pendentes: test_compiled_helper_has_matching_version_build_and_official_icon; test_compiled_nro_and_distribution; test_compiled_nro_contains_unchanged_official_icon. Esses nomes pertencem aos testes integrais existentes, não a casos artificiais.
+
+PREPARAÇÃO ATUAL, SEM MODIFICAÇÃO DO CHECKOUT ORIGINAL
+Foi criada cópia nova em /dev/shm/sfm-bloco12/candidata a partir de git archive do SHA 1931ecfcd9346317324422862bde696a8985bb6b. Nenhum commit local novo necessário.
+O patch foi relido do GitHub no commit imutável f10b9da2 e confrontado com SHA256SUMS: 421fcca9ce1cc61bf1379c38ccf53631a82724ec50e55ece1ed23be7964fb40f.
+git apply --check exit 0; git apply --verbose exit 0. Exatamente quatro YAMLs mudaram: build.yml, validate.yml, experimental.yml, release.yml. Os mapas antes/depois dos 284 arquivos coincidem com os mapas auditados do Bloco 11. VERSION, ícone, fontes C++ e política release_policy.py não mudaram. Checkout original permanece limpo.
+Validação atual: actionlint 1.7.12 exit 0 nos quatro workflows; parse YAML e bash -n em onze blocos shell, exit 0; diff --no-index --check sem diagnósticos. Comandos e mapas em VALIDACAO_CONFIGURACAO.json e COPIA_ISOLADA.json. Nenhum run do YAML foi executado.
+O bloqueio continua coerente: push somente main no build existente, uploads dependem dispatch herdado/proprietário/opt-in; validate exige opt-in; stable depende criteria; PR/push/call herdando evento não manual não publicam com as guardas. A matriz de 120.960 cenários do Bloco 11 é histórica, não foi apresentada como nova execução aqui.
+
+ALVOS E COMANDOS REAIS PENDENTES
+Makefile C++17/libnx, DEVKITPRO=/opt/devkitpro e DEVKITA64=/opt/devkitpro/devkitA64; make -j2 constrói SwitchFileManager.nro e SfmUpdateHelper.nro, este com título Atualizador do Switch File Manager. A versão vem de VERSION pelo script version.py; não deve ser sobrescrita.
+Depois do build: python3 scripts/validate_nro.py SwitchFileManager.nro; python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'; python3 tests/run.py --nro SwitchFileManager.nro; sha256sum de ambos. Nenhum desses comandos nativos foi executado neste bloco.
+A imagem imutável identifica o ambiente esperado, mas versões internas de GCC/libnx/dependências não foram inventadas: não foram interrogadas dentro do container. Dependências reais constam do Makefile e da imagem; devem ser registradas quando a execução for possível.
+Não foram usados NROs antigos, binários fictícios, exclusão de testes, SD ou contas pessoais. Compilação host/sintaxe e leitura da imagem não equivalem a execução libnx ou GitHub Actions.

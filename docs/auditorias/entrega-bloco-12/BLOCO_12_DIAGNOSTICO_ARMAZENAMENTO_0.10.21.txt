@@ -1,0 +1,28 @@
+SWITCH FILE MANAGER — BLOCO 12 — 0.10.21 EXPERIMENTAL
+Estado: BLOQUEADO POR INFRAESTRUTURA. Sem homologação, integração ou Release.
+Conferência: 2026-11-10 23:46:33 UTC (UTC; horário de Brasília UTC−3).
+Fonte candidata: 1931ecfcd9346317324422862bde696a8985bb6b, PR #11.
+Bloco 11: commit f10b9da23b964bfa8dabeca7c1ed01f225182b76, docs/auditorias/entrega-bloco-11/INDICE.md.
+Blocos 9/10: commit 285c9cee252b5669058f5f081fbe158d5dcdbcd5, docs/auditorias/entrega-blocos-9-10/INDICE.md.
+Os índices foram lidos integralmente e as refs atuais reconsultadas. Os hashes históricos não substituem execução atual.
+Testes físicos antigos 6 e 19 SUSPENSOS: não executados nem solicitados.
+
+1 — DIAGNÓSTICO DE ARMAZENAMENTO
+A etapa A foi executada; a decisão de não iniciar outro container é baseada em medições ATUAIS, não apenas no erro 125 histórico.
+- / e /tmp compartilham overlay de 7,9 GiB, com aproximadamente 21 MiB livres, arredondados por df; os bytes exatos estão em DIAGNOSTICO.json. df apresenta 100% por arredondamento. /tmp não fornece outro volume de compilação.
+- Inodes: 524.288 totais, 59.931 usados, 464.357 livres na primeira medição. Não há esgotamento de inodes observado.
+- /dev/shm: tmpfs de aproximadamente 4,9 GiB, inicialmente quase vazio. RAM do host: aproximadamente 9,7 GiB; memory.max do cgroup = 8.589.934.592 bytes, memory.current aproximadamente 5,25 GB, incluindo cerca de 4,9 GB de cache de arquivos. Não confundir shm livre, RAM disponível do host e limite do cgroup, nem tratar cache como memória irrecuperável. O diagnóstico não demonstrou esgotamento de RAM; a cópia de fontes coube em RAM.
+- Não há utilitário quota disponível; quotas individuais não foram auditadas. Não se atribui o impedimento a quotas por suposição.
+- Docker responde no socket local, driver vfs, DockerRootDir=/home/dockerd/.local/share/docker. ps -a está vazio: não há container já criado em que se possa executar a compilação sem criar outra camada.
+- Imagem configurada já existe: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282; ID sha256:551247dfe0524421b8cb608117a767c77823e76608fa2058f0eb5d5398293641; tamanho reportado 2.022.071.178 bytes. Esse tamanho não é medição do consumo de uma nova camada, mas evidencia a falta de margem para cópias VFS no volume quase cheio.
+- Usuário uid=1000(agent), sem elevação. /home/dockerd tem modo 0700, proprietário dockerd; stat do diretório interno retorna Permission denied. Não foi possível medir separadamente o tamanho de camadas órfãs nem confirmar quais diretórios internos seriam recuperáveis. O espaço baixo é comprovado; a atribuição exata do uso interno a cada tentativa histórica permanece limitada por permissão.
+- /workspace/sfm-environment ocupa cerca de 3,2 GiB, mas contém builds anteriores e dados fora desta missão. Nada foi removido. /tmp tem áreas alheias inacessíveis; nada foi contornado.
+
+SDK E MÉTODOS EXISTENTES
+Foi lido /workspace/sfm-environment/build.sh. Ele cria cópia descartável e chama docker run: não elimina a necessidade de nova camada VFS. Não foi executado, para não repetir o impedimento.
+/opt/devkitpro não existe no host, aarch64-none-elf-g++ não está no PATH. A busca por compilador, switch_rules e pacotes em /opt, /usr/local e /workspace encontrou /workspace/work/missao3/libnx/nx/switch_rules: são fontes parciais de libnx, não toolchain completa, biblioteca instalada e compilador utilizáveis. Não há SDK independente identificado nos caminhos existentes pesquisados. Isso não prova impossibilidade universal de preparar outro ambiente, mas não oferece método de execução imediato sem novas camadas/instalação.
+Não foi baixado software, exportada outra imagem, criado container, reiniciado daemon, alterado driver ou tentada elevação. Não foram repetidas onze falhas idênticas. A instalação futura de SDK independente ou recuperação administrativa requer capacidade e escopo próprios; não foi disfarçada como correção concluída.
+
+INVENTÁRIO DA PRÓPRIA MISSÃO
+Criados /workspace/output/bloco12 (documentos, evidências e proposta textual) e /dev/shm/sfm-bloco12 (tar e cópia isolada). Nada foi excluído. O inventário e os hashes da fonte constam de COPIA_ISOLADA.json; os arquivos entregues estão no índice/manifesto. Nenhum cache, SDK, volume, imagem, camada, container ou arquivo de terceiro foi removido.
+Conclusão: capacidade insuficiente no método Docker configurado, com barreira de permissão para inspecionar seu armazenamento interno. Interrompida a tentativa local de build conforme a etapa A; etapa D preparada.
