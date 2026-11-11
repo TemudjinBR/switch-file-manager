@@ -1,0 +1,174 @@
+MISSÃO 47 — AUDITORIA FINAL PRÉ-LANÇAMENTO
+SWITCH FILE MANAGER 0.10.21 — EXPERIMENTAL
+Data de referência: 11/11/2026 (Brasília)
+Estado: AUDITORIA PREPARATÓRIA; PUBLICAÇÃO NÃO AUTORIZADA
+Repositório: TemudjinBR/switch-file-manager (PRIVADO)
+
+OBJETIVO
+Identificar o que já foi comprovado e os bloqueios que ainda impedem
+qualquer Release 0.10.21. Corrigir informação desatualizada no README
+sem modificar código funcional, proteção, workflows de publicação,
+PRs históricos ou versões existentes.
+
+1. EVIDÊNCIAS CONFERIDAS DIRETAMENTE
+
+HEAD DA MAIN:
+  5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e
+VERSION:
+  0.10.21
+REPOSITÓRIO:
+  visibility=private
+RELEASES EXISTENTES (API /releases, consulta em 11/11/2026):
+  Apenas 1 registro:
+  v0.10.7, publicado em 05/11/2026, prerelease=false, draft=false.
+  Arquivos: SwitchFileManager.nro e SwitchFileManager.nro.sha256.
+  Não existe Release v0.10.21 nessa consulta.
+PROTEÇÃO DA MAIN (API /branches/main):
+  protected=false; enforcement_level=off; contexts=[].
+  Issue #13 permanece aberta. Um CI aprovado não equivale à proteção.
+ISSUE #14:
+  permanece aberta, rastreabilidade dos PRs originais ainda pendente.
+  PR #17 integrou a árvore consolidada; não preserva os commits
+  funcionais individuais dos PRs empilhados como sequência original.
+  NÃO fechar PRs ou issues antigos implicitamente.
+
+2. QUALIDADE DO PACOTE: EVIDÊNCIA AUTOMATIZADA
+
+PR #19 e execução Actions #81:
+  https://github.com/TemudjinBR/switch-file-manager/actions/runs/43115262393
+  security: success
+  tests: success
+  build: success
+  385 testes nativos, todos OK.
+  Pré-voo do ZIP/NROs/ícone/manifesto/hash/versão/update.json: APROVADO.
+  Artifacts do run #81: [] — nenhum upload de distribuição.
+
+Arquivos gerados SOMENTE no runner temporário:
+  SwitchFileManager.nro
+    1.529.560 bytes
+    SHA-256 264612f2896603fa7c40bf5c582d51c9beeab0336900c7ccb6f082cd8f212376
+  SfmUpdateHelper.nro
+    501.464 bytes
+    SHA-256 a1cef3fab62a674e8f57817006de22ccd8e554ec18cb4d12786eaf04dbe1c977
+  SwitchFileManager-v0.10.21.zip
+    1.081.244 bytes
+    SHA-256 5a585822c56cabd74c5a21ea4b40a970b9c438c23169a1cb285379d26c3a6c0f
+
+Esses hashes demonstram integridade das compilações validadas,
+não equivalem a hashes medidos no console.
+
+CI DE PUSH DA MAIN APÓS O MERGE DO PR #19:
+  https://github.com/TemudjinBR/switch-file-manager/actions/runs/43117162241
+  Na abertura desta auditoria: status in_progress.
+  Não registrar como aprovado antes de conclusão e conferência dos jobs.
+
+3. BLOQUEIOS PARA QUALQUER PUBLICAÇÃO
+
+P0 — AUTORIZAÇÃO: não existe autorização do proprietário para
+  publicar, excluir Releases, ativar atualização ou criar tag.
+
+P0 — WORKFLOWS DE DISTRIBUIÇÃO: experimental.yml e release.yml
+  continuam explicitamente BLOQUEADOS e com contents:read.
+  Não desbloquear nem mover para contents:write nesta missão.
+
+P0 — PROTEÇÃO ADMINISTRATIVA: main protected=false.
+  No GitHub Free, a proteção obrigatória em repositório privado
+  não está disponível como no GitHub Pro/Team. Não declarar resolvido.
+  Qualquer alternativa de controle deve manter o código privado
+  e ser aprovada separadamente.
+
+P1 — CONTROLE ESTÁVEL OBSOLETO: scripts/release_policy.py procura
+  o workflow 'Compilar e testar Switch File Manager', mas o workflow
+  atual chama-se 'SFM - CI segura 0.10.21'. Esse gate não reconhece
+  automaticamente o CI atual, mesmo que seja success.
+
+P1 — CONTROLE EXPERIMENTAL OBSOLETO: scripts/github_distribution.py
+  exige que o SHA pertença à branch
+  codex/reorganizacao-estabilizacao, que é histórica. O SHA da
+  main consolidada não satisfaz essa exigência.
+  NÃO remover verificação sem substituí-la por gate equivalente seguro.
+
+P1 — REQUISITOS DE HOMOLOGAÇÃO ESTÁVEL:
+  scripts/release_policy.py exige evidência física completa,
+  aprovação estruturada e report sem 'PENDENTE'/'NAO EXECUTADO'.
+  O relatório físico atual deixa metadados do console sem comprovação.
+  Os testes antigos 6 (ordenação por tamanho) e 19 (FTP) permanecem
+  SUSPENSOS. NÃO reinterpretá-los como aprovados.
+  Além disso, script exige README com string de canal estável e
+  aprovação para merge/Release, ainda inexistentes.
+
+P1 — ACESSO À RELEASE NO REPOSITÓRIO PRIVADO:
+  a aba Releases e seus assets exigem permissão de leitura no
+  repositório; não são downloads públicos como os do Azahar.
+  O atualizador do aplicativo consulta URLs fixas do repositório
+  privado (src/updates/update_service.cpp e update_core.cpp).
+  Não supor atualização acessível a usuários externos sem solução
+  de distribuição e autenticação cuidadosamente projetada.
+  O usuário optou por manter o repositório privado.
+  Possível futura abordagem: distribuição de binários por canal
+  separado, sem tornar o código-fonte público; requer projeto,
+  revisão técnica e autorização separados, NÃO implementar aqui.
+
+P1 — RELEASES E CANAIS: o projeto ainda não tem Release 0.10.21.
+  O código na main continua experimental. Criar Release estável
+  agora seria uma classificação falsa.
+
+P2 — DOCUMENTAÇÃO ANTIGA:
+  o README se dizia 'Download público' e 'sem merge' e prometia
+  artifacts do Actions, apesar de o CI não publicá-los. A candidata
+  deste PR corrige as referências atuais, sem apagar histórico.
+
+P2 — AVISOS NÃO BLOQUEANTES:
+  warnings de funções não utilizadas e indentação potencialmente
+  enganosa foram observados no build do PR #19. Aprovado não
+  significa código sem warnings; refinar antes de lançar se relevante.
+
+4. O QUE ESTA MISSÃO ALTERA
+
+- README.md: declara claramente 0.10.21 experimental na main,
+  a Release existente v0.10.7, acesso restrito ao repositório
+  privado e ausência de download/Artifacts da 0.10.21.
+- Este relatório TXT: evidências, impedimentos e próximas decisões.
+- Branch isolada e novo PR em rascunho; nenhuma alteração na main.
+
+5. SEQUÊNCIA RECOMENDADA, SEM AUTORIZAÇÃO DE PUBLICAÇÃO
+
+A. Revalidar CI de push da main após PR #19, registrar resultados.
+B. Revisar o PR documental desta auditoria em rascunho, com novo
+   consentimento explícito se futuramente for integrado.
+C. Definir finalidade das Releases: somente acesso privado do
+   proprietário/equipe OU entrega de binários a usuários externos.
+   Não pressupor publicação de código.
+D. Em missão separada, reconciliar os controladores de promoção,
+   mantendo gates verificáveis, idempotência, revisão humana e
+   bloqueios até autorização.
+E. Homologar funcionalidade física no escopo autorizado; não
+   retomar os testes suspensos sem nova orientação.
+F. Somente após autorização para uma Release específica, executar
+   validação dos arquivos EXATOS e conferir o estado publicado.
+
+6. LIMITES E DECLARAÇÕES
+
+Esta auditoria NÃO:
+- cria, edita ou exclui Releases ou tags;
+- publica NROs, ZIPs, SHA256SUMS ou update.json;
+- faz merge, rebase ou altera PRs históricos;
+- desbloqueia workflows/atualizador;
+- muda visibilidade ou proteção do repositório;
+- declara homologação integral do Switch Lite;
+- reclassifica a 0.10.21 como estável.
+
+7. LINKS DE VERIFICAÇÃO
+
+  https://github.com/TemudjinBR/switch-file-manager/pull/19
+  https://github.com/TemudjinBR/switch-file-manager/actions/runs/43115262393
+  https://github.com/TemudjinBR/switch-file-manager/actions/runs/43117162241
+  https://github.com/TemudjinBR/switch-file-manager/issues/13
+  https://github.com/TemudjinBR/switch-file-manager/issues/14
+  https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
+  https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+
+CONCLUSÃO
+Pacote técnico experimental: VALIDAÇÃO AUTOMATIZADA APROVADA.
+Prontidão para Release: NÃO APROVADA, BLOQUEIOS P0/P1 IDENTIFICADOS.
+Estado do projeto preservado. Nenhuma distribuição autorizada.
