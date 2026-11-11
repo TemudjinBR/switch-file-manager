@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.17 — experimental (08/11/2026)
+
+- Migração preservando dados para raiz canônica única, staging por geração e SHA, pré-checagens e bloqueio em falha.
+- Par principal/auxiliar atualizado com journal v2, backups e recuperação após saída do app; FTP protege executáveis em uso e áreas privadas.
+- Sessões de log com versão/build/caminho, UTC/offset, duração monotônica, recuperação, mensagens completas e retenção configurável sem excluir evidências.
+- Drive classifica checkpoint ausente/órfão/corrompido/E/S; evita duplicação ENOENT e varreduras imediatas redundantes.
+- [Detalhes, limitações e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
+
 ## 0.10.16 — experimental, correção dirigida de FTP e tamanho
 
 - Preserva o contrato físico da 0.10.15: 16 aprovados, duas falhas, sete não testados; PR #4 intacto.

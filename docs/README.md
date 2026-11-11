@@ -1,5 +1,9 @@
 # Documentação do Switch File Manager
 
+## Continuação prioritária — 0.10.17 experimental
+
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+
 ## Entrega corrente — 0.10.16 experimental
 
 [Correção dirigida de FTP e ordenação](CORRECAO_FTP_ORDENACAO_0_10_16.md) · [Resultado físico 0.10.15: 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md). Preservar aprovações e retestar somente falhas 6/19. Os registros anteriores abaixo são históricos.

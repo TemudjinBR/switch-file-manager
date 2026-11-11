@@ -40,6 +40,32 @@ class DownloadManagerTests(unittest.TestCase):
         self.assertEqual(result.returncode,code,result.stderr+'\n'+result.stdout[-2000:])
         return result
 
+    def log_text(self):
+        return "\n".join(p.read_text() for p in (self.root/'sdmc:').rglob('*') if p.is_file() and '.log' in p.name)
+
+    def test_first_download_without_checkpoint_is_not_an_error(self):
+        self.run_job();text=self.log_text()
+        self.assertNotIn('examinar-registro',text);self.assertNotIn('arquivo-ausente',text)
+
+    def test_orphan_scan_logs_first_and_summary_instead_of_storm(self):
+        self.run_job(hook='fail=salvar-checkpoint',code=1)
+        before={p:p.read_bytes() for p in self.area.rglob('*') if p.is_file()}
+        result=self.run_job(command='list-storm');text=self.log_text()
+        self.assertIn('invalid=1',result.stdout);self.assertIn('etapa=tarefa-orfa',text);self.assertIn('suprimidos=99',text)
+        self.assertNotIn('etapa=examinar-registro',text)
+        self.assertEqual(before,{p:p.read_bytes() for p in before})
+
+    def test_missing_primary_with_corrupt_copies_is_not_classified_as_empty_checkpoint(self):
+        self.run_job('cancel',code=1)
+        directory=next(p for p in self.area.iterdir() if p.is_dir())
+        for path in directory.glob('transfer.bin*'):path.write_bytes(b'corrupt-fixture')
+        (directory/'transfer.bin').rename(directory/'fixture-record.saved')
+        (directory/'transfer.bin.sfm-old-999').write_bytes(b'corrupt-fixture')
+        before={p:p.read_bytes() for p in directory.iterdir() if p.is_file()}
+        result=self.run_job(command='list')
+        self.assertIn('issue=validar-registro-download',result.stdout);self.assertNotIn('issue=arquivo-ausente',result.stdout)
+        self.assertEqual(before,{p:p.read_bytes() for p in before})
+
     def test_libnx_path_stat_reopen_conflict_new_file_and_resume(self):
         native = {'SFM_TEST_FSDEV_EXCLUSIVE': '1'}
         self.run_job('cancel', code=1, env=native)

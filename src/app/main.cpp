@@ -1,3 +1,4 @@
+#include "storage/migration.h"
 #include "updates/update_service.h"
 // Switch File Manager - interface Commander, dois paineis e operacoes seguras
 // C++ / libnx (renderização por software, sem bibliotecas externas) + Google Drive
@@ -88,13 +89,15 @@ static void refreshSpace() {
 // ---------------------------------------------------------------- favoritos e histórico
 
 static std::vector<std::string> g_favs, g_hist;
-static const char* CFG_DIR = sfm::paths::kLegacyConfigDir;
+static const char *CFG_DIR = sfm::paths::kConfigDir;
 static const int HIST_MAX = 15;
 
 static std::string cfgFile(const char* name) { return std::string(CFG_DIR) + "/" + name; }
 
 static std::vector<std::string> loadLines(const char* name) {
     std::vector<std::string> v;
+    if (!sfm::paths::storageReady)
+        return v;
     FILE* f = fopen(cfgFile(name).c_str(), "rb");
     if (!f) return v;
     std::string cur;
@@ -109,8 +112,11 @@ static std::vector<std::string> loadLines(const char* name) {
 }
 
 static void saveLines(const char* name, const std::vector<std::string>& v) {
+    if (!sfm::paths::storageReady)
+        return;
     mkdir("sdmc:/switch", 0777);
-    mkdir(CFG_DIR, 0777);
+    mkdir(sfm::paths::kAppRoot, 0700);
+    mkdir(CFG_DIR, 0700);
     FILE* f = fopen(cfgFile(name).c_str(), "wb");
     if (!f) return;
     for (auto& l : v) { fputs(l.c_str(), f); fputc('\n', f); }
@@ -473,7 +479,7 @@ static void drawMain() {
 struct Touch { bool down = false, pressed = false, released = false, moved = false; int x = 0, y = 0, sx = 0, sy = 0, ly = 0; };
 static Touch tp;
 
-static void pump() {}
+static void pump() { sfm_diag::flushDue(); }
 
 static void updateTouch() {
     HidTouchScreenState st = {0};
@@ -1982,12 +1988,29 @@ static void buildMenu() {
         int choice = modal("Versao e diagnostico do NRO",
                            std::string("Versao compilada: ") + SFM_VERSION + "\nBuild: " + SFM_BUILD_ID +
                                "\nÚltimo Y: " + g_lastShortcut + "\nOrdenação: " + g_lastSort,
-                           {"Caminho em execucao", "Conferir copias no SD", "Voltar"}, level.selection());
+                           {"Caminho em execucao", "Conferir copias no SD", "Voltar", "Migração e logs"},
+                           level.selection());
         if (choice < 0)
             return;
         level.selection(choice);
         if (choice == 2)
             return;
+        if (choice == 3) {
+            showBusy("Conferindo migração segura...");
+            auto state = sfm::migration::run(true);
+            sfm::paths::storageReady = state.ready;
+            if (state.ready) {
+                g_favs = loadLines("favoritos.txt");
+                g_hist = loadLines("historico.txt");
+                g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
+            }
+            message("Migração e logs",
+                    std::string("Raiz: ") + sfm::paths::kAppRoot + "\nConfigurações: " +
+                        (state.ready ? "prontas" : "bloqueadas") + "\nEtapa: " + state.stage +
+                        " errno=" + std::to_string(state.code) + "\nSessão: " + sfm_diag::sessionId() +
+                        "\nLogger errno=" + std::to_string(sfm_diag::lastErrorCode()) +
+                        "\nOriginais legados preservados. Instale ambos NROs com o app fechado.");
+        }
         if (choice == 0)
             executablePath();
         else if (choice == 1) {
@@ -2473,20 +2496,50 @@ static void handleInput() {
 // ---------------------------------------------------------------- main
 
 int main(int argc, char** argv) {
-    sfm_diag::write("APP", "Inicio v" SFM_VERSION);
+    if (argc > 0 && argv && argv[0])
+        g_executable = argv[0];
+    sfm::paths::setExecutable(g_executable);
+    sfm_diag::beginSession(SFM_VERSION, SFM_BUILD_ID, g_executable);
     sfm_diag::write("APP", sfm::build::identity());
-    if (argc > 0 && argv && argv[0]) { g_executable = argv[0]; sfm_diag::write("APP", std::string("executavel=") + argv[0]); }
 
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
     hidInitializeTouchScreen();
 
     const bool graphicsReady = initialize();
+    sfm::migration::Result migration;
+    std::string installationWarning;
+    if (graphicsReady) {
+        showBusy("Verificando migração segura; originais preservados...");
+        migration = sfm::migration::run(false, [](uint64_t bytes) {
+            if (!appletMainLoop())
+                return false;
+            static uint64_t previous = 0;
+            if (bytes - previous > 4u * 1024 * 1024) {
+                previous = bytes;
+                showBusy("Validando dados: " + fmtSize(bytes) + "; originais preservados...");
+            }
+            return true;
+        });
+    }
+    sfm::paths::storageReady = migration.ready;
+    if (migration.ready && !sfm::migration::retireLegacyExecutables(installationWarning))
+        sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0,
+                        installationWarning);
 
     if (graphicsReady) {
+        if (!installationWarning.empty())
+            message("Instalação / cópias preservadas", installationWarning);
+        if (!migration.ready)
+            message("Migração suspensa",
+                    "Dados originais preservados. Drive/configurações bloqueados.\nEtapa: " +
+                        migration.stage + " errno=" + std::to_string(migration.code) +
+                        "\nAbra Sistema > Versão e diagnósticos > Migração para tentar novamente.");
         gd::setNetworkPump(driveNetworkPump);
         g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
-        std::string updateError; g_updates.check(true,updateError);
+        std::string updateError;
+        if (sfm::paths::storageReady)
+            g_updates.check(true, updateError);
         g_favs = loadLines("favoritos.txt");
         g_hist = loadLines("historico.txt");
         refreshSpace();
@@ -2519,7 +2572,6 @@ int main(int argc, char** argv) {
 
     g_updates.stop();
     gd::setNetworkPump({});
-    sfm_diag::write("APP", "Encerramento normal");
     wifi::stop();
     gd::netExit();
     if(!g_updateHelper.empty()) {
@@ -2530,6 +2582,7 @@ int main(int argc, char** argv) {
             message("Auxiliar nao iniciado",wrapText(error+". O NRO instalado permanece intacto.",48));
         }
     }
+    sfm_diag::endSession();
     shutdown();
     return graphicsReady ? 0 : 1;
 }

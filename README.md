@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>0.10.16 experimental — correção dirigida de FTP e tamanho</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>0.10.17 experimental — organização, atualização e diagnósticos</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
@@ -19,12 +19,16 @@
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/estabilizacao-final-0-10-15...codex/correcao-ftp-ordenacao-0-10-16">Candidata 0.10.16</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/correcao-ftp-ordenacao-0-10-16...codex/organizacao-logs-atualizacao-0-10-17">Candidata 0.10.17</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
 
 ---
+
+## Revisão corrente — 0.10.17 experimental
+
+Uma raiz ativa: **sdmc:/switch/SwitchFileManager/**. A migração automática preserva originais e separa config, logs, downloads, backups e staging. Atualização do par principal/auxiliar após saída do aplicativo; logs completos com sessão, UTC/offset e agregação. [Política, exemplos e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). A candidata parte do PR #5; tamanho e FTP 226 da 0.10.16 ainda exigem reteste físico. Históricos abaixo continuam preservados.
 
 ## O que é
 
@@ -178,7 +182,7 @@ São medidas de prevenção, **não garantias absolutas contra perda de dados**.
 - **Rotação em torno de 1 MiB**, mantendo um arquivo anterior; linhas têm tamanho limitado.
 - Retorno de erro de gravação e informação em stderr quando a falha do logger muda. Ainda não existe uma tela própria para falhas do logger, nem rastreamento completo de toda operação.
 
-Logs novos: `sdmc:/switch/Switch File Manager/logs/sfm.log` e `sfm.log.1`. O diretório antigo de logs é preservado. Credenciais, token, favoritos e histórico continuam em **`sdmc:/switch/switch-manager/`**. Essa compatibilidade de dados não altera o projeto separado Switch-Manager. Revise nomes, caminhos e IPs nos logs antes de compartilhá-los.
+Logs novos: `sdmc:/switch/SwitchFileManager/logs/sfm.log`, com sessões completas, agregação e rotações preservadas em backups/logs. Credenciais, token, favoritos e histórico usam **config/** na mesma raiz após migração verificada. Origens antigas ficam preservadas, sem alterar o projeto separado Switch-Manager. [Formato, privacidade e configuração](docs/ORGANIZACAO_E_LOGS_0_10_17.md#sessões-e-formato-de-logs).
 
 ## Telas
 
@@ -216,7 +220,7 @@ Sem datas prometidas. O [roadmap](docs/ROADMAP.md) detalha prioridades e limites
 
 1. **Escolha a origem:** [Releases](https://github.com/TemudjinBR/switch-file-manager/releases) reúne versões públicas; a última verificada nesta missão é a **v0.10.7**. Esta correção contém a **0.10.16 experimental**, sobre os PRs #1 a #4 preservados e os [artefatos de Actions](https://github.com/TemudjinBR/switch-file-manager/actions) são para testes.
 2. **Baixe `SwitchFileManager.nro`** e o checksum correspondente. A Release v0.10.7 oferece o NRO avulso; não pressupõe o ZIP de distribuição criado no desenvolvimento atual.
-3. **Confira o SHA-256** com uma ferramenta de confiança e coloque o NRO em `sdmc:/switch/Switch File Manager/` no microSD. Se estiver usando o ZIP de teste, extraia sua pasta `switch` na raiz do cartão.
+3. **Confira o SHA-256** com uma ferramenta de confiança e coloque o NRO em `sdmc:/switch/SwitchFileManager/` no microSD. Se estiver usando o ZIP de teste, extraia sua pasta `switch` na raiz do cartão.
 4. **Abra pelo Homebrew Menu** em um console desbloqueado com Atmosphère. Preserve as configurações já existentes em `switch/switch-manager`.
 5. **Confira a versão do arquivo baixado** pela tag da Release, execução de Actions e metadados NACP apresentados pelo launcher quando disponíveis. O log de início também registra a versão. **O cabecalho mostra versao e build. + Menu → Sistema → Versão e diagnósticos mostra o caminho em execucao e permite conferir copias no SD, sem exclui-las.**
 
@@ -224,7 +228,7 @@ Para comparar hashes no terminal: `sha256sum SwitchFileManager.nro`. A verifica�
 
 ### Conferir o executável instalado
 
-O pacote experimental identifica **switch/Switch File Manager/SwitchFileManager.nro**, sua versão NACP e SHA-256 em `LEIA-ME.txt`/manifesto. **Sobre** e **Sistema → Versão e diagnósticos** mostram a versão que está realmente em execução; o log `APP` registra o caminho do NRO. Uma cópia antiga em outro diretório pode continuar aparecendo no Homebrew Menu. Nenhuma cópia ou dado pessoal é apagado automaticamente. A [investigação da versão](docs/VERSAO_E_INSTALACAO.md) distingue metadados comprovados de hipóteses no console.
+O pacote experimental identifica **switch/SwitchFileManager/SwitchFileManager.nro**, sua versão NACP e SHA-256 em `LEIA-ME.txt`/manifesto. **Sobre** e **Sistema → Versão e diagnósticos** mostram a versão que está realmente em execução; o log `APP` registra o caminho do NRO. Uma cópia antiga em outro diretório pode continuar aparecendo no Homebrew Menu. Nenhum dado pessoal é apagado automaticamente; principais reconhecidos nas duas raízes legadas recebem backup e extensão inativa, sem exclusão, após executar a cópia canônica. A [investigação da versão](docs/VERSAO_E_INSTALACAO.md) distingue metadados comprovados de hipóteses no console.
 
 ## Controles
 

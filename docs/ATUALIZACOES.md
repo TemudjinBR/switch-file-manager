@@ -1,5 +1,7 @@
 # Atualizações no console — 0.10.15 experimental
 
+> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+
 ## Estado e uso
 
 Implementado e testável no host; **sem homologação física**. A instalação inicial da candidata continua pelo [pacote Android](VERSAO_E_INSTALACAO.md#instalação-pelo-android). Nenhuma Release é publicada nesta missão. Enquanto o repositório não tiver Releases compatíveis com `update.json`, a consulta não encontrará uma candidata instalável. A versão pública anterior pode não ter esse manifesto.
@@ -42,24 +44,24 @@ SHA-256 é calculado incrementalmente em buffers limitados e comparado com o man
 Alvo único autorizado:
 
 ```text
-sdmc:/switch/Switch File Manager/SwitchFileManager.nro
+sdmc:/switch/SwitchFileManager/SwitchFileManager.nro
 ```
 
-O argv[0] precisa ser exatamente esse caminho e o arquivo no SD deve ter NACP/build iguais ao executável em execução. Ausência de caminho, cópia em outro local ou divergência bloqueiam instalação, sem escolher outra cópia por aproximação. O diagnóstico de cópias continua somente leitura.
+O argv[0] precisa ser exatamente esse caminho e o arquivo no SD deve ter NACP/build iguais ao executável em execução. Ausência de caminho, cópia em outro local ou divergência bloqueiam instalação, sem escolher outra cópia por aproximação. A busca ampla de cópias continua somente leitura; a migração só inativa principais reconhecidos nas duas raízes legadas, após backup e com o principal canônico em execução.
 
-Cada tarefa cria `.sfm-update-N/` exclusiva na pasta oficial, contendo:
+Cada tarefa cria `backups/updates/.sfm-update-N/` exclusiva na raiz canônica, contendo:
 
 - `owner.txt`: marcador do protocolo.
-- `new.nro` e `helper.nro`: downloads separados e verificados.
-- `transaction.json`: registro imutável com versão/build/hashes e identidade anterior.
-- `old.nro`: backup do principal após o auxiliar iniciar a troca.
-- `rollback.request` e `reverted.nro`: pedido explícito e NRO novo preservado após rollback, quando aplicável.
+- `new.nro` e `helper.nro`: downloads separados e verificados; `new-helper.nro` é a cópia para publicação, sem mover o helper staged em execução.
+- `transaction.json`: schema 2, registro imutável com versão/build/hashes e identidade anterior dos dois NROs; manifesto exige min_updater 2.
+- `old.nro` e `old-helper.nro`: backups do par anterior após iniciar a troca.
+- `rollback.request`, `reverted.nro` e `reverted-helper.nro`: pedido explícito e novas versões preservadas após rollback, com nomes livres adicionais quando necessário.
 
 O auxiliar é carregado de sua área exclusiva; não troca o arquivo que está executando. O [nx-hbloader pesquisado](https://github.com/switchbrew/nx-hbloader/blob/82b95122c5ae8dc059bf23893ba7623c72c86773/source/main.c) lê o NRO, fecha seu descritor e mapeia seus segmentos antes do salto para o programa. A API [envHasNextLoad/envSetNextLoad](https://github.com/switchbrew/libnx/blob/7644c9b26099aa2d2145bc72a21ee24190e92085/nx/include/switch/runtime/env.h) detecta suporte do launcher. Isso fundamenta o projeto do auxiliar, mas não comprova funcionamento em toda versão do Atmosphère/launcher: a passagem e retorno ainda precisam do teste físico.
 
 Antes de baixar, statvfs verifica NRO + auxiliar + margem de 1 MiB; backup usa rename no mesmo volume, sem duplicar bytes do NRO anterior. No libnx, f_frsize/f_bsize são 1 e f_bavail já contém bytes. Não há reserva exclusiva de espaço: outro escritor pode consumi-lo depois. Erros de escrita/sync/close são tratados.
 
-O auxiliar revalida journal, arquivos e hash anterior; move o alvo para nome livre `old.nro`, confere backup e publica `new.nro` em alvo vazio. No libnx, rename não sobrescreve destino existente; testes impõem essa semântica no host. Repetição reconhece o hash já instalado sem publicar novamente. Falha simulada ao publicar restaura o anterior; após interrupção abrupta, journal/backup permitem repetir a operação. `fsync`/rename não garantem atomicidade contra corte elétrico, corrupção do controlador ou alterações externas simultâneas.
+O auxiliar revalida journal, arquivos e hashes anteriores; publica e verifica o auxiliar e o principal, com backups próprios e recuperação do par. O principal é preservado como `old.nro` e o auxiliar como `old-helper.nro`; os nomes de publicação precisam estar livres. No libnx, rename não sobrescreve destino existente; testes impõem essa semântica no host. Repetição reconhece o hash já instalado sem publicar novamente. Falha simulada ao publicar restaura o anterior; após interrupção abrupta, journal/backup permitem repetir a operação. `fsync`/rename não garantem atomicidade contra corte elétrico, corrupção do controlador ou alterações externas simultâneas.
 
 ## Falhas e recuperação
 
@@ -74,4 +76,4 @@ O auxiliar revalida journal, arquivos e hash anterior; move o alvo para nome liv
 
 Jobs/backups não são expurgados automaticamente. Só a transação mais recente registrada é oferecida pela UI; áreas antigas permanecem para diagnóstico. Um pedido persistente de rollback não deve ser confundido com uma nova instalação: baixar novamente cria outra tarefa. Não editar os mesmos arquivos internos por FTP enquanto o atualizador trabalha. Configurações, logs, favoritos/histórico e OAuth legados não são removidos.
 
-Preferências ficam em `sdmc:/switch/Switch File Manager/update-settings.json`, usando gravação/releitura com backups do armazenamento existente, separadas dos dados Drive. Configuração inválida é preservada e bloqueia checagem automática. Consulte [testes](TESTES.md), [promoção](PROMOCAO_E_RELEASES.md) e [checklist físico](VALIDACAO_SWITCH_LITE_3_3.md).
+Preferências ficam em `sdmc:/switch/SwitchFileManager/config/update-settings.json`, usando gravação/releitura com backups do armazenamento existente, separadas dos dados Drive. Configuração inválida é preservada e bloqueia checagem automática. Consulte [testes](TESTES.md), [promoção](PROMOCAO_E_RELEASES.md) e [checklist físico](VALIDACAO_SWITCH_LITE_3_3.md).

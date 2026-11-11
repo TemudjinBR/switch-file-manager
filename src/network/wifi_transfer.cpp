@@ -1,4 +1,5 @@
 #include "wifi_transfer.h"
+#include "core/paths.h"
 #include "network/socket_runtime.h"
 #include "security/sha256.h"
 #include "sfm_diag.h" // SFM_DIAG_0107
@@ -655,6 +656,15 @@ void session(int fd, int slotIndex) {
                 event("etapa=cwd-rejeitado; caminho inválido; STOR relativo bloqueado");
             }
             reply(fd, 550, "Invalid path");
+            continue;
+        }
+        const bool mutation = op == "STOR" || op == "DELE" || op == "RMD" || op == "XRMD" || op == "RNFR" ||
+                              op == "RNTO" || op == "MKD";
+        if (sfm::paths::protectedData(path) || (mutation && sfm::paths::protectedExecutable(path))) {
+            reply(
+                fd, 550,
+                "SFM private data or running installation protected; close app before Android installation");
+            event("codigo=550 etapa=protecao-instalacao; comando=" + op);
             continue;
         }
         auto mutationReply = [&](int code, const std::string &message) {

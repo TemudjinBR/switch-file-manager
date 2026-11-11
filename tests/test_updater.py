@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL = "sdmc:/switch/Switch File Manager"
+OFFICIAL = "sdmc:/switch/SwitchFileManager"
 TARGET = OFFICIAL + "/SwitchFileManager.nro"
 
 
@@ -53,7 +53,7 @@ def manifest(channel="experimental"):
 
     return {
         "schema": 1,
-        "min_updater": 1,
+        "min_updater": 2,
         "version": "1.0.1",
         "build": "v1.0.1-aaaaaaaaaaaa",
         "commit": "a" * 40,
@@ -116,6 +116,7 @@ class UpdaterTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.official = self.root / OFFICIAL
         self.official.mkdir(parents=True)
+        (self.official/"config").mkdir()
         self.target = self.root / TARGET
         self.old = nro("1.0.0")
         self.target.write_bytes(self.old)
@@ -141,6 +142,38 @@ class UpdaterTests(unittest.TestCase):
     def prepare(self):
         return self.run_tool("prepare", self.mpath, self.app, self.helper).stdout
 
+    def test_pair_installs_and_rolls_back_both_versions(self):
+        helper=self.official/"SfmUpdateHelper.nro"
+        old=nro("1.0.0",helper=True);helper.write_bytes(old)
+        directory=self.prepare();self.run_tool("install",directory)
+        self.assertEqual(helper.read_bytes(),nro(helper=True));self.assertEqual(self.target.read_bytes(),nro())
+        self.run_tool("rollback",directory)
+        self.assertEqual(helper.read_bytes(),old);self.assertEqual(self.target.read_bytes(),self.old)
+
+    def test_pair_crash_after_helper_publication_recovers(self):
+        helper=self.official/"SfmUpdateHelper.nro";helper.write_bytes(nro("1.0.0",helper=True))
+        directory=self.prepare();self.run_tool("install",directory,"crash=helper-apos-publicar",code=77)
+        self.assertEqual(self.target.read_bytes(),self.old)
+        self.run_tool("install",directory)
+        self.assertEqual(helper.read_bytes(),nro(helper=True));self.assertEqual(self.target.read_bytes(),nro())
+
+    def test_helper_payload_corruption_blocks_pair(self):
+        helper=self.official/"SfmUpdateHelper.nro";old=nro("1.0.0",helper=True);helper.write_bytes(old)
+        directory=self.prepare();(self.root/directory/"new-helper.nro").write_bytes(b"partial")
+        self.run_tool("install",directory,code=1)
+        self.assertEqual(helper.read_bytes(),old);self.assertEqual(self.target.read_bytes(),self.old)
+
+    def test_repeated_install_failures_restore_old_pair_without_overwriting_evidence(self):
+        helper=self.official/"SfmUpdateHelper.nro";old=nro("1.0.0",helper=True);helper.write_bytes(old)
+        directory=self.prepare()
+        for _ in range(2):
+            self.run_tool("install",directory,"fail=publicar-nro",code=1)
+            self.assertEqual(helper.read_bytes(),old);self.assertEqual(self.target.read_bytes(),self.old)
+        self.run_tool("install",directory);self.assertEqual(helper.read_bytes(),nro(helper=True));self.assertEqual(self.target.read_bytes(),nro())
+
+    def test_installed_nro_in_use_is_blocked(self):
+        directory=self.prepare();self.run_tool("in-use",directory,code=1);self.assertEqual(self.target.read_bytes(),self.old)
+
     def test_semver_numeric_no_downgrade_or_lexical_comparison(self):
         for a, b, result in [
             ("1.2.9", "1.2.10", -1),
@@ -165,7 +198,7 @@ class UpdaterTests(unittest.TestCase):
         for key, value in [
             ("build", "v1.0.0-aaaaaaaaaaaa"),
             ("tag", "v1.0.2"),
-            ("min_updater", 2),
+            ("min_updater", 3),
             ("version", "01.0.0"),
         ]:
             changed = dict(self.m)
@@ -233,7 +266,7 @@ class UpdaterTests(unittest.TestCase):
         for path in [
             "indisponivel",
             "sdmc:/switch/duplicate.nro",
-            "/switch/Switch File Manager/SwitchFileManager.nro",
+            "/switch/SwitchFileManager/SwitchFileManager.nro",
         ]:
             self.run_tool("target", path, "1.0.0", "v1.0.0-aaaaaaaaaaaa", code=1)
         self.run_tool("target", TARGET, "1.0.1", "v1.0.1-aaaaaaaaaaaa", code=1)
@@ -443,7 +476,7 @@ class UpdaterTests(unittest.TestCase):
         command=self.service(self.api_server('rate-long'))
         command('check');result=self.wait_worker(command)
         self.assertIn('HTTP 429',result)
-        stored=json.loads((self.official/'update-settings.json').read_text())
+        stored=json.loads((self.official/'config/update-settings.json').read_text())
         self.assertGreaterEqual(stored['retry_after']-stored['last_check'],1800)
         before=self.requests
         self.assertIn('limite',command('check'))
@@ -488,7 +521,7 @@ class UpdaterTests(unittest.TestCase):
         for mode in ("partial", "checksum", "redirect"):
             with self.subTest(mode=mode):
                 # Um ambiente independente por processo/arquivo de preferencias.
-                for path in self.official.glob("update-settings.json*"):
+                for path in self.official.glob("config/update-settings.json*"):
                     path.unlink()
                 command = self.service(self.api_server(mode))
                 command("check")
@@ -497,7 +530,7 @@ class UpdaterTests(unittest.TestCase):
                 self.assertIn("Interrompido", self.wait_worker(command))
                 self.assertEqual(self.target.read_bytes(), self.old)
                 self.assertFalse(
-                    any(self.official.glob(".sfm-update-*/transaction.json"))
+                    any(self.official.glob("backups/updates/.sfm-update-*/transaction.json"))
                 )
 
     def test_chunked_download_is_verified_and_staged(self):
@@ -521,7 +554,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_network_and_rate_errors_are_reported_without_credentials(self):
         for mode in ("offline", "rate"):
-            for path in self.official.glob("update-settings.json*"):
+            for path in self.official.glob("config/update-settings.json*"):
                 path.unlink()
             command = self.service(self.api_server(mode))
             command("check")

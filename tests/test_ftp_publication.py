@@ -62,7 +62,7 @@ class FtpPublicationTests(unittest.TestCase):
 
     @contextmanager
     def server(self, fault="", stage=""):
-        env = dict(os.environ, SFM_FTP_STORAGE_FAULT=fault)
+        env = dict(os.environ, SFM_FTP_STORAGE_FAULT=fault,SFM_TEST_ACTIVE_NRO="1")
         p = subprocess.Popen(
             [str(self.binary), *([stage] if stage else [])],
             cwd=self.root,
@@ -96,6 +96,17 @@ class FtpPublicationTests(unittest.TestCase):
             yield ftp
         finally:
             ftp.close()
+
+    def test_ftp_blocks_active_nros_ancestors_and_private_credentials(self):
+        active=self.root/'sdmc:/switch/SwitchFileManager';(active/'config').mkdir(parents=True)
+        (active/'SwitchFileManager.nro').write_bytes(b'active-ficticio');(active/'SfmUpdateHelper.nro').write_bytes(b'helper-ficticio');(active/'config/token.txt').write_bytes(b'token-ficticio')
+        with self.server() as url,self.connect(url) as ftp:
+            for path in ['/switch/SwitchFileManager/SwitchFileManager.nro','/switch/SwitchFileManager/SfmUpdateHelper.nro','/switch/SwitchFileManager/config/token.txt','/SWITCH/switchfilemanager/SwitchFileManager.NRO']:
+                with self.assertRaises(ftplib.error_perm):ftp.storbinary('STOR '+path,io.BytesIO(b'replace'))
+                with self.assertRaises(ftplib.error_perm):ftp.delete(path)
+            with self.assertRaises(ftplib.error_perm):ftp.rename('/switch/SwitchFileManager','/moved-app')
+            with self.assertRaises(ftplib.error_perm):ftp.retrbinary('RETR /switch/SwitchFileManager/config/token.txt',lambda _:None)
+        self.assertEqual((active/'SwitchFileManager.nro').read_bytes(),b'active-ficticio');self.assertEqual((active/'config/token.txt').read_bytes(),b'token-ficticio')
 
     def test_real_43_mib_new_and_overwrite_are_visible_listed_retrievable_and_persistent(
         self,
@@ -283,10 +294,11 @@ class FtpPublicationTests(unittest.TestCase):
             ftp.rename("trilha.bin", "movido.bin")
             ftp.delete("movido.bin")
             ftp.nlst()
-        log = (self.root / "sdmc:/switch/Switch File Manager/logs/sfm.log").read_text()
+        log = (self.root / "sdmc:/switch/SwitchFileManager/logs/sfm.log").read_text()
         self.assertIn("ALTERACAO_FTP comando=RNTO codigo=250", log)
         self.assertIn("ALTERACAO_FTP comando=DELE codigo=250", log)
-        self.assertIn("real=sdmc:/TEMPORARIO/movido.bin", log)
+        self.assertIn("real=sdmc:/[privado:", log)
+        self.assertNotIn("sdmc:/TEMPORARIO/movido.bin",log)
         self.assertFalse((self.folder / "trilha.bin").exists())
         self.assertFalse((self.folder / "movido.bin").exists())
 
@@ -324,9 +336,9 @@ class FtpPublicationTests(unittest.TestCase):
                 )
             )
             self.assertIn("diag.bin", ftp.nlst())
-        log = (self.root / "sdmc:/switch/Switch File Manager/logs/sfm.log").read_text()
+        log = (self.root / "sdmc:/switch/SwitchFileManager/logs/sfm.log").read_text()
         for evidence in (
-            "real=sdmc:/TEMPORARIO/diag.bin",
+            "real=sdmc:/[privado:",
             "recebidos=7",
             "publicados=7",
             "integridade=SHA256-ok",

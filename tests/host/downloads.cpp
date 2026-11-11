@@ -1,8 +1,9 @@
 #include "cloud/download_manager.h"
-#include <iostream>
-#include <fstream>
-#include <cstdlib>
+#include "sfm_diag.h"
 #include <cerrno>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
 #include <unistd.h>
 using namespace gd::downloads;
 struct Fake : Transport {
@@ -59,16 +60,22 @@ int main(int argc,char**argv) {
         if(hook.rfind("fail=",0)==0)testFailure(hook.substr(5),hook.substr(5)=="espaco-livre"?ENOSPC:5);
     }
     Error error;
-    if (command == "list" || command == "list-other") {
+    if (command == "list" || command == "list-other" || command == "list-storm") {
         std::vector<Job>jobs;unsigned invalid=0;
         std::vector<Issue> issues;
         bool ok = list(area, command == "list-other" ? "other-owner" : "fixture-owner", jobs, invalid, error,
                        &issues);
+        if (command == "list-storm")
+            for (int i = 0; i < 99; ++i)
+                if (!list(area, "fixture-owner", jobs, invalid, error, &issues))
+                    return 1;
         for (const auto &issue : issues)
             std::cout << "issue=" << issue.stage << " code=" << issue.code << " path=" << issue.path
                       << std::endl;
         for(auto&job:jobs)std::cout<<"job="<<job.id<<" offset="<<job.offset<<" state="<<label(job.state)<<std::endl;
-        std::cout<<"invalid="<<invalid<<std::endl;return ok?0:1;
+        std::cout << "invalid=" << invalid << std::endl;
+        sfm_diag::endSession();
+        return ok ? 0 : 1;
     }
     Fake transport;transport.mode=mode; UI ui;ui.mode=mode;ui.destination=dest;
     Policy policy;policy.baseDelayMs=1;policy.maxDelayMs=4;policy.chunkBytes=65536;policy.maxRetries=mode=="large-prefix"?0:3;

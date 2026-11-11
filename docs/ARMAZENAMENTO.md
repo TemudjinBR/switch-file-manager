@@ -1,5 +1,7 @@
 # Gerenciamento local, persistência e espaço
 
+> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+
 Estado: **implementado**, com testes de arquivos no host; integração da interface e do SD no console ainda precisa de validação específica. Fontes: [operações](../src/storage/operations.cpp), [filesystem](../src/storage/filesystem.cpp), [políticas](../src/security/path_policy.cpp) e [aplicação](../src/app/main.cpp).
 
 ## Arquivos e pastas
@@ -24,7 +26,7 @@ A ordenação aceita nome, tamanho, data e tipo/extensão, com inversão e desem
 
 | Dado | Persistência e limite |
 | --- | --- |
-| Favoritos | Pastas locais em `sdmc:/switch/switch-manager/favoritos.txt`; adicionar, visitar e remover. Drive não pode ser favorito aqui. |
+| Favoritos | Pastas locais em `sdmc:/switch/SwitchFileManager/config/favoritos.txt`; adicionar, visitar e remover. Drive não pode ser favorito aqui. |
 | Histórico | Até 15 diretórios locais recentes em `historico.txt`, sem a raiz; remove repetições e permite limpar com confirmação. |
 | Credencial e token Drive | `google.json` e `token.txt` legados preservados. `drive-account.json` guarda autorização/estado atual e preferência; validação física ainda pendente. |
 | Desconexão da conta | `enabled=false` em `drive-account.json` bloqueia restauração automática. O marcador `login.disabled` antigo é lido somente na importação não destrutiva. |
@@ -33,9 +35,9 @@ A ordenação aceita nome, tamanho, data e tipo/extensão, com inversão e desem
 | Filtro e marcações | Durante a sessão, com limpeza nas transições/reloads descritos; não são salvos. |
 | Fila | Até 20 tarefas locais em memória; não persiste após fechar. |
 | Painéis e caminhos abertos | Estado de execução; não há restauração persistente de toda a sessão. |
-| Logs | Caminho separado `sdmc:/switch/Switch File Manager/logs/`; um backup de rotação. |
+| Logs | `sdmc:/switch/SwitchFileManager/logs/`; sessões, rotações configuráveis e evidências em backups/logs. |
 
-Os caminhos legados são preservados. Esta missão não migra, lê dados privados nem apaga configurações. O salvamento de favoritos/histórico ainda não tem a mesma propagação detalhada de erros das operações de cópia: não se deve prometer persistência garantida diante de falha do SD.
+Os originais legados são preservados. A 0.10.17 migra arquivos próprios por inventário privado, com SHA/tamanho, sem excluir dados; ler o guia de organização antes de compartilhar qualquer diagnóstico. O salvamento de favoritos/histórico ainda não tem a mesma propagação detalhada de erros das operações de cópia: não se deve prometer persistência garantida diante de falha do SD.
 
 ## Fila local
 
@@ -63,6 +65,6 @@ O login só é confirmado após verificar novamente o token final. Dados de aute
 
 ## Area tecnica de downloads
 
-`sdmc:/switch/switch-manager/downloads/` tem marcador de propriedade e subdiretorios por hash de conta, arquivo e destino. Cada tarefa tem transfer.bin, backups do journal e parciais por geracao. Nenhum token OAuth e salvo nesses registros. A versao anterior de um parcial e preservada se o remoto muda ou nao aceita Range.
+`sdmc:/switch/SwitchFileManager/downloads/` tem marcador de propriedade e subdiretorios por hash de conta, arquivo e destino. Cada tarefa tem transfer.bin, backups do journal e parciais por geracao. Nenhum token OAuth e salvo nesses registros. A versao anterior de um parcial e preservada se o remoto muda ou nao aceita Range.
 
 O destino final nao e usado como arquivo de trabalho. Publicacao so ocorre apos tamanho/CRC locais e versao remota conferidos, com movimento que recusa destino existente. Cancelar preserva parcial e journal, sem apagar arquivos pessoais. Recuperacao/confere propriedade e checksum; nao adota diretorio pessoal sem marcador. Conteudos de download podem ser privados: nao compartilhar a area tecnica ou inclui-la em artefatos.

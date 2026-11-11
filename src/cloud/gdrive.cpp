@@ -103,7 +103,7 @@ static std::string configDir() {
 #ifdef HOST_TEST
     return testDir;
 #else
-    return sfm::paths::kLegacyConfigDir;
+    return sfm::paths::kConfigDir;
 #endif
 }
 
@@ -1186,7 +1186,13 @@ bool listFolder(const std::string& folderId, std::vector<Item>& out) {
 }
 
 namespace {
-std::string downloadArea() { return configDir() + "/downloads"; }
+std::string downloadArea() {
+#ifdef HOST_TEST
+    return configDir() + "/downloads";
+#else
+    return sfm::paths::kDownloadDir;
+#endif
+}
 std::string downloadOwner() {
     return sfm::oauth::challenge(g_creds.id + "\n" + (g_account.permission.empty() ? g_account.key : g_account.permission));
 }
@@ -1294,7 +1300,16 @@ struct DownloadObserver : downloads::Observer {
     bool restart(const std::string& reason) override { return !progress || progress->restart(reason); }
 };
 }
+struct PendingCache {
+    std::string owner;
+    std::vector<downloads::Job> jobs;
+    std::vector<downloads::Issue> issues;
+    unsigned invalid = 0;
+    std::chrono::steady_clock::time_point until{};
+};
+static PendingCache pendingCache;
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress) {
+    pendingCache.until = {};
     if (!ensureToken()) return false;
     DriveDownloadTransport transport; DownloadObserver observer(progress); downloads::Error error;
     downloads::Policy policy;
@@ -1310,11 +1325,28 @@ bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress
 bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,
                       std::vector<downloads::Issue> *issues) {
     if (!loadCreds() || !loadAccount()) return false;
+    const auto now = std::chrono::steady_clock::now();
+    const std::string owner = downloadOwner() + "|" + downloadArea();
+    if (pendingCache.owner == owner && now < pendingCache.until) {
+        jobs = pendingCache.jobs;
+        invalid = pendingCache.invalid;
+        if (issues)
+            *issues = pendingCache.issues;
+        return true;
+    }
     downloads::Error error;
-    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error, issues)) {
+    std::vector<downloads::Issue> found;
+    if (!downloads::list(downloadArea(), downloadOwner(), jobs, invalid, error, &found)) {
         downloadError(error);
         return false;
     }
+    bool transient = false;
+    for (const auto &issue : found)
+        if (issue.code && issue.code != ENOENT && issue.code != EINVAL && issue.stage != "outra-conta")
+            transient = true;
+    pendingCache = {owner, jobs, found, invalid, transient ? now : now + std::chrono::seconds(1)};
+    if (issues)
+        *issues = found;
     return true;
 }
 bool resumeDownload(const downloads::Job& job, Progress* progress) {
@@ -1325,6 +1357,7 @@ bool resumeDownload(const downloads::Job& job, Progress* progress) {
     return downloadFile(item, job.destination, progress);
 }
 bool cancelDownload(const downloads::Job& job) {
+    pendingCache.until = {};
     if (!loadAccount()) return false;
     downloads::Error error;
     if (!downloads::cancel(downloadArea(), downloadOwner(), job, error)) { downloadError(error); return false; }
