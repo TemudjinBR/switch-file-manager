@@ -9,6 +9,7 @@ struct Preferences {
     bool automatic = true;
     uint64_t lastCheck = 0, retryAfter = 0;
 };
+enum class Outcome { Never, Checking, Current, Available, NoRelease, Incompatible, Failed, Offline, Cached };
 struct Snapshot {
     std::string state = "Aguardando", error;
     Manifest available;
@@ -18,7 +19,11 @@ struct Snapshot {
     std::string network;
     uint64_t checkedAt = 0, nextCheck = 0;
     int httpStatus = 0;
+    uint64_t attempt = 0;
+    Outcome outcome = Outcome::Never;
+    bool downloading = false;
 };
+std::string checkSummary(const Snapshot &status, bool fresh = false);
 std::string releaseNotes(const Snapshot &status);
 class Service {
     mutable std::mutex mutex;

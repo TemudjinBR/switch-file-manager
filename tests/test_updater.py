@@ -142,6 +142,32 @@ class UpdaterTests(unittest.TestCase):
     def prepare(self):
         return self.run_tool("prepare", self.mpath, self.app, self.helper).stdout
 
+    def test_fresh_current_is_never_inferred_from_empty_cached_failed_or_offline_state(self):
+        self.run_tool("summary-policy")
+
+    def test_current_api_response_has_fresh_result_but_repeat_is_explicit_cache(self):
+        command=self.service(self.api_server("current"));command("check");result=self.wait_worker(command)
+        self.assertIn("summaryFresh=Consulta concluída: seu aplicativo está atualizado",result)
+        self.assertNotIn("seu aplicativo está atualizado",result.split("summaryCache=",1)[1])
+        before=self.requests;result=command("check");self.assertEqual(self.requests,before)
+        self.assertNotIn("seu aplicativo está atualizado",result);self.assertIn("Dados da consulta anterior",result)
+
+    def test_missing_release_is_not_presented_as_up_to_date(self):
+        command=self.service(self.api_server("no-release"));command("check");result=self.wait_worker(command)
+        self.assertIn("nenhuma versão publicada",result);self.assertNotIn("seu aplicativo está atualizado",result)
+
+    def test_invalid_success_json_is_failure_not_current(self):
+        command=self.service(self.api_server("invalid-json-object"));command("check");result=self.wait_worker(command)
+        self.assertIn("Não foi possível concluir",result);self.assertNotIn("seu aplicativo está atualizado",result)
+
+    def test_malformed_experimental_release_list_is_not_success(self):
+        command=self.service(self.api_server("invalid-experimental-array",channel="experimental"));command("channel=experimental");command("check");result=self.wait_worker(command)
+        self.assertIn("Não foi possível concluir",result);self.assertNotIn("seu aplicativo está atualizado",result)
+
+    def test_wifi_down_after_current_check_cannot_reuse_fresh_success(self):
+        command=self.service(self.api_server("current"));command("check");self.wait_worker(command);command("net-off");result=command("check")
+        self.assertIn("Sem conexão",result);self.assertNotIn("seu aplicativo está atualizado",result)
+
     def test_pair_installs_and_rolls_back_both_versions(self):
         helper=self.official/"SfmUpdateHelper.nro"
         old=nro("1.0.0",helper=True);helper.write_bytes(old)
@@ -350,6 +376,9 @@ class UpdaterTests(unittest.TestCase):
                             },
                         ],
                     }
+                    if mode=="current":row['tag_name']='v1.0.0'
+                    if mode=="invalid-json-object":self.send(200,{});return
+                    if mode=="invalid-experimental-array":self.send(200,[{}]);return
                     if mode == "other-channel":
                         row["prerelease"] = not row["prerelease"]
                     self.send(200, [row] if "?" in self.path else row)

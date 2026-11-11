@@ -1,5 +1,9 @@
 # Atualizações no console — 0.10.15 experimental
 
+## Referência corrente — 0.10.18 experimental
+
+Base PR #6 (`6c694ffb59d9282b02b041809ba1038192075e30`), branch `codex/ux-ajuda-menus-0-10-18`. [UX, implementação e limites](UX_0_10_18.md) · [Relato físico 0.10.17](RESULTADOS_FISICOS_0_10_17.md) · [Checklist atual](CHECKLIST_UX_0_10_18.md). Preservar aprovações; migração de origens legadas não foi testada no hardware. **Testes antigos 6/19 PENDENTES/SUSPENSOS**, sem convocação de reteste nesta missão. Seções de versões anteriores abaixo são históricas. Sem merge, Release ou instalação em dispositivo.
+
 > Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
 
 ## Estado e uso

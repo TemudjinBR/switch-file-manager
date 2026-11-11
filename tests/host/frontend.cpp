@@ -2,9 +2,11 @@
 #define main sfm_application_main
 #include "../../src/app/main.cpp"
 #undef main
+#include "updates/update_http.h"
 #include <cassert>
 #include <fstream>
 #include <iostream>
+#include <thread>
 namespace sfm::ui {
 bool initialize() { return initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); }
 } // namespace sfm::ui
@@ -33,7 +35,179 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode.rfind("preview-", 0) == 0) {
+    if (mode == "ux-modal-back-touch") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 200, 610}, {false, 200, 610}};
+        const auto result = modal("Teste do retorno", "", {"Voltar", "Informações"});
+        assert(result == -1 && !g_quit && host_input::position == 2);
+    } else if (mode == "ux-transfer-context") {
+        const std::string destination = "sdmc:/destino";
+        assert(mkdir(destination.c_str(), 0777) == 0);
+        panes[1].path = destination;
+        panes[0].marks = {"Beta.bin"};
+        for (int i = 0; i < 40; ++i)
+            host_input::frames.push_back(0);
+        doCopyMove(false);
+        assert(pathExists(destination + "/Beta.bin") && pathExists("sdmc:/fixtures/Beta.bin"));
+        assert(g_transferContext.find("microSD → microSD") != std::string::npos &&
+               g_transferContext.find("Origem: sdmc:/fixtures") != std::string::npos &&
+               g_transferContext.find("Destino: sdmc:/destino") != std::string::npos);
+    } else if (mode == "ux-update-check" || mode == "ux-auto-check") {
+        assert(argc == 3);
+        sfm::updates::httpTestPort = atoi(argv[2]);
+        g_updates.initialize(sfm::paths::kMainNro, SFM_VERSION, SFM_BUILD_ID);
+        if (mode == "ux-update-check") {
+            host_input::tap(HidNpadButton_A);
+            for (int i = 0; i < 40; ++i)
+                host_input::frames.push_back(0);
+            host_input::tap(HidNpadButton_B);
+            host_input::tap(HidNpadButton_B);
+            updatesMenu();
+        } else {
+            std::string error;
+            assert(g_updates.check(true, error));
+            g_autoAttempt = g_updates.status().attempt;
+        }
+        for (int i = 0; i < 2000 && g_updates.status().busy; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        auto status = g_updates.status();
+        assert(status.attempt == 1 && status.outcome == sfm::updates::Outcome::Current);
+        if (mode == "ux-auto-check") {
+            pump();
+            assert(g_autoAttempt == 0 &&
+                   g_updateNotice.find("seu aplicativo está atualizado") != std::string::npos);
+        }
+        assert(!g_quit && g_updateHelper.empty());
+        g_updates.stop();
+    } else if (mode == "ux-confirm-default") {
+        host_input::tap(HidNpadButton_A);
+        assert(modal("Apagar", "Apagar arquivos somente após confirmação.", {"Cancelar", "Apagar"}, 1) == 0);
+        assert(!g_quit);
+    } else if (mode == "ux-right-menu" || mode == "ux-both-menu") {
+        host_input::tap(mode == "ux-right-menu" ? HidNpadButton_StickRDown
+                                                : HidNpadButton_StickLDown | HidNpadButton_StickRDown);
+        host_input::tap(HidNpadButton_A);
+        assert(modal("Teste de menu", "", {"Primeiro", "Segundo", "Terceiro"}) == 1);
+    } else if (mode == "ux-right-list") {
+        const int before = panes[0].cur;
+        host_input::frames = {HidNpadButton_StickRDown};
+        padUpdate(&pad);
+        handleInput();
+        assert(panes[0].cur == before + 1);
+    } else if (mode == "ux-help-touch") {
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
+        host_input::touches = {{true, 150, 620}, {false, 150, 620}};
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        padUpdate(&pad);
+        updateTouch();
+        handleInput();
+        assert(!g_quit && g_menuStack.levels.empty());
+        assert(host_input::position >= 4);
+    } else if (mode == "ux-quick-cancel") {
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        padUpdate(&pad);
+        handleInput();
+        assert(!g_quit && !g_cancel && g_menuStack.levels.empty());
+    } else if (mode == "ux-quick-busy") {
+        OperationScope operation;
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
+        quickMenu();
+        assert(!g_quit && !g_cancel && socketInitCalls == 0);
+    } else if (mode == "ux-main-exit") {
+        for (int i = 0; i < 6; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        globalMenu();
+        assert(g_quit && g_cancel);
+    } else if (mode == "ux-fav-clear" || mode == "ux-fav-cancel" || mode == "ux-fav-io") {
+        g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
+        saveLines("favoritos.txt", g_favs);
+        const auto original = g_favs;
+        std::ofstream personal("sdmc:/fixtures/folder space/pessoal.txt");
+        personal << "preservar";
+        personal.close();
+        std::ofstream token(std::string(CFG_DIR) + "/token.txt");
+        token << "fixture-privado";
+        token.close();
+        if (mode == "ux-fav-io")
+            gd::persist::testFaults({{"sincronizar-temporario", 5}});
+        if (mode != "ux-fav-cancel")
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        clearFavorites();
+        assert((mode == "ux-fav-clear" ? g_favs.empty() : g_favs == original));
+        assert(loadLines("favoritos.txt") == g_favs);
+        std::string contents;
+        std::ifstream read("sdmc:/fixtures/folder space/pessoal.txt");
+        read >> contents;
+        assert(contents == "preservar");
+        std::ifstream auth(std::string(CFG_DIR) + "/token.txt");
+        auth >> contents;
+        assert(contents == "fixture-privado");
+    } else if (mode == "ux-session") {
+        assert(sfm_diag::beginSession(SFM_VERSION, SFM_BUILD_ID,
+                                      "sdmc:/switch/SwitchFileManager/SwitchFileManager.nro"));
+        const auto text = sessionText();
+        assert(text.find(SFM_VERSION) != std::string::npos && text.find(SFM_BUILD_ID) != std::string::npos &&
+               text.find("Início (UTC)") != std::string::npos &&
+               text.find("Agora (UTC)") != std::string::npos &&
+               text.find("Sessão: SFM-") != std::string::npos);
+        sfm_diag::endSession();
+    } else if (mode == "ux-migration-summary") {
+        sfm::migration::Result state;
+        assert(migrationSummary(state).find("sucesso") == std::string::npos);
+        state.ready = true;
+        assert(migrationSummary(state).find("Nenhum erro encontrado") != std::string::npos);
+        state.code = 5;
+        assert(migrationSummary(state).find("sucesso") == std::string::npos);
+    } else if (mode == "ux-ftp-stop") {
+        std::string error;
+        assert(wifi::start(error));
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        wifiMenu();
+        assert(wifi::running());
+        host_input::reset();
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        wifiMenu();
+        assert(!wifi::running() && !g_cancel && !g_quit);
+    } else if (mode == "preview-updates") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        updatesMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-help") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        helpMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-quick") {
+        assert(argc == 3);
+        host_input::frames = {0, HidNpadButton_B, 0};
+        quickMenu();
+        snapshot(argv[2]);
+    } else if (mode == "preview-main-help") {
+        assert(argc == 3);
+        drawMain();
+        snapshot(argv[2]);
+    } else if (mode.rfind("preview-", 0) == 0) {
         assert(argc == 3);
         panes[0].marks = {"Beta.bin"};
         panes[0].contextFocused = true;
@@ -222,11 +396,23 @@ int main(int argc, char **argv) {
     } else if (mode == "exit-progress") {
         g_dlActive = true;
         beginTransferProgress();
-        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_A, 0};
+        host_input::frames = {HidNpadButton_Minus};
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        host_input::tap(HidNpadButton_B);
         tickProgress(true);
         assert(!g_quit && !g_cancel);
         host_input::reset();
-        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
+        host_input::frames = {HidNpadButton_Minus};
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        for (int i = 0; i < 5; ++i)
+            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
         tickProgress(true);
         assert(g_quit && g_cancel);
         g_dlActive = false;

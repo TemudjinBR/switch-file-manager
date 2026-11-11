@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.18 — experimental (08/11/2026)
+
+- Ajuda interna e descrições contextuais, ações do atualizador visíveis desde a primeira página, + com Ajuda/Sair, − com menu rápido e confirmações seguras.
+- Analógico direito/esquerdo e direcional com zona morta/repetição e uma direção por leitura.
+- Migração por fases e sessão completa na interface; Limpar favoritos transacional sem excluir arquivos reais.
+- Transferências separadas e estados de consulta nova/cache/offline/falha explícitos, sem instalação ou canal automático.
+- [Relato 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
+
 ## 0.10.17 — experimental (08/11/2026)
 
 - Migração preservando dados para raiz canônica única, staging por geração e SHA, pré-checagens e bloqueio em falha.

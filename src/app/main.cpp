@@ -1,3 +1,4 @@
+#include "cloud/credential_store.h"
 #include "storage/migration.h"
 #include "updates/update_service.h"
 // Switch File Manager - interface Commander, dois paineis e operacoes seguras
@@ -32,6 +33,8 @@
 #include "ui/about_view.h"
 #include "ui/context_actions.h"
 #include "ui/dialog.h"
+#include "ui/directional_input.h"
+#include "ui/help.h"
 #include "ui/menu_view.h"
 #include "ui/navigation.h"
 #include "ui/renderer.h"
@@ -52,6 +55,18 @@ static bool& g_cancel = g_session.cancel;
 static bool g_exitDialog = false;
 static bool requestExit();
 static void globalMenu();
+static void quickMenu(bool operationActive = false);
+static void helpMenu();
+static bool g_quickOpen = false, g_startupBusy = false;
+static unsigned g_operationDepth = 0;
+struct OperationScope {
+    OperationScope() { ++g_operationDepth; }
+    ~OperationScope() { --g_operationDepth; }
+};
+static std::string g_updateNotice;
+static sfm::migration::Result g_migrationState;
+static uint64_t g_autoAttempt = 0, g_manualAttempt = 0;
+static std::string updateSimple(bool fresh = false);
 static std::string g_hint;
 static std::string g_lastShortcut = "Nenhum Y observado nesta execução",
                    g_lastSort = "Nenhuma ordenação nesta execução";
@@ -471,6 +486,8 @@ static void drawMain() {
         fillRound(365, 605, 550, 30, 8, C_PAN2);
         drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
     }
+    if (g_hint.empty() && !g_updateNotice.empty())
+        drawText(fS, g_updateNotice, 330, 609, C_DIM, 920);
     drawFooter();
 }
 
@@ -479,7 +496,16 @@ static void drawMain() {
 struct Touch { bool down = false, pressed = false, released = false, moved = false; int x = 0, y = 0, sx = 0, sy = 0, ly = 0; };
 static Touch tp;
 
-static void pump() { sfm_diag::flushDue(); }
+static void pump() {
+    sfm_diag::flushDue();
+    if (g_autoAttempt) {
+        auto status = g_updates.status();
+        if (!status.busy) {
+            g_updateNotice = sfm::updates::checkSummary(status, status.attempt == g_autoAttempt);
+            g_autoAttempt = 0;
+        }
+    }
+}
 
 static void updateTouch() {
     HidTouchScreenState st = {0};
@@ -500,6 +526,15 @@ static bool inRect(int px, int py, int x, int y, int w, int h) {
     return px >= x && px < x + w && py >= y && py < y + h;
 }
 
+static sfm::ui::Direction readDirection(sfm::ui::DirectionRepeat &repeat) {
+    const auto left = padGetStickPos(&pad, 0), right = padGetStickPos(&pad, 1);
+    const u64 held = padGetButtons(&pad);
+    return repeat.poll(left.x, left.y, right.x, right.y,
+                       int(bool(held & HidNpadButton_Right)) - int(bool(held & HidNpadButton_Left)),
+                       int(bool(held & HidNpadButton_Down)) - int(bool(held & HidNpadButton_Up)),
+                       armTicksToNs(armGetSystemTick()) / 1000000);
+}
+
 // ---------------------------------------------------------------- janelas
 
 static int modal(const std::string& title, const std::string& text, const std::vector<std::string>& opts, int sel = 0) {
@@ -509,8 +544,16 @@ static int modal(const std::string& title, const std::string& text, const std::v
     auto body = [&](const std::string &value) {
         return context.empty() ? value : "Menu: " + context + "\n" + value;
     };
-    Dialog dialog(title, body(text), opts, sel,
-                  [](const std::string &value) { return textWidth(fM, value); });
+    if (help::confirmation(opts))
+        sel = 0;
+    std::vector<std::string> descriptions;
+    if (opts.size() > 1)
+        for (const auto &option : opts)
+            descriptions.push_back(help::description(title, option));
+    Dialog dialog(
+        title, body(text), opts, sel, [](const std::string &value) { return textWidth(fM, value); },
+        descriptions, !help::confirmation(opts));
+    DirectionRepeat repeat;
     int drag = 0;
     for (;;) {
         if ((g_quit && g_cancel) || (g_session.menuPending && !g_exitDialog)) return -1;
@@ -519,21 +562,27 @@ static int modal(const std::string& title, const std::string& text, const std::v
         updateTouch();
         pump();
         const u64 d = padGetButtonsDown(&pad);
-        if (!g_exitDialog && (d & HidNpadButton_Plus)) {
+        if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Plus)) {
             g_session.menu();
             return -1;
         }
-        if (!g_exitDialog && (d & HidNpadButton_Minus) && requestExit())
-            return -1;
+        if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Minus)) {
+            if (g_quickOpen)
+                return -1;
+            quickMenu();
+            if (g_quit)
+                return -1;
+        }
         if (d & HidNpadButton_B)
             return -1;
-        if (d & (HidNpadButton_Up | HidNpadButton_StickLUp))
-            dialog.move(-1);
-        if (d & (HidNpadButton_Down | HidNpadButton_StickLDown))
-            dialog.move(1);
-        if (d & (HidNpadButton_Left | HidNpadButton_ZL))
+        const auto direction = readDirection(repeat);
+        if (direction.y)
+            dialog.move(direction.y);
+        if (direction.x)
+            dialog.turn(direction.x);
+        if (d & HidNpadButton_ZL)
             dialog.turn(-1);
-        if (d & (HidNpadButton_Right | HidNpadButton_ZR))
+        if (d & HidNpadButton_ZR)
             dialog.turn(1);
         if (d & HidNpadButton_A) {
             int result = dialog.choose();
@@ -550,12 +599,15 @@ static int modal(const std::string& title, const std::string& text, const std::v
         }
         if (tp.released && !tp.moved) {
             const auto footer = nav::touch(tp.x, tp.y);
-            if (!g_exitDialog && footer == nav::Action::Menu) {
+            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::Menu) {
                 g_session.menu();
                 return -1;
             }
-            if (!g_exitDialog && footer == nav::Action::Exit) {
-                if (requestExit())
+            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::QuickMenu) {
+                if (g_quickOpen)
+                    return -1;
+                quickMenu();
+                if (g_quit)
                     return -1;
                 continue;
             }
@@ -563,8 +615,10 @@ static int modal(const std::string& title, const std::string& text, const std::v
             if (result != -2)
                 return result;
         }
-        if (title == "Atualizações")
-            dialog.text(body(updateMenuText()));
+        if (title == "Atualizações" && opts.size() > 1)
+            dialog.text(body(updateSimple()));
+        if (title == "Verificar atualizações")
+            dialog.text(body(updateSimple(g_manualAttempt && g_updates.status().attempt == g_manualAttempt)));
         if (title == "Servidor FTP ativo")
             dialog.text(body((wifi::running() ? "Endereço FTP: " + wifi::url()
                                               : std::string("FTP interrompido. Consulte o diagnóstico.")) +
@@ -593,12 +647,10 @@ static bool requestExit() {
     if (g_exitDialog || g_quit) return g_quit;
     g_exitDialog = true;
     const int choice = modal("Sair do aplicativo?",
-        "Cancelar operações e sair com segurança?\n"
-        "Aguarda retorno seguro e fim dos serviços.\n"
-        "A fila local pendente não será salva.\n"
-        "Downloads recuperáveis e credenciais\n"
-        "permanecem nas áreas existentes.",
-        {"Continuar no aplicativo", "Sair com segurança"});
+                             "Sair encerra serviços e solicita cancelamento das operações.\n"
+                             "A fila local não é salva; downloads e credenciais são preservados.\n"
+                             "O aplicativo aguarda o encerramento seguro.",
+                             {"Cancelar", "Sair com segurança"});
     g_exitDialog = false;
     g_session.exit(choice == 1);
     if (g_quit) g_cancel = true;
@@ -610,7 +662,7 @@ static void message(const std::string& title, const std::string& text) {
 }
 
 // progresso
-static std::string g_pTitle, g_pName, g_err;
+static std::string g_pTitle, g_pName, g_err, g_transferContext, g_transferContextTitle;
 static u64 g_pDone = 0, g_pTotal = 0, g_lastUI = 0;
 static u64 g_pStartMs = 0;
 static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
@@ -629,6 +681,8 @@ static std::string formatDuration(u64 seconds) {
     return b;
 }
 static void beginTransferProgress() {
+    g_transferContext.clear();
+    g_transferContextTitle.clear();
     g_progressVisible = true;
     g_pDone = 0; g_pTotal = 0; g_lastUI = 0;
     g_pFilesDone = 0; g_pFilesTotal = 0; g_pCountFiles = true;
@@ -688,19 +742,23 @@ static void drawProgressOverlay() {
         drawText(fS, "B  Cancelar", bx + 520, by + 305, C_TXT, 0, 2);
     } else drawText(fS, "B: solicitar cancelamento", bx + bw - 30, by + 184, C_DIM, 0, 1);
     drawText(fS, std::string("Y: ") + (wifi::running() ? "parar FTP | " + wifi::url() : "iniciar FTP"), bx + 30, by + bh + 12, C_TXT, bw - 60);
-    drawText(fS, "ZR Detalhes | + Menu após operação | − Sair", bx + 30, by + bh + 42, C_DIM, bw - 60);
+    drawText(fS, "ZR Detalhes | + Menu após operação | − Menu rápido", bx + 30, by + bh + 42, C_DIM, bw - 60);
 }
 
 static void tickProgress(bool force = false) {
+    OperationScope operation;
     u64 now = progressNowMs();
     // Capturar B em toda chamada, mesmo quando o desenho da tela é limitado a 80 ms.
     padUpdate(&pad);
     u64 down = padGetButtonsDown(&pad);
     if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
-    if (down & HidNpadButton_Minus) requestExit();
+    if (down & HidNpadButton_Minus)
+        quickMenu(true);
     if (down & HidNpadButton_ZR)
-        message("Detalhes da transferência", g_pTitle + "\n" + g_pName + "\n" + fmtSize(g_pDone) + " / " +
-                                                 fmtSize(g_pTotal) + "\n" + g_dlStatus.reason);
+        message("Detalhes da transferência",
+                g_pTitle + "\n" +
+                    (g_transferContextTitle == g_pTitle ? g_transferContext + "\n" : std::string()) +
+                    g_pName + "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal) + "\n" + g_dlStatus.reason);
     if (down & HidNpadButton_B) g_cancel = true;
     if (down & HidNpadButton_Y) manageFtpDuringDrive();
     if (g_dlActive) {
@@ -763,13 +821,15 @@ static void manageFtpDuringDrive() {
 // A UI e o Drive permanecem na mesma thread; somente FTP possui workers.
 // Nunca chamar uma API Drive neste callback (evita reentrancia do OAuth/SSL).
 static bool driveNetworkPump() {
+    OperationScope operation;
     if (!appletMainLoop()) { g_quit = true; g_cancel = true; return false; }
     if (g_progressVisible) tickProgress();
     else {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
-        if (down & HidNpadButton_Minus) requestExit();
+        if (down & HidNpadButton_Minus)
+            quickMenu(true);
         if (down & HidNpadButton_ZR)
             message("Detalhes da operação", g_driveBusyText + "\n" + gd::lastError());
         if (down & HidNpadButton_B) g_cancel = true;
@@ -883,6 +943,7 @@ static bool driveLoad(Pane& p) {
 }
 
 static bool ensureDriveLogin(bool newAccount = false) {
+    OperationScope operation;
     g_cancel = false;
     if (!gd::netInit()) {
         message("Sem rede", wrapText(gd::lastError(), 52));
@@ -909,7 +970,11 @@ static bool ensureDriveLogin(bool newAccount = false) {
         pump();
         const u64 keys = padGetButtonsDown(&pad);
         if (keys & HidNpadButton_Plus) { g_session.menu(); break; }
-        if ((keys & HidNpadButton_Minus) && requestExit()) break;
+        if (keys & HidNpadButton_Minus) {
+            quickMenu(true);
+            if (g_quit)
+                break;
+        }
         if ((keys & HidNpadButton_ZR) && !lastErr.empty())
             message("Diagnóstico do login Drive", lastErr);
         if (keys & HidNpadButton_B) break;
@@ -1279,6 +1344,13 @@ static void doCopyMove(bool move) {
     g_skipped = 0;
     g_pTitle = move ? "Movendo..." : (s.drive ? "Baixando..." : (d.drive ? "Enviando..." : "Copiando..."));
     beginTransferProgress();
+    auto place = [](const Pane &pane) {
+        return pane.drive ? "Google Drive (pasta " + pane.driveId() + ")" : pane.path;
+    };
+    g_transferContext = "Direção: " + std::string(s.drive ? "Google Drive" : "microSD") + " → " +
+                        (d.drive ? "Google Drive" : "microSD") + "\nOrigem: " + place(s) +
+                        "\nDestino: " + place(d);
+    g_transferContextTitle = g_pTitle;
     if (s.drive) {
         showBusy("Analisando pastas e arquivos do Drive...");
         std::set<std::string> seen;
@@ -1597,6 +1669,26 @@ static bool goToPath(const std::string& path) {
     return true;
 }
 
+static void clearFavorites() {
+    if (modal("Limpar favoritos",
+              "Remover todas as referências da lista? Nenhum arquivo ou pasta real será apagado.",
+              {"Cancelar", "Limpar favoritos"}, 0) != 1)
+        return;
+    if (!sfm::paths::storageReady) {
+        message("Favoritos preservados", "Conclua a migração antes de alterar esta lista.");
+        return;
+    }
+    // O armazenamento transacional admite listas vazias com uma quebra de linha.
+    gd::persist::Error error;
+    if (!gd::persist::save(CFG_DIR, gd::persist::File::Favorites, "\n", error)) {
+        message("Favoritos preservados", "Não foi possível salvar a lista. " + gd::persist::describe(error));
+        return;
+    }
+    g_favs.clear();
+    sfm_diag::event(sfm_diag::Level::Info, "FAVORITOS", "lista-limpa", 0,
+                    "Somente referências removidas; arquivos preservados");
+    message("Favoritos", "Lista de favoritos limpa. Seus arquivos e pastas foram preservados.");
+}
 static void favoritesList() {
     nav::MenuScope level(g_menuStack, "Favoritos");
     for (;;) {
@@ -1649,9 +1741,9 @@ static void favMenu() {
     nav::MenuScope level(g_menuStack, "Favoritos e histórico");
     while (!g_quit && !g_session.menuPending) {
         Pane &p = panes[active];
-        std::vector<std::string> o = {"Adicionar esta pasta aos favoritos",
-                                      "Ver favoritos (" + std::to_string(g_favs.size()) + ")",
-                                      "Pastas recentes (" + std::to_string(g_hist.size()) + ")"};
+        std::vector<std::string> o = {
+            "Adicionar esta pasta aos favoritos", "Ver favoritos (" + std::to_string(g_favs.size()) + ")",
+            "Pastas recentes (" + std::to_string(g_hist.size()) + ")", "Limpar favoritos"};
         int r = modal("Favoritos e histórico", p.drive ? std::string() : "Pasta atual: " + p.path, o,
                       level.selection());
         if (r < 0)
@@ -1673,6 +1765,8 @@ static void favMenu() {
             favoritesList();
         else if (r == 2)
             historyList();
+        else if (r == 3)
+            clearFavorites();
     }
 }
 
@@ -1859,7 +1953,9 @@ static void transferQueueMenu() {
             std::vector<std::string> labels;
             for (const auto &job : g_transferQueue)
                 labels.push_back(std::string(job.move ? "Mover: " : "Copiar: ") +
-                                 std::to_string(job.entries.size()) + " item(ns) -> " + job.destination);
+                                 std::to_string(job.entries.size()) +
+                                 " item(ns) | microSD → microSD | Origem: " + job.source +
+                                 " | Destino: " + job.destination + " | Pendente");
             modal("Tarefas pendentes", "A fila é temporária e não persiste após fechar o aplicativo.",
                   labels);
         } else if (choice == 4 && !g_transferQueue.empty()) {
@@ -1907,9 +2003,14 @@ static void wifiMenu() {
             if (choice < 0 || choice == 0)
                 return;
             level.selection(choice);
-            if (choice == 1)
-                wifi::stop();
-            else if (choice == 2)
+            if (choice == 1) {
+                if (modal("Parar servidor FTP",
+                          "Clientes conectados: " + std::to_string(wifi::activeClients()) +
+                              ". Parar pode interromper transferências desses clientes. O Drive permanece "
+                              "separado.",
+                          {"Cancelar", "Parar FTP"}, 0) == 1)
+                    wifi::stop();
+            } else if (choice == 2)
                 networkDiagnostic();
         }
     }
@@ -1951,17 +2052,21 @@ static void downloadsMenu() {
             continue;
         }
         const auto &job = jobs[selected];
-        int choice = modal("Download interrompido",
-                           wrapText(baseName(job.destination) + " — " + fmtSize(job.offset) + " / " +
-                                        fmtSize(job.remote.size),
-                                    44),
-                           {"Continuar", "Cancelar tarefa", "Voltar"});
+        int choice =
+            modal("Download do Google Drive",
+                  "Direção: Google Drive → microSD\nOrigem: arquivo remoto " + job.id +
+                      "\nDestino: " + job.destination + "\nEstado: " + gd::downloads::label(job.state) +
+                      "\nProgresso validado: " + fmtSize(job.offset) + " / " + fmtSize(job.remote.size),
+                  {"Continuar", "Cancelar tarefa", "Voltar"});
         if (choice == 0) {
             g_cancel = false;
             beginTransferProgress();
             g_pTotal = job.remote.size;
             g_pFilesTotal = 1;
             g_pTitle = "Download do Google Drive";
+            g_transferContext = "Direção: Google Drive → microSD\nOrigem: arquivo remoto " + job.id +
+                                "\nDestino: " + job.destination;
+            g_transferContextTitle = g_pTitle;
             g_pName = baseName(job.destination);
             g_dlBase = 0;
             g_dlOtherTotal = 0;
@@ -1981,6 +2086,84 @@ static void downloadsMenu() {
         }
     }
 }
+static sfm::migration::Result verifyMigration(bool recheck) {
+    uint64_t last = 0;
+    sfm::migration::Phase latest;
+    return sfm::migration::run(
+        recheck, [](uint64_t) { return appletMainLoop(); },
+        [&](const sfm::migration::Phase &phase) {
+            const uint64_t now = armTicksToNs(armGetSystemTick()) / 1000000;
+            const bool changed = phase.name != latest.name;
+            latest = phase;
+            if (!changed && !(phase.total && phase.completed >= phase.total) && now - last < 80)
+                return;
+            last = now;
+            fillRect(0, 0, W, H, C_BG);
+            fillRound(120, 200, 1040, 300, 18, C_PANEL);
+            drawText(fL, "Verificando a organização dos dados", 160, 225, C_TXT);
+            drawText(fM, phase.name, 160, 285, C_TXT);
+            if (phase.name == "Migração concluída") {
+                drawText(fM, "Verificação finalizada — 100%", 160, 330, C_DIM);
+                fillRound(160, 375, 960, 16, 8, C_GRN);
+            } else if (phase.total) {
+                const auto count = std::min(phase.completed, phase.total);
+                const auto percent = count * 100 / phase.total;
+                drawText(fM,
+                         std::to_string(count) + " / " + std::to_string(phase.total) +
+                             " arquivos conferidos — " + std::to_string(percent) + "%",
+                         160, 330, C_DIM);
+                fillRound(160, 375, 960, 16, 8, C_PAN2);
+                if (percent)
+                    fillRound(160, 375, std::max(16, int(percent * 960 / 100)), 16, 8, C_GRN);
+            } else {
+                drawText(fM, "Em andamento " + std::string((now / 250) % 4 + 1, '.') + "", 160, 330, C_DIM);
+            }
+            drawText(fS, "Aguarde. Os dados anteriores permanecem preservados.", 160, 425, C_DIM);
+            present();
+        });
+}
+static std::string migrationSummary(const sfm::migration::Result &state) {
+    return state.ready && state.code == 0
+               ? "Migração concluída com sucesso. Nenhum erro encontrado."
+               : "Não foi possível concluir a migração. Seus dados foram preservados. Consulte Detalhes "
+                 "técnicos antes de tentar novamente.";
+}
+static std::string sessionText() {
+    const auto session = sfm_diag::sessionInfo();
+    return "Versão: " + session.version + "\nBuild: " + session.build +
+           "\nInício (UTC): " + session.startUtc + "\nAgora (UTC): " + session.currentUtc +
+           "\nFuso/offset conhecido: " + session.offset + "\nSessão: " + session.id +
+           "\nDuração: " + formatDuration(session.elapsedMs / 1000);
+}
+static void logsMenu() {
+    nav::MenuScope level(g_menuStack, "Migração e logs");
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Migração e logs", "Consulte a sessão ou verifique a organização dos dados.",
+                           {"Dados da sessão", "Verificar migração", "Detalhes técnicos"}, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            message("Dados da sessão", sessionText());
+        else if (choice == 2)
+            message("Detalhes técnicos",
+                    sessionText() + "\nRaiz: " + sfm::paths::kAppRoot + "\nNRO: " + g_executable +
+                        "\nLogger errno=" + std::to_string(sfm_diag::lastErrorCode()) +
+                        "\nMigração: " + g_migrationState.stage +
+                        " errno=" + std::to_string(g_migrationState.code) + "\n" + g_migrationState.detail);
+        else if (choice == 1) {
+            auto state = verifyMigration(true);
+            g_migrationState = state;
+            sfm::paths::storageReady = state.ready;
+            if (state.ready) {
+                g_favs = loadLines("favoritos.txt");
+                g_hist = loadLines("historico.txt");
+                g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
+            }
+            message("Verificação da migração", migrationSummary(state));
+        }
+    }
+}
 static void executablePath() { message("Caminho do NRO em execução", g_executable); }
 static void buildMenu() {
     nav::MenuScope level(g_menuStack, "Diagnósticos");
@@ -1995,22 +2178,8 @@ static void buildMenu() {
         level.selection(choice);
         if (choice == 2)
             return;
-        if (choice == 3) {
-            showBusy("Conferindo migração segura...");
-            auto state = sfm::migration::run(true);
-            sfm::paths::storageReady = state.ready;
-            if (state.ready) {
-                g_favs = loadLines("favoritos.txt");
-                g_hist = loadLines("historico.txt");
-                g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
-            }
-            message("Migração e logs",
-                    std::string("Raiz: ") + sfm::paths::kAppRoot + "\nConfigurações: " +
-                        (state.ready ? "prontas" : "bloqueadas") + "\nEtapa: " + state.stage +
-                        " errno=" + std::to_string(state.code) + "\nSessão: " + sfm_diag::sessionId() +
-                        "\nLogger errno=" + std::to_string(sfm_diag::lastErrorCode()) +
-                        "\nOriginais legados preservados. Instale ambos NROs com o app fechado.");
-        }
+        if (choice == 3)
+            logsMenu();
         if (choice == 0)
             executablePath();
         else if (choice == 1) {
@@ -2080,92 +2249,132 @@ static std::string updateMenuText() {
         out += line + "\n";
     return out;
 }
-static void updatesMenu() {
-    nav::MenuScope level(g_menuStack, "Atualizações");
-    for (;;) {
-        if (g_quit || g_session.menuPending) return;
-        auto status = g_updates.status();
-        auto prefs = g_updates.prefs();
-        int choice = modal("Atualizações", updateMenuText(),
-                           {"Verificar agora / atualizar estado", "Notas da versao", "Baixar atualizacao",
-                            "Instalar e reabrir", "Recuperar versao anterior",
-                            prefs.automatic ? "Desativar checagem ao abrir" : "Ativar checagem ao abrir",
-                            "Mudar canal", "Cancelar tarefa", "Voltar"},
-                           level.selection());
-        if (choice >= 0)
-            level.selection(choice);
-        if (choice < 0 || choice == 8)
+static std::string updateSimple(bool fresh) { return sfm::updates::checkSummary(g_updates.status(), fresh); }
+static void performUpdateAction(int choice) {
+    const auto status = g_updates.status();
+    const auto prefs = g_updates.prefs();
+    std::string error;
+    if (choice == 0) {
+        g_manualAttempt = 0;
+        if (status.busy)
+            g_manualAttempt = status.attempt;
+        else if (!g_updates.check(false, error)) {
+            message("Consulta não executada",
+                    error + "\n" + sfm::updates::checkSummary(g_updates.status(), false));
             return;
-        std::string error;
-        if (choice == 0) {
-            if (!status.busy && !g_updates.check(false, error))
-                message("Atualizações", wrapText(error, 48));
+        } else
+            g_manualAttempt = g_updates.status().attempt;
+        while (!g_quit && !g_session.menuPending) {
+            int answer = modal("Verificar atualizações", updateSimple(true),
+                               {"Voltar", "Informações técnicas", "Cancelar tarefa"});
+            if (answer < 0 || answer == 0)
+                break;
+            if (answer == 1)
+                message("Informações técnicas", updateMenuText());
+            if (answer == 2)
+                g_updates.cancel();
         }
-        if (choice == 1) {
-            std::string notes = sfm::updates::releaseNotes(status);
-            message("Notas da versão", notes);
-        }
-        if (choice == 2 &&
-            modal("Baixar atualizacao",
-                  "Baixar NRO e auxiliar do canal escolhido?\nO NRO instalado sera preservado.",
-                  {"Cancelar", "Baixar"}) == 1) {
-            if (!g_updates.download(error))
-                message("Atualizações", wrapText(error, 48));
-        }
-        if (choice == 3 || choice == 4) {
-            sfm::updates::Transaction transaction;
-            if (!envHasNextLoad() ||
-                !sfm::updates::runningTarget(g_executable, SFM_VERSION, SFM_BUILD_ID, error) ||
-                !g_updates.pending(transaction, error))
-                message("Instalacao bloqueada",
-                        wrapText(error.empty() ? "Launcher sem suporte seguro a proximo NRO" : error, 48));
-            else if (choice == 3 &&
-                     sfm::updates::compareVersions(transaction.manifest.version, SFM_VERSION) <= 0)
-                message("Atualizações", "Tarefa nao e uma versao mais nova; downgrade automatico bloqueado.");
-            else if (choice == 3 && prefs.channel != transaction.manifest.channel)
-                message("Canal diferente", "Mude explicitamente para o canal da tarefa antes de instalar.");
-            else if (modal(choice == 4 ? "Recuperar versao anterior" : "Instalar atualizacao",
-                           "O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara "
-                           "backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem "
-                           "homologacao fisica.",
-                           {"Cancelar", "Confirmar"}) == 1) {
-                if (!sfm::updates::validateNro(transaction.directory + "/helper.nro", transaction.manifest,
-                                               true, error))
-                    message("Auxiliar invalido", wrapText(error, 48));
-                else if ([&] {
-                             std::string request, ignored;
-                             bool requested = sfm::updates::readSmall(
-                                 transaction.directory + "/rollback.request", request, ignored);
-                             if (choice == 3 && requested) {
-                                 error = "Rollback ja solicitado; baixe novamente para criar outra tarefa";
-                                 return true;
-                             }
-                             if (choice == 4 && (!requested || request != "SFM_ROLLBACK_1\n"))
-                                 return !sfm::updates::writeExclusive(
-                                     transaction.directory + "/rollback.request", "SFM_ROLLBACK_1\n", error);
-                             return false;
-                         }())
-                    message("Rollback", wrapText(error, 48));
-                else {
-                    g_updateHelper = transaction.directory + "/helper.nro";
-                    g_quit = true;
-                    return;
-                }
+    }
+    if (choice == 1) {
+        std::string notes = sfm::updates::releaseNotes(status);
+        message("Notas da versão", notes);
+    }
+    if (choice == 2 && modal("Baixar atualização",
+                             "Baixar NRO e auxiliar do canal escolhido?\nO NRO instalado sera preservado.",
+                             {"Cancelar", "Baixar"}) == 1) {
+        if (!g_updates.download(error))
+            message("Atualizações", wrapText(error, 48));
+    }
+    if (choice == 3 || choice == 4) {
+        sfm::updates::Transaction transaction;
+        if (!envHasNextLoad() ||
+            !sfm::updates::runningTarget(g_executable, SFM_VERSION, SFM_BUILD_ID, error) ||
+            !g_updates.pending(transaction, error))
+            message("Instalação bloqueada",
+                    wrapText(error.empty() ? "Launcher sem suporte seguro a proximo NRO" : error, 48));
+        else if (choice == 3 && sfm::updates::compareVersions(transaction.manifest.version, SFM_VERSION) <= 0)
+            message("Atualizações", "Tarefa nao e uma versao mais nova; downgrade automatico bloqueado.");
+        else if (choice == 3 && prefs.channel != transaction.manifest.channel)
+            message("Canal diferente", "Mude explicitamente para o canal da tarefa antes de instalar.");
+        else if (modal(choice == 4 ? "Recuperar versão anterior" : "Instalar atualização",
+                       "O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara "
+                       "backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem "
+                       "homologacao fisica.",
+                       {"Cancelar", "Confirmar"}) == 1) {
+            if (!sfm::updates::validateNro(transaction.directory + "/helper.nro", transaction.manifest, true,
+                                           error))
+                message("Auxiliar inválido", wrapText(error, 48));
+            else if ([&] {
+                         std::string request, ignored;
+                         bool requested = sfm::updates::readSmall(transaction.directory + "/rollback.request",
+                                                                  request, ignored);
+                         if (choice == 3 && requested) {
+                             error = "Rollback ja solicitado; baixe novamente para criar outra tarefa";
+                             return true;
+                         }
+                         if (choice == 4 && (!requested || request != "SFM_ROLLBACK_1\n"))
+                             return !sfm::updates::writeExclusive(transaction.directory + "/rollback.request",
+                                                                  "SFM_ROLLBACK_1\n", error);
+                         return false;
+                     }())
+                message("Rollback", wrapText(error, 48));
+            else {
+                g_updateHelper = transaction.directory + "/helper.nro";
+                g_quit = true;
+                return;
             }
         }
-        if (choice == 5 && !g_updates.configure(prefs.channel, !prefs.automatic, error))
+    }
+    if (choice == 5 && !g_updates.configure(prefs.channel, !prefs.automatic, error))
+        message("Atualizações", wrapText(error, 48));
+    if (choice == 6) {
+        int channel = modal("Canal de atualização",
+                            "ESTÁVEL: somente versoes homologadas.\nEXPERIMENTAL: pode conter falhas e "
+                            "nao e homologado no Lite.",
+                            {"Manter atual", "ESTÁVEL", "EXPERIMENTAL"});
+        if (channel > 0 &&
+            !g_updates.configure(channel == 1 ? "stable" : "experimental", prefs.automatic, error))
             message("Atualizações", wrapText(error, 48));
-        if (choice == 6) {
-            int channel = modal("Canal de atualizacao",
-                                "ESTAVEL: somente versoes homologadas.\nEXPERIMENTAL: pode conter falhas e "
-                                "nao e homologado no Lite.",
-                                {"Manter atual", "ESTAVEL", "EXPERIMENTAL"});
-            if (channel > 0 &&
-                !g_updates.configure(channel == 1 ? "stable" : "experimental", prefs.automatic, error))
-                message("Atualizações", wrapText(error, 48));
+    }
+    if (choice == 7)
+        g_updates.cancel();
+}
+static void updatesMenu() {
+    nav::MenuScope level(g_menuStack, "Atualizações");
+    while (!g_quit && !g_session.menuPending) {
+        auto prefs = g_updates.prefs();
+        int choice =
+            modal("Atualizações", updateSimple(),
+                  {"Verificar atualizações", "Canal de atualização", "Histórico e novidades",
+                   std::string("Verificação automática: ") + (prefs.automatic ? "ativada" : "desativada"),
+                   "Gerenciar download e instalação", "Informações técnicas"},
+                  level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            performUpdateAction(0);
+        else if (choice == 1)
+            performUpdateAction(6);
+        else if (choice == 2)
+            performUpdateAction(1);
+        else if (choice == 3)
+            performUpdateAction(5);
+        else if (choice == 5)
+            message("Informações técnicas", updateMenuText());
+        else if (choice == 4) {
+            nav::MenuScope downloads(g_menuStack, "Download e instalação");
+            while (!g_quit && !g_session.menuPending) {
+                int task = modal("Download e instalação", g_updates.status().state,
+                                 {"Baixar versão disponível", "Instalar download verificado",
+                                  "Recuperar versão anterior", "Cancelar tarefa"},
+                                 downloads.selection());
+                if (task < 0)
+                    break;
+                downloads.selection(task);
+                performUpdateAction(task + 2 == 5 ? 7 : task + 2);
+            }
         }
-        if (choice == 7)
-            g_updates.cancel();
     }
 }
 // ---------------------------------------------------------------- menu contextual v0.10.13
@@ -2257,20 +2466,80 @@ static void transfersMenu() {
             "\nFTP: " + (wifi::running() ? std::string("ativo") : std::string("desligado")) + "\nDrive: " +
             (known ? std::to_string(jobs.size()) + " download(s) pendente(s)" : "estado não disponível");
         const int choice = modal("Transferências", status,
-                                 {"Fila local de cópias e movimentos", "Servidor FTP (Wi-Fi)",
-                                  "Google Drive e conta", "Downloads do Google Drive"},
+                                 {"Servidor FTP (Wi-Fi)", "Google Drive e conta", "Downloads do Google Drive",
+                                  "Fila local de cópias e movimentos", "Atividades e direções"},
                                  level.selection());
         if (choice < 0)
             return;
         level.selection(choice);
         if (choice == 0)
-            transferQueueMenu();
+            wifiMenu();
         else if (choice == 1)
+            cloudMenu();
+        else if (choice == 2)
+            downloadsMenu();
+        else if (choice == 3)
+            transferQueueMenu();
+        else if (choice == 4)
+            message("Atividades e direções",
+                    "FTP: aparelho ↔ microSD; pasta escolhida pelo cliente.\nEstado: " +
+                        std::string(wifi::running() ? "ativo" : "desligado") +
+                        "; recebidos/enviados no serviço: " + fmtSize(wifi::bytesTransferred()) +
+                        ".\nDrive: nuvem → microSD (download) ou microSD → nuvem (upload). Downloads "
+                        "recuperáveis ficam na lista do Drive; uploads são diretos.\nFila local: microSD → "
+                        "microSD; " +
+                        std::to_string(g_transferQueue.size()) +
+                        " tarefa(s) preparada(s). Só avança ao executar.\nSão três estruturas separadas, sem "
+                        "progresso global unificado.");
+    }
+}
+static void helpMenu() {
+    nav::MenuScope level(g_menuStack, "Ajuda e atalhos");
+    const auto chapters = help::chapters();
+    std::vector<std::string> labels;
+    for (const auto &chapter : chapters)
+        labels.push_back(chapter.first);
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Ajuda e atalhos",
+                           "Escolha um assunto. Você pode consultar este guia sem alterar seus arquivos.",
+                           labels, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        message(chapters[choice].first, chapters[choice].second);
+    }
+}
+static void quickMenu(bool operationActive) {
+    if (g_quickOpen || g_startupBusy)
+        return;
+    operationActive = operationActive || g_progressVisible || g_operationDepth > 0;
+    g_quickOpen = true;
+    struct Reset {
+        ~Reset() { g_quickOpen = false; }
+    } reset;
+    nav::MenuScope level(g_menuStack, "Menu rápido");
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Menu rápido",
+                           operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
+                                           : "Escolha um serviço ou saia com confirmação.",
+                           {"Google Drive",
+                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
+                            "Sair do aplicativo"},
+                           level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0) {
+            if (operationActive)
+                message("Operação em andamento",
+                        "O acesso ao Drive estará disponível quando a operação atual terminar. Você pode "
+                        "voltar sem interrompê-la, ou usar o cancelamento indicado na tela da operação.");
+            else
+                cloudMenu();
+        } else if (choice == 1)
             wifiMenu();
         else if (choice == 2)
-            cloudMenu();
-        else if (choice == 3)
-            downloadsMenu();
+            requestExit();
     }
 }
 static void organizationMenu() {
@@ -2301,7 +2570,11 @@ static void aboutScreen() {
         updateTouch();
         const u64 pressed = padGetButtonsDown(&pad);
         if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
-        if ((pressed & HidNpadButton_Minus) && requestExit()) return;
+        if (pressed & HidNpadButton_Minus) {
+            quickMenu();
+            if (g_quit)
+                return;
+        }
         if (pressed & (HidNpadButton_A | HidNpadButton_B | HidNpadButton_X)) return;
         if (tp.released && !tp.moved && inRect(tp.x, tp.y, 918, 637, 240, 46)) return;
         drawMain();
@@ -2349,6 +2622,10 @@ static void globalMenu() {
             systemMenu();
         else if (choice == 4)
             aboutScreen();
+        else if (choice == 5)
+            helpMenu();
+        else if (choice == 6)
+            requestExit();
         if (g_session.menuPending) {
             g_session.menuPending = false;
             level.selection(0);
@@ -2417,6 +2694,12 @@ static void dispatch(nav::Action action) {
         case nav::Action::Pane: active = 1 - active; break;
         case nav::Action::Menu: globalMenu(); break;
         case nav::Action::Exit: requestExit(); break;
+        case nav::Action::QuickMenu:
+            quickMenu();
+            break;
+        case nav::Action::Help:
+            helpMenu();
+            break;
         case nav::Action::Selection:
             sfm_diag::write("ENTRADA", "acao=selecao-avancada ZL+Y");
             selectionMenu();
@@ -2436,7 +2719,8 @@ static void movePane(Pane& p, int delta) {
 static void handleInput() {
     g_cancel = false;
     g_progressVisible = false;
-    static int holdUp = 0, holdDown = 0, dragPane = -1, accum = 0;
+    static int dragPane = -1, accum = 0;
+    static DirectionRepeat repeat;
     u64 d = padGetButtonsDown(&pad);
     u64 h = padGetButtons(&pad);
 
@@ -2447,19 +2731,16 @@ static void handleInput() {
         g_lastShortcut = "ZL observado=" + std::to_string(bool(h & HidNpadButton_ZL)) +
                          " Y acionado=1 ação=" + std::to_string(static_cast<int>(action));
     if (action != nav::Action::None) { g_hint.clear(); dispatch(action); return; }
-    if (d & HidNpadButton_Left) active = 0;
-    if (d & HidNpadButton_Right) active = 1;
+    const auto direction = readDirection(repeat);
+    if (direction.x < 0)
+        active = 0;
+    if (direction.x > 0)
+        active = 1;
     if (d & HidNpadButton_ZL) movePane(panes[active], -ROWS);
     if (d & HidNpadButton_ZR) movePane(panes[active], ROWS);
 
-    if (h & (HidNpadButton_Up | HidNpadButton_StickLUp)) {
-        holdUp++;
-        if (holdUp == 1 || (holdUp > 18 && holdUp % 4 == 0)) movePane(panes[active], -1);
-    } else holdUp = 0;
-    if (h & (HidNpadButton_Down | HidNpadButton_StickLDown)) {
-        holdDown++;
-        if (holdDown == 1 || (holdDown > 18 && holdDown % 4 == 0)) movePane(panes[active], 1);
-    } else holdDown = 0;
+    if (direction.y)
+        movePane(panes[active], direction.y);
 
     // toque
     if (tp.pressed) {
@@ -2507,21 +2788,12 @@ int main(int argc, char** argv) {
     hidInitializeTouchScreen();
 
     const bool graphicsReady = initialize();
+    g_startupBusy = true;
     sfm::migration::Result migration;
     std::string installationWarning;
-    if (graphicsReady) {
-        showBusy("Verificando migração segura; originais preservados...");
-        migration = sfm::migration::run(false, [](uint64_t bytes) {
-            if (!appletMainLoop())
-                return false;
-            static uint64_t previous = 0;
-            if (bytes - previous > 4u * 1024 * 1024) {
-                previous = bytes;
-                showBusy("Validando dados: " + fmtSize(bytes) + "; originais preservados...");
-            }
-            return true;
-        });
-    }
+    if (graphicsReady)
+        migration = verifyMigration(false);
+    g_migrationState = migration;
     sfm::paths::storageReady = migration.ready;
     if (migration.ready && !sfm::migration::retireLegacyExecutables(installationWarning))
         sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0,
@@ -2530,16 +2802,24 @@ int main(int argc, char** argv) {
     if (graphicsReady) {
         if (!installationWarning.empty())
             message("Instalação / cópias preservadas", installationWarning);
-        if (!migration.ready)
-            message("Migração suspensa",
-                    "Dados originais preservados. Drive/configurações bloqueados.\nEtapa: " +
-                        migration.stage + " errno=" + std::to_string(migration.code) +
-                        "\nAbra Sistema > Versão e diagnósticos > Migração para tentar novamente.");
+        if (migration.ready)
+            message("Verificação da migração", migrationSummary(migration));
+        if (!migration.ready) {
+            int choice = modal("Migração não concluída", migrationSummary(migration),
+                               {"Continuar no aplicativo", "Detalhes técnicos"});
+            if (choice == 1)
+                message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +
+                                                 std::to_string(migration.code) + "\n" + migration.detail);
+        }
         gd::setNetworkPump(driveNetworkPump);
         g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
         std::string updateError;
-        if (sfm::paths::storageReady)
-            g_updates.check(true, updateError);
+        if (sfm::paths::storageReady) {
+            if (g_updates.check(true, updateError))
+                g_autoAttempt = g_updates.status().attempt;
+            else
+                g_updateNotice = updateSimple();
+        }
         g_favs = loadLines("favoritos.txt");
         g_hist = loadLines("historico.txt");
         refreshSpace();
@@ -2549,6 +2829,7 @@ int main(int argc, char** argv) {
             showBusy("Restaurando conta Google Drive...");
             if (gd::netInit()) gd::loadSavedLogin();
         }
+        g_startupBusy = false;
         int frame = 0;
         while (!g_quit && appletMainLoop()) {
             padUpdate(&pad);

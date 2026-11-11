@@ -19,6 +19,12 @@ bool event(Level level, const std::string &component, const std::string &stage, 
 bool write(const char *category, const std::string &message);
 int lastErrorCode();
 std::string sessionId();
+struct SessionInfo {
+    std::string id, version, build, executable, startUtc, currentUtc, offset;
+    uint64_t elapsedMs = 0;
+    bool active = false, recovery = false;
+};
+SessionInfo sessionInfo();
 #ifdef HOST_TEST
 void testClock(int64_t epoch, bool offsetKnown, int offsetSeconds);
 void testFailure(const std::string &stage, int code);

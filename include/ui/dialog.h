@@ -13,6 +13,9 @@ class Dialog {
     std::string title_, text_;
     std::vector<std::string> options_;
     TextMeasure measure_;
+    std::vector<std::string> descriptions_;
+    bool actionsFirst_ = false;
+    size_t rowLimit() const { return descriptions_.empty() ? rows : 8; }
     void build();
     bool visible(int option) const;
 
@@ -23,13 +26,14 @@ class Dialog {
     size_t page = 0;
     int selected = 0;
     Dialog(std::string title, std::string text, std::vector<std::string> options, int selection,
-           TextMeasure measure);
+           TextMeasure measure, std::vector<std::string> descriptions = {}, bool actionsFirst = false);
     const std::string &title() const { return title_; }
     void text(const std::string &value);
     void move(int delta);
     void turn(int delta);
     int choose(); // -2: avançou página de texto; não executou opção oculta
     int touch(int px, int py);
+    std::string focusedDescription() const;
     void draw() const;
 };
 } // namespace sfm::ui

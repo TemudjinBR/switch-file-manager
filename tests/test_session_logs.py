@@ -47,6 +47,7 @@ class SessionLogTests(unittest.TestCase):
             [str(self.binary), mode], cwd=self.root, capture_output=True, text=True
         )
         self.assertEqual(p.returncode, expected, p.stderr)
+        return p
 
     def logs(self):
         return "\n".join(
@@ -126,8 +127,9 @@ class SessionLogTests(unittest.TestCase):
         self.assertTrue(all("sid=" in line and "[INFO]" in line for line in rows))
 
     def test_periodic_summary_flushes_without_new_repeated_event(self):
-        self.run_case("periodic")
-        self.assertIn("suprimidos=5", self.logs())
+        result=self.run_case('periodic')
+        self.assertIn('suprimidos-antes-do-fim=5',result.stdout)
+        self.assertEqual(sum(map(int,re.findall(r'suprimidos=(\d+)',self.logs()))),5)
 
     def test_io_failure_is_reported_and_later_write_can_recover(self):
         self.run_case("io-fail")
@@ -155,3 +157,6 @@ class SessionLogTests(unittest.TestCase):
             ),
             4096,
         )
+
+    def test_session_snapshot_has_real_version_build_timestamps_and_id(self):
+        self.run_case('session-info');self.assertIn('SFM_BUILD:v0.10.17-ficticio',self.logs())

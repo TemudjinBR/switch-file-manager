@@ -13,6 +13,9 @@ inline constexpr u64 HidNpadButton_A = 1ull << 0, HidNpadButton_B = 1ull << 1, H
                      HidNpadButton_Plus = 1ull << 10, HidNpadButton_Minus = 1ull << 11,
                      HidNpadButton_Left = 1ull << 12, HidNpadButton_Up = 1ull << 13,
                      HidNpadButton_Right = 1ull << 14, HidNpadButton_Down = 1ull << 15,
+                     HidNpadButton_StickLLeft = 1ull << 16, HidNpadButton_StickLRight = 1ull << 18,
+                     HidNpadButton_StickRLeft = 1ull << 20, HidNpadButton_StickRUp = 1ull << 21,
+                     HidNpadButton_StickRRight = 1ull << 22, HidNpadButton_StickRDown = 1ull << 23,
                      HidNpadButton_StickLUp = 1ull << 17, HidNpadButton_StickLDown = 1ull << 19;
 inline constexpr int HidNpadStyleSet_NpadStandard = 1;
 struct PadState {};
@@ -44,6 +47,20 @@ inline void padUpdate(PadState *) {
 }
 inline u64 padGetButtonsDown(PadState *) { return host_input::current & ~host_input::previous; }
 inline u64 padGetButtons(PadState *) { return host_input::current; }
+struct HidAnalogStickState {
+    int x = 0, y = 0;
+};
+inline HidAnalogStickState padGetStickPos(PadState *, unsigned index) {
+    const u64 h = host_input::current;
+    return index == 0 ? HidAnalogStickState{int(bool(h & HidNpadButton_StickLRight)) * 32767 -
+                                                int(bool(h & HidNpadButton_StickLLeft)) * 32767,
+                                            int(bool(h & HidNpadButton_StickLUp)) * 32767 -
+                                                int(bool(h & HidNpadButton_StickLDown)) * 32767}
+                      : HidAnalogStickState{int(bool(h & HidNpadButton_StickRRight)) * 32767 -
+                                                int(bool(h & HidNpadButton_StickRLeft)) * 32767,
+                                            int(bool(h & HidNpadButton_StickRUp)) * 32767 -
+                                                int(bool(h & HidNpadButton_StickRDown)) * 32767};
+}
 inline bool appletMainLoop() { return host_input::position < host_input::frames.size(); }
 struct HidTouchScreenState {
     unsigned count = 0;

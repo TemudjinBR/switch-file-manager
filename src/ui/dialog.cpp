@@ -50,9 +50,9 @@ std::vector<std::string> wrapMeasured(const std::string &text, int width, const 
     return lines;
 }
 Dialog::Dialog(std::string title, std::string text, std::vector<std::string> options, int selection,
-               TextMeasure measure)
+               TextMeasure measure, std::vector<std::string> descriptions, bool actionsFirst)
     : title_(std::move(title)), text_(std::move(text)), options_(std::move(options)),
-      measure_(std::move(measure)) {
+      measure_(std::move(measure)), descriptions_(std::move(descriptions)), actionsFirst_(actionsFirst) {
     selected = std::max(0, std::min(selection, int(options_.size()) - 1));
     build();
 }
@@ -64,17 +64,29 @@ void Dialog::build() {
             flow.push_back({line, -1});
         flow.push_back({"", -1});
     }
-    if (!text_.empty()) {
-        for (const auto &line : wrapMeasured(text_, width - 80, measure_))
-            flow.push_back({line, -1});
-        flow.push_back({"", -1});
+    auto textRows = [&] {
+        if (!text_.empty()) {
+            for (const auto &line : wrapMeasured(text_, width - 80, measure_))
+                flow.push_back({line, -1});
+            if (!actionsFirst_)
+                flow.push_back({"", -1});
+        }
+    };
+    auto optionRows = [&] {
+        for (size_t i = 0; i < options_.size(); ++i)
+            for (const auto &line : wrapMeasured(options_[i], width - 96, measure_))
+                flow.push_back({line, int(i)});
+    };
+    if (actionsFirst_) {
+        optionRows();
+        textRows();
+    } else {
+        textRows();
+        optionRows();
     }
-    for (size_t i = 0; i < options_.size(); ++i)
-        for (const auto &line : wrapMeasured(options_[i], width - 96, measure_))
-            flow.push_back({line, int(i)});
     pages.clear();
-    for (size_t at = 0; at < flow.size(); at += rows)
-        pages.emplace_back(flow.begin() + at, flow.begin() + std::min(flow.size(), at + rows));
+    for (size_t at = 0; at < flow.size(); at += rowLimit())
+        pages.emplace_back(flow.begin() + at, flow.begin() + std::min(flow.size(), at + rowLimit()));
     if (pages.empty())
         pages.emplace_back();
     page = std::min(page, pages.size() - 1);
@@ -145,6 +157,9 @@ int Dialog::touch(int px, int py) {
     }
     return -2;
 }
+std::string Dialog::focusedDescription() const {
+    return selected >= 0 && size_t(selected) < descriptions_.size() ? descriptions_[selected] : std::string();
+}
 void Dialog::draw() const {
     fillRect(0, 0, W, H, Col{0, 0, 0, 175});
     fillRound(x, y, width, height, 18, C_PANEL);
@@ -158,6 +173,14 @@ void Dialog::draw() const {
             fillRound(x + 20, yy - 1, width - 40, lineHeight - 2, 5,
                       row.option == selected ? C_ACCD : C_PAN2);
         drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_DIM);
+    }
+    if (!descriptions_.empty()) {
+        fillRound(x + 20, 402, width - 40, 134, 8, C_PAN2);
+        const auto lines = wrapMeasured(focusedDescription(), width - 80,
+                                        [](const std::string &value) { return textWidth(fS, value); });
+        // O catálogo é validado para até quatro linhas; não reduzir nem cortar descrições.
+        for (size_t i = 0; i < lines.size(); ++i)
+            drawText(fS, lines[i], x + 40, 410 + int(i) * 28, C_TXT);
     }
     drawText(fS, "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar", x + 28, 550, C_DIM);
     fillRound(148, 574, 200, 44, 9, C_PAN2);

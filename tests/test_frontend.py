@@ -340,3 +340,38 @@ class FrontendTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             worker.join()
+
+    def test_destructive_confirmation_defaults_to_cancel_even_if_caller_requests_other(self):self.run_case("ux-confirm-default")
+    def test_right_stick_navigates_real_menu_and_file_list(self):
+        self.run_case("ux-right-menu");self.run_case("ux-right-list")
+    def test_two_sticks_cannot_move_focus_twice(self):self.run_case("ux-both-menu")
+    def test_visible_help_touch_opens_guide_without_exiting(self):self.run_case("ux-help-touch")
+    def test_minus_opens_quick_menu_and_back_preserves_operations(self):self.run_case("ux-quick-cancel")
+    def test_quick_menu_cannot_reenter_drive_during_operation(self):self.run_case("ux-quick-busy")
+    def test_exit_from_main_menu_requires_explicit_confirmation(self):self.run_case("ux-main-exit")
+    def test_clear_favorites_changes_only_references_and_persists(self):self.run_case("ux-fav-clear")
+    def test_cancel_clear_favorites_preserves_list_and_files(self):self.run_case("ux-fav-cancel")
+    def test_favorites_storage_error_preserves_previous_list(self):self.run_case("ux-fav-io")
+    def test_session_screen_has_version_build_start_current_time_and_id(self):self.run_case("ux-session")
+    def test_migration_success_requires_complete_error_free_result(self):self.run_case("ux-migration-summary")
+    def test_stopping_ftp_requires_consent_and_cancel_keeps_it_running(self):self.run_case("ux-ftp-stop")
+
+    def updater_ui_case(self,mode):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):
+                body=json.dumps({'tag_name':'v0.10.7','draft':False,'prerelease':False,'assets':[]}).encode()
+                self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                (Path(directory)/'sdmc:/fixtures').mkdir(parents=True)
+                subprocess.run([str(self.binary),mode,str(server.server_port)],cwd=directory,check=True,timeout=20)
+        finally:server.shutdown();server.server_close();worker.join()
+
+    def test_first_updater_action_really_starts_manual_check_without_reading_technical_pages(self):self.updater_ui_case('ux-update-check')
+    def test_startup_check_notice_comes_from_completed_real_http_query(self):self.updater_ui_case('ux-auto-check')
+
+    def test_direct_transfer_details_use_actual_direction_source_and_destination(self):self.run_case("ux-transfer-context")
+
+    def test_modal_back_touch_wins_over_underlying_help_button(self):self.run_case("ux-modal-back-touch")

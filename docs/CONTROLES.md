@@ -1,32 +1,32 @@
-# Controles e navegação — 0.10.16 experimental
+# Controles e navegação — 0.10.18 experimental
 
-B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.16 preserva esses controles; as pendências dirigidas são tamanho (6) e FTP (19), sem exigir repetir B/Drive. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
+B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.18 preserva esses controles e acrescenta ajuda/menu rápido. Testes antigos 6/19 estão suspensos; o [relato 0.10.17](RESULTADOS_FISICOS_0_10_17.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
 ## Tela principal
 
 | Entrada | Ação |
 | --- | --- |
-| + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre. Não altera seleção. |
+| + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Ajuda e atalhos, Sair do aplicativo. Não altera seleção. |
 | X | Somente ações contextuais. Sem foco/marcações, orientação “Selecione um arquivo ou pasta”. |
-| − | Confirmação de saída; recusar preserva o trabalho; confirmar solicita cancelamento e aguarda os serviços. |
+| − | Menu rápido: Drive, FTP e Sair. A saída pede confirmação; abrir/voltar não cancela a operação. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
 | Y | Marcar/desmarcar item e avançar foco, quando possível. |
 | ZL + Y | Seleção avançada: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Seleção avançada. |
 | ZL + X | Propriedades detalhadas do item ou da seleção. |
 | L ou R | Alternar painel ativo, preservando o contexto próprio de cada painel. |
 | ← / → | Ativar painel esquerdo / direito. |
-| ↑/↓ ou analógico esquerdo vertical | Mover foco; manter pressionado repete após atraso. |
+| ↑/↓ ou qualquer analógico vertical | Mover foco; manter pressionado repete após atraso. |
 | ZL / ZR isolados | Página acima / abaixo. |
 
-Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, L/R Painel, + Menu, − Sair**. Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Arquivos e pastas → Alternar microSD / Google Drive neste painel**. Transferências → Google Drive e conta também oferece essa alternância.
+Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, L/R Painel, + Menu, − Rápido**. Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Arquivos e pastas → Alternar microSD / Google Drive neste painel**. Transferências → Google Drive e conta também oferece essa alternância.
 
 ## Menus, Sobre e toque
 
 - ↑/↓ ou analógico vertical navegam entre opções/páginas; ←/→ ou ZL/ZR mudam página. A avança páginas do corpo antes de confirmar uma opção visível. O indicador informa a página; os botões permanecem visíveis.
 - **B retorna exatamente um nível** do menu global. B na raiz fecha para os painéis. O foco/seleção de cada nível permanece; abrir o menu não desmarca arquivos. Diálogo de uma ação pode cancelar somente essa ação.
 - **+** fecha a cadeia de modais e solicita o menu global; nunca equivale a sair.
-- − abre confirmação de saída; B ou Continuar no aplicativo a recusa. Durante essa confirmação, +/− não substituem a escolha explícita.
-- Sobre: A/B/X ou botão Voltar retornam; + retorna ao menu global; − usa a mesma saída segura.
+- − abre o menu rápido. Sair abre confirmação com Cancelar padrão. B recusa; durante a confirmação, +/− não substituem a escolha explícita.
+- Sobre: A/B/X ou botão Voltar retornam; + retorna ao menu global; − abre o menu rápido com a mesma saída segura.
 - Toque em opção executa; fora do modal cancela. Arrastar rola listas longas.
 - Primeiro toque atribui foco/ativa painel; tocar novamente no mesmo item focado abre. Arrastar a lista não altera automaticamente o foco. Não há temporizador de duplo clique.
 
@@ -41,3 +41,7 @@ Durante cópia, ZIP ou requisição Drive síncrona, + registra o pedido e abre 
 No login por navegador, B/toque cancelam; + cancela apenas esse diálogo e pede menu; − confirma saída e encerra o servidor local. A conta anterior é preservada pelo fluxo OAuth existente. O teclado do sistema e o Homebrew Menu são interfaces externas ao aplicativo: seus atalhos próprios não são remapeados. A transação do auxiliar não recebe atalho para interrupção no meio da instalação.
 
 A fila local é somente em memória e a saída avisa que tarefas ainda não executadas não serão salvas. Downloads recuperáveis usam seus checkpoints existentes. Isso não transforma FTP/Drive/fila local em um motor unificado. [Matriz contextual e checklist](MENU_CONTEXTUAL.md).
+
+## Ajuda e direção
+
+Ajuda e atalhos é tocável na tela inicial e existe no menu principal, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Arquitetura da revisão](UX_0_10_18.md).

@@ -276,3 +276,15 @@ class MigrationTests(unittest.TestCase):
         self.put(self.legacy / "token.txt", data)
         self.run_migration("escrita-parcial")
         self.assertEqual((self.root / "config/token.txt").read_bytes(), data)
+
+    def test_progress_has_honest_indeterminate_and_measured_phases(self):
+        self.put(self.legacy/'token.txt',b'fixture')
+        result=self.run_migration('phases');self.assertIn('Localizando dados e inventariando arquivos|0|0',result.stdout)
+        self.assertIn('Migração concluída|1|1',result.stdout)
+        measured=[line.split('|') for line in result.stdout.splitlines() if line.count('|')==2]
+        self.assertTrue(any(int(total)>0 and name=='Copiando e conferindo arquivos' for name,done,total in measured))
+        self.assertTrue(all(0<=int(done)<=int(total) for name,done,total in measured))
+
+    def test_failed_progress_never_reports_success(self):
+        self.put(self.legacy/'token.txt',b'fixture');result=self.run_migration('phases-fail',code=1)
+        self.assertIn('Migração suspensa',result.stdout);self.assertNotIn('Migração concluída',result.stdout)

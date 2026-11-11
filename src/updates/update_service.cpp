@@ -30,6 +30,36 @@ Snapshot Service::status() const {
     copy.cached = !copy.busy && copy.checkedAt != 0;
     return copy;
 }
+std::string checkSummary(const Snapshot &s, bool fresh) {
+    if (s.busy)
+        return s.downloading ? "Baixando pacote verificado. A instalação depende de confirmação."
+                             : "Verificando atualizações pela internet…";
+    if (s.outcome == Outcome::Offline)
+        return s.networkKnown ? "Sem conexão. Nenhuma consulta nova foi concluída."
+                              : "Não foi possível identificar a rede. Nenhuma consulta nova concluída.";
+    if (s.outcome == Outcome::Failed)
+        return "Não foi possível concluir a consulta. Veja os detalhes ou tente novamente.";
+    if (s.outcome == Outcome::Cached)
+        return s.checkedAt ? "Dados da consulta anterior em cache; nova consulta adiada pelo intervalo."
+                           : "Consulta não executada: aguarde o intervalo mínimo entre verificações.";
+    if (!fresh) {
+        if (s.checkedAt)
+            return "Dados da consulta anterior; nenhuma verificação nova confirmada.";
+        return "Atualizações ainda não verificadas nesta tela.";
+    }
+    switch (s.outcome) {
+    case Outcome::Current:
+        return "Consulta concluída: seu aplicativo está atualizado neste canal.";
+    case Outcome::Available:
+        return "Consulta concluída: versão " + s.available.version + " disponível. Nada foi instalado.";
+    case Outcome::NoRelease:
+        return "Consulta concluída: nenhuma versão publicada neste canal.";
+    case Outcome::Incompatible:
+        return "Há uma versão mais nova sem pacote compatível. Consulte a instalação pelo Android.";
+    default:
+        return "Nenhuma consulta nova concluída.";
+    }
+}
 std::string releaseNotes(const Snapshot &status) {
     const auto &text = status.available.notes;
     if (text.find_first_not_of(" \t\r\n") == std::string::npos)
@@ -110,6 +140,7 @@ bool Service::check(bool startup, std::string &error) {
             current.state =
                 network.known ? "Offline; consulta não executada" : "Rede indisponível para consulta";
             current.error = error;
+            current.outcome = Outcome::Offline;
             return false;
         }
         uint64_t now = uint64_t(time(nullptr)), interval = startup ? 86400 : 900;
@@ -121,6 +152,7 @@ bool Service::check(bool startup, std::string &error) {
             current.state = preferences.retryAfter > now ? "Limite da API; consulta não iniciada"
                                                          : "Intervalo mínimo; consulta não iniciada";
             current.error = error;
+            current.outcome = Outcome::Cached;
             return false;
         }
         // Sem resposta HTTP não consumir cooldown: offline/DNS permite retry seguro.
@@ -148,6 +180,11 @@ bool Service::launch(bool download, std::string &error) {
         joinable = false;
     }
     cancelled = false;
+    if (!download) {
+        ++current.attempt;
+        current.outcome = Outcome::Checking;
+    }
+    current.downloading = download;
     current.busy = true;
     current.ready = false;
     current.error.clear();
@@ -172,6 +209,22 @@ bool Service::launch(bool download, std::string &error) {
     joinable = true;
     return true;
 }
+namespace {
+bool validReleaseResponse(const Json &response, const std::string &channel) {
+    auto valid = [](const Json &row) {
+        return row.type == Json::Object && !row.str("tag_name").empty() &&
+               row.get("draft").type == Json::Boolean && row.get("prerelease").type == Json::Boolean;
+    };
+    if (channel == "stable")
+        return valid(response);
+    if (response.type != Json::Array)
+        return false;
+    for (const auto &row : response.array)
+        if (!valid(row))
+            return false;
+    return true;
+}
+} // namespace
 void Service::work(bool download) {
     std::string error;
     Snapshot result = status();
@@ -229,7 +282,7 @@ void Service::work(bool download) {
                           (p.channel == "stable" ? std::string("/latest") : std::string("?per_page=10"));
         if (read(api, 256 * 1024, text)) {
             Json releases;
-            if (!parseJson(text, releases)) {
+            if (!parseJson(text, releases) || !validReleaseResponse(releases, p.channel)) {
                 error = "Resposta GitHub invalida";
             } else {
                 std::vector<Json> rows =
@@ -254,6 +307,7 @@ void Service::work(bool download) {
                 if (tag.empty() || compareVersions(tag.substr(1), installed) <= 0) {
                     ok = true;
                     result.state = "Nenhuma atualizacao mais nova neste canal";
+                    result.outcome = tag.empty() ? Outcome::NoRelease : Outcome::Current;
                     result.available = {};
                 } else {
                     std::string manifestUrl;
@@ -264,6 +318,7 @@ void Service::work(bool download) {
                     if (manifestUrl.empty()) {
                         ok = true;
                         result.state = "Release sem manifesto compativel; consulte instalacao Android";
+                        result.outcome = Outcome::Incompatible;
                         result.available = {};
                     } else if (read(manifestUrl, 32768, text) &&
                                parseManifest(text, p.channel, result.available, error) &&
@@ -281,6 +336,7 @@ void Service::work(bool download) {
                         if (app && helper) {
                             ok = true;
                             result.state = "Atualizacao disponivel";
+                            result.outcome = Outcome::Available;
                         } else
                             error = "Release/manifesto divergem em assets/tamanhos";
                     } else if (error.empty())
@@ -291,6 +347,7 @@ void Service::work(bool download) {
             ok = true;
             result.available = {};
             result.state = "Nenhuma Release publicada neste canal";
+            result.outcome = Outcome::NoRelease;
             error.clear();
         }
     } else {
@@ -364,6 +421,8 @@ void Service::work(bool download) {
         result.busy = false;
         result.error = ok ? "" : (cancelled ? "Cancelado; NRO instalado e parciais preservados" : error);
         if (!ok) {
+            if (!download)
+                result.outcome = Outcome::Failed;
             if (limited)
                 result.state = "Limite da API; aguarde para consultar novamente";
             else
