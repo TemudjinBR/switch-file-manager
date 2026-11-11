@@ -1,5 +1,9 @@
 # Roadmap
 
+## Prioridade corrente
+
+Validar fisicamente somente as falhas 6 e 19 da [0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md), após a [candidata 0.10.16](CORRECAO_FTP_ORDENACAO_0_10_16.md). B e downloads/pausa/cancelamento foram aprovados; recuperação antiga 16 e itens 20–25 permanecem não testados, sem obrigação de reabrir nesta missão. Não expandir escopo nem publicar estabilidade por CI verde.
+
 ## Prioridade atual — candidata 0.10.15
 
 Concluir o reteste físico dirigido das dez falhas da 0.10.14 e dos downloads dependentes. Implementação e teste host/build estão no [relatório de estabilização](ESTABILIZACAO_0_10_15.md); não marcar produção com base apenas em CI. O contrato de 81 aprovações deve permanecer. IDs 83/95 estão dispensados definitivamente: entrada de acentos no teclado não é requisito. Preservar nomes UTF-8 e espaços existentes.

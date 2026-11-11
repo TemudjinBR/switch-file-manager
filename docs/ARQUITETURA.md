@@ -1,5 +1,11 @@
 # Arquitetura
 
+## Ajustes dirigidos — 0.10.16
+
+A estrutura permanece. FTP calcula digest dos bytes recebidos, verifica arquivo anterior/backup na substituição e reabre o destino final para prova de tipo/tamanho/SHA-256 antes de 226. Publicações FTP são serializadas; rede de recepção/Drive permanece independente. Erros não apagam nem promovem material desconhecido. O último comando FTP de alteração é diagnóstico separado da última listagem/transferência.
+
+O SHA incremental existente do updater foi extraído para `include/security/sha256.h`; o algoritmo e os testes de vetores permanecem. Pane mantém tamanho conhecido/desconhecido, catálogo e leitura do descritor; refreshSizes só consulta metadados locais em modo tamanho. Drive conserva metadados de API, sem chamadas novas. [Provas e limites](CORRECAO_FTP_ORDENACAO_0_10_16.md).
+
 ## Alterações da estabilização 0.10.15
 
 A estrutura estabilizada foi mantida. `ui::Dialog` calcula linhas por largura da fonte, divide corpo/opções e conserva o índice lógico das opções entre páginas. MenuStack/MenuScope mantém o nível de retorno, seleção do menu e breadcrumb; só a UI desenha. Atalhos +/− continuam cooperativos durante E/S.

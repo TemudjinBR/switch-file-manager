@@ -1,5 +1,7 @@
 # Google Drive — contas e autorização experimental
 
+O relato físico da 0.10.15 aprova downloads de arquivo/pasta, listagem, pausa e cancelamento. Recuperação antiga (16) não foi testada. A 0.10.16 preserva o código Drive/OAuth e solicita reteste somente de tamanho/FTP; [estado físico](VALIDACAO_FISICA_0_10_15_FINAL.md).
+
 **Estado: experimental na 0.10.12.** Navegação, transferências e gerenciamento de contas estão implementados e cobertos por API fictícia. O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar no Lite com 0.10.10. A nova implementacao de downloads ainda exige validacao fisica; nao se extrapola essa aprovacao para todo o Drive. Não se solicita senha Google no aplicativo, em logs ou ao proprietário.
 
 A 0.10.15 preserva acesso, manter conectado e reconexão aprovados nos [98 testes da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md). As correções atuais tratam downloads/recuperação e não refazem OAuth. [Contrato de downloads](DOWNLOADS_DRIVE.md) e [resultados](ESTABILIZACAO_0_10_15.md).

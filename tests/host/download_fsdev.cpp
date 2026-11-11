@@ -2,6 +2,7 @@
 // que pode ser recusada enquanto o parcial está aberto para escrita.
 #include <cerrno>
 #include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
 #include <map>
@@ -53,6 +54,15 @@ extern "C" int __wrap_fstat(int fd, struct stat *info) {
         writers[fd].find("/partial-") != std::string::npos) {
         errno = std::atoi(std::getenv("SFM_TEST_PARTIAL_FSTAT_ERROR"));
         return -1;
+    }
+    if (std::getenv("SFM_TEST_SIZE_FSTAT_ERROR")) {
+        char link[64], path[4096]{};
+        snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+        ssize_t length = readlink(link, path, sizeof(path) - 1);
+        if (length > 0 && std::string(path, size_t(length)).find("/tamanhos/e-2m.bin") != std::string::npos) {
+            errno = EACCES;
+            return -1;
+        }
     }
     return __real_fstat(fd, info);
 }

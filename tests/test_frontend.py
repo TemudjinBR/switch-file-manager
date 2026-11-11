@@ -50,6 +50,7 @@ class FrontendTests(unittest.TestCase):
             "src/cloud/credential_store.cpp",
             "src/diagnostics/logger.cpp",
             "tests/host/download_fsdev.cpp",
+            "tests/host/size_stat_faults.cpp",
             "src/diagnostics/build_info.cpp",
             "src/updates/update_core.cpp",
             "src/updates/update_service.cpp",
@@ -94,7 +95,7 @@ class FrontendTests(unittest.TestCase):
                 ],
                 *[str(ROOT / p) for p in files],
                 str(obj),
-                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat",
+                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat",
                 "-o",
                 str(cls.binary),
             ],
@@ -171,16 +172,35 @@ class FrontendTests(unittest.TestCase):
     def test_favorites_and_history_keep_legacy_persistence_through_real_menu(self):
         self.run_case("favorites-history-smoke")
 
+    def test_size_sort_real_bytes_zero_folders_reverse_focus_and_ties(self):
+        self.run_case("size-realistic")
+
+    def test_size_sort_refreshes_stale_path_metadata_from_descriptor(self):
+        self.run_case("size-stale")
+
+    def test_size_sort_explains_unknown_instead_of_treating_it_as_zero(self):
+        self.run_case("size-unknown")
+
     def test_actual_menu_about_sort_and_error_frames_render_inside_screen(self):
         with tempfile.TemporaryDirectory(prefix="sfm-frame-fixture-") as directory:
             root = Path(directory)
             (root / "sdmc:/fixtures").mkdir(parents=True)
             (root / "sdmc:/fixtures/Beta.bin").write_bytes(b"fixture")
+            for name, size in [
+                ("um byte.bin", 1),
+                ("nove bytes.bin", 9),
+                ("um KiB.bin", 1024),
+                ("dois MiB.bin", 2 << 20),
+            ]:
+                (root / "sdmc:/fixtures" / name).write_bytes(b"a" * size)
+            (root / "sdmc:/fixtures/Pasta sem total").mkdir()
             output = Path(os.environ.get("SFM_PREVIEW_OUTPUT", directory))
             output.mkdir(parents=True, exist_ok=True)
             for mode in (
                 "preview-menu",
                 "preview-sort",
+                "preview-size",
+                "preview-size-panel",
                 "preview-about",
                 "preview-error",
                 "preview-error-last",

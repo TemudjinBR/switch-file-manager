@@ -1,4 +1,10 @@
-# FTP — 0.10.15 experimental
+# FTP — 0.10.16 experimental
+
+## Correção dirigida do 226 sem arquivo visível
+
+O [relato físico da 0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md) reprova o teste 19: RS File Manager recebeu 226 para 44.678.682 bytes, mas o arquivo não apareceu no SD/FTP. Backup no diagnóstico não era prova de preservação. A candidata exige releitura integral do destino final, tamanho/SHA-256 dos bytes recebidos e verificação do backup antes de confirmar 226. Se não comprovar publicação, responde erro e mantém os arquivos encontrados, sem limpeza/rollback especulativo.
+
+O diagnóstico mostra origem, caminhos virtual/real, tamanhos, estados de parcial/backup, rename/errno/Result e envio da resposta. RNTO/DELE e outros comandos de alteração posteriores são rastreados; LIST não apaga a última transferência nem o último comando no diagnóstico. Pode haver latência adicional para conferir arquivos grandes. O teste realista passa no host, mas a causa exclusiva no Lite continua desconhecida. [Implementação, provas e reteste somente 19](CORRECAO_FTP_ORDENACAO_0_10_16.md). Os relatos anteriores abaixo são históricos.
 
 ## Destino, integridade e diagnóstico do teste 69
 

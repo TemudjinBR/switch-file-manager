@@ -1,5 +1,11 @@
 # Testes e validação
 
+## Rodada corrente — 0.10.16
+
+A [correção dirigida](CORRECAO_FTP_ORDENACAO_0_10_16.md) parte de b80ac25/PR #4 e do [relato físico 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md). `test_ftp_publication` usa FTP real com fixture de 44.678.682 bytes, novo/substituição, LIST/MLSD/RETR/SD, reinício/reconexão e shims de rename sem efeito/corrompido, falhas de verificação e flush/sync/close. `test_frontend` acrescenta tamanhos reais 1/9/10/1024/2097152 bytes, zero, empates, pastas, inversão/foco e falhas de metadados explicitamente simuladas. O teste normal passou na base; não confundir injeção com causa física.
+
+SHA-256 incremental foi compartilhado a partir do algoritmo já testado do atualizador. Regressões de Drive, B, sockets, UI e updater continuam obrigatórias. O [contrato de 25 testes](validacao/contrato-25-0.10.15.json) e os 98 históricos não são reclassificados pelo CI. Fonte de verdade desta entrega e contagens finais no relatório corrente; procedimentos anteriores abaixo permanecem aplicáveis/históricos.
+
 ## Fonte de verdade e limites
 
 O [consolidado dos 98 testes físicos da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md) permanece: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados. A [entrega da 0.10.15](ESTABILIZACAO_0_10_15.md) identifica comandos, resultados, binários e CI desta execução. Relatos e contagens em missões anteriores são históricos; não substituem o consolidado. A aprovação do login pelo proprietário não é invalidada pelo relato histórico “Falha ao salvar login no cartão SD.”.
@@ -23,7 +29,7 @@ python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Swit
 python3 tests/run.py --nro SwitchFileManager.nro
 python3 scripts/package.py
 (cd dist && sha256sum --check SwitchFileManager.nro.sha256)
-(cd dist && sha256sum --check SwitchFileManager-v0.10.15.zip.sha256)
+(cd dist && sha256sum --check SwitchFileManager-v0.10.16.zip.sha256)
 ```
 
 O CI faz checkout do head exato do PR, testa, compila e publica **SwitchFileManager-validado**, sem Release. Build ID identifica fontes; SHA-256 identifica os bytes concretos. Builds local/CI podem ter hashes diferentes por caminhos de compilação. Conferir ambos contra os metadados e o SHA exato registrado no Actions.

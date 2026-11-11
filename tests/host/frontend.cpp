@@ -37,7 +37,16 @@ int main(int argc, char **argv) {
         assert(argc == 3);
         panes[0].marks = {"Beta.bin"};
         panes[0].contextFocused = true;
-        if (mode == "preview-about") {
+        if (mode == "preview-size" || mode == "preview-size-panel") {
+            panes[0].sortMode = 1;
+            panes[0].sortDesc = true;
+            panes[0].resort();
+            if (mode == "preview-size") {
+                host_input::frames = {0, HidNpadButton_B, 0};
+                sortMenu();
+            } else
+                drawMain();
+        } else if (mode == "preview-about") {
             host_input::frames = {0, HidNpadButton_B, 0};
             aboutScreen();
         } else if (mode == "preview-menu") {
@@ -221,6 +230,57 @@ int main(int argc, char **argv) {
         tickProgress(true);
         assert(g_quit && g_cancel);
         g_dlActive = false;
+    } else if (mode == "size-realistic" || mode == "size-stale" || mode == "size-unknown") {
+        const std::string dir = "sdmc:/fixtures/tamanhos";
+        assert(mkdir(dir.c_str(), 0777) == 0);
+        const std::vector<std::pair<std::string, size_t>> fixtures = {
+            {"a-1.bin", 1},         {"b-9.bin", 9},    {"c-10.bin", 10}, {"d-1024.bin", 1024},
+            {"e-2m.bin", 2u << 20}, {"f-zero.bin", 0}, {"g-tie.bin", 9}};
+        for (const auto &item : fixtures) {
+            std::ofstream file(dir + "/" + item.first, std::ios::binary);
+            file << std::string(item.second, 'a');
+            assert(file.good());
+        }
+        assert(mkdir((dir + "/z-folder").c_str(), 0777) == 0);
+        assert(mkdir((dir + "/a-folder").c_str(), 0777) == 0);
+        if (mode == "size-stale")
+            setenv("SFM_TEST_SIZE_STALE_STAT", "1", 1);
+        if (mode == "size-unknown")
+            setenv("SFM_TEST_SIZE_FSTAT_ERROR", "1", 1);
+        panes[0].path = dir;
+        panes[0].reload();
+        for (size_t i = 0; i < panes[0].items.size(); ++i)
+            if (panes[0].items[i].key == "a-1.bin")
+                panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        std::vector<std::string> names;
+        for (const auto &item : panes[0].items)
+            names.push_back(item.name);
+        std::vector<std::string> expected = {"a-folder", "z-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
+                                             "b-9.bin",  "g-tie.bin", "a-1.bin",  "f-zero.bin"};
+        if (mode == "size-unknown")
+            expected = {"a-folder",  "z-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
+                        "g-tie.bin", "a-1.bin",  "f-zero.bin", "e-2m.bin"};
+        assert(names == expected);
+        assert(panes[0].items[panes[0].cur].key == "a-1.bin" && panes[0].marks.empty());
+        if (mode == "size-unknown")
+            assert(g_lastSort.find("desconhecidos=1") != std::string::npos);
+        host_input::reset();
+        for (int i = 0; i < 4; ++i)
+            host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_B);
+        sortMenu();
+        names.clear();
+        for (const auto &item : panes[0].items)
+            if (!item.dir)
+                names.push_back(item.name);
+        expected = {"f-zero.bin", "a-1.bin", "b-9.bin", "g-tie.bin", "c-10.bin", "d-1024.bin", "e-2m.bin"};
+        assert(names == expected && !g_quit);
     } else if (mode == "queue-smoke") {
         const std::string source = "sdmc:/fixtures/queue-smoke", destination = "sdmc:/queue-dest";
         assert(mkdir(source.c_str(), 0777) == 0 && mkdir(destination.c_str(), 0777) == 0);
