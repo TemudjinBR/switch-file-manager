@@ -20,6 +20,7 @@ jobs:
     if: github.actor == github.repository_owner
     uses: ./.github/workflows/validate.yml
     with:
+      publish_artifacts: true
       ref: ${{ inputs.candidate_sha }}
       channel: experimental
   publish:

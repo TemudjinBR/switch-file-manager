@@ -1,0 +1,62 @@
+name: SFM candidata - validacao nativa sem uploads
+on:
+  push:
+    branches: [codex/validacao-nativa-isolada-0-10-21]
+permissions:
+  contents: read
+jobs:
+  sfm-native-candidate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/validacao-nativa-isolada-0-10-21'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Registrar identidade e preparar fonte de QA
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
+          test "$GITHUB_REF" = "refs/heads/codex/validacao-nativa-isolada-0-10-21"
+          test "$WORKFLOW_REF" = "TemudjinBR/switch-file-manager/.github/workflows/sfm-validacao-nativa-isolada.yml@refs/heads/codex/validacao-nativa-isolada-0-10-21"
+          test "$(git rev-parse HEAD^)" = "1931ecfcd9346317324422862bde696a8985bb6b"
+          test "$(git rev-parse HEAD)" = "$EVENT_SHA"
+          files_expected=$(printf '%s\n' '.github/workflows/build.yml' '.github/workflows/experimental.yml' '.github/workflows/release.yml' '.github/workflows/sfm-validacao-nativa-isolada.yml' '.github/workflows/validate.yml')
+          files_actual=$(git diff --name-only "1931ecfcd9346317324422862bde696a8985bb6b" HEAD | LC_ALL=C sort)
+          test "$files_actual" = "$files_expected"
+          printf 'checkout=%s\nworkflow=%s\n' "$EVENT_SHA" "$WORKFLOW_REF"
+          apt-get update
+          apt-get install -y --no-install-recommends fonts-dejavu-core
+          test -s /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Compilar dois NROs e validar sem distribuir
+        run: |
+          set -euo pipefail
+          export DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64
+          export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
+          aarch64-none-elf-g++ --version
+          python3 --version
+          pacman -Q
+          make -j2
+          python3 scripts/validate_nro.py SwitchFileManager.nro
+          python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
+          sha256sum SwitchFileManager.nro SfmUpdateHelper.nro
+          python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee "$RUNNER_TEMP/sfm-candidate-native.log"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          text=(Path(os.environ['RUNNER_TEMP'])/'sfm-candidate-native.log').read_text()
+          count=re.search(r'^Ran (\d+) tests in [0-9.]+s$',text,re.M)
+          if not count or int(count[1])!=382 or not re.search(r'^OK$',text,re.M) or re.search(r'^(FAILED|ERROR:)|\.\.\. skipped |skipped=',text,re.M):
+              raise SystemExit('Suite integral da candidata nao aprovada: contagem/erro/dispensa.')
+          PY
+          git diff --exit-code
