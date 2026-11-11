@@ -1,0 +1,42 @@
+name: SFM Contrato da Protecao Classica — Bloco 19
+on:
+  push:
+    branches:
+      - codex/contrato-protecao-classica-0-10-21
+permissions:
+  contents: read
+jobs:
+  validate-protection-contract:
+    name: sfm-protecao-classica
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout sem credenciais persistidas
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir commit isolado e escopo exato
+        env:
+          BASE: ef1077674c095cf5a54808e165e0bea40fdbf52e
+          EXPECTED_REF: refs/heads/codex/contrato-protecao-classica-0-10-21
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
+          test "$GITHUB_REF" = "$EXPECTED_REF"
+          test "$(git rev-parse HEAD)" = "$EVENT_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          expected=$(printf '%s\n' '.github/workflows/sfm-contrato-protecao-classica.yml' 'docs/auditorias/BLOCO_19_CONTRATO_PROTECAO_MAIN_0.10.21.md' 'tests/test_sfm_classic_protection_contract.py')
+          actual=$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
+          test "$actual" = "$expected"
+          test "$(git rev-parse "$BASE:scripts/release_policy.py")" = "$(git rev-parse HEAD:scripts/release_policy.py")"
+          test "$(git rev-parse "$BASE:scripts/github_distribution.py")" = "$(git rev-parse HEAD:scripts/github_distribution.py")"
+      - name: Testes existentes da politica de publicacao
+        run: python3 -m unittest discover -s tests -p test_release_policy.py -v
+      - name: Testes do contrato com fixtures ficticias
+        run: python3 -m unittest discover -s tests -p test_sfm_classic_protection_contract.py -v
+      - name: Auditoria remota de prontidao, apenas GET
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/sfm_integration_audit.py --expect-snapshot
