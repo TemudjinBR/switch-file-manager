@@ -1,0 +1,59 @@
+SWITCH FILE MANAGER — BLOCO 3 — SOMENTE DIAGNÓSTICO E PREPARAÇÃO
+Registro: 2026-11-10T12:12:41-03:00 — America/Sao_Paulo.
+main remota: db81e91ff73852a933f8c93a5d4177c3a98de2f0
+PR #11: open, merged=false; head d70e0d790d591a977cf59fdd2948acf9f505b093; branch codex/inicializacao-drive-0-10-21; base codex/acabamento-visual-0-10-20, SHA 33ae8958616436fdb1135db49a0f64e5e34fe028.
+https://github.com/TemudjinBR/switch-file-manager/pull/11
+0.10.21 experimental; build informada v0.10.21-588967134b56. Cinco cenários físicos APROVADOS POR RELATO DO PROPRIETÁRIO, não execução Codex nem homologação integral. Testes antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar ou solicitar.
+Bloco 3 ABERTO até análise independente da direção técnica; Bloco 4 e integração BLOQUEADOS. Nenhum texto abaixo autoriza aplicação.
+
+DIAGNÓSTICO DE SEGURANÇA DA MAIN
+
+1. REUTILIZAÇÃO E COMPARAÇÃO DOS SNAPSHOTS
+Relatórios reutilizados, sem refazer os Blocos 1 e 2:
+- docs/auditorias/REGULARIZACAO_BLOCO_1_0.10.21.txt, commit 2b4c3d1e909c76a5d6b7b5d3a98bddee0db13bf5.
+- docs/auditorias/BLOCO_2_AUDITORIA_INTEGRACAO_0.10.21.txt.
+- docs/auditorias/BLOCO_2_PLANO_PROTECAO_INTEGRACAO_0.10.21.txt.
+- docs/auditorias/BLOCO_2_MATRIZ_HOMOLOGACAO_0.10.21.txt; estes três no commit d70e0d790d591a977cf59fdd2948acf9f505b093.
+main e base do PR #11 permanecem iguais ao Bloco 2. Head do PR avançou de 2b4c3d1 para d70e0d7 somente pelos três TXT do Bloco 2: avanço documental esperado. git ls-remote confirmou ambos os SHAs remotos e a árvore local estava limpa. Não houve retarget nem merge. O eventual commit destes dois documentos será local e não será apresentado como head remoto ou commit do binário.
+
+2. FONTES E RESULTADOS DA LEITURA ATUAL
+REST base: https://api.github.com/repos/TemudjinBR/switch-file-manager
+As leituras foram realizadas pelo conector GitHub autorizado; não por contorno de política de rede. O conector não expôs cabeçalhos/status bruto nos sucessos: indicamos SUCESSO, sem inventar captura de HTTP 200. Os endpoints documentam normalmente 200 para esses resultados. Erros abaixo distinguem resposta GitHub de bloqueio da ferramenta.
+
+GET /branches/main — SUCESSO: commit db81e91ff73852a933f8c93a5d4177c3a98de2f0; protected=false; protection.enabled=false; required_status_checks.enforcement_level=off; contexts=[]; checks=[]. É evidência do resumo de branch acessível, não leitura administrativa completa.
+GET /pulls/11 — SUCESSO: valores do cabeçalho deste documento.
+GET /branches/main/protection — ERRO HTTP 403 do GitHub: Resource not accessible by integration. A leitura completa de proteção está indisponível para esta integração. NÃO interpretar esse 403 como 404/regra inexistente, permissão administrativa ou falha do usuário. O 403 foi reproduzido independentemente da observação da direção técnica.
+GET /rulesets — SUCESSO: []. Confirma lista vazia devolvida por esse endpoint no momento. Não prova inexistência de todo controle ou restrição possível.
+GET /rules/branches/main — ferramenta rejeitou URL: INVALID_ARGUMENT, mensagem HTTPError: 400, URL não permitida. Não houve resposta de política de proteção do GitHub a essa consulta; controles agregados por esse endpoint NÃO VERIFICÁVEIS. Não se tentou rota alternativa para contornar a restrição.
+GET do repositório — SUCESSO: private=false, visibility=public, owner.type=User, default_branch=main. permissions: admin=true, maintain=true, push=true, triage=true, pull=true; opções merge/squash/rebase habilitadas no metadado. Esses campos não garantem que a integração possua o escopo Administration necessário ao endpoint protegido.
+Consulta genérica /collaborators/TemudjinBR/permission — rejeição de URL pela ferramenta (400/INVALID_ARGUMENT), não 403 do GitHub. A capacidade dedicada legítima github_get_repo_collaborator_permission foi encontrada e utilizada: retornou permission=admin para TemudjinBR. Sucesso normalizado sem status HTTP bruto. Isso comprova papel do proprietário, não autorização administrativa desta integração.
+GET /actions/workflows — URL rejeitada pela ferramenta (400/INVALID_ARGUMENT), sem resposta de listagem do GitHub. Estado enabled/disabled do workflow legado NÃO VERIFICÁVEL por essa capacidade. O risco descrito a seguir deriva do código versionado; não afirmamos que há execução ativa ou que o workflow está habilitado.
+GET /commits/d70e0d790d591a977cf59fdd2948acf9f505b093/check-runs?per_page=100 — SUCESSO: tests completed/success; build in_progress; promote-stable completed/skipped na consulta, app github-actions, app_id=15368. Execução 42840314762. Não se aguardou nem disparou CI. A validação do binário 7a8bbaa/Actions 42809142266 é evidência diferente.
+
+3. WORKFLOW LEGADO LIDO POR SHA, SEM EXECUÇÃO
+Arquivo: .github/workflows/build.yml na main congelada, SHA-256 dos bytes b1ae5ee2f8e485f25dd3df30a7600fa743924c8b137b16a68b41ce5e8aef8935.
+Fonte imutável: https://github.com/TemudjinBR/switch-file-manager/blob/db81e91ff73852a933f8c93a5d4177c3a98de2f0/.github/workflows/build.yml
+Referências por linha: 3–6 push em main e workflow_dispatch; 8–9 contents:write; 16–20 checkout persist-credentials:true; 25–87 preparação que pode editar Makefile/notas; 119–133 commit e git push origin HEAD:main; 135–147 tag existente determina publicação; 149–162 softprops/action-gh-release@v2 cria Release/tag quando a condição permite. overwrite_files:false não impede criação de Release inédita. Nenhum desses passos foi executado nesta missão.
+A proteção de branch, isoladamente, não impede workflow_dispatch nem bloqueia automaticamente escrita em Release pelo token. Não assumir que eventual falha no git push neutralizará todo caminho de publicação: há cenários sem diferenças para commitar. A verificação de tag não é aprovação física nem autorização humana.
+O workflow seguro proposto na cadeia é outro conteúdo para o MESMO caminho build.yml: testes/compilação por PR, contents:read por padrão e publicação condicionada a dispatch/booleans/proprietário. Desabilitar o workflow legado por identidade/caminho pode também impedir futuros checks de branches que usam esse mesmo workflow. Essa dependência precisa de sequência explícita, não de suposição.
+
+4. ALCANCE DE PERMISSÕES E PLANO GITHUB
+Os dados disponíveis mostram resumo de branch sem proteção e nenhuma ruleset listada; configuração administrativa detalhada e regras agregadas continuam parcialmente NÃO VERIFICÁVEIS. Não se afirma ausência universal de controles. Não há evidência de proteção aplicada nesta missão.
+O proprietário tem admin e, segundo documentação oficial, é elegível para configurar regras pela interface; a interface dele não foi operada/observada. Repositório público e pessoal: proteção clássica e rulesets de branch estão disponíveis inclusive no GitHub Free. Não foi consultado faturamento nem inferido plano pago. Push rulesets de arquivos não são necessários para este desenho. Uma lista de bypass/recursos organizacionais não deve ser presumida num repositório pessoal.
+A integração pode criar commits documentais locais por autorização vigente, mas o 403 impede comprovar acesso administrativo ao recurso; nenhuma escrita foi tentada como teste. O rótulo admin do usuário não supera limitações de escopo da aplicação. Se um futuro executor não tiver Administração/Ações legítimas necessárias, deve parar e usar contingência aprovada, sem pedir token pessoal.
+Fontes oficiais consultadas em 10/11/2026:
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+https://docs.github.com/en/rest/branches/branch-protection#get-branch-protection
+
+5. ACHADOS E PRÉ-CONDIÇÕES
+P0: risco potencial de publicação/escrita na main pelo workflow legado; sua habilitação e execuções em andamento não foram verificadas. Nenhum push para main é tratado como inofensivo.
+P0: resumo de branch sem proteção versus leitura detalhada 403: não há proteção efetiva comprovada suficiente para liberar integração. Falta capacidade legítima de leitura/aplicação/verificação dos controles pretendidos.
+P0: aplicar checks enquanto se desabilita o mesmo workflow pode bloquear CI; a ordem do plano exige checks concluídos do head exato e condição de parada se o GitHub não os reconhecer. Nunca aprovar por ausência de status.
+P0: revisor independente elegível e autorização expressa para cada ação administrativa/integração; admin não pode aprovar o próprio PR como revisão independente. Controle técnico não retira do proprietário a capacidade final de editar configurações.
+P1: origem dos checks deve ser fixada e seus nomes únicos; GitHub Actions é app genérica, não prova que todo workflow com contexto igual é confiável. Revisar alterações de workflows como parte dos PRs.
+P1: uma futura reversão do primeiro PR pode restaurar o fluxo legado; manter proteções e workflow seguro em qualquer rollback. Não liberar por CI histórico nem pelos 5/5 físicos.
+
+6. PROIBIÇÕES OBSERVADAS E DISPOSIÇÃO
+Sem aplicação de regra/settings/secrets/permissões/workflow; sem merge/rebase/squash/retarget/force-push/push/tag/Release; sem dispatch; sem compilação/instalação/mudança funcional/ícone; sem reexecução ou solicitação de 6/19. Apenas os dois TXT deste bloco serão objeto de eventual commit local documental, sem push por proibição expressa do arquivo de missão.
+Decisão: BLOQUEADO para aplicação e integração. Diagnóstico preparado; Bloco 3 ABERTO para análise independente. O plano complementar é proposta, não autorização. Nenhum teste destrutivo ou credencial pessoal solicitado.

@@ -1,0 +1,17 @@
+name: SFM - Publicacao experimental BLOQUEADA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bloqueada:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir autorizacao especifica de publicacao
+        run: |
+          echo "Publicacao experimental desativada durante a Missao 44."
+          echo "Uma nova revisao de seguranca e autorizacao expressa sao necessarias."
+          exit 1

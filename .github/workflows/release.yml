@@ -1,0 +1,17 @@
+name: SFM - Promocao estavel BLOQUEADA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bloqueada:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Impedir merge e publicacao sem autorizacao
+        run: |
+          echo "Promocao estavel desativada durante a Missao 44."
+          echo "Nao ha merge, criacao de tag ou Release neste workflow."
+          exit 1

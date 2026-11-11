@@ -1,0 +1,3746 @@
+[
+  {
+    "id": 1,
+    "arquivo": "src/app/main.cpp",
+    "linha": 414,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "sl",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 2,
+    "arquivo": "src/app/main.cpp",
+    "linha": 415,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "p.path",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 3,
+    "arquivo": "src/app/main.cpp",
+    "linha": 422,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "\"Pasta vazia\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Pasta vazia"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 4,
+    "arquivo": "src/app/main.cpp",
+    "linha": 439,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "e.name",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 5,
+    "arquivo": "src/app/main.cpp",
+    "linha": 446,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "db",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 6,
+    "arquivo": "src/app/main.cpp",
+    "linha": 449,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "\"Google\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 7,
+    "arquivo": "src/app/main.cpp",
+    "linha": 451,
+    "funcao": "drawPane",
+    "tipo": "drawText",
+    "titulo_expr": "e.sizeKnown ? fmtSize(e.size) : std::string(\"?\")",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "?"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 8,
+    "arquivo": "src/app/main.cpp",
+    "linha": 468,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "\"Switch File Manager v\" SFM_VERSION",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Switch File Manager v"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 9,
+    "arquivo": "src/app/main.cpp",
+    "linha": 469,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "std::string(\"Build \") + SFM_BUILD_ID",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Build "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 10,
+    "arquivo": "src/app/main.cpp",
+    "linha": 475,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "ftpStatus",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 11,
+    "arquivo": "src/app/main.cpp",
+    "linha": 485,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "selectionSummary",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 12,
+    "arquivo": "src/app/main.cpp",
+    "linha": 488,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "t",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 13,
+    "arquivo": "src/app/main.cpp",
+    "linha": 499,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "g_hint",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 14,
+    "arquivo": "src/app/main.cpp",
+    "linha": 502,
+    "funcao": "drawMain",
+    "tipo": "drawText",
+    "titulo_expr": "notice",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 15,
+    "arquivo": "src/app/main.cpp",
+    "linha": 668,
+    "funcao": "requestExit",
+    "tipo": "modal",
+    "titulo_expr": "\"Sair do aplicativo?\"",
+    "corpo_expr": "\"Sair encerra serviços e solicita cancelamento das operações.\\n\"\n                             \"A fila local não é salva; downloads e credenciais são preservados.\\n\"\n                             \"O aplicativo aguarda o encerramento seguro.\"",
+    "textos_estaticos": [
+      "Sair do aplicativo?",
+      "Sair encerra serviços e solicita cancelamento das operações.\n",
+      "A fila local não é salva; downloads e credenciais são preservados.\n",
+      "O aplicativo aguarda o encerramento seguro."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Sair com segurança"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 16,
+    "arquivo": "src/app/main.cpp",
+    "linha": 680,
+    "funcao": "message",
+    "tipo": "modal",
+    "titulo_expr": "title",
+    "corpo_expr": "text",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [
+      "OK"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 17,
+    "arquivo": "src/app/main.cpp",
+    "linha": 770,
+    "funcao": "tickProgress",
+    "tipo": "message",
+    "titulo_expr": "\"Detalhes da transferência\"",
+    "corpo_expr": "g_pTitle + \"\\n\" +\n                    (g_transferContextTitle == g_pTitle ? g_transferContext + \"\\n\" : std::string()) +\n                    g_pName + \"\\n\" + fmtSize(g_pDone) + \" / \" + fmtSize(g_pTotal) + \"\\n\" + g_dlStatus.reason",
+    "textos_estaticos": [
+      "Detalhes da transferência",
+      "\n",
+      "\n",
+      "\n",
+      " / ",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 18,
+    "arquivo": "src/app/main.cpp",
+    "linha": 784,
+    "funcao": "tickProgress",
+    "tipo": "drawProgressOverlay",
+    "titulo_expr": "",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 19,
+    "arquivo": "src/app/main.cpp",
+    "linha": 837,
+    "funcao": "driveNetworkPump",
+    "tipo": "message",
+    "titulo_expr": "\"Detalhes da operação\"",
+    "corpo_expr": "g_waitText.title + \"\\n\" + g_waitText.primary + \"\\n\" + g_waitText.secondary + \"\\n\" + gd::lastError()",
+    "textos_estaticos": [
+      "Detalhes da operação",
+      "\n",
+      "\n",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 20,
+    "arquivo": "src/app/main.cpp",
+    "linha": 856,
+    "funcao": "awaitDrivePreparation",
+    "tipo": "message",
+    "titulo_expr": "\"Configuração protegida\"",
+    "corpo_expr": "\"Conclua a verificação da migração em Sistema antes de usar o Drive.\"",
+    "textos_estaticos": [
+      "Configuração protegida",
+      "Conclua a verificação da migração em Sistema antes de usar o Drive."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 21,
+    "arquivo": "src/app/main.cpp",
+    "linha": 861,
+    "funcao": "awaitDrivePreparation",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Preparando a conexão\", \"Restaurando a sessão salva em segundo plano...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Preparando a conexão",
+      "Restaurando a sessão salva em segundo plano..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 22,
+    "arquivo": "src/app/main.cpp",
+    "linha": 928,
+    "funcao": "reloadBoth",
+    "tipo": "modal",
+    "titulo_expr": "\"Retomada indisponivel\"",
+    "corpo_expr": "wrapText(explanation + \". O parcial anterior sera preservado. Recomecar do zero?\", 48)",
+    "textos_estaticos": [
+      "Retomada indisponivel",
+      ". O parcial anterior sera preservado. Recomecar do zero?"
+    ],
+    "opcoes_estaticas": [
+      "Preservar e voltar",
+      "Reiniciar com seguranca"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 23,
+    "arquivo": "src/app/main.cpp",
+    "linha": 949,
+    "funcao": "driveLoad",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Preparando seus arquivos para exibição\", \"Carregando informações do Google Drive...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Preparando seus arquivos para exibição",
+      "Carregando informações do Google Drive..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 24,
+    "arquivo": "src/app/main.cpp",
+    "linha": 953,
+    "funcao": "driveLoad",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "\"Não foi possível validar a raiz. A pasta anterior foi preservada.\\n\" + gd::lastError()",
+    "textos_estaticos": [
+      "Google Drive",
+      "Não foi possível validar a raiz. A pasta anterior foi preservada.\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 25,
+    "arquivo": "src/app/main.cpp",
+    "linha": 961,
+    "funcao": "driveLoad",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "\"Não foi possível abrir a pasta. A pasta anterior foi preservada.\\n\" + wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Google Drive",
+      "Não foi possível abrir a pasta. A pasta anterior foi preservada.\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 26,
+    "arquivo": "src/app/main.cpp",
+    "linha": 983,
+    "funcao": "ensureDriveLogin",
+    "tipo": "message",
+    "titulo_expr": "\"Sem rede\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Sem rede"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 27,
+    "arquivo": "src/app/main.cpp",
+    "linha": 987,
+    "funcao": "ensureDriveLogin",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Verificando a conexão\", \"Preparando a conexão com o serviço...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Verificando a conexão",
+      "Preparando a conexão com o serviço..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 28,
+    "arquivo": "src/app/main.cpp",
+    "linha": 992,
+    "funcao": "ensureDriveLogin",
+    "tipo": "message",
+    "titulo_expr": "\"Conta preservada\"",
+    "corpo_expr": "\"Não foi possível restaurar a sessão. Use Reconectar conta salva.\\n\" + gd::lastError()",
+    "textos_estaticos": [
+      "Conta preservada",
+      "Não foi possível restaurar a sessão. Use Reconectar conta salva.\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 29,
+    "arquivo": "src/app/main.cpp",
+    "linha": 999,
+    "funcao": "ensureDriveLogin",
+    "tipo": "message",
+    "titulo_expr": "\"Erro\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Erro"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 30,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1018,
+    "funcao": "ensureDriveLogin",
+    "tipo": "message",
+    "titulo_expr": "\"Diagnóstico do login Drive\"",
+    "corpo_expr": "lastErr",
+    "textos_estaticos": [
+      "Diagnóstico do login Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 31,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1030,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"Entrar no Google Drive\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Entrar no Google Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 32,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1031,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 33,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1033,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "url",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 34,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1034,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"2. Siga os passos que aparecem na página.\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "2. Siga os passos que aparecem na página."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 35,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1035,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"3. Quando terminar, esta tela fecha sozinha.\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "3. Quando terminar, esta tela fecha sozinha."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 36,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1036,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "fitText(fS, \"Último erro: \" + lastErr, bw - 72)",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Último erro: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 37,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1038,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"ZR: erro completo\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "ZR: erro completo"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 38,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1040,
+    "funcao": "ensureDriveLogin",
+    "tipo": "drawText",
+    "titulo_expr": "\"B  Cancelar\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "B  Cancelar"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 39,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1186,
+    "funcao": "doExtractZip",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "wrapText(zx::lastError(), 52)",
+    "textos_estaticos": [
+      "ZIP"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 40,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1188,
+    "funcao": "doExtractZip",
+    "tipo": "modal",
+    "titulo_expr": "\"ZIP com senha\"",
+    "corpo_expr": "\"Alguns arquivos têm senha e não podem ser extraídos.\\nOs demais serão extraídos normalmente.\"",
+    "textos_estaticos": [
+      "ZIP com senha",
+      "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Continuar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 41,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1203,
+    "funcao": "doExtractZip",
+    "tipo": "message",
+    "titulo_expr": "g_cancel ? \"Cancelado\" : \"Erro ao extrair\"",
+    "corpo_expr": "wrapText(g_cancel ? std::string(\"A extração foi cancelada.\") : err, 52)",
+    "textos_estaticos": [
+      "Cancelado",
+      "Erro ao extrair",
+      "A extração foi cancelada."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 42,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1205,
+    "funcao": "doExtractZip",
+    "tipo": "message",
+    "titulo_expr": "\"Concluído\"",
+    "corpo_expr": "std::to_string(skipped) + \" item(ns) foram ignorados\\n(caminho inseguro, senha ou formato não suportado).\"",
+    "textos_estaticos": [
+      "Concluído",
+      " item(ns) foram ignorados\n(caminho inseguro, senha ou formato não suportado)."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 43,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1210,
+    "funcao": "doCompressZip",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "\"Compactar só funciona com arquivos do cartão SD.\\nBaixe os arquivos primeiro.\"",
+    "textos_estaticos": [
+      "ZIP",
+      "Compactar só funciona com arquivos do cartão SD.\nBaixe os arquivos primeiro."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 44,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1229,
+    "funcao": "doCompressZip",
+    "tipo": "message",
+    "titulo_expr": "g_cancel ? \"Cancelado\" : \"Erro ao compactar\"",
+    "corpo_expr": "wrapText(g_cancel ? std::string(\"A compactação foi cancelada.\") : err, 52)",
+    "textos_estaticos": [
+      "Cancelado",
+      "Erro ao compactar",
+      "A compactação foi cancelada."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 45,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1234,
+    "funcao": "showZipInfo",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "wrapText(zx::lastError(), 52)",
+    "textos_estaticos": [
+      "ZIP"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 46,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1235,
+    "funcao": "showZipInfo",
+    "tipo": "message",
+    "titulo_expr": "baseName(zipPath)",
+    "corpo_expr": "\"Arquivos: \" + std::to_string(info.files) + \"\\nPastas: \" + std::to_string(info.dirs) +\n                                  \"\\nTamanho descompactado: \" + fmtSize(info.totalBytes) + (info.encrypted ? \"\\nContém itens com senha.\" : \"\")",
+    "textos_estaticos": [
+      "Arquivos: ",
+      "\nPastas: ",
+      "\nTamanho descompactado: ",
+      "\nContém itens com senha.",
+      ""
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 47,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1300,
+    "funcao": "doProperties",
+    "tipo": "message",
+    "titulo_expr": "title",
+    "corpo_expr": "std::string(\"Tipo: Arquivo\") + (sel[0].gdoc ? \" nativo do Google\" : \"\") + \"\\nTamanho: \" + fmtSize(sel[0].size) + \"\\nLocal: \" + p.path",
+    "textos_estaticos": [
+      "Tipo: Arquivo",
+      " nativo do Google",
+      "",
+      "\nTamanho: ",
+      "\nLocal: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 48,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1302,
+    "funcao": "doProperties",
+    "tipo": "message",
+    "titulo_expr": "title",
+    "corpo_expr": "\"O tamanho de pastas do Google Drive não é calculado aqui.\\nLocal: \" + p.path",
+    "textos_estaticos": [
+      "O tamanho de pastas do Google Drive não é calculado aqui.\nLocal: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 49,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1314,
+    "funcao": "doProperties",
+    "tipo": "message",
+    "titulo_expr": "\"Cancelado\"",
+    "corpo_expr": "\"O cálculo foi cancelado.\"",
+    "textos_estaticos": [
+      "Cancelado",
+      "O cálculo foi cancelado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 50,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1318,
+    "funcao": "doProperties",
+    "tipo": "message",
+    "titulo_expr": "title",
+    "corpo_expr": "propsText(sel, t, p.path)",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 51,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1323,
+    "funcao": "doSpaceAnalyzer",
+    "tipo": "message",
+    "titulo_expr": "\"Espaço ocupado\"",
+    "corpo_expr": "\"O analisador funciona somente no cartão SD.\"",
+    "textos_estaticos": [
+      "Espaço ocupado",
+      "O analisador funciona somente no cartão SD."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 52,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1335,
+    "funcao": "doSpaceAnalyzer",
+    "tipo": "message",
+    "titulo_expr": "\"Cancelado\"",
+    "corpo_expr": "\"A análise foi cancelada.\"",
+    "textos_estaticos": [
+      "Cancelado",
+      "A análise foi cancelada."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 53,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1341,
+    "funcao": "doSpaceAnalyzer",
+    "tipo": "message",
+    "titulo_expr": "\"Espaço ocupado\"",
+    "corpo_expr": "\"Esta pasta está vazia.\"",
+    "textos_estaticos": [
+      "Espaço ocupado",
+      "Esta pasta está vazia."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 54,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1349,
+    "funcao": "std::sort",
+    "tipo": "modal",
+    "titulo_expr": "\"Maiores itens\"",
+    "corpo_expr": "\"Total desta pasta: \" + fmtSize(total) + \"\\nToque em um item para ir até ele.\"",
+    "textos_estaticos": [
+      "Maiores itens",
+      "Total desta pasta: ",
+      "\nToque em um item para ir até ele."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 55,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1357,
+    "funcao": "propsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Propriedades e espaço\"",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Propriedades e espaço",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Propriedades do item (ou da seleção)",
+      "Espaço ocupado (maiores itens da pasta)"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 56,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1371,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Aviso\"",
+    "corpo_expr": "\"Copiar de uma pasta do Drive para outra ainda não é suportado.\\nUse o outro painel para o cartão SD.\"",
+    "textos_estaticos": [
+      "Aviso",
+      "Copiar de uma pasta do Drive para outra ainda não é suportado.\nUse o outro painel para o cartão SD."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 57,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1375,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Movimentação protegida\"",
+    "corpo_expr": "\"Mover entre cartão SD e Google Drive está temporariamente bloqueado.\\nUse Copiar e confira os arquivos antes de excluir a origem.\"",
+    "textos_estaticos": [
+      "Movimentação protegida",
+      "Mover entre cartão SD e Google Drive está temporariamente bloqueado.\nUse Copiar e confira os arquivos antes de excluir a origem."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 58,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1379,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Aviso\"",
+    "corpo_expr": "\"Origem e destino são a mesma pasta.\\nAbra outra pasta no painel ao lado.\"",
+    "textos_estaticos": [
+      "Aviso",
+      "Origem e destino são a mesma pasta.\nAbra outra pasta no painel ao lado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 59,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1395,
+    "funcao": "doCopyMove",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Calculando a transferência\", \"Conferindo pastas e arquivos selecionados...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Calculando a transferência",
+      "Conferindo pastas e arquivos selecionados..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 60,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1402,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "\"Download não iniciado. \" + wrapText(g_err, 52)",
+    "textos_estaticos": [
+      "Google Drive",
+      "Download não iniciado. "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 61,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1473,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Cancelado\"",
+    "corpo_expr": "wrapText(\n        g_err.find(\"ATENÇÃO:\") != std::string::npos ? g_err :\n        std::string(\"Operação interrompida. A origem foi preservada quando a cópia não foi concluída. \") +\n        \"Confira o destino antes de reutilizar os arquivos.\", 52)",
+    "textos_estaticos": [
+      "Cancelado",
+      "ATENÇÃO:",
+      "Operação interrompida. A origem foi preservada quando a cópia não foi concluída. ",
+      "Confira o destino antes de reutilizar os arquivos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 62,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1477,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Atenção\"",
+    "corpo_expr": "wrapText(g_err.empty() ? std::string(\"Alguns itens falharam.\") : g_err, 52)",
+    "textos_estaticos": [
+      "Atenção",
+      "Alguns itens falharam."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 63,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1479,
+    "funcao": "doCopyMove",
+    "tipo": "message",
+    "titulo_expr": "\"Concluído\"",
+    "corpo_expr": "std::to_string(g_skipped) + \" arquivo(s) nativos do Google (Docs/Planilhas)\\nforam ignorados: não podem ser baixados.\"",
+    "textos_estaticos": [
+      "Concluído",
+      " arquivo(s) nativos do Google (Docs/Planilhas)\nforam ignorados: não podem ser baixados."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 64,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1489,
+    "funcao": "doDelete",
+    "tipo": "modal",
+    "titulo_expr": "\"Apagar\"",
+    "corpo_expr": "\"Mover \" + what + \" para a lixeira do Google Drive?\\nVocê pode restaurar depois pelo próprio Drive.\"",
+    "textos_estaticos": [
+      "Apagar",
+      "Mover ",
+      " para a lixeira do Google Drive?\nVocê pode restaurar depois pelo próprio Drive."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Apagar (lixeira)"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 65,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1490,
+    "funcao": "doDelete",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Exclusão\", \"Excluindo os itens selecionados\", \"Aguarde a conclusão da operação...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Exclusão",
+      "Excluindo os itens selecionados",
+      "Aguarde a conclusão da operação..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 66,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1495,
+    "funcao": "doDelete",
+    "tipo": "message",
+    "titulo_expr": "\"Atenção\"",
+    "corpo_expr": "wrapText(err, 52)",
+    "textos_estaticos": [
+      "Atenção"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 67,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1498,
+    "funcao": "doDelete",
+    "tipo": "modal",
+    "titulo_expr": "\"Apagar\"",
+    "corpo_expr": "\"Apagar \" + what + \"?\\nEsta ação não pode ser desfeita.\"",
+    "textos_estaticos": [
+      "Apagar",
+      "Apagar ",
+      "?\nEsta ação não pode ser desfeita."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Apagar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 68,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1501,
+    "funcao": "doDelete",
+    "tipo": "modal",
+    "titulo_expr": "\"Pasta importante\"",
+    "corpo_expr": "\"\\\"\" + e.name + \"\\\" é usada pelo seu sistema/CFW.\\nApagar pode causar problemas.\"",
+    "textos_estaticos": [
+      "Pasta importante",
+      "\"",
+      "\" é usada pelo seu sistema/CFW.\nApagar pode causar problemas."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Apagar mesmo assim"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 69,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1512,
+    "funcao": "doDelete",
+    "tipo": "message",
+    "titulo_expr": "\"Exclusão incompleta\"",
+    "corpo_expr": "std::to_string(failed) +\n        \" item(ns) não puderam ser removidos.\\n\" + wrapText(g_err, 48)",
+    "textos_estaticos": [
+      "Exclusão incompleta",
+      " item(ns) não puderam ser removidos.\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 70,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1524,
+    "funcao": "doRename",
+    "tipo": "message",
+    "titulo_expr": "\"Nome inválido\"",
+    "corpo_expr": "\"O nome contém caracteres não permitidos.\"",
+    "textos_estaticos": [
+      "Nome inválido",
+      "O nome contém caracteres não permitidos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 71,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1527,
+    "funcao": "doRename",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Renomear\", \"Aplicando o novo nome\", \"Atualizando as informações do item...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Renomear",
+      "Aplicando o novo nome",
+      "Atualizando as informações do item..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 72,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1528,
+    "funcao": "doRename",
+    "tipo": "message",
+    "titulo_expr": "\"Erro\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Erro"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 73,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1530,
+    "funcao": "doRename",
+    "tipo": "message",
+    "titulo_expr": "\"Já existe\"",
+    "corpo_expr": "\"Já existe um item com esse nome.\"",
+    "textos_estaticos": [
+      "Já existe",
+      "Já existe um item com esse nome."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 74,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1532,
+    "funcao": "doRename",
+    "tipo": "message",
+    "titulo_expr": "\"Erro\"",
+    "corpo_expr": "\"Não foi possível renomear.\"",
+    "textos_estaticos": [
+      "Erro",
+      "Não foi possível renomear."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 75,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1545,
+    "funcao": "doMkdir",
+    "tipo": "message",
+    "titulo_expr": "\"Nome inválido\"",
+    "corpo_expr": "\"O nome contém caracteres não permitidos.\"",
+    "textos_estaticos": [
+      "Nome inválido",
+      "O nome contém caracteres não permitidos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 76,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1547,
+    "funcao": "doMkdir",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Nova pasta\", \"Criando a pasta solicitada\", \"Aguarde a conclusão da operação...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Nova pasta",
+      "Criando a pasta solicitada",
+      "Aguarde a conclusão da operação..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 77,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1549,
+    "funcao": "doMkdir",
+    "tipo": "message",
+    "titulo_expr": "\"Erro\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Erro"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 78,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1551,
+    "funcao": "doMkdir",
+    "tipo": "message",
+    "titulo_expr": "\"Erro\"",
+    "corpo_expr": "\"Não foi possível criar a pasta.\"",
+    "textos_estaticos": [
+      "Erro",
+      "Não foi possível criar a pasta."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 79,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1565,
+    "funcao": "launchNro",
+    "tipo": "message",
+    "titulo_expr": "\"Não disponível\"",
+    "corpo_expr": "\"Este modo de execução não permite abrir outros programas.\\nAbra o Switch File Manager pelo Homebrew Menu.\"",
+    "textos_estaticos": [
+      "Não disponível",
+      "Este modo de execução não permite abrir outros programas.\nAbra o Switch File Manager pelo Homebrew Menu."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 80,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1573,
+    "funcao": "launchNro",
+    "tipo": "message",
+    "titulo_expr": "\"Não foi possível abrir\"",
+    "corpo_expr": "b",
+    "textos_estaticos": [
+      "Não foi possível abrir"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 81,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1586,
+    "funcao": "openCur",
+    "tipo": "message",
+    "titulo_expr": "\"Limite da navegação\"",
+    "corpo_expr": "\"Esta pasta já pertence ao caminho atual. A raiz foi preservada.\"",
+    "textos_estaticos": [
+      "Limite da navegação",
+      "Esta pasta já pertence ao caminho atual. A raiz foi preservada."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 82,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1602,
+    "funcao": "openCur",
+    "tipo": "modal",
+    "titulo_expr": "\"Arquivo ZIP\"",
+    "corpo_expr": "\"\\\"\" + e.name + \"\\\"\"",
+    "textos_estaticos": [
+      "Arquivo ZIP",
+      "\"",
+      "\""
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Extrair aqui",
+      "Extrair no outro painel",
+      "Informações"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 83,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1606,
+    "funcao": "openCur",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "\"O outro painel precisa ser uma pasta do cartão SD.\"",
+    "textos_estaticos": [
+      "ZIP",
+      "O outro painel precisa ser uma pasta do cartão SD."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 84,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1610,
+    "funcao": "openCur",
+    "tipo": "modal",
+    "titulo_expr": "\"Abrir programa\"",
+    "corpo_expr": "\"Abrir \\\"\" + e.name + \"\\\" agora?\\nO Switch File Manager será fechado.\"",
+    "textos_estaticos": [
+      "Abrir programa",
+      "Abrir \"",
+      "\" agora?\nO Switch File Manager será fechado."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Abrir"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 85,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1613,
+    "funcao": "openCur",
+    "tipo": "message",
+    "titulo_expr": "e.name",
+    "corpo_expr": "\"Arquivo nativo do Google (Docs/Planilhas/Slides).\\nEle não pode ser baixado por aqui.\"",
+    "textos_estaticos": [
+      "Arquivo nativo do Google (Docs/Planilhas/Slides).\nEle não pode ser baixado por aqui."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 86,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1615,
+    "funcao": "openCur",
+    "tipo": "message",
+    "titulo_expr": "e.name",
+    "corpo_expr": "\"Tamanho: \" + fmtSize(e.size) + \"\\nPasta: \" + p.path",
+    "textos_estaticos": [
+      "Tamanho: ",
+      "\nPasta: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 87,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1670,
+    "funcao": "logoutAll",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "\"Sessão encerrada, mas a desconexão não foi salva. \" + wrapText(gd::lastError(), 48)",
+    "textos_estaticos": [
+      "Google Drive",
+      "Sessão encerrada, mas a desconexão não foi salva. "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 88,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1680,
+    "funcao": "restoreDriveForMenu",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Verificando a conexão\", \"Restaurando a sessão salva...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Verificando a conexão",
+      "Restaurando a sessão salva..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 89,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1703,
+    "funcao": "cloudMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Google Drive e conta\"",
+    "corpo_expr": "wrapText(state, 44)",
+    "textos_estaticos": [
+      "Google Drive e conta"
+    ],
+    "opcoes_estaticas": [
+      "Verificar erro de armazenamento",
+      "Abrir o Google Drive neste painel",
+      "Reconectar conta salva",
+      "Entrar com Google",
+      "Reconectar conta salva",
+      "Manter conectado: ",
+      "ativado",
+      "desativado",
+      "Voltar este painel ao cartão SD",
+      "Abrir o Google Drive neste painel",
+      "Desconectar conta",
+      "Trocar de conta",
+      "Esquecer esta conta",
+      "Voltar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 90,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1709,
+    "funcao": "cloudMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Conta preservada\"",
+    "corpo_expr": "\"Não foi possível ler a conta no SD. Nenhuma nova autorização foi iniciada.\\n\" + gd::lastError()",
+    "textos_estaticos": [
+      "Conta preservada",
+      "Não foi possível ler a conta no SD. Nenhuma nova autorização foi iniciada.\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 91,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1718,
+    "funcao": "cloudMenu",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Verificando a conexão\", \"Reconectando a sessão salva...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Verificando a conexão",
+      "Reconectando a sessão salva..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 92,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1720,
+    "funcao": "cloudMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "gd::lastError()",
+    "textos_estaticos": [
+      "Google Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 93,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1724,
+    "funcao": "cloudMenu",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Google Drive\", \"Verificando a conexão\", \"Reconectando a sessão salva...\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive",
+      "Verificando a conexão",
+      "Reconectando a sessão salva..."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 94,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1726,
+    "funcao": "cloudMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Google Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 95,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1728,
+    "funcao": "cloudMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Google Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 96,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1731,
+    "funcao": "cloudMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Desconectar conta\"",
+    "corpo_expr": "wrapText(\"Encerra a sessão e impede reconexão automática. Arquivos e autorização local são preservados.\", 44)",
+    "textos_estaticos": [
+      "Desconectar conta",
+      "Encerra a sessão e impede reconexão automática. Arquivos e autorização local são preservados."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Desconectar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 97,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1733,
+    "funcao": "cloudMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Trocar de conta\"",
+    "corpo_expr": "wrapText(\"As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.\", 44)",
+    "textos_estaticos": [
+      "Trocar de conta",
+      "As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Autorizar outra conta"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 98,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1737,
+    "funcao": "cloudMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Esquecer esta conta\"",
+    "corpo_expr": "wrapText(\"Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada.\", 44)",
+    "textos_estaticos": [
+      "Esquecer esta conta",
+      "Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Esquecer esta conta"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 99,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1739,
+    "funcao": "cloudMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Google Drive\"",
+    "corpo_expr": "ok ? \"Conta esquecida neste aplicativo. Nenhuma revogação remota foi realizada.\" : wrapText(gd::lastError(), 52)",
+    "textos_estaticos": [
+      "Google Drive",
+      "Conta esquecida neste aplicativo. Nenhuma revogação remota foi realizada."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 100,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1747,
+    "funcao": "goToPath",
+    "tipo": "message",
+    "titulo_expr": "\"Pasta não encontrada\"",
+    "corpo_expr": "\"Essa pasta não existe mais:\\n\" + path",
+    "textos_estaticos": [
+      "Pasta não encontrada",
+      "Essa pasta não existe mais:\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 101,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1762,
+    "funcao": "clearFavorites",
+    "tipo": "modal",
+    "titulo_expr": "\"Limpar favoritos\"",
+    "corpo_expr": "\"Remover todas as referências da lista? Nenhum arquivo ou pasta real será apagado.\"",
+    "textos_estaticos": [
+      "Limpar favoritos",
+      "Remover todas as referências da lista? Nenhum arquivo ou pasta real será apagado."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Limpar favoritos"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 102,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1767,
+    "funcao": "clearFavorites",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos preservados\"",
+    "corpo_expr": "\"Conclua a migração antes de alterar esta lista.\"",
+    "textos_estaticos": [
+      "Favoritos preservados",
+      "Conclua a migração antes de alterar esta lista."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 103,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1773,
+    "funcao": "clearFavorites",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos preservados\"",
+    "corpo_expr": "\"Não foi possível salvar a lista. \" + gd::persist::describe(error)",
+    "textos_estaticos": [
+      "Favoritos preservados",
+      "Não foi possível salvar a lista. "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 104,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1779,
+    "funcao": "clearFavorites",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Lista de favoritos limpa. Seus arquivos e pastas foram preservados.\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Lista de favoritos limpa. Seus arquivos e pastas foram preservados."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 105,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1785,
+    "funcao": "favoritesList",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Você ainda não tem favoritos.\\nAbra uma pasta e use \\\"Adicionar esta pasta\\\".\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Você ainda não tem favoritos.\nAbra uma pasta e use \"Adicionar esta pasta\"."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 106,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1789,
+    "funcao": "favoritesList",
+    "tipo": "modal",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Toque em uma pasta para escolher o que fazer.\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Toque em uma pasta para escolher o que fazer."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 107,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1793,
+    "funcao": "favoritesList",
+    "tipo": "modal",
+    "titulo_expr": "baseName(g_favs[r])",
+    "corpo_expr": "g_favs[r]",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [
+      "Ir para a pasta",
+      "Remover dos favoritos",
+      "Cancelar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 108,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1806,
+    "funcao": "historyList",
+    "tipo": "message",
+    "titulo_expr": "\"Pastas recentes\"",
+    "corpo_expr": "\"Ainda não há pastas recentes.\"",
+    "textos_estaticos": [
+      "Pastas recentes",
+      "Ainda não há pastas recentes."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 109,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1811,
+    "funcao": "historyList",
+    "tipo": "modal",
+    "titulo_expr": "\"Pastas recentes\"",
+    "corpo_expr": "\"Toque em uma pasta para ir até ela.\"",
+    "textos_estaticos": [
+      "Pastas recentes",
+      "Toque em uma pasta para ir até ela."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 110,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1818,
+    "funcao": "historyList",
+    "tipo": "modal",
+    "titulo_expr": "\"Limpar o histórico\"",
+    "corpo_expr": "\"Apagar a lista de pastas recentes?\"",
+    "textos_estaticos": [
+      "Limpar o histórico",
+      "Apagar a lista de pastas recentes?"
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Limpar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 111,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1836,
+    "funcao": "favMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Favoritos e histórico\"",
+    "corpo_expr": "p.drive ? std::string() : \"Pasta atual: \" + p.path",
+    "textos_estaticos": [
+      "Favoritos e histórico",
+      "Pasta atual: "
+    ],
+    "opcoes_estaticas": [
+      "Adicionar esta pasta aos favoritos",
+      "Ver favoritos (",
+      ")",
+      "Pastas recentes (",
+      ")",
+      "Limpar favoritos"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 112,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1843,
+    "funcao": "favMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Só pastas do cartão SD podem ser favoritas.\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Só pastas do cartão SD podem ser favoritas."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 113,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1847,
+    "funcao": "favMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Essa pasta já está nos favoritos.\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Essa pasta já está nos favoritos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 114,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1852,
+    "funcao": "favMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Favoritos\"",
+    "corpo_expr": "\"Pasta adicionada aos favoritos.\"",
+    "textos_estaticos": [
+      "Favoritos",
+      "Pasta adicionada aos favoritos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 115,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1870,
+    "funcao": "sortMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Ordenar e buscar\"",
+    "corpo_expr": "\"Ordem atual: \" + p.sortLabel() + (p.filter.empty() ? \"\" : \"\\nBusca: \" + p.filter) +\n                          (p.sortMode == 1 ? \"\\n\" + p.sizeSummary() : \"\")",
+    "textos_estaticos": [
+      "Ordenar e buscar",
+      "Ordem atual: ",
+      "",
+      "\nBusca: ",
+      "\n",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Ordenar por nome",
+      "Ordenar por tamanho",
+      "Ordenar por data",
+      "Ordenar por tipo",
+      "Inverter a ordem",
+      "Buscar por nome...",
+      "Limpar a busca",
+      "Atualizar as listas",
+      "Detalhes de tamanhos (somente leitura)"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 116,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1898,
+    "funcao": "sortMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Diagnóstico de tamanhos\"",
+    "corpo_expr": "p.path + \"\\n\" + p.sortLabel() + \"\\n\" + p.sizeSummary(true)",
+    "textos_estaticos": [
+      "Diagnóstico de tamanhos",
+      "\n",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 117,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1920,
+    "funcao": "selectionMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Seleção múltipla\"",
+    "corpo_expr": "std::to_string(p.marks.size()) + \" marcado(s) / \" +\n                               std::to_string(p.items.size()) + \" item(ns) visíveis\"",
+    "textos_estaticos": [
+      "Seleção múltipla",
+      " marcado(s) / ",
+      " item(ns) visíveis"
+    ],
+    "opcoes_estaticas": [
+      "Marcar todos os itens visíveis",
+      "Marcar somente arquivos",
+      "Marcar somente pastas",
+      "Inverter marcação visível",
+      "Limpar todas as marcações"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 118,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1963,
+    "funcao": "enqueueTransfer",
+    "tipo": "message",
+    "titulo_expr": "\"Fila local\"",
+    "corpo_expr": "\"A fila aceita apenas transferências entre pastas do cartão SD nesta versão. Para Google Drive, use a operação direta.\"",
+    "textos_estaticos": [
+      "Fila local",
+      "A fila aceita apenas transferências entre pastas do cartão SD nesta versão. Para Google Drive, use a operação direta."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 119,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1967,
+    "funcao": "enqueueTransfer",
+    "tipo": "message",
+    "titulo_expr": "\"Fila\"",
+    "corpo_expr": "\"Selecione um arquivo ou pasta primeiro.\"",
+    "textos_estaticos": [
+      "Fila",
+      "Selecione um arquivo ou pasta primeiro."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 120,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1969,
+    "funcao": "enqueueTransfer",
+    "tipo": "message",
+    "titulo_expr": "\"Fila\"",
+    "corpo_expr": "\"Abra pastas diferentes nos dois painéis.\"",
+    "textos_estaticos": [
+      "Fila",
+      "Abra pastas diferentes nos dois painéis."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 121,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1972,
+    "funcao": "enqueueTransfer",
+    "tipo": "message",
+    "titulo_expr": "\"Fila cheia\"",
+    "corpo_expr": "\"Execute ou limpe a fila antes de adicionar mais tarefas.\"",
+    "textos_estaticos": [
+      "Fila cheia",
+      "Execute ou limpe a fila antes de adicionar mais tarefas."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 122,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1980,
+    "funcao": "enqueueTransfer",
+    "tipo": "message",
+    "titulo_expr": "\"Adicionado à fila\"",
+    "corpo_expr": "std::to_string(chosen.size()) + \" item(ns). Tarefas na fila: \" + std::to_string(g_transferQueue.size()) + \". Nenhum arquivo foi alterado.\"",
+    "textos_estaticos": [
+      "Adicionado à fila",
+      " item(ns). Tarefas na fila: ",
+      ". Nenhum arquivo foi alterado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 123,
+    "arquivo": "src/app/main.cpp",
+    "linha": 1984,
+    "funcao": "runTransferQueue",
+    "tipo": "message",
+    "titulo_expr": "\"Fila vazia\"",
+    "corpo_expr": "\"Adicione tarefas antes de executar.\"",
+    "textos_estaticos": [
+      "Fila vazia",
+      "Adicione tarefas antes de executar."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 124,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2013,
+    "funcao": "runTransferQueue",
+    "tipo": "message",
+    "titulo_expr": "\"Fila interrompida\"",
+    "corpo_expr": "std::to_string(finished) + \" tarefa(s) concluída(s). A tarefa interrompida e as restantes continuam na fila. Confira os arquivos antes de tentar novamente.\"",
+    "textos_estaticos": [
+      "Fila interrompida",
+      " tarefa(s) concluída(s). A tarefa interrompida e as restantes continuam na fila. Confira os arquivos antes de tentar novamente."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 125,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2015,
+    "funcao": "runTransferQueue",
+    "tipo": "message",
+    "titulo_expr": "\"Fila concluída\"",
+    "corpo_expr": "std::to_string(finished) + \" tarefa(s) processada(s).\"",
+    "textos_estaticos": [
+      "Fila concluída",
+      " tarefa(s) processada(s)."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 126,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2025,
+    "funcao": "transferQueueMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Fila de transferências\"",
+    "corpo_expr": "std::to_string(g_transferQueue.size()) + \" tarefa(s) pendente(s) / limite 20\"",
+    "textos_estaticos": [
+      "Fila de transferências",
+      " tarefa(s) pendente(s) / limite 20"
+    ],
+    "opcoes_estaticas": [
+      "Adicionar cópia do painel ativo",
+      "Adicionar movimentação do painel ativo",
+      "Executar fila",
+      "Ver tarefas pendentes",
+      "Limpar fila (sem apagar arquivos)"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 127,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2039,
+    "funcao": "transferQueueMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Fila vazia\"",
+    "corpo_expr": "\"Nenhuma tarefa pendente.\"",
+    "textos_estaticos": [
+      "Fila vazia",
+      "Nenhuma tarefa pendente."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 128,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2048,
+    "funcao": "transferQueueMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Tarefas pendentes\"",
+    "corpo_expr": "\"A fila é temporária e não persiste após fechar o aplicativo.\"",
+    "textos_estaticos": [
+      "Tarefas pendentes",
+      "A fila é temporária e não persiste após fechar o aplicativo."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 129,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2051,
+    "funcao": "transferQueueMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Limpar fila\"",
+    "corpo_expr": "\"Descartar tarefas pendentes? Nenhum arquivo será apagado.\"",
+    "textos_estaticos": [
+      "Limpar fila",
+      "Descartar tarefas pendentes? Nenhum arquivo será apagado."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Limpar fila"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 130,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2054,
+    "funcao": "transferQueueMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Fila limpa\"",
+    "corpo_expr": "\"Todas as tarefas pendentes foram descartadas.\"",
+    "textos_estaticos": [
+      "Fila limpa",
+      "Todas as tarefas pendentes foram descartadas."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 131,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2061,
+    "funcao": "networkDiagnostic",
+    "tipo": "message",
+    "titulo_expr": "\"Diagnóstico de rede\"",
+    "corpo_expr": "wifi::diagnostics() + \"\\nDrive: preparação em segundo plano.\"",
+    "textos_estaticos": [
+      "Diagnóstico de rede",
+      "\nDrive: preparação em segundo plano."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 132,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2063,
+    "funcao": "networkDiagnostic",
+    "tipo": "message",
+    "titulo_expr": "\"Diagnóstico FTP / Drive\"",
+    "corpo_expr": "wifi::diagnostics() + \"\\nDrive: \" + gd::networkDiagnostics()",
+    "textos_estaticos": [
+      "Diagnóstico FTP / Drive",
+      "\nDrive: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 133,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2070,
+    "funcao": "wifiMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Servidor FTP\"",
+    "corpo_expr": "\"Porta 2121. Acesso anônimo sem TLS, apenas na rede confiável.\\n\"\n                      \"O destino é o CWD enviado pelo cliente FTP; os painéis não escolhem a pasta remota.\"",
+    "textos_estaticos": [
+      "Servidor FTP",
+      "Porta 2121. Acesso anônimo sem TLS, apenas na rede confiável.\n",
+      "O destino é o CWD enviado pelo cliente FTP; os painéis não escolhem a pasta remota."
+    ],
+    "opcoes_estaticas": [
+      "Iniciar servidor FTP",
+      "Diagnóstico FTP",
+      "Voltar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 134,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2081,
+    "funcao": "wifiMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Autorizar FTP\"",
+    "corpo_expr": "\"Ativar acesso de leitura e gravação ao cartão SD, sem senha?\\nUse apenas Wi-Fi \"\n                      \"confiável.\"",
+    "textos_estaticos": [
+      "Autorizar FTP",
+      "Ativar acesso de leitura e gravação ao cartão SD, sem senha?\nUse apenas Wi-Fi ",
+      "confiável."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Iniciar FTP"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 135,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2088,
+    "funcao": "wifiMenu",
+    "tipo": "message",
+    "titulo_expr": "\"FTP indisponível\"",
+    "corpo_expr": "error",
+    "textos_estaticos": [
+      "FTP indisponível"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 136,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2091,
+    "funcao": "wifiMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Servidor FTP ativo\"",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Servidor FTP ativo",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Manter ativo / Voltar",
+      "Parar servidor FTP",
+      "Diagnóstico FTP"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 137,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2097,
+    "funcao": "wifiMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Parar servidor FTP\"",
+    "corpo_expr": "\"Clientes conectados: \" + std::to_string(wifi::activeClients()) +\n                              \". Parar pode interromper transferências desses clientes. O Drive permanece \"\n                              \"separado.\"",
+    "textos_estaticos": [
+      "Parar servidor FTP",
+      "Clientes conectados: ",
+      ". Parar pode interromper transferências desses clientes. O Drive permanece ",
+      "separado."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Parar FTP"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 138,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2116,
+    "funcao": "downloadsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Downloads do Drive\"",
+    "corpo_expr": "wrapText(gd::lastError(), 48)",
+    "textos_estaticos": [
+      "Downloads do Drive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 139,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2124,
+    "funcao": "downloadsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Downloads do Drive\"",
+    "corpo_expr": "\"Nenhum download pendente desta conta.\"",
+    "textos_estaticos": [
+      "Downloads do Drive",
+      "Nenhum download pendente desta conta."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 140,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2133,
+    "funcao": "downloadsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Downloads do Drive\"",
+    "corpo_expr": "\"Tarefas desta conta: \" + std::to_string(jobs.size()) +\n                                 \"\\nRegistros com diagnóstico: \" + std::to_string(issues.size()) +\n                                 \". Nenhum dado é excluído.\"",
+    "textos_estaticos": [
+      "Downloads do Drive",
+      "Tarefas desta conta: ",
+      "\nRegistros com diagnóstico: ",
+      ". Nenhum dado é excluído."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 141,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2142,
+    "funcao": "downloadsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Diagnóstico dos downloads\"",
+    "corpo_expr": "details",
+    "textos_estaticos": [
+      "Diagnóstico dos downloads"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 142,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2147,
+    "funcao": "downloadsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Download do Google Drive\"",
+    "corpo_expr": "\"Direção: Google Drive → microSD\\nOrigem: arquivo remoto \" + job.id +\n                      \"\\nDestino: \" + job.destination + \"\\nEstado: \" + gd::downloads::label(job.state) +\n                      \"\\nProgresso validado: \" + fmtSize(job.offset) + \" / \" + fmtSize(job.remote.size)",
+    "textos_estaticos": [
+      "Download do Google Drive",
+      "Direção: Google Drive → microSD\nOrigem: arquivo remoto ",
+      "\nDestino: ",
+      "\nEstado: ",
+      "\nProgresso validado: ",
+      " / "
+    ],
+    "opcoes_estaticas": [
+      "Continuar",
+      "Cancelar tarefa",
+      "Voltar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 143,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2170,
+    "funcao": "downloadsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Downloads do Drive\"",
+    "corpo_expr": "ok ? \"Download concluido e verificado.\" : wrapText(gd::lastError(), 48)",
+    "textos_estaticos": [
+      "Downloads do Drive",
+      "Download concluido e verificado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 144,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2174,
+    "funcao": "downloadsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Downloads do Drive\"",
+    "corpo_expr": "ok ? \"Tarefa cancelada. O parcial foi preservado; nao sera retomado automaticamente.\"\n                       : wrapText(gd::lastError(), 48)",
+    "textos_estaticos": [
+      "Downloads do Drive",
+      "Tarefa cancelada. O parcial foi preservado; nao sera retomado automaticamente."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 145,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2226,
+    "funcao": "logsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Migração e logs\"",
+    "corpo_expr": "\"Consulte a sessão ou verifique a organização dos dados.\"",
+    "textos_estaticos": [
+      "Migração e logs",
+      "Consulte a sessão ou verifique a organização dos dados."
+    ],
+    "opcoes_estaticas": [
+      "Dados da sessão",
+      "Verificar migração",
+      "Detalhes técnicos"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 146,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2232,
+    "funcao": "logsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Dados da sessão\"",
+    "corpo_expr": "sessionText()",
+    "textos_estaticos": [
+      "Dados da sessão"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 147,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2234,
+    "funcao": "logsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Detalhes técnicos\"",
+    "corpo_expr": "sessionText() + \"\\nRaiz: \" + sfm::paths::kAppRoot + \"\\nNRO: \" + g_executable +\n                        \"\\nLogger errno=\" + std::to_string(sfm_diag::lastErrorCode()) +\n                        \"\\nMigração: \" + g_migrationState.stage +\n                        \" errno=\" + std::to_string(g_migrationState.code) + \"\\n\" + g_migrationState.detail",
+    "textos_estaticos": [
+      "Detalhes técnicos",
+      "\nRaiz: ",
+      "\nNRO: ",
+      "\nLogger errno=",
+      "\nMigração: ",
+      " errno=",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 148,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2240,
+    "funcao": "logsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Verificação adiada\"",
+    "corpo_expr": "\"Aguarde o fim da preparação do Drive antes de verificar a migração.\"",
+    "textos_estaticos": [
+      "Verificação adiada",
+      "Aguarde o fim da preparação do Drive antes de verificar a migração."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 149,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2251,
+    "funcao": "logsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Verificação da migração\"",
+    "corpo_expr": "migrationSummary(state)",
+    "textos_estaticos": [
+      "Verificação da migração"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 150,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2255,
+    "funcao": "executablePath",
+    "tipo": "message",
+    "titulo_expr": "\"Caminho do NRO em execução\"",
+    "corpo_expr": "g_executable",
+    "textos_estaticos": [
+      "Caminho do NRO em execução"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 151,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2259,
+    "funcao": "buildMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Versao e diagnostico do NRO\"",
+    "corpo_expr": "std::string(\"Versao compilada: \") + SFM_VERSION + \"\\nBuild: \" + SFM_BUILD_ID +\n                               \"\\nÚltimo Y: \" + g_lastShortcut + \"\\nOrdenação: \" + g_lastSort",
+    "textos_estaticos": [
+      "Versao e diagnostico do NRO",
+      "Versao compilada: ",
+      "\nBuild: ",
+      "\nÚltimo Y: ",
+      "\nOrdenação: "
+    ],
+    "opcoes_estaticas": [
+      "Caminho em execucao",
+      "Conferir copias no SD",
+      "Voltar",
+      "Migração e logs"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 152,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2274,
+    "funcao": "buildMenu",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Verificação de executáveis\", \"Conferindo as cópias encontradas\", \"Esta etapa apenas lê os arquivos.\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Verificação de executáveis",
+      "Conferindo as cópias encontradas",
+      "Esta etapa apenas lê os arquivos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 153,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2280,
+    "funcao": "buildMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Copias do aplicativo\"",
+    "corpo_expr": "scan.limited || scan.cancelled\n                            ? \"Busca incompleta; nenhum NRO identificado na parte examinada.\"\n                            : \"Nenhum NRO identificado em sdmc:/switch.\"",
+    "textos_estaticos": [
+      "Copias do aplicativo",
+      "Busca incompleta; nenhum NRO identificado na parte examinada.",
+      "Nenhum NRO identificado em sdmc:/switch."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 154,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2292,
+    "funcao": "buildMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Copias do aplicativo\"",
+    "corpo_expr": "scan.limited || scan.cancelled ? \"Busca limitada/cancelada; arquivos preservados.\"\n                                                         : \"Somente leitura; nenhuma copia e excluida.\"",
+    "textos_estaticos": [
+      "Copias do aplicativo",
+      "Busca limitada/cancelada; arquivos preservados.",
+      "Somente leitura; nenhuma copia e excluida."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 155,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2304,
+    "funcao": "buildMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Metadados da copia\"",
+    "corpo_expr": "\"Caminho: \" + copy.path + \"\\nNACP: \" + copy.version + \"\\nBuild: \" + copy.build +\n                                \"\\nSHA-256 (somente leitura):\\n\" +\n                                (hashed ? hash.substr(0, 32) + \"\\n\" + hash.substr(32) : \"Falha: \" + error)",
+    "textos_estaticos": [
+      "Metadados da copia",
+      "Caminho: ",
+      "\nNACP: ",
+      "\nBuild: ",
+      "\nSHA-256 (somente leitura):\n",
+      "\n",
+      "Falha: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 156,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2350,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Consulta não executada\"",
+    "corpo_expr": "error + \"\\n\" + sfm::updates::checkSummary(g_updates.status(), false)",
+    "textos_estaticos": [
+      "Consulta não executada",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 157,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2356,
+    "funcao": "performUpdateAction",
+    "tipo": "modal",
+    "titulo_expr": "\"Verificar atualizações\"",
+    "corpo_expr": "updateSimple(true)",
+    "textos_estaticos": [
+      "Verificar atualizações"
+    ],
+    "opcoes_estaticas": [
+      "Voltar",
+      "Informações técnicas",
+      "Cancelar tarefa"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 158,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2361,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Informações técnicas\"",
+    "corpo_expr": "updateMenuText()",
+    "textos_estaticos": [
+      "Informações técnicas"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 159,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2368,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Notas da versão\"",
+    "corpo_expr": "notes",
+    "textos_estaticos": [
+      "Notas da versão"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 160,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2370,
+    "funcao": "performUpdateAction",
+    "tipo": "modal",
+    "titulo_expr": "\"Baixar atualização\"",
+    "corpo_expr": "\"Baixar NRO e auxiliar do canal escolhido?\\nO NRO instalado sera preservado.\"",
+    "textos_estaticos": [
+      "Baixar atualização",
+      "Baixar NRO e auxiliar do canal escolhido?\nO NRO instalado sera preservado."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Baixar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 161,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2374,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Atualizações\"",
+    "corpo_expr": "wrapText(error, 48)",
+    "textos_estaticos": [
+      "Atualizações"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 162,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2381,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Instalação bloqueada\"",
+    "corpo_expr": "wrapText(error.empty() ? \"Launcher sem suporte seguro a proximo NRO\" : error, 48)",
+    "textos_estaticos": [
+      "Instalação bloqueada",
+      "Launcher sem suporte seguro a proximo NRO"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 163,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2384,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Atualizações\"",
+    "corpo_expr": "\"Tarefa nao e uma versao mais nova; downgrade automatico bloqueado.\"",
+    "textos_estaticos": [
+      "Atualizações",
+      "Tarefa nao e uma versao mais nova; downgrade automatico bloqueado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 164,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2386,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Canal diferente\"",
+    "corpo_expr": "\"Mude explicitamente para o canal da tarefa antes de instalar.\"",
+    "textos_estaticos": [
+      "Canal diferente",
+      "Mude explicitamente para o canal da tarefa antes de instalar."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 165,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2387,
+    "funcao": "performUpdateAction",
+    "tipo": "modal",
+    "titulo_expr": "choice == 4 ? \"Recuperar versão anterior\" : \"Instalar atualização\"",
+    "corpo_expr": "\"O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara \"\n                       \"backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem \"\n                       \"homologacao fisica.\"",
+    "textos_estaticos": [
+      "Recuperar versão anterior",
+      "Instalar atualização",
+      "O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara ",
+      "backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem ",
+      "homologacao fisica."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Confirmar"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 166,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2394,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Auxiliar inválido\"",
+    "corpo_expr": "wrapText(error, 48)",
+    "textos_estaticos": [
+      "Auxiliar inválido"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 167,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2408,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Rollback\"",
+    "corpo_expr": "wrapText(error, 48)",
+    "textos_estaticos": [
+      "Rollback"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 168,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2417,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Atualizações\"",
+    "corpo_expr": "wrapText(error, 48)",
+    "textos_estaticos": [
+      "Atualizações"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 169,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2419,
+    "funcao": "performUpdateAction",
+    "tipo": "modal",
+    "titulo_expr": "\"Canal de atualização\"",
+    "corpo_expr": "\"ESTÁVEL: somente versoes homologadas.\\nEXPERIMENTAL: pode conter falhas e \"\n                            \"nao e homologado no Lite.\"",
+    "textos_estaticos": [
+      "Canal de atualização",
+      "ESTÁVEL: somente versoes homologadas.\nEXPERIMENTAL: pode conter falhas e ",
+      "nao e homologado no Lite."
+    ],
+    "opcoes_estaticas": [
+      "Manter atual",
+      "ESTÁVEL",
+      "EXPERIMENTAL"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 170,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2425,
+    "funcao": "performUpdateAction",
+    "tipo": "message",
+    "titulo_expr": "\"Atualizações\"",
+    "corpo_expr": "wrapText(error, 48)",
+    "textos_estaticos": [
+      "Atualizações"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 171,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2435,
+    "funcao": "updatesMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Atualizações\"",
+    "corpo_expr": "updateSimple()",
+    "textos_estaticos": [
+      "Atualizações"
+    ],
+    "opcoes_estaticas": [
+      "Verificar atualizações",
+      "Canal de atualização",
+      "Histórico e novidades",
+      "Verificação automática: ",
+      "ativada",
+      "desativada",
+      "Gerenciar download e instalação",
+      "Informações técnicas"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 172,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2452,
+    "funcao": "updatesMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Informações técnicas\"",
+    "corpo_expr": "updateMenuText()",
+    "textos_estaticos": [
+      "Informações técnicas"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 173,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2456,
+    "funcao": "updatesMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Download e instalação\"",
+    "corpo_expr": "g_updates.status().state",
+    "textos_estaticos": [
+      "Download e instalação"
+    ],
+    "opcoes_estaticas": [
+      "Baixar versão disponível",
+      "Instalar download verificado",
+      "Recuperar versão anterior",
+      "Cancelar tarefa"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 174,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2482,
+    "funcao": "extractSelectedZips",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "\"Baixe os arquivos para o microSD antes de extrair.\"",
+    "textos_estaticos": [
+      "ZIP",
+      "Baixe os arquivos para o microSD antes de extrair."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 175,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2488,
+    "funcao": "extractSelectedZips",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "\"A extração em lote exige somente arquivos .zip.\"",
+    "textos_estaticos": [
+      "ZIP",
+      "A extração em lote exige somente arquivos .zip."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 176,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2493,
+    "funcao": "extractSelectedZips",
+    "tipo": "modal",
+    "titulo_expr": "\"Extrair ZIP\" + std::string(sources.size() > 1 ? \"s\" : \"\")",
+    "corpo_expr": "std::to_string(sources.size()) + \" arquivo(s). Cada ZIP será extraído em pasta própria.\\nEscolha o destino.\"",
+    "textos_estaticos": [
+      "Extrair ZIP",
+      "s",
+      "",
+      " arquivo(s). Cada ZIP será extraído em pasta própria.\nEscolha o destino."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Na pasta do painel ativo",
+      "Na pasta do outro painel"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 177,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2498,
+    "funcao": "extractSelectedZips",
+    "tipo": "message",
+    "titulo_expr": "\"ZIP\"",
+    "corpo_expr": "\"A pasta de destino precisa estar no microSD.\"",
+    "textos_estaticos": [
+      "ZIP",
+      "A pasta de destino precisa estar no microSD."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 178,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2522,
+    "funcao": "filesAndFoldersMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Arquivos e pastas\"",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Arquivos e pastas",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Nova pasta",
+      "Espaço total e livre do microSD",
+      "Analisar espaço desta pasta",
+      "Caminho do painel ativo",
+      "Alternar microSD / Google Drive neste painel"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 179,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2533,
+    "funcao": "filesAndFoldersMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Espaço do microSD\"",
+    "corpo_expr": "\"Total: \" + fmtSize(g_total) + \"\\nLivre: \" + fmtSize(g_free) +\n                        \"\\nOcupado: \" + fmtSize(g_total >= g_free ? g_total - g_free : 0)",
+    "textos_estaticos": [
+      "Espaço do microSD",
+      "Total: ",
+      "\nLivre: ",
+      "\nOcupado: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 180,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2539,
+    "funcao": "filesAndFoldersMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Pasta atual\"",
+    "corpo_expr": "panes[active].path",
+    "textos_estaticos": [
+      "Pasta atual"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 181,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2556,
+    "funcao": "transfersMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Transferências\"",
+    "corpo_expr": "status",
+    "textos_estaticos": [
+      "Transferências"
+    ],
+    "opcoes_estaticas": [
+      "Servidor FTP (Wi-Fi)",
+      "Google Drive e conta",
+      "Downloads do Google Drive",
+      "Fila local de cópias e movimentos",
+      "Atividades e direções"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 182,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2572,
+    "funcao": "transfersMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Atividades e direções\"",
+    "corpo_expr": "\"FTP: aparelho ↔ microSD; pasta escolhida pelo cliente.\\nEstado: \" +\n                        std::string(wifi::running() ? \"ativo\" : \"desligado\") +\n                        \"; recebidos/enviados no serviço: \" + fmtSize(wifi::bytesTransferred()) +\n                        \".\\nDrive: nuvem → microSD (download) ou microSD → nuvem (upload). Downloads \"\n                        \"recuperáveis ficam na lista do Drive; uploads são diretos.\\nFila local: microSD → \"\n                        \"microSD; \" +\n                        std::to_string(g_transferQueue.size()) +\n                        \" tarefa(s) preparada(s). Só avança ao executar.\\nSão três estruturas separadas, sem \"\n                        \"progresso global unificado.\"",
+    "textos_estaticos": [
+      "Atividades e direções",
+      "FTP: aparelho ↔ microSD; pasta escolhida pelo cliente.\nEstado: ",
+      "ativo",
+      "desligado",
+      "; recebidos/enviados no serviço: ",
+      ".\nDrive: nuvem → microSD (download) ou microSD → nuvem (upload). Downloads ",
+      "recuperáveis ficam na lista do Drive; uploads são diretos.\nFila local: microSD → ",
+      "microSD; ",
+      " tarefa(s) preparada(s). Só avança ao executar.\nSão três estruturas separadas, sem ",
+      "progresso global unificado."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 183,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2617,
+    "funcao": "~Reset",
+    "tipo": "modal",
+    "titulo_expr": "\"Menu rápido\"",
+    "corpo_expr": "operationActive ? \"Há uma operação em andamento. Abrir este menu não a cancela.\"\n                                           : \"Escolha um serviço ou saia com confirmação.\"",
+    "textos_estaticos": [
+      "Menu rápido",
+      "Há uma operação em andamento. Abrir este menu não a cancela.",
+      "Escolha um serviço ou saia com confirmação."
+    ],
+    "opcoes_estaticas": [
+      "Servidor FTP (",
+      "ativo",
+      "desligado",
+      ")",
+      "Sair do aplicativo"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 184,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2629,
+    "funcao": "~Reset",
+    "tipo": "message",
+    "titulo_expr": "\"Operação em andamento\"",
+    "corpo_expr": "\"O acesso ao Drive estará disponível quando a operação atual terminar. Você pode \"\n                        \"voltar sem interrompê-la, ou usar o cancelamento indicado na tela da operação.\"",
+    "textos_estaticos": [
+      "Operação em andamento",
+      "O acesso ao Drive estará disponível quando a operação atual terminar. Você pode ",
+      "voltar sem interrompê-la, ou usar o cancelamento indicado na tela da operação."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 185,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2644,
+    "funcao": "organizationMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Organização\"",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Organização",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Ordenar e pesquisar",
+      "Favoritos e histórico",
+      "Atualizar painéis",
+      "Seleção avançada"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 186,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2676,
+    "funcao": "aboutScreen",
+    "tipo": "drawAbout",
+    "titulo_expr": "{SFM_VERSION, SFM_BUILD_ID,\n            g_updates.prefs().channel == \"stable\" ? \"ESTÁVEL\" : \"EXPERIMENTAL\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "stable",
+      "ESTÁVEL",
+      "EXPERIMENTAL"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 187,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2684,
+    "funcao": "systemMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Sistema\"",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Sistema",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Atualizações",
+      "Versão e diagnósticos"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 188,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2700,
+    "funcao": "globalMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Menu — v\" SFM_VERSION",
+    "corpo_expr": "\"\"",
+    "textos_estaticos": [
+      "Menu — v",
+      ""
+    ],
+    "opcoes_estaticas": [
+      "Arquivos e pastas",
+      "Transferências",
+      "Organização",
+      "Sistema",
+      "Sobre",
+      "Sair do aplicativo"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 189,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2752,
+    "funcao": "actionsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Ações — seleção\"",
+    "corpo_expr": "std::to_string(state.selected) + \" item(ns) selecionado(s)\"",
+    "textos_estaticos": [
+      "Ações — seleção",
+      " item(ns) selecionado(s)"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 190,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2758,
+    "funcao": "actionsMenu",
+    "tipo": "message",
+    "titulo_expr": "\"Seleção alterada\"",
+    "corpo_expr": "\"A lista mudou. Selecione novamente antes de executar.\"",
+    "textos_estaticos": [
+      "Seleção alterada",
+      "A lista mudou. Selecione novamente antes de executar."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 191,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2772,
+    "funcao": "actionsMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Compactar em ZIP\"",
+    "corpo_expr": "\"Escolha o modo de compactação\"",
+    "textos_estaticos": [
+      "Compactar em ZIP",
+      "Escolha o modo de compactação"
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Rápida",
+      "Sem compressão"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 192,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2887,
+    "funcao": "initializeLocalUi",
+    "tipo": "modal",
+    "titulo_expr": "\"Preparação dos dados não concluída\"",
+    "corpo_expr": "migrationSummary(migration)",
+    "textos_estaticos": [
+      "Preparação dos dados não concluída"
+    ],
+    "opcoes_estaticas": [
+      "Continuar no aplicativo",
+      "Detalhes técnicos"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 193,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2889,
+    "funcao": "initializeLocalUi",
+    "tipo": "message",
+    "titulo_expr": "\"Detalhes técnicos\"",
+    "corpo_expr": "\"Etapa: \" + migration.stage + \"\\nerrno=\" +\n                                  std::to_string(migration.code) + \"\\n\" + migration.detail",
+    "textos_estaticos": [
+      "Detalhes técnicos",
+      "Etapa: ",
+      "\nerrno=",
+      "\n"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 194,
+    "arquivo": "src/app/main.cpp",
+    "linha": 2957,
+    "funcao": "main",
+    "tipo": "message",
+    "titulo_expr": "\"Auxiliar nao iniciado\"",
+    "corpo_expr": "wrapText(error+\". O NRO instalado permanece intacto.\",48)",
+    "textos_estaticos": [
+      "Auxiliar nao iniciado",
+      ". O NRO instalado permanece intacto."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 195,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 32,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Sobre o Switch File Manager\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Sobre o Switch File Manager"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 196,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 35,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Gerenciador de arquivos para Nintendo Switch\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Gerenciador de arquivos para Nintendo Switch"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 197,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 37,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Dois painéis | microSD | FTP | ZIP\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Dois painéis | microSD | FTP | ZIP"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 198,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 38,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Google Drive experimental\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Google Drive experimental"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 199,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 39,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Desenvolvedor: TemudjinBR\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Desenvolvedor: TemudjinBR"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 200,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 40,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Versão: \" + info.version + \" (experimental)\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Versão: ",
+      " (experimental)"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 201,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 41,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Build: \" + info.build",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Build: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 202,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 42,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Canal de atualizações: \" + info.updateChannel",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Canal de atualizações: "
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 203,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 43,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"github.com/TemudjinBR/switch-file-manager\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "github.com/TemudjinBR/switch-file-manager"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 204,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 47,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Apoie o desenvolvimento\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Apoie o desenvolvimento"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 205,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 48,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Contribuição voluntária, no valor que você escolher.\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Contribuição voluntária, no valor que você escolher."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 206,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 50,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"O aplicativo continua gratuito, com todos os recursos.\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "O aplicativo continua gratuito, com todos os recursos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 207,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 52,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"Beneficiário: Flavio Hessnauer Filho\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Beneficiário: Flavio Hessnauer Filho"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 208,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 53,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"QR Pix original. Confira o destinatário no seu banco.\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "QR Pix original. Confira o destinatário no seu banco."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 209,
+    "arquivo": "src/ui/about_view.cpp",
+    "linha": 56,
+    "funcao": "drawAbout",
+    "tipo": "drawText",
+    "titulo_expr": "\"B  Voltar\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "B  Voltar"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 210,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 166,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "textWidth(fL, title_) > width - 56 ? \"Detalhes\" : title_",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Detalhes"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 211,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 167,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"Página \" + std::to_string(page + 1) + \"/\" + std::to_string(pages.size())",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Página ",
+      "/"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 212,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 177,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "row.text",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 213,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 181,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"O QUE ESTA OPÇÃO FAZ\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "O QUE ESTA OPÇÃO FAZ"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 214,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 187,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "lines[i]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 215,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 189,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 216,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 191,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"B  Voltar\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "B  Voltar"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 217,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 193,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"← Anterior\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "← Anterior"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 218,
+    "arquivo": "src/ui/dialog.cpp",
+    "linha": 195,
+    "funcao": "Dialog::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"Próxima →\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Próxima →"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 219,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 91,
+    "funcao": "Guide::draw",
+    "tipo": "drawText",
+    "titulo_expr": "chapter < 0 ? \"Ajuda e atalhos\" : chapters[chapter].first",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Ajuda e atalhos"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 220,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 92,
+    "funcao": "Guide::draw",
+    "tipo": "drawText",
+    "titulo_expr": "chapter < 0 ? \"Escolha um cartão. Você pode ler sem alterar seus arquivos.\" : keys[chapter]",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Escolha um cartão. Você pode ler sem alterar seus arquivos."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 221,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 100,
+    "funcao": "Guide::draw",
+    "tipo": "drawText",
+    "titulo_expr": "topics[i]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 222,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 104,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "lines[row]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 223,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 111,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "section.heading",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 224,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 113,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "section.lines[i]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 225,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 116,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "\"Página \" + std::to_string(page + 1) + \"/\" + std::to_string(pages.size())",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Página ",
+      "/"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 226,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 120,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "\"← Anterior\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "← Anterior"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 227,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 121,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "\"Próxima →\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Próxima →"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 228,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 124,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "chapter < 0 ? \"B  Voltar\" : \"B  Assuntos\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "B  Voltar",
+      "B  Assuntos"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 229,
+    "arquivo": "src/ui/guide.cpp",
+    "linha": 125,
+    "funcao": "wrapMeasured",
+    "tipo": "drawText",
+    "titulo_expr": "chapter < 0 ? \"A abrir  •  Direcional / analógicos / toque\" : \"←/→ ou ZL/ZR: páginas\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "A abrir  •  Direcional / analógicos / toque",
+      "←/→ ou ZL/ZR: páginas"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 230,
+    "arquivo": "src/ui/menu_view.cpp",
+    "linha": 9,
+    "funcao": "drawFooter",
+    "tipo": "drawText",
+    "titulo_expr": "\"?\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "?"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 231,
+    "arquivo": "src/ui/menu_view.cpp",
+    "linha": 10,
+    "funcao": "drawFooter",
+    "tipo": "drawText",
+    "titulo_expr": "\"Ajuda e atalhos\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Ajuda e atalhos"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 232,
+    "arquivo": "src/ui/menu_view.cpp",
+    "linha": 16,
+    "funcao": "drawFooter",
+    "tipo": "drawText",
+    "titulo_expr": "navigation::footer[i].key",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 233,
+    "arquivo": "src/ui/menu_view.cpp",
+    "linha": 17,
+    "funcao": "drawFooter",
+    "tipo": "drawText",
+    "titulo_expr": "navigation::footer[i].label",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 234,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 97,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "titleLines_[i]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 235,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 102,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "pages[page][i]",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 236,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 110,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "std::to_string(int(ratio * 100)) + \"%\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "%"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 237,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 120,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "text",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 238,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 127,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "std::to_string(page + 1) + \"/\" + std::to_string(pages.size())",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "/"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 239,
+    "arquivo": "src/ui/operation_panel.cpp",
+    "linha": 131,
+    "funcao": "OperationPanel::draw",
+    "tipo": "drawText",
+    "titulo_expr": "\"ZR — Detalhes\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "ZR — Detalhes"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 240,
+    "arquivo": "src/ui/splash_view.cpp",
+    "linha": 10,
+    "funcao": "drawSplash",
+    "tipo": "drawText",
+    "titulo_expr": "\"Switch File Manager\"",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Switch File Manager"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 241,
+    "arquivo": "src/ui/splash_view.cpp",
+    "linha": 11,
+    "funcao": "drawSplash",
+    "tipo": "drawText",
+    "titulo_expr": "phase",
+    "corpo_expr": "",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  }
+]

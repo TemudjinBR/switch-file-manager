@@ -1,0 +1,37 @@
+SWITCH FILE MANAGER — BLOCO 4
+PACOTE DE DECISÃO — 10/11/2026, America/Sao_Paulo
+
+RECOMENDAÇÃO: MANTER BLOQUEADO.
+Estado: PREPARAÇÃO DOCUMENTAL CONCLUÍDA, APLICAÇÃO BLOQUEADA até revisão independente da direção técnica. Nenhuma fase administrativa está autorizada pela produção/publicação destes relatórios.
+
+IDENTIDADES E EVIDÊNCIAS
+main db81e91ff73852a933f8c93a5d4177c3a98de2f0; PR #11 remoto inicial 2258c4997566736006bcf6751600ef055b91b8f0, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. PR #1 head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main; ambos abertos e não merged.
+Fontes/horário detalhados: BLOCO_4_VERIFICACAO_PRE_OPERACIONAL_0.10.21.txt. Procedimento futuro: BLOCO_4_ROTEIRO_JANELA_SEGURANCA_0.10.21.txt, mesma pasta. Link de referência https://github.com/TemudjinBR/switch-file-manager/pull/11 .
+Correção histórica: 2258c499 do Bloco 3 foi produzido localmente e DEPOIS publicado por complemento autorizado. O presente Bloco 4 permite expressamente commit/push normal somente de seus três TXT. Não reescrever os relatórios históricos nem estender essa autorização para outros alvos.
+
+BLOQUEIOS P0 PARA UMA JANELA REAL
+1. Runtime do legado NÃO COMPROVADO: estado enabled/disabled e runs queued/in_progress não verificáveis pela ferramenta disponível. A definição tem push/main, dispatch, escrita e publicação de Release; proteção de branch sozinha não contém isso. Sem consultar/controlar legitimamente o runtime, não começar a janela.
+2. Proteção efetiva NÃO COMPROVADA: resumo da branch protected=false, rulesets=[]; GET detalhado 403 Resource not accessible by integration. Não confundir papel admin do proprietário com acesso administrativo da integração ou ausência universal de controles. Capacidade de inspeção/aplicação/verificação precisa existir legitimamente, sem escrita de teste para descobrir permissão.
+3. Revisor independente elegível/disponível NÃO COMPROVADO: PRs #1 e #11 do autor TemudjinBR, sem reviews ou requested reviewers na consulta; listagem de colaboradores não suportada. Não há prova de ausência total de colaboradores; tampouco prova de revisor disponível. O autor não aprova o próprio PR. Escolher legitimamente pessoa real elegível é pré-condição, sem bypass, aprovação inventada ou redução do requisito.
+4. Dependência circular potencial: desabilitar build.yml pode impedir os mesmos checks tests/build. Reconhecimento de checks já concluídos e validade de revisão após mudanças administrativas são hipóteses ainda não verificadas. Não reativar legado/dispensar check para destravar. Parar e obter desenho de CI seguro independente sob nova autorização, se necessário.
+5. Mutação de main/head/base entre fotografia e execução exige parar/revisar; autorização de janela não libera head diferente ou integração cumulativa não revisada.
+
+DADOS ÚTEIS, SEM INFLAR APROVAÇÃO
+No PR #1 há tests/build success reais, app github-actions (15368), Actions 42271864123. Log mostra checkout de merge sintético 460f60aac461e4500583ac39ccbabf4e531ab5ca, pais main/head esperados e árvore igual ao head nesse snapshot. Isso é evidência de conteúdo atual, não garantia de futuros merges nem autorização. No head documental do PR #11, tests estava em execução e build ainda não constava na consulta inicial; não se inventou conclusão. Contextos obrigatórios propostos: tests e build, não jobs de publicação.
+Repositório público/pessoal com merge commits permitidos; necessidade de revisão independente, enforcement para admins, bloqueio de force-push/deleção, resolução de conversas e ausência de bypass permanecem. strict=false é somente bootstrap condicionado ao congelamento/revisão; strict=true precisa de CI e reconciliação com base atual. Não impor linear history contra a estratégia de merge commits. Verificação detalhada do servidor permanece necessária.
+
+DECISÕES/AUTORIZAÇÕES FUTURAS, SEPARADAS
+A. Direção técnica aceita ou devolve a matriz e o roteiro; proprietário decide a capacidade legítima de execução e a disponibilidade de revisor. Priorizar execução pelo conector/executor autorizado, sem pedir tarefas técnicas manuais quando houver alternativa legítima.
+B. Autorizar expressamente uma janela de contenção para um workflow/ID identificado, incluindo separadamente cancelamento dos runs especificados. Não autorizar desabilitação ampla de Actions ou cancelamentos indiscriminados.
+C. Autorizar a configuração exata de proteção e sua verificação; não aceitar gravação sem prova de eficácia nem ampliar permissões implicitamente.
+D. Só após contenção/proteção/gates verificados, decidir autorização específica de merge do PR #1 e de cada futura integração. #11 não será retargetado diretamente para main. Essa decisão não está concedida agora.
+E. Autorizar separadamente reativação da definição segura já confirmada na main e eventual validação por caminho seguro, com flags de publicação falsas. Não supor replay automático de push ocorrido enquanto desabilitado.
+F. Demais PRs e qualquer publicação exigem decisão própria. Esta entrega não solicita Release, aplicação imediata ou instalação no Switch. Os cinco relatos não substituem homologação integral/autorizações estruturadas.
+
+CONTINGÊNCIA E REVERSIBILIDADE
+Se faltar capacidade/revisor/check reconhecido, manter aplicação bloqueada; não fingir proteção ou contornar ferramenta. As alternativas legítimas são capacidade de acesso autorizada, revisor real elegível ou proposta de CI seguro independente, submetidas a nova decisão. Interface do proprietário é contingência apenas quando o executor não dispõe de caminho legítimo; não se solicita execução manual nesta missão.
+Guardar estado anterior e posterior, SHAs e definição do workflow para revisão. Rollback por correção/revert revisado sob autorização, sem reset/force-push/remoção de tags. Não reativar automaticamente o legado ou reverter #1 integralmente se restaurar publicação automática. Código/segurança de main não é rollback dos dados do SD.
+
+PRESERVAÇÕES E LIMITE DA ENTREGA
+0.10.21 EXPERIMENTAL; 5/5 por relato aprovado do proprietário; não execução Codex, não homologação integral. Testes 6/tamanho e 19/FTP SUSPENSOS, não executar/solicitar. Sem alteração de código, ícone, binário, VERSION, workflows, settings, permissões, secrets, proteção, bases; sem disable/enable/cancel/dispatch, compilação, instalação, merge, squash, rebase destrutivo, force-push, tag ou Release.
+Somente três documentos novos, validações documentais leves e publicação normal na branch codex/inicializacao-drive-0-10-21, após conferir ausência de avanço remoto inesperado. A revisão independente avaliará o pacote; nenhuma próxima ação administrativa é autoexecutada.

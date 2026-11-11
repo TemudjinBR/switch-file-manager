@@ -1,0 +1,2963 @@
+#include "cloud/credential_store.h"
+#include "cloud/session_preparation.h"
+#include "ui/splash_view.h"
+#include "ui/guide.h"
+#include "ui/operation_panel.h"
+#include "storage/migration.h"
+#include "updates/update_service.h"
+// Switch File Manager - interface Commander, dois paineis e operacoes seguras
+// C++ / libnx (renderização por software, sem bibliotecas externas) + Google Drive
+
+#include "diagnostics/build_info.h"
+#include "sfm_diag.h" // SFM_DIAG_0107
+#include "version.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <map>
+#include <set>
+#include <stdint.h>
+#include <string>
+#include <switch.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <unistd.h>
+#include <vector>
+
+#include "core/paths.h"
+#include "security/paths.h"
+#include "storage/filesystem.h"
+#include "storage/operations.h"
+#include "ui/about_view.h"
+#include "ui/context_actions.h"
+#include "ui/dialog.h"
+#include "ui/directional_input.h"
+#include "ui/help.h"
+#include "ui/menu_view.h"
+#include "ui/navigation.h"
+#include "ui/renderer.h"
+using namespace sfm::paths;
+using namespace sfm::storage;
+using namespace sfm::security;
+using namespace sfm::ui;
+#include "gdrive.h"
+#include "zipx.h"
+#include "wifi_transfer.h"
+
+static PadState pad;
+namespace nav = sfm::ui::navigation;
+static nav::Session g_session;
+static nav::MenuStack g_menuStack;
+static bool& g_quit = g_session.quit;
+static bool& g_cancel = g_session.cancel;
+static bool g_exitDialog = false;
+static bool requestExit();
+static void globalMenu();
+static void quickMenu(bool operationActive = false);
+static void helpMenu();
+static bool g_quickOpen = false, g_startupBusy = false;
+static bool awaitDrivePreparation();
+static bool driveNetworkPump();
+static void startDrivePreparation();
+static std::string g_initNotice, g_driveNotice;
+static unsigned g_operationDepth = 0;
+struct OperationScope {
+    OperationScope() { ++g_operationDepth; }
+    ~OperationScope() { --g_operationDepth; }
+};
+static std::string g_updateNotice;
+static sfm::migration::Result g_migrationState;
+static uint64_t g_autoAttempt = 0, g_manualAttempt = 0;
+static std::string updateSimple(bool fresh = false);
+static std::string g_hint;
+static std::string g_lastShortcut = "Nenhum Y observado nesta execução",
+                   g_lastSort = "Nenhuma ordenação nesta execução";
+static std::string g_executable = "indisponivel";
+static sfm::updates::Service g_updates;
+static std::string updateMenuText();
+static u64 g_free = 0, g_total = 0;
+
+// ---------------------------------------------------------------- utilidades
+
+static std::string fmtSize(u64 b) {
+    char buf[32];
+    if (b < 1024ULL) snprintf(buf, sizeof buf, "%llu B", (unsigned long long)b);
+    else if (b < 1024ULL * 1024) snprintf(buf, sizeof buf, "%.1f KB", b / 1024.0);
+    else if (b < 1024ULL * 1024 * 1024) snprintf(buf, sizeof buf, "%.1f MB", b / 1048576.0);
+    else snprintf(buf, sizeof buf, "%.2f GB", b / 1073741824.0);
+    return buf;
+}
+
+static std::string lower(std::string s) {
+    for (auto& c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+static void refreshSpace() {
+    struct statvfs sv;
+    if (statvfs("sdmc:/", &sv) == 0) {
+        g_free = (u64)sv.f_bavail * sv.f_frsize;
+        g_total = (u64)sv.f_blocks * sv.f_frsize;
+    }
+}
+
+// ---------------------------------------------------------------- painéis
+
+// ---------------------------------------------------------------- favoritos e histórico
+
+static std::vector<std::string> g_favs, g_hist;
+static const char *CFG_DIR = sfm::paths::kConfigDir;
+static const int HIST_MAX = 15;
+
+static std::string cfgFile(const char* name) { return std::string(CFG_DIR) + "/" + name; }
+
+static std::vector<std::string> loadLines(const char* name) {
+    std::vector<std::string> v;
+    if (!sfm::paths::storageReady)
+        return v;
+    FILE* f = fopen(cfgFile(name).c_str(), "rb");
+    if (!f) return v;
+    std::string cur;
+    int c;
+    while ((c = fgetc(f)) != EOF) {
+        if (c == '\n') { if (!cur.empty()) v.push_back(cur); cur.clear(); }
+        else if (c != '\r') cur += (char)c;
+    }
+    if (!cur.empty()) v.push_back(cur);
+    fclose(f);
+    return v;
+}
+
+static void saveLines(const char* name, const std::vector<std::string>& v) {
+    if (!sfm::paths::storageReady)
+        return;
+    mkdir("sdmc:/switch", 0777);
+    mkdir(sfm::paths::kAppRoot, 0700);
+    mkdir(CFG_DIR, 0700);
+    FILE* f = fopen(cfgFile(name).c_str(), "wb");
+    if (!f) return;
+    for (auto& l : v) { fputs(l.c_str(), f); fputc('\n', f); }
+    fclose(f);
+}
+
+static void historyAdd(const std::string& path) {
+    if (path == "sdmc:/" || path.compare(0, 5, "sdmc:") != 0) return;
+    if (!g_hist.empty() && g_hist.front() == path) return;
+    g_hist.erase(std::remove(g_hist.begin(), g_hist.end(), path), g_hist.end());
+    g_hist.insert(g_hist.begin(), path);
+    if ((int)g_hist.size() > HIST_MAX) g_hist.resize(HIST_MAX);
+    saveLines("historico.txt", g_hist);
+}
+
+struct Entry {
+    std::string name;
+    std::string key;    // chave única (local: o nome; Drive: o id)
+    std::string id;     // somente no Drive
+    bool dir = false;
+    bool gdoc = false;  // arquivo nativo do Google (Docs, Planilhas...): não baixável
+    u64 size = 0;
+    u64 sizeCatalog = 0;
+    bool sizeKnown = true, sizeChecked = false, sizeDiverged = false;
+    int sizeError = 0;
+    unsigned sizeResult = 0;
+    time_t mtime = 0;
+};
+
+struct Pane;
+static bool driveLoad(Pane& p);
+
+struct Pane {
+    std::string path = "sdmc:/";
+    bool drive = false;
+    std::string driveRootReference = "root", driveRootId;
+    bool driveRootResolved = false, rootBoundaryLogged = false;
+    // A raiz é fixa; a pilha contém somente descendentes.
+    std::vector<std::pair<std::string, std::string>> dstack;  // (id, nome) das pastas abertas no Drive
+    std::vector<Entry> items;
+    int cur = 0, scroll = 0;
+    std::set<std::string> marks;
+    bool contextFocused = false; // seleção por ação do usuário; cursor inicial não conta
+    int sortMode = 0;        // 0 nome, 1 tamanho, 2 data, 3 tipo
+    bool sortDesc = false;
+    std::string filter;      // busca por nome (vazio = sem filtro)
+
+    static std::string extOf(const std::string& n) {
+        size_t d = n.find_last_of('.');
+        return (d == std::string::npos || d == 0) ? std::string() : lower(n.substr(d + 1));
+    }
+    void refreshSizes() {
+        if (drive)
+            return; // Usa os metadados da API; não faz requisições remotas extras.
+        for (auto &item : items) {
+            if (item.dir)
+                continue;
+            int flags = O_RDONLY;
+#ifdef O_NOFOLLOW
+            flags |= O_NOFOLLOW;
+#endif
+            const std::string full = join(path, item.name);
+            int fd = open(full.c_str(), flags);
+            struct stat info {};
+            int cause = fd < 0 ? errno : 0;
+            unsigned result = 0;
+            if (fd >= 0 && fstat(fd, &info) != 0)
+                cause = errno;
+#ifndef HOST_TEST
+            if (cause)
+                result = fsdevGetLastResult();
+#endif
+            if (!cause && (!S_ISREG(info.st_mode) || info.st_size < 0))
+                cause = EINVAL;
+            if (fd >= 0) {
+                int rc = close(fd);
+                if (rc && !cause) {
+                    cause = errno;
+#ifndef HOST_TEST
+                    result = fsdevGetLastResult();
+#endif
+                }
+            }
+            item.sizeChecked = true;
+            item.sizeKnown = !cause;
+            item.sizeError = cause;
+            item.sizeResult = result;
+            if (!cause) {
+                item.size = uint64_t(info.st_size);
+                item.sizeDiverged = item.sizeCatalog != item.size;
+            }
+        }
+    }
+    std::string sizeSummary(bool details = false) const {
+        unsigned files = 0, known = 0, zero = 0, unknown = 0, different = 0;
+        for (const auto &item : items)
+            if (!item.dir) {
+                ++files;
+                if (item.sizeKnown) {
+                    ++known;
+                    zero += item.size == 0;
+                } else
+                    ++unknown;
+                different += item.sizeDiverged;
+            }
+        std::string text = "arquivos=" + std::to_string(files) + " conhecidos=" + std::to_string(known) +
+                           " zeros=" + std::to_string(zero) + " desconhecidos=" + std::to_string(unknown) +
+                           " divergentes=" + std::to_string(different);
+        text += "\nPastas primeiro por nome; arquivos por bytes. Desconhecidos no fim.";
+        text += "\nFoco preservado: posição " + std::to_string(cur + 1) + "; início visível " +
+                std::to_string(scroll + 1) + ".";
+        if (details)
+            for (const auto &item : items) {
+                text +=
+                    "\n" + item.name + " | " +
+                    (item.dir
+                         ? std::string("pasta; tamanho não calculado")
+                         : "bytes=" +
+                               (item.sizeKnown ? std::to_string(item.size) : std::string("desconhecido")) +
+                               " fonte=" +
+                               (drive ? "API Drive"
+                                      : (item.sizeChecked ? "descritor fstat" : "catálogo stat")) +
+                               " catálogo=" + std::to_string(item.sizeCatalog) + " errno=" +
+                               std::to_string(item.sizeError) + " Result=" + std::to_string(item.sizeResult));
+            }
+        return text;
+    }
+    void sortItems() {
+        auto nameCmp = [](const Entry& a, const Entry& b) {
+            std::string la = lower(a.name), lb = lower(b.name);
+            return la < lb ? -1 : (la > lb ? 1 : 0);
+        };
+        std::sort(items.begin(), items.end(), [&](const Entry& a, const Entry& b) {
+            if (a.dir != b.dir) return a.dir;
+            if (sortMode == 1 && !a.dir && a.sizeKnown != b.sizeKnown)
+                return a.sizeKnown;
+            int r = 0;
+            switch (sortMode) {
+            case 1:
+                if (!a.dir && a.sizeKnown && b.sizeKnown && a.size != b.size)
+                    r = a.size < b.size ? -1 : 1;
+                break;
+            case 2:
+                if (a.mtime != b.mtime)
+                    r = a.mtime < b.mtime ? -1 : 1;
+                break;
+            case 3: {
+                std::string ea = extOf(a.name), eb = extOf(b.name);
+                if (ea != eb)
+                    r = ea < eb ? -1 : 1;
+                break;
+            }
+                default: r = nameCmp(a, b); break;
+            }
+            if (sortDesc) r = -r;
+            if (r == 0) r = nameCmp(a, b);
+            if (!r && a.name != b.name)
+                return a.name < b.name;
+            if (!r)
+                return a.key < b.key;
+            return r < 0;
+        });
+    }
+    void resort() {
+        const std::string key = cur >= 0 && cur < int(items.size()) ? items[cur].key : std::string();
+        if (sortMode == 1)
+            refreshSizes();
+        sortItems();
+        for (size_t i = 0; i < items.size(); ++i)
+            if (items[i].key == key) {
+                cur = int(i);
+                break;
+            }
+        ensureVisible();
+    }
+    void applyFilter() {
+        if (filter.empty()) return;
+        std::string f = lower(filter);
+        std::vector<Entry> keep;
+        for (auto& e : items)
+            if (lower(e.name).find(f) != std::string::npos) keep.push_back(e);
+        items.swap(keep);
+    }
+    std::string sortLabel() const {
+        static const char* nm[] = {"Nome", "Tamanho", "Data", "Tipo"};
+        static const char* asc[] = {"A-Z", "menor", "antigo", "A-Z"};
+        static const char* dsc[] = {"Z-A", "maior", "novo", "Z-A"};
+        return std::string(nm[sortMode]) + " (" + (sortDesc ? dsc[sortMode] : asc[sortMode]) + ")";
+    }
+
+    std::string driveId() const { return dstack.empty() ? (driveRootResolved ? driveRootId : driveRootReference) : dstack.back().first; }
+    void setDrivePath() {
+        path = "Google Drive:/";
+        for (size_t i = 0; i < dstack.size(); i++) {
+            path += dstack[i].second;
+            if (i + 1 < dstack.size()) path += "/";
+        }
+    }
+
+    bool reload(const std::string& focus = "") {
+        if (drive) {
+            if (!driveLoad(*this)) return false;
+        } else {
+            items.clear();
+            historyAdd(path);
+            for (auto& n : listNames(path)) {
+                struct stat st;
+                if (stat(join(path, n).c_str(), &st) != 0) continue;
+                Entry e;
+                e.name = n;
+                e.key = n;
+                e.dir = S_ISDIR(st.st_mode);
+                e.sizeKnown = st.st_size >= 0;
+                e.size = e.sizeKnown ? uint64_t(st.st_size) : 0;
+                e.sizeCatalog = e.size;
+                e.mtime = st.st_mtime;
+                items.push_back(e);
+            }
+        }
+        if (sortMode == 1)
+            refreshSizes();
+        sortItems();
+        applyFilter();
+        marks.clear();
+        contextFocused = false;
+        int old = cur;
+        cur = std::min(old, (int)items.size() - 1);
+        if (cur < 0) cur = 0;
+        if (!focus.empty()) {
+            for (int i = 0; i < (int)items.size(); i++)
+                if (items[i].name == focus) { cur = i; scroll = std::max(0, i - 3); break; }
+        }
+        clamp();
+        return true;
+    }
+    int maxScroll() const { return std::max(0, (int)items.size() - ROWS); }
+    void clamp() {
+        if (scroll > maxScroll()) scroll = maxScroll();
+        if (scroll < 0) scroll = 0;
+    }
+    void ensureVisible() {
+        if (cur < scroll) scroll = cur;
+        if (cur >= scroll + ROWS) scroll = cur - ROWS + 1;
+        clamp();
+    }
+};
+
+static Pane panes[2];
+static int active = 0;
+
+static std::vector<Entry> selection(Pane& p) {
+    std::vector<Entry> r;
+    if (!p.marks.empty()) {
+        for (auto& e : p.items) if (p.marks.count(e.key)) r.push_back(e);
+    } else if (!p.items.empty()) {
+        r.push_back(p.items[p.cur]);
+    }
+    return r;
+}
+
+// ---------------------------------------------------------------- desenho
+
+static void drawPane(Pane& p, int x, bool act) {
+    int y = PANE_Y, w = PANE_W, h = PANE_H;
+    if (act) fillRound(x - 3, y - 3, w + 6, h + 6, 17, C_ACC);
+    fillRound(x, y, w, h, 14, C_PANEL);
+    fillRound(x + 12, y + 5, 5, 29, 2, act ? C_GRN : C_DIM);
+
+    {
+        std::string sl = p.sortLabel();
+        int sw = textWidth(fS, sl);
+        drawText(fS, sl, x + w - 18, y + 9, C_DIM, 0, 1);
+        drawText(fS, p.path, x + 27, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 45 - sw - 16);
+    }
+    fillRect(x + 12, y + 42, w - 24, 2, C_PAN2);
+
+    setClip(x, LIST_TOP, w, ROWS * ROW_H + 6);
+
+    if (p.items.empty()) {
+        drawText(fM, "Pasta vazia", x + w / 2, LIST_TOP + 150, C_DIM, 0, 2);
+    }
+    for (int i = p.scroll; i < (int)p.items.size() && i < p.scroll + ROWS + 1; i++) {
+        Entry& e = p.items[i];
+        int ry = LIST_TOP + (i - p.scroll) * ROW_H;
+        if (i == p.cur) fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 10, act && p.contextFocused ? C_ACCD : C_SEL);
+        if (p.marks.count(e.key)) {
+            fillRound(x + 10, ry + 8, 7, ROW_H - 16, 3, C_YEL);
+            fillRound(x + 19, ry + 15, 4, ROW_H - 30, 2, C_YEL);
+        }
+        if (e.dir) {
+            fillRound(x + 26, ry + 13, 26, 20, 5, C_ACC);
+            fillRound(x + 26, ry + 10, 12, 8, 3, C_ACC);
+        } else {
+            fillRound(x + 28, ry + 10, 21, 26, 4, C_DIM);
+        }
+        bool showDate = p.sortMode == 2 && e.mtime > 0;
+        drawText(fM, e.name, x + 64, ry + 8, e.gdoc ? C_DIM : C_TXT, w - 64 - (showDate ? 250 : 130));
+        if (showDate) {
+            char db[24];
+            time_t tt = e.mtime;
+            struct tm* lt = localtime(&tt);
+            if (lt) {
+                strftime(db, sizeof db, "%d/%m/%Y", lt);
+                drawText(fS, db, x + w - (e.dir ? 20 : 130), ry + 11, C_DIM, 0, 1);
+            }
+        }
+        if (e.gdoc) drawText(fS, "Google", x + w - 20, ry + 11, C_DIM, 0, 1);
+        else if (!e.dir)
+            drawText(fS, e.sizeKnown ? fmtSize(e.size) : std::string("?"), x + w - 20, ry + 11, C_DIM, 0, 1);
+    }
+    resetClip();
+
+    if ((int)p.items.size() > ROWS) {
+        int trackH = ROWS * ROW_H - 8;
+        int thumbH = std::max(30, trackH * ROWS / (int)p.items.size());
+        int thumbY = LIST_TOP + 4 + (trackH - thumbH) * p.scroll / std::max(1, p.maxScroll());
+        fillRound(x + w - 8, thumbY, 4, thumbH, 2, C_DIM);
+    }
+}
+
+static void drawMain() {
+    fillRect(0, 0, W, H, C_BG);
+
+    fillRound(20, 15, 6, 35, 3, C_RED);
+    fillRound(29, 15, 6, 35, 3, C_ACC);
+    drawText(fL, "Switch File Manager v" SFM_VERSION, 47, 14, C_TXT);
+    drawText(fS, std::string("Build ") + SFM_BUILD_ID, 47, 47, C_DIM, 350);
+    if (wifi::running()) {
+        std::string ftpStatus = "FTP ATIVO | " +
+            std::to_string(wifi::activeClients()) + " clientes | " +
+            std::to_string(wifi::directoryListings()) + " listagens | " +
+            std::to_string(wifi::filesCompleted()) + " arquivos";
+        drawText(fS, ftpStatus, 405, 45, C_GRN, 585);
+    }
+
+    std::string selectionSummary;
+    if (!panes[active].marks.empty())
+        selectionSummary = std::to_string(selection(panes[active]).size()) + " marcado(s)";
+    if (!panes[active].filter.empty())
+        selectionSummary +=
+            (selectionSummary.empty() ? "" : " | ") + std::string("Busca: ") + panes[active].filter;
+    if (!selectionSummary.empty())
+        drawText(fS, selectionSummary, 650, 17, C_YEL, 250);
+    if (g_total > 0) {
+        std::string t = "Livre " + fmtSize(g_free) + " de " + fmtSize(g_total);
+        drawText(fS, t, W - 24, 14, C_DIM, 0, 1);
+        fillRound(W - 224, 46, 200, 8, 4, C_PAN2);
+        int used = (int)(200.0 * (double)(g_total - g_free) / (double)g_total);
+        if (used > 0) fillRound(W - 224, 46, std::max(8, used), 8, 4, C_ACC);
+    }
+
+    drawPane(panes[0], 20, active == 0);
+    drawPane(panes[1], 650, active == 1);
+
+    if (!g_hint.empty()) {
+        fillRound(365, 605, 550, 30, 8, C_PAN2);
+        drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
+    }
+    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
+    if (g_hint.empty() && !notice.empty()) drawText(fS, notice, 330, 609, C_READ, 920);
+    drawFooter();
+}
+
+// ---------------------------------------------------------------- entrada
+
+struct Touch { bool down = false, pressed = false, released = false, moved = false; int x = 0, y = 0, sx = 0, sy = 0, ly = 0; };
+static Touch tp;
+
+static void pump() {
+    sfm_diag::flushDue();
+    gd::preparation::finish();
+    const auto state = gd::preparation::state();
+    const bool connected = state != gd::preparation::State::Preparing && gd::isLoggedIn() &&
+                           gd::connectionState() == gd::ConnectionState::Connected;
+    g_driveNotice = state == gd::preparation::State::Preparing ? "Drive: preparando sessão em segundo plano" :
+                    state == gd::preparation::State::Unavailable && !connected ? "Drive indisponível; veja Transferências. Uso local disponível." :
+                    state == gd::preparation::State::Cancelled && !connected ? "Preparação Drive cancelada; conta salva preservada." : "";
+    if (g_autoAttempt) {
+        auto status = g_updates.status();
+        if (!status.busy) {
+            g_updateNotice = sfm::updates::checkSummary(status, status.attempt == g_autoAttempt);
+            g_autoAttempt = 0;
+        }
+    }
+}
+
+static void updateTouch() {
+    HidTouchScreenState st = {0};
+    hidGetTouchScreenStates(&st, 1);
+    bool now = st.count > 0;
+    tp.pressed = now && !tp.down;
+    tp.released = !now && tp.down;
+    if (now) {
+        tp.x = (int)st.touches[0].x;
+        tp.y = (int)st.touches[0].y;
+        if (tp.pressed) { tp.sx = tp.x; tp.sy = tp.y; tp.ly = tp.y; tp.moved = false; }
+        else if (abs(tp.x - tp.sx) > 20 || abs(tp.y - tp.sy) > 20) tp.moved = true;
+    }
+    tp.down = now;
+}
+
+static bool inRect(int px, int py, int x, int y, int w, int h) {
+    return px >= x && px < x + w && py >= y && py < y + h;
+}
+
+static sfm::ui::Direction readDirection(sfm::ui::DirectionRepeat &repeat) {
+    const auto left = padGetStickPos(&pad, 0), right = padGetStickPos(&pad, 1);
+    const u64 held = padGetButtons(&pad);
+    return repeat.poll(left.x, left.y, right.x, right.y,
+                       int(bool(held & HidNpadButton_Right)) - int(bool(held & HidNpadButton_Left)),
+                       int(bool(held & HidNpadButton_Down)) - int(bool(held & HidNpadButton_Up)),
+                       armTicksToNs(armGetSystemTick()) / 1000000);
+}
+
+// ---------------------------------------------------------------- janelas
+
+static int modal(const std::string& title, const std::string& text, const std::vector<std::string>& opts, int sel = 0) {
+    if (opts.empty())
+        return -1;
+    const std::string context = g_menuStack.breadcrumb();
+    auto body = [&](const std::string &value) {
+        return context.empty() ? value : "Menu: " + context + "\n" + value;
+    };
+    if (help::confirmation(opts))
+        sel = 0;
+    std::vector<std::string> descriptions;
+    if (opts.size() > 1)
+        for (const auto &option : opts)
+            descriptions.push_back(help::description(title, option));
+    Dialog dialog(
+        title, body(text), opts, sel, [](const std::string &value) { return textWidth(fM, value); },
+        descriptions, !help::confirmation(opts));
+    DirectionRepeat repeat;
+    int drag = 0;
+    for (;;) {
+        if ((g_quit && g_cancel) || (g_session.menuPending && !g_exitDialog)) return -1;
+        if (!appletMainLoop()) { g_quit = true; return -1; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        const u64 d = padGetButtonsDown(&pad);
+        if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Plus)) {
+            g_session.menu();
+            return -1;
+        }
+        if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Minus)) {
+            if (g_quickOpen)
+                return -1;
+            quickMenu();
+            if (g_quit)
+                return -1;
+        }
+        if (d & HidNpadButton_B)
+            return -1;
+        const auto direction = readDirection(repeat);
+        if (direction.y)
+            dialog.move(direction.y);
+        if (direction.x)
+            dialog.turn(direction.x);
+        if (d & HidNpadButton_ZL)
+            dialog.turn(-1);
+        if (d & HidNpadButton_ZR)
+            dialog.turn(1);
+        if (d & HidNpadButton_A) {
+            int result = dialog.choose();
+            if (result >= 0)
+                return result;
+        }
+        if (tp.down && tp.moved) {
+            drag += tp.ly - tp.y;
+            tp.ly = tp.y;
+            if (abs(drag) >= 64) {
+                dialog.turn(drag > 0 ? 1 : -1);
+                drag = 0;
+            }
+        }
+        if (tp.released && !tp.moved) {
+            const auto footer = nav::touch(tp.x, tp.y);
+            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::Menu) {
+                g_session.menu();
+                return -1;
+            }
+            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::QuickMenu) {
+                if (g_quickOpen)
+                    return -1;
+                quickMenu();
+                if (g_quit)
+                    return -1;
+                continue;
+            }
+            int result = dialog.touch(tp.x, tp.y);
+            if (result != -2)
+                return result;
+        }
+        if (title == "Atualizações" && opts.size() > 1)
+            dialog.text(body(updateSimple()));
+        if (title == "Verificar atualizações")
+            dialog.text(body(updateSimple(g_manualAttempt && g_updates.status().attempt == g_manualAttempt)));
+        if (title == "Servidor FTP ativo")
+            dialog.text(body((wifi::running() ? "Endereço FTP: " + wifi::url()
+                                              : std::string("FTP interrompido. Consulte o diagnóstico.")) +
+                             "\nDestino remoto é o CWD do cliente FTP, independente dos painéis do app."
+                             "\nUse PWD/CWD no cliente para conferir a subpasta; raiz inicial: /."
+                             "\nClientes: " +
+                             std::to_string(wifi::activeClients()) +
+                             "\nArquivos concluídos: " + std::to_string(wifi::filesCompleted()) +
+                             "\nBytes: " + fmtSize(wifi::bytesTransferred()) + "\nÚltima transferência: " +
+                             wifi::lastTransfer() + "\nAtividade: " + wifi::lastActivity()));
+        static unsigned lastModalFtpChanges = 0;
+        unsigned changes = wifi::fileChanges();
+        if (changes != lastModalFtpChanges) {
+            lastModalFtpChanges = changes;
+            for (auto &pane : panes)
+                if (!pane.drive)
+                    pane.reload();
+        }
+        drawMain();
+        dialog.draw();
+        present();
+    }
+}
+
+static bool requestExit() {
+    if (g_exitDialog || g_quit) return g_quit;
+    g_exitDialog = true;
+    const int choice = modal("Sair do aplicativo?",
+                             "Sair encerra serviços e solicita cancelamento das operações.\n"
+                             "A fila local não é salva; downloads e credenciais são preservados.\n"
+                             "O aplicativo aguarda o encerramento seguro.",
+                             {"Cancelar", "Sair com segurança"});
+    g_exitDialog = false;
+    g_session.exit(choice == 1);
+    if (g_quit) g_cancel = true;
+    return g_quit;
+}
+
+static void message(const std::string& title, const std::string& text) {
+    modal(title, text, {"OK"});
+}
+
+// progresso
+static std::string g_pTitle, g_pName, g_err, g_transferContext, g_transferContextTitle;
+static u64 g_pDone = 0, g_pTotal = 0, g_lastUI = 0;
+static u64 g_pStartMs = 0;
+static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
+static bool g_pCountFiles = false;
+static bool g_dlActive = false, g_dlPaused = false;
+static bool g_progressVisible = false;
+static int g_operationPage = 0;
+struct WaitText { std::string title, primary, secondary; };
+static WaitText g_waitText;
+static PanelControls g_operationControls;
+static gd::downloads::Status g_dlStatus;
+static u64 g_dlBase = 0, g_dlOtherTotal = 0;
+static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+static std::string formatDuration(u64 seconds) {
+    char b[32];
+    if (seconds >= 3600) snprintf(b, sizeof b, "%lluh %02llum", (unsigned long long)(seconds / 3600), (unsigned long long)((seconds / 60) % 60));
+    else snprintf(b, sizeof b, "%llum %02llus", (unsigned long long)(seconds / 60), (unsigned long long)(seconds % 60));
+    return b;
+}
+static void beginTransferProgress() {
+    g_transferContext.clear();
+    g_transferContextTitle.clear();
+    g_progressVisible = true;
+    g_operationPage = 0;
+    g_pDone = 0; g_pTotal = 0; g_lastUI = 0;
+    g_pFilesDone = 0; g_pFilesTotal = 0; g_pCountFiles = true;
+    g_pStartMs = progressNowMs();
+}
+static void countLocalFiles(const std::string& path) {
+    struct stat st;
+    if (stat(path.c_str(), &st) != 0) return;
+    if (!S_ISDIR(st.st_mode)) { ++g_pFilesTotal; return; }
+    for (const auto& name : listNames(path)) countLocalFiles(join(path, name));
+}
+
+
+static void drawProgressOverlay() {
+    std::string body = g_pName;
+    if (g_pTotal) body += "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal);
+    if (g_pCountFiles && g_pFilesTotal)
+        body += "\nArquivos: " + std::to_string(g_pFilesDone) + " / " + std::to_string(g_pFilesTotal);
+    if (g_pStartMs && progressNowMs() - g_pStartMs >= 1000) {
+        const u64 bytes = g_dlActive ? g_dlStatus.networkBytes : g_pDone;
+        const bool moving = !g_dlActive || g_dlStatus.state == gd::downloads::State::Downloading;
+        const auto speed = moving ? u64(double(bytes) * 1000 / double(progressNowMs() - g_pStartMs)) : 0;
+        body += "\nVelocidade média: " + fmtSize(speed) + "/s";
+        if (g_pTotal > g_pDone && speed >= 1024)
+            body += " | Restante estimado: " + formatDuration((g_pTotal - g_pDone) / speed);
+    }
+    if (g_dlActive) {
+        body += "\n" + std::string(gd::downloads::label(g_dlStatus.state)) + " | tentativa " +
+                std::to_string(g_dlStatus.attempt) + "/" + std::to_string(g_dlStatus.maxAttempts);
+        if (g_dlStatus.delayMs) body += " | espera " + std::to_string((g_dlStatus.delayMs + 999) / 1000) + " s";
+
+    }
+    OperationPanel panel(g_pTitle, body);
+    panel.cancellable = true; panel.quick = true;
+    panel.download = g_dlActive; panel.paused = g_dlPaused;
+    panel.done = g_pDone; panel.total = g_pTotal;
+    panel.turn(g_operationPage); g_operationPage = int(panel.page);
+    g_operationControls = panel.layout().controls;
+    panel.draw(progressNowMs() / 120);
+}
+
+static void operationTouch() {
+    if (!tp.released || tp.moved) return;
+    switch (g_operationControls.hit(tp.x, tp.y)) {
+        case PanelAction::Cancel: g_cancel = true; break;
+        case PanelAction::Pause: if (g_dlActive) g_dlPaused = !g_dlPaused; break;
+        case PanelAction::Previous: --g_operationPage; break;
+        case PanelAction::Next: ++g_operationPage; break;
+        default: break;
+    }
+}
+
+static void tickProgress(bool force = false) {
+    OperationScope operation;
+    u64 now = progressNowMs();
+    // Capturar B em toda chamada, mesmo quando o desenho da tela é limitado a 80 ms.
+    padUpdate(&pad);
+    u64 down = padGetButtonsDown(&pad);
+    if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
+    if (down & HidNpadButton_Minus)
+        quickMenu(true);
+    if (down & HidNpadButton_ZR)
+        message("Detalhes da transferência",
+                g_pTitle + "\n" +
+                    (g_transferContextTitle == g_pTitle ? g_transferContext + "\n" : std::string()) +
+                    g_pName + "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal) + "\n" + g_dlStatus.reason);
+    if (down & HidNpadButton_B) g_cancel = true;
+
+    updateTouch();
+    if (down & HidNpadButton_Left) --g_operationPage;
+    if (down & HidNpadButton_Right) ++g_operationPage;
+    operationTouch();
+    if (g_dlActive && (down & HidNpadButton_X)) g_dlPaused = !g_dlPaused;
+    if (!force && now - g_lastUI < 80) return;
+    g_lastUI = now;
+    pump();
+    drawProgressOverlay();
+    present();
+}
+
+// ---------------------------------------------------------------- operações
+
+static std::string wrapText(const std::string& s, size_t width) {
+    std::string out, line;
+    size_t i = 0;
+    while (i < s.size()) {
+        size_t e = s.find(' ', i);
+        if (e == std::string::npos) e = s.size();
+        std::string w = s.substr(i, e - i);
+        if (!line.empty() && line.size() + 1 + w.size() > width) {
+            out += line + "\n";
+            line.clear();
+        }
+        if (!line.empty()) line += " ";
+        line += w;
+        i = e + 1;
+    }
+    out += line;
+    return out;
+}
+
+static void renderBusy(bool interactive) {
+    OperationPanel panel(g_waitText.title, g_waitText.primary, g_waitText.secondary);
+    panel.cancellable = interactive;
+    panel.turn(g_operationPage); g_operationPage = int(panel.page);
+    g_operationControls = panel.layout().controls;
+    panel.draw(progressNowMs() / 120);
+    present();
+}
+static void showBusy(const WaitText& text, bool interactive = false) {
+    if (g_waitText.title != text.title || g_waitText.primary != text.primary || g_waitText.secondary != text.secondary)
+        g_operationPage = 0;
+    g_waitText = text;
+    renderBusy(interactive);
+}
+
+// A UI e o Drive permanecem na mesma thread; somente FTP possui workers.
+// Nunca chamar uma API Drive neste callback (evita reentrancia do OAuth/SSL).
+static bool driveNetworkPump() {
+    OperationScope operation;
+    if (!appletMainLoop()) { g_quit = true; g_cancel = true; return false; }
+    if (g_progressVisible) tickProgress();
+    else {
+        padUpdate(&pad);
+        u64 down = padGetButtonsDown(&pad);
+        if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
+        if (down & HidNpadButton_Minus)
+            quickMenu(true);
+        if (down & HidNpadButton_ZR)
+            message("Detalhes da operação", g_waitText.title + "\n" + g_waitText.primary + "\n" + g_waitText.secondary + "\n" + gd::lastError());
+        if (down & HidNpadButton_B) g_cancel = true;
+
+        updateTouch();
+        if (down & HidNpadButton_Left) --g_operationPage;
+        if (down & HidNpadButton_Right) ++g_operationPage;
+        operationTouch();
+        u64 now = progressNowMs();
+        if (now - g_lastUI >= 80) { g_lastUI = now; renderBusy(true); }
+    }
+    return !g_cancel;
+}
+
+static void startDrivePreparation() {
+    gd::preparation::finish();
+    if (sfm::paths::storageReady) gd::preparation::start(driveNetworkPump);
+}
+static bool awaitDrivePreparation() {
+    if (!sfm::paths::storageReady) {
+        message("Configuração protegida", "Conclua a verificação da migração em Sistema antes de usar o Drive.");
+        return false;
+    }
+    if (!gd::preparation::running()) { gd::preparation::finish(); return !g_quit; }
+    OperationScope operation;
+    showBusy({"Google Drive", "Preparando a conexão", "Restaurando a sessão salva em segundo plano..."}, true);
+    while (gd::preparation::running()) {
+        if (!appletMainLoop()) { g_quit = true; gd::preparation::cancel(); return false; }
+        padUpdate(&pad); updateTouch(); pump();
+        const auto down = padGetButtonsDown(&pad);
+        if ((down & HidNpadButton_B) || (tp.released && !tp.moved &&
+            g_operationControls.hit(tp.x, tp.y) == PanelAction::Cancel)) {
+            gd::preparation::cancel(); return false;
+        }
+        if (down & HidNpadButton_Plus) { g_session.menu(); return false; }
+        if (down & HidNpadButton_Minus) quickMenu(true);
+        if (g_quit || g_session.menuPending) return false;
+        renderBusy(true);
+    }
+    gd::preparation::finish();
+    return !g_quit && !g_session.menuPending;
+}
+
+struct LocalProgress : sfm::storage::Progress {
+    bool cancelled() const override { return g_cancel; }
+    void update(const std::string& name, uint64_t bytes, bool completed) override {
+        g_pName = name; g_pDone += bytes;
+        if (completed && g_pCountFiles) ++g_pFilesDone;
+        tickProgress();
+    }
+};
+static LocalProgress g_localProgress;
+static bool copyTree(const std::string& source, const std::string& target) {
+    return sfm::storage::copyTree(source, target, &g_localProgress, g_err);
+}
+static bool verifyTreeCopy(const std::string& source, const std::string& target) {
+    return sfm::storage::verifyTreeCopy(source, target, &g_localProgress, g_err);
+}
+static bool removeTree(const std::string& path) {
+    return sfm::storage::removeTree(path, &g_localProgress, g_err);
+}
+
+static bool askText(const char* guide, const std::string& init, std::string& out) {
+    SwkbdConfig k;
+    if (R_FAILED(swkbdCreate(&k, 0))) return false;
+    swkbdConfigMakePresetDefault(&k);
+    swkbdConfigSetGuideText(&k, guide);
+    swkbdConfigSetInitialText(&k, init.c_str());
+    swkbdConfigSetStringLenMax(&k, 200);
+    char buf[256] = {0};
+    Result rc = swkbdShow(&k, buf, sizeof buf);
+    swkbdClose(&k);
+    if (R_FAILED(rc)) return false;
+    out = buf;
+    return !out.empty();
+}
+
+static void reloadBoth() {
+    g_progressVisible = false;
+    // Recarregar os paineis nao deve apagar o resultado de cancelamento da operacao.
+    const bool cancelled = g_cancel;
+    g_cancel = false;
+    for (int i = 0; i < 2; i++) panes[i].reload();
+    g_cancel = cancelled || g_cancel;
+    refreshSpace();
+}
+
+// ---------------------------------------------------------------- Google Drive
+
+struct Bridge : gd::Progress {
+    bool restart(const std::string& reason) override {
+        std::string explanation = reason == "versao-remota-alterada" ? "O arquivo mudou no Drive" : "O servidor recusou a retomada deste parcial";
+        return modal("Retomada indisponivel", wrapText(explanation + ". O parcial anterior sera preservado. Recomecar do zero?", 48), {"Preservar e voltar", "Reiniciar com seguranca"}) == 1;
+    }
+    bool tick(uint64_t n) override {
+        if (!g_dlActive) g_pDone += n;
+        tickProgress();
+        return !g_cancel;
+    }
+    gd::downloads::Action action() override {
+        return g_cancel ? gd::downloads::Action::Cancel : g_dlPaused ? gd::downloads::Action::Pause : gd::downloads::Action::Continue;
+    }
+    void transfer(const gd::downloads::Status& value) override {
+        g_dlStatus = value;
+        g_pDone = g_dlBase + value.current;
+        g_pTotal = g_dlOtherTotal + value.total;
+    }
+};
+static Bridge g_bridge;
+static int g_skipped = 0;
+
+static bool driveLoad(Pane& p) {
+    if (!awaitDrivePreparation()) return false;
+    showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."});
+    gd::Item root;
+    if (!p.driveRootResolved && !gd::resolveFolderIdentity(p.driveRootReference, root)) {
+        sfm_diag::write("DRIVE_NAV", "etapa=resolver-raiz resultado=falha");
+        message("Google Drive", "Não foi possível validar a raiz. A pasta anterior foi preservada.\n" + gd::lastError());
+        return false;
+    }
+    const auto rootId = p.driveRootResolved ? p.driveRootId : root.id;
+    const auto folderId = p.dstack.empty() ? rootId : p.dstack.back().first;
+    std::vector<gd::Item> v;
+    if (!gd::listFolder(folderId, v)) {
+        sfm_diag::write("DRIVE_NAV", "etapa=listar-pasta resultado=falha profundidade=" + std::to_string(p.dstack.size()));
+        message("Google Drive", "Não foi possível abrir a pasta. A pasta anterior foi preservada.\n" + wrapText(gd::lastError(), 52));
+        return false;
+    }
+    std::vector<Entry> entries;
+    for (const auto& it : v) {
+        Entry e;
+        e.name = it.name; e.id = it.id; e.key = it.id; e.dir = it.dir; e.gdoc = it.gdoc;
+        e.sizeKnown = !it.gdoc; e.size = it.size; e.sizeCatalog = it.size;
+        e.mtime = static_cast<time_t>(it.modified);
+        entries.push_back(std::move(e));
+    }
+    if (!p.driveRootResolved) sfm_diag::write("DRIVE_NAV", "etapa=fixar-raiz validada=1 profundidade=0");
+    p.driveRootId = rootId; p.driveRootResolved = true;
+    p.items.swap(entries);
+    return true;
+}
+
+static bool ensureDriveLogin(bool newAccount = false) {
+    if (!awaitDrivePreparation()) return false;
+    OperationScope operation;
+    g_cancel = false;
+    if (!gd::netInit()) {
+        message("Sem rede", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    if (!newAccount && gd::isLoggedIn()) return true;
+    showBusy({"Google Drive", "Verificando a conexão", "Preparando a conexão com o serviço..."});
+    if (!newAccount && gd::loadSavedLogin()) return true;
+
+    if (!newAccount && (gd::lastErrorSource() == gd::ErrorSource::Storage ||
+                        gd::lastErrorSource() == gd::ErrorSource::Network || gd::sessionStatus().saved)) {
+        message("Conta preservada", "Não foi possível restaurar a sessão. Use Reconectar conta salva.\n" + gd::lastError());
+        return false;
+    }
+    if (g_quit || g_session.menuPending) return false;
+    std::string initialError = newAccount ? std::string() : gd::lastError();
+    std::string url;
+    if (!gd::loginServerStart(url)) {
+        message("Erro", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    bool ok = false;
+    std::string lastErr = initialError;
+    for (;;) {
+        if (g_quit || g_session.menuPending) break;
+        if (!appletMainLoop()) { g_quit = true; break; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        const u64 keys = padGetButtonsDown(&pad);
+        if (keys & HidNpadButton_Plus) { g_session.menu(); break; }
+        if (keys & HidNpadButton_Minus) {
+            quickMenu(true);
+            if (g_quit)
+                break;
+        }
+        if ((keys & HidNpadButton_ZR) && !lastErr.empty())
+            message("Diagnóstico do login Drive", lastErr);
+        if (keys & HidNpadButton_B) break;
+        int bw = 900, bh = 460, bx = (W - bw) / 2, by = (H - bh) / 2;
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
+
+        int r = gd::loginServerPoll();
+        if (r == 1) { ok = true; break; }
+        if (r == -1) lastErr = gd::lastError();
+
+        drawMain();
+        fillRect(0, 0, W, H, Col{0, 0, 0, 190});
+        fillRound(bx, by, bw, bh, 20, C_PANEL);
+        drawText(fL, "Entrar no Google Drive", bx + 36, by + 26, C_TXT);
+        drawText(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:", bx + 36, by + 96, C_DIM, bw - 72);
+        fillRound(bx + 36, by + 138, bw - 72, 78, 14, C_PAN2);
+        drawText(fL, url, bx + bw / 2, by + 154, C_ACC, bw - 100, 2);
+        drawText(fM, "2. Siga os passos que aparecem na página.", bx + 36, by + 240, C_DIM, bw - 72);
+        drawText(fM, "3. Quando terminar, esta tela fecha sozinha.", bx + 36, by + 282, C_DIM, bw - 72);
+        if (!lastErr.empty()) drawText(fS, fitText(fS, "Último erro: " + lastErr, bw - 72), bx + 36, by + 332, C_RED);
+        if (!lastErr.empty())
+            drawText(fS, "ZR: erro completo", bx + 36, by + 360, C_DIM);
+        fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
+        drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
+        present();
+    }
+    gd::loginServerStop();
+    return ok;
+}
+
+static void toggleDrive() {
+    Pane& p = panes[active];
+    p.filter.clear();
+    if (p.drive) {
+        p.drive = false;
+        p.dstack.clear();
+        p.path = "sdmc:/";
+        p.cur = 0;
+        p.scroll = 0;
+        p.reload();
+        return;
+    }
+    if (!ensureDriveLogin()) return;
+    Pane next = p;
+    next.drive = true; next.dstack.clear(); next.driveRootReference = "root";
+    next.driveRootResolved = false; next.driveRootId.clear(); next.rootBoundaryLogged = false;
+    next.setDrivePath(); next.cur = 0; next.scroll = 0;
+    g_cancel = false;
+    if (next.reload()) p = std::move(next);
+}
+
+// Preflight: calcula o total antes do download e falha de forma explícita
+// quando a listagem do Drive não está completa. Não modifica arquivos locais.
+static bool scanDriveTree(const Entry& e, int depth, std::set<std::string>& seen) {
+    if (g_cancel) { g_err = "Operação cancelada durante a análise do Drive."; return false; }
+    if (e.gdoc) return true; // formatos nativos Google não são exportados nesta versão
+    if (!e.dir) {
+        if (UINT64_MAX - g_pTotal < e.size) { g_err = "Tamanho total excede o limite."; return false; }
+        g_pTotal += e.size;
+        ++g_pFilesTotal;
+        return true;
+    }
+    if (depth > 20) { g_err = "Pasta do Drive excede 20 níveis."; return false; }
+    if (e.id.empty() || !seen.insert(e.id).second) {
+        g_err = "Pasta repetida ou identificador inválido no Drive."; return false;
+    }
+    std::vector<gd::Item> items;
+    if (!gd::listFolder(e.id, items)) {
+        g_err = "Falha ao listar " + e.name + ": " + gd::lastError();
+        seen.erase(e.id);
+        return false;
+    }
+    for (const auto& it : items) {
+        Entry child;
+        child.name = it.name; child.id = it.id; child.dir = it.dir;
+        child.gdoc = it.gdoc; child.size = it.size;
+        if (!scanDriveTree(child, depth + 1, seen)) { seen.erase(e.id); return false; }
+    }
+    seen.erase(e.id);
+    return true;
+}
+
+// baixa um item (arquivo ou pasta) do Drive para dentro de dstDir
+static bool dlTree(const Entry& e, const std::string& dstDir, std::string& outPath, int depth) {
+    if (g_cancel) return false;
+    if (e.gdoc) { g_skipped++; return true; }
+    g_pName = e.name;
+    std::string dst = uniqueName(join(dstDir, safeName(e.name)));
+    if (depth == 0) outPath.clear();
+    if (e.dir) {
+        if (depth > 20) { g_err = "Pasta do Drive excede 20 níveis."; return false; }
+        if (mkdir(dst.c_str(), 0777) != 0) {
+            g_err = "Não foi possível criar pasta no SD: " + dst;
+            return false;
+        }
+        if (depth == 0) outPath = dst;  // somente a pasta que este pedido conseguiu criar
+        std::vector<gd::Item> v;
+        if (!gd::listFolder(e.id, v)) { g_err = gd::lastError(); return false; }
+        for (auto& it : v) {
+            Entry c;
+            c.name = it.name;
+            c.id = it.id;
+            c.dir = it.dir;
+            c.gdoc = it.gdoc;
+            c.size = it.size;
+            std::string tmp;
+            if (!dlTree(c, dst, tmp, depth + 1)) return false;
+        }
+        return true;
+    }
+    gd::Item it;
+    it.id = e.id;
+    it.name = e.name;
+    it.size = e.size;
+    g_dlBase = g_pDone; g_dlOtherTotal = g_pTotal >= e.size ? g_pTotal - e.size : 0;
+    g_dlActive = true; g_dlPaused = false;
+    bool downloaded = gd::downloadFile(it, dst, &g_bridge);
+    g_dlActive = false; g_dlPaused = false;
+    if (!downloaded) { g_err = gd::lastError(); return false; }
+    if (g_pCountFiles) ++g_pFilesDone;
+    return true;
+}
+
+// envia um item (arquivo ou pasta) do cartão SD para a pasta parentId do Drive
+static bool ulTree(const std::string& src, const std::string& parentId) {
+    if (g_cancel) return false;
+    g_pName = baseName(src);
+    if (isDir(src)) {
+        std::string nid;
+        if (!gd::createFolder(parentId, baseName(src), nid)) { g_err = gd::lastError(); return false; }
+        for (auto& n : listNames(src))
+            if (!ulTree(join(src, n), nid)) return false;
+        return true;
+    }
+    if (!gd::uploadFile(src, parentId, baseName(src), &g_bridge)) { g_err = gd::lastError(); return false; }
+    if (g_pCountFiles) ++g_pFilesDone;
+    return true;
+}
+
+// ---------------------------------------------------------------- ZIP
+
+struct ZBridge : zx::Progress {
+    bool tick(uint64_t n, const char* name) override {
+        g_pDone += n;
+        g_pName = name ? name : "";
+        tickProgress();
+        return !g_cancel;
+    }
+};
+static ZBridge g_zbridge;
+
+static bool endsWithZip(const std::string& n) {
+    return n.size() > 4 && lower(n.substr(n.size() - 4)) == ".zip";
+}
+
+static std::string stemOf(const std::string& n) {
+    std::string t = n;
+    size_t d = t.find_last_of('.');
+    if (d != std::string::npos && d > 0) t = t.substr(0, d);
+    return t;
+}
+
+static void focusOn(const std::string& parent, const std::string& name) {
+    for (int i = 0; i < 2; i++)
+        if (!panes[i].drive && panes[i].path == parent) panes[i].reload(name);
+}
+
+static bool doExtractZip(const std::string& zipPath, const std::string& destParent) {
+    zx::Info info;
+    if (!zx::inspect(zipPath, info)) { message("ZIP", wrapText(zx::lastError(), 52)); return false; }
+    if (info.encrypted &&
+        modal("ZIP com senha", "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente.", {"Cancelar", "Continuar"}, 1) != 1)
+        return false;
+    std::string dest = uniqueName(join(destParent, safeName(stemOf(baseName(zipPath)))));
+    g_cancel = false;
+    g_pTitle = "Extraindo...";
+    g_pDone = 0;
+    g_pTotal = info.totalBytes;
+    g_pName = baseName(zipPath);
+    tickProgress(true);
+    int skipped = 0;
+    bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped);
+    std::string err = zx::lastError();
+    if (!ok) removeTree(dest);
+    reloadBoth();
+    if (ok) focusOn(destParent, baseName(dest));
+    if (!ok) message(g_cancel ? "Cancelado" : "Erro ao extrair", wrapText(g_cancel ? std::string("A extração foi cancelada.") : err, 52));
+    else if (skipped > 0)
+        message("Concluído", std::to_string(skipped) + " item(ns) foram ignorados\n(caminho inseguro, senha ou formato não suportado).");    return ok;
+}
+
+static void doCompressZip(int level) {
+    Pane& p = panes[active];
+    if (p.drive) { message("ZIP", "Compactar só funciona com arquivos do cartão SD.\nBaixe os arquivos primeiro."); return; }
+    auto sel = selection(p);
+    if (sel.empty()) return;
+    std::vector<std::string> paths;
+    for (auto& e : sel) paths.push_back(join(p.path, e.name));
+    std::string base = sel.size() == 1 ? sel[0].name : std::string("Arquivos");
+    if (sel.size() == 1 && !sel[0].dir) base = stemOf(base);
+    std::string zipPath = uniqueName(join(p.path, safeName(base) + ".zip"));
+    g_cancel = false;
+    g_pTitle = "Compactando...";
+    g_pDone = 0;
+    g_pTotal = 0;
+    for (auto& e : sel) g_pTotal += treeSize(join(p.path, e.name));
+    g_pName = baseName(zipPath);
+    tickProgress(true);
+    bool ok = zx::compress(paths, zipPath, level, &g_zbridge);
+    std::string err = zx::lastError();
+    reloadBoth();
+    if (ok) focusOn(p.path, baseName(zipPath));
+    else message(g_cancel ? "Cancelado" : "Erro ao compactar", wrapText(g_cancel ? std::string("A compactação foi cancelada.") : err, 52));
+}
+
+static void showZipInfo(const std::string& zipPath) {
+    zx::Info info;
+    if (!zx::inspect(zipPath, info)) { message("ZIP", wrapText(zx::lastError(), 52)); return; }
+    message(baseName(zipPath), "Arquivos: " + std::to_string(info.files) + "\nPastas: " + std::to_string(info.dirs) +
+                                  "\nTamanho descompactado: " + fmtSize(info.totalBytes) + (info.encrypted ? "\nContém itens com senha." : ""));
+}
+
+
+// ---------------------------------------------------------------- propriedades e espaço
+
+struct TreeInfo {
+    u64 bytes = 0;
+    u64 files = 0;
+    u64 dirs = 0;
+};
+
+static bool calcTree(const std::string& p, TreeInfo& t, int depth) {
+    if (g_cancel) return false;
+    struct stat st;
+    if (stat(p.c_str(), &st) != 0) return true;
+    if (!S_ISDIR(st.st_mode)) {
+        t.bytes += (u64)st.st_size;
+        t.files++;
+        g_pName = baseName(p);
+        tickProgress();
+        return !g_cancel;
+    }
+    t.dirs++;
+    if (depth > 64) return true;
+    for (auto& n : listNames(p))
+        if (!calcTree(join(p, n), t, depth + 1)) return false;
+    return true;
+}
+
+static std::string fmtDate(time_t tt) {
+    if (tt <= 0) return "-";
+    struct tm* lt = localtime(&tt);
+    if (!lt) return "-";
+    char b[32];
+    strftime(b, sizeof b, "%d/%m/%Y %H:%M", lt);
+    return b;
+}
+
+// texto da janela de propriedades (separado para facilitar testes)
+static std::string propsText(const std::vector<Entry>& sel, const TreeInfo& t, const std::string& where) {
+    int selDirs = 0;
+    for (auto& e : sel) if (e.dir) selDirs++;
+    std::string r;
+    if (sel.size() == 1) r += std::string("Tipo: ") + (sel[0].dir ? "Pasta" : "Arquivo") + "\n";
+    else r += "Itens selecionados: " + std::to_string(sel.size()) + "\n";
+    r += "Tamanho: " + fmtSize(t.bytes);
+    if (t.bytes >= 1024) r += " (" + std::to_string((unsigned long long)t.bytes) + " bytes)";
+    r += "\n";
+    if (selDirs > 0 || sel.size() > 1)
+        r += "Conteúdo: " + std::to_string((unsigned long long)t.files) + " arquivo(s) e " +
+             std::to_string((unsigned long long)(t.dirs >= (u64)selDirs ? t.dirs - selDirs : 0)) + " pasta(s)\n";
+    if (sel.size() == 1) r += "Modificado: " + fmtDate(sel[0].mtime) + "\n";
+    r += "Local: " + where;
+    return r;
+}
+
+static void doProperties() {
+    Pane& p = panes[active];
+    auto sel = selection(p);
+    if (sel.empty()) return;
+    std::string title = sel.size() == 1 ? sel[0].name : std::to_string(sel.size()) + " itens";
+    if (p.drive) {
+        if (sel.size() == 1 && !sel[0].dir)
+            message(title, std::string("Tipo: Arquivo") + (sel[0].gdoc ? " nativo do Google" : "") + "\nTamanho: " + fmtSize(sel[0].size) + "\nLocal: " + p.path);
+        else
+            message(title, "O tamanho de pastas do Google Drive não é calculado aqui.\nLocal: " + p.path);
+        return;
+    }
+    g_cancel = false;
+    g_pTitle = "Calculando...";
+    g_pDone = 0;
+    g_pTotal = 0;
+    g_pName = title;
+    tickProgress(true);
+    TreeInfo t;
+    for (auto& e : sel) {
+        if (!calcTree(join(p.path, e.name), t, 0)) {
+            message("Cancelado", "O cálculo foi cancelado.");
+            return;
+        }
+    }
+    message(title, propsText(sel, t, p.path));
+}
+
+static void doSpaceAnalyzer() {
+    Pane& p = panes[active];
+    if (p.drive) { message("Espaço ocupado", "O analisador funciona somente no cartão SD."); return; }
+    g_cancel = false;
+    g_pTitle = "Analisando o espaço...";
+    g_pDone = 0;
+    g_pTotal = 0;
+    g_pName = p.path;
+    tickProgress(true);
+    std::vector<std::pair<u64, std::string>> v;
+    u64 total = 0;
+    for (auto& n : listNames(p.path)) {
+        TreeInfo t;
+        if (!calcTree(join(p.path, n), t, 0)) {
+            message("Cancelado", "A análise foi cancelada.");
+            return;
+        }
+        v.push_back(std::make_pair(t.bytes, n));
+        total += t.bytes;
+    }
+    if (v.empty()) { message("Espaço ocupado", "Esta pasta está vazia."); return; }
+    std::sort(v.begin(), v.end(), [](const std::pair<u64, std::string>& a, const std::pair<u64, std::string>& b) { return a.first > b.first; });
+    std::vector<std::string> opts;
+    size_t shown = std::min<size_t>(v.size(), 9);
+    for (size_t i = 0; i < shown; i++) {
+        int pct = total > 0 ? (int)(v[i].first * 100 / total) : 0;
+        opts.push_back(fmtSize(v[i].first) + " (" + std::to_string(pct) + "%)  " + v[i].second);
+    }
+    int r = modal("Maiores itens", "Total desta pasta: " + fmtSize(total) + "\nToque em um item para ir até ele.", opts);
+    if (r >= 0 && r < (int)shown) {
+        p.filter.clear();
+        p.reload(v[r].second);
+    }
+}
+
+static void propsMenu() {
+    int r = modal("Propriedades e espaço", "", {"Propriedades do item (ou da seleção)", "Espaço ocupado (maiores itens da pasta)"});
+    if (r == 0) doProperties();
+    else if (r == 1) doSpaceAnalyzer();
+}
+
+// ---------------------------------------------------------------- ações
+
+static void doCopyMove(bool move) {
+    if ((panes[active].drive || panes[1-active].drive) && !awaitDrivePreparation()) return;
+    Pane& s = panes[active];
+    Pane& d = panes[1 - active];
+    auto sel = selection(s);
+    if (sel.empty()) return;
+    if (s.drive && d.drive) {
+        message("Aviso", "Copiar de uma pasta do Drive para outra ainda não é suportado.\nUse o outro painel para o cartão SD.");
+        return;
+    }
+    if (move && (s.drive || d.drive)) {
+        message("Movimentação protegida", "Mover entre cartão SD e Google Drive está temporariamente bloqueado.\nUse Copiar e confira os arquivos antes de excluir a origem.");
+        return;
+    }
+    if (!s.drive && !d.drive && move && s.path == d.path) {
+        message("Aviso", "Origem e destino são a mesma pasta.\nAbra outra pasta no painel ao lado.");
+        return;
+    }
+    g_cancel = false;
+    g_err.clear();
+    g_skipped = 0;
+    g_pTitle = move ? "Movendo..." : (s.drive ? "Baixando..." : (d.drive ? "Enviando..." : "Copiando..."));
+    beginTransferProgress();
+    auto place = [](const Pane &pane) {
+        return pane.drive ? "Google Drive (pasta " + pane.driveId() + ")" : pane.path;
+    };
+    g_transferContext = "Direção: " + std::string(s.drive ? "Google Drive" : "microSD") + " → " +
+                        (d.drive ? "Google Drive" : "microSD") + "\nOrigem: " + place(s) +
+                        "\nDestino: " + place(d);
+    g_transferContextTitle = g_pTitle;
+    if (s.drive) {
+        showBusy({"Google Drive", "Calculando a transferência", "Conferindo pastas e arquivos selecionados..."});
+        std::set<std::string> seen;
+        bool scanOk = true;
+        for (const auto& e : sel) {
+            if (!scanDriveTree(e, 0, seen)) { scanOk = false; break; }
+        }
+        if (!scanOk) {
+            message("Google Drive", "Download não iniciado. " + wrapText(g_err, 52));
+            return;
+        }
+    } else {
+        for (auto& e : sel) {
+            const std::string src = join(s.path, e.name);
+            g_pTotal += treeSize(src);
+            countLocalFiles(src);
+        }
+    }
+    // Excluir tempo gasto na contagem inicial da velocidade media.
+    g_pStartMs = progressNowMs();
+    tickProgress(true);
+
+    int fail = 0;
+    for (auto& e : sel) {
+        if (g_cancel) break;
+        bool ok = true;
+        if (s.drive) {
+            std::string outPath;
+            ok = dlTree(e, d.path, outPath, 0);
+            if (!ok) g_err += " Arquivos concluidos e parciais preservados; use Downloads do Drive.";
+            if (ok && move && !e.gdoc && !gd::trashItem(e.id)) { ok = false; g_err = gd::lastError(); }
+        } else if (d.drive) {
+            std::string from = join(s.path, e.name);
+            // A API de upload não oferece aqui uma conferência integral do arquivo remoto.
+            // Por segurança, não remover a origem em operações de mover para o Drive.
+            if (move) {
+                ok = false;
+                g_err = "Mover para o Drive está bloqueado: use Copiar e confira o destino antes de apagar a origem.";
+            } else {
+                ok = ulTree(from, d.driveId());
+            }
+        } else {
+            std::string from = join(s.path, e.name);
+            std::string to = uniqueName(join(d.path, e.name));
+            if (pathExists(to)) {
+                fail++;
+                g_err = "Destino já existe; nenhum arquivo foi sobrescrito: " + e.name;
+                continue;
+            }
+            if (e.dir && (to == from || to.compare(0, from.size() + 1, from + "/") == 0)) {
+                fail++;
+                g_err = "Não é possível copiar uma pasta para dentro dela mesma.";
+                continue;
+            }
+            if (move && rename(from.c_str(), to.c_str()) == 0) {
+                // Renomeacao no mesmo volume e instantanea, sem transferencia de bytes.
+                g_pDone += treeSize(to);
+                g_pFilesDone += 1;
+                ok = true;
+            } else {
+                const bool copied = copyTree(from, to);
+                ok = copied;
+                if (ok && move) ok = verifyTreeCopy(from, to);
+                if (!ok) {
+                    // Em caso de falha, manter a origem e tentar limpar a cópia incompleta.
+                    std::string cause = g_err;
+                    if (copied && !removeTree(to))
+                        g_err = cause + " ATENÇÃO: restos da cópia podem permanecer em " + to;
+                    else
+                        g_err = cause;
+                } else if (move) {
+                    // Só excluir a origem depois da comparação integral bem-sucedida.
+                    ok = removeTree(from);
+                }
+            }
+        }
+        if (!ok) fail++;
+    }
+    reloadBoth();
+    if (g_cancel) message("Cancelado", wrapText(
+        g_err.find("ATENÇÃO:") != std::string::npos ? g_err :
+        std::string("Operação interrompida. A origem foi preservada quando a cópia não foi concluída. ") +
+        "Confira o destino antes de reutilizar os arquivos.", 52));
+    else if (fail > 0) message("Atenção", wrapText(g_err.empty() ? std::string("Alguns itens falharam.") : g_err, 52));
+    else if (g_skipped > 0)
+        message("Concluído", std::to_string(g_skipped) + " arquivo(s) nativos do Google (Docs/Planilhas)\nforam ignorados: não podem ser baixados.");
+}
+
+static void doDelete() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
+    Pane& p = panes[active];
+    auto sel = selection(p);
+    if (sel.empty()) return;
+    std::string what = sel.size() == 1 ? "\"" + sel[0].name + "\"" : std::to_string(sel.size()) + " itens";
+    if (p.drive) {
+        if (modal("Apagar", "Mover " + what + " para a lixeira do Google Drive?\nVocê pode restaurar depois pelo próprio Drive.", {"Cancelar", "Apagar (lixeira)"}, 0) != 1) return;
+        showBusy({"Exclusão", "Excluindo os itens selecionados", "Aguarde a conclusão da operação..."});
+        int fail = 0;
+        for (auto& e : sel) if (!gd::trashItem(e.id)) fail++;
+        std::string err = gd::lastError();
+        reloadBoth();
+        if (fail) message("Atenção", wrapText(err, 52));
+        return;
+    }
+    if (modal("Apagar", "Apagar " + what + "?\nEsta ação não pode ser desfeita.", {"Cancelar", "Apagar"}, 0) != 1) return;
+    for (auto& e : sel) {
+        if (isCritical(join(p.path, e.name))) {
+            if (modal("Pasta importante", "\"" + e.name + "\" é usada pelo seu sistema/CFW.\nApagar pode causar problemas.", {"Cancelar", "Apagar mesmo assim"}, 0) != 1) return;
+        }
+    }
+    g_cancel = false;
+    g_pTitle = "Apagando...";
+    g_pDone = 0;
+    g_pTotal = 0;
+    g_err.clear();
+    int failed = 0;
+    for (auto& e : sel) if (!removeTree(join(p.path, e.name))) failed++;
+    reloadBoth();
+    if (failed) message("Exclusão incompleta", std::to_string(failed) +
+        " item(ns) não puderam ser removidos.\n" + wrapText(g_err, 48));
+}
+
+static void doRename() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
+    Pane& p = panes[active];
+    const auto chosen = selection(p);
+    if (chosen.size() != 1) return;
+    Entry cur = chosen.front();
+    std::string nn;
+    if (!askText("Novo nome", cur.name, nn)) return;
+    if (!validName(nn)) { message("Nome inválido", "O nome contém caracteres não permitidos."); return; }
+    if (nn == cur.name) return;
+    if (p.drive) {
+        showBusy({"Renomear", "Aplicando o novo nome", "Atualizando as informações do item..."});
+        if (!gd::renameItem(cur.id, nn)) { message("Erro", wrapText(gd::lastError(), 52)); return; }
+    } else {
+        if (pathExists(join(p.path, nn))) { message("Já existe", "Já existe um item com esse nome."); return; }
+        if (rename(join(p.path, cur.name).c_str(), join(p.path, nn).c_str()) != 0) {
+            message("Erro", "Não foi possível renomear.");
+            return;
+        }
+    }
+    p.reload(nn);
+    if (!panes[1 - active].drive && !p.drive && panes[1 - active].path == p.path) panes[1 - active].reload();
+}
+
+static void doMkdir() {
+    if ((panes[active].drive) && !awaitDrivePreparation()) return;
+    Pane& p = panes[active];
+    std::string nn;
+    if (!askText("Nome da nova pasta", "", nn)) return;
+    if (!validName(nn)) { message("Nome inválido", "O nome contém caracteres não permitidos."); return; }
+    if (p.drive) {
+        showBusy({"Nova pasta", "Criando a pasta solicitada", "Aguarde a conclusão da operação..."});
+        std::string nid;
+        if (!gd::createFolder(p.driveId(), nn, nid)) { message("Erro", wrapText(gd::lastError(), 52)); return; }
+    } else if (mkdir(join(p.path, nn).c_str(), 0777) != 0) {
+        message("Erro", "Não foi possível criar a pasta.");
+        return;
+    }
+    p.reload(nn);
+    if (!panes[1 - active].drive && !p.drive && panes[1 - active].path == p.path) panes[1 - active].reload();
+}
+
+static bool endsWithNro(const std::string& n) {
+    return n.size() > 4 && lower(n.substr(n.size() - 4)) == ".nro";
+}
+
+// Fecha o Switch File Manager e abre outro programa (.nro) pelo Homebrew Menu
+static void launchNro(const std::string& path) {
+    if (!envHasNextLoad()) {
+        message("Não disponível", "Este modo de execução não permite abrir outros programas.\nAbra o Switch File Manager pelo Homebrew Menu.");
+        return;
+    }
+    std::string argv = "\"" + path + "\"";
+    Result rc = envSetNextLoad(path.c_str(), argv.c_str());
+    if (R_FAILED(rc)) {
+        char b[80];
+        snprintf(b, sizeof b, "Código do erro: 2%03d-%04d", (int)R_MODULE(rc), (int)R_DESCRIPTION(rc));
+        message("Não foi possível abrir", b);
+        return;
+    }
+    g_quit = true;
+}
+
+static void openCur() {
+    Pane& p = panes[active];
+    if (p.items.empty()) return;
+    Entry e = p.items[p.cur];
+    if (e.dir) {
+        if (p.drive) {
+            if (e.id == p.driveRootId || std::any_of(p.dstack.begin(), p.dstack.end(), [&](const auto& item) { return item.first == e.id; })) {
+                message("Limite da navegação", "Esta pasta já pertence ao caminho atual. A raiz foi preservada."); return;
+            }
+            Pane next = p;
+            next.dstack.push_back(std::make_pair(e.id, e.name)); next.setDrivePath();
+            next.rootBoundaryLogged = false; next.cur = 0; next.scroll = 0; next.filter.clear();
+            g_cancel = false;
+            if (next.reload()) p = std::move(next);
+            return;
+        } else {
+            p.path = join(p.path, e.name);
+        }
+        p.cur = 0;
+        p.scroll = 0;
+        p.filter.clear();
+        p.reload();
+    } else if (!p.drive && endsWithZip(e.name)) {
+        int r = modal("Arquivo ZIP", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        std::string zp = join(p.path, e.name);
+        if (r == 1) doExtractZip(zp, p.path);
+        else if (r == 2) {
+            if (panes[1 - active].drive) message("ZIP", "O outro painel precisa ser uma pasta do cartão SD.");
+            else doExtractZip(zp, panes[1 - active].path);
+        } else if (r == 3) showZipInfo(zp);
+    } else if (!p.drive && endsWithNro(e.name)) {
+        if (modal("Abrir programa", "Abrir \"" + e.name + "\" agora?\nO Switch File Manager será fechado.", {"Cancelar", "Abrir"}, 1) == 1)
+            launchNro(join(p.path, e.name));
+    } else if (e.gdoc) {
+        message(e.name, "Arquivo nativo do Google (Docs/Planilhas/Slides).\nEle não pode ser baixado por aqui.");
+    } else {
+        message(e.name, "Tamanho: " + fmtSize(e.size) + "\nPasta: " + p.path);
+    }
+}
+
+static void goUp() {
+    Pane& p = panes[active];
+    if (p.drive) {
+        if (p.dstack.empty()) {
+            if (!p.rootBoundaryLogged) { sfm_diag::write("DRIVE_NAV", "etapa=limite-raiz profundidade=0 sem-requisicao=1"); p.rootBoundaryLogged = true; }
+            return;
+        }
+        Pane next = p;
+        std::string was = next.dstack.back().second;
+        next.dstack.pop_back(); next.setDrivePath(); next.filter.clear();
+        g_cancel = false;
+        if (next.reload(was)) p = std::move(next);
+        return;
+    }
+    if (p.path == "sdmc:/") return;
+    std::string was = baseName(p.path);
+    p.path = parentOf(p.path);
+    p.filter.clear();
+    p.reload(was);
+}
+
+static void toggleMark() {
+    Pane& p = panes[active];
+    if (p.items.empty()) return;
+    const std::string& k = p.items[p.cur].key;
+    if (p.marks.count(k)) p.marks.erase(k);
+    else p.marks.insert(k);
+    p.contextFocused = true;
+    if (p.cur + 1 < (int)p.items.size()) p.cur++;
+    p.ensureVisible();
+}
+
+static void resetDrivePanels() {
+    for (int i = 0; i < 2; ++i) {
+        if (!panes[i].drive) continue;
+        Pane& p = panes[i];
+        p.drive = false; p.dstack.clear(); p.marks.clear(); p.items.clear(); p.filter.clear();
+        p.path = "sdmc:/"; p.cur = 0; p.scroll = 0; p.reload();
+    }
+}
+static void openFreshDrivePanel(const std::string& rootReference = "root") {
+    Pane next = panes[active];
+    next.drive = true; next.dstack.clear(); next.marks.clear(); next.items.clear(); next.filter.clear();
+    next.driveRootReference = rootReference; next.driveRootResolved = false; next.driveRootId.clear();
+    next.rootBoundaryLogged = false; next.setDrivePath(); next.cur = 0; next.scroll = 0;
+    g_cancel = false;
+    if (next.reload()) panes[active] = std::move(next);
+}
+static void logoutAll() {
+    bool saved = gd::logout();
+    resetDrivePanels();
+    if (!saved) message("Google Drive", "Sessão encerrada, mas a desconexão não foi salva. " + wrapText(gd::lastError(), 48));
+}
+
+// O mesmo caminho atende inicialização, menu central e menu rápido.
+// Falha transitória mantém a conta salva e nunca abre OAuth automaticamente.
+static void restoreDriveForMenu() {
+    if (!awaitDrivePreparation()) return;
+    if (gd::isLoggedIn() || !gd::autoLoginAvailable()) return;
+    OperationScope operation;
+    g_cancel = false;
+    showBusy({"Google Drive", "Verificando a conexão", "Restaurando a sessão salva..."});
+    if (gd::netInit()) gd::loadSavedLogin();
+}
+static std::string driveMenuLabel() {
+    if (gd::preparation::running()) return "Google Drive (preparando sessão)";
+    gd::preparation::finish();
+    if (!sfm::paths::storageReady) return "Google Drive (configuração protegida)";
+    const auto status = gd::sessionStatus();
+    return "Google Drive (" + (status.connected ? std::string("Conectado") : gd::connectionLabel()) + ")";
+}
+static void cloudMenu() {
+    if (!awaitDrivePreparation()) return;
+    nav::MenuScope level(g_menuStack, "Google Drive e conta");
+    restoreDriveForMenu();
+    for (;;) {
+        const auto session = gd::sessionStatus();
+        std::vector<std::string> options = {
+            !session.readable ? "Verificar erro de armazenamento" : session.connected ? "Abrir o Google Drive neste painel" : session.saved ? "Reconectar conta salva" : "Entrar com Google", "Reconectar conta salva",
+            std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
+            panes[active].drive ? "Voltar este painel ao cartão SD" : "Abrir o Google Drive neste painel",
+            "Desconectar conta", "Trocar de conta", "Esquecer esta conta", "Voltar"};
+        std::string state = gd::connectionLabel();
+        if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
+        int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
+        if (r >= 0)
+            level.selection(r);
+        if (r < 0 || r == 7) return;
+        if (r == 0) {
+            if (!session.readable) {
+                message("Conta preservada", "Não foi possível ler a conta no SD. Nenhuma nova autorização foi iniciada.\n" + gd::lastError());
+                continue;
+            }
+            if (session.connected) {
+                if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
+                else openFreshDrivePanel();
+                return;
+            } else if (session.saved) {
+                g_cancel = false;
+                showBusy({"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."});
+                if (gd::netInit() && gd::reconnectSavedLogin()) { openFreshDrivePanel(); return; }
+                message("Google Drive", gd::lastError());
+            } else if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
+        } else if (r == 1) {
+            g_cancel = false;
+            showBusy({"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."});
+            if (gd::netInit() && gd::reconnectSavedLogin()) { resetDrivePanels(); openFreshDrivePanel(); return; }
+            message("Google Drive", wrapText(gd::lastError(), 52));
+        } else if (r == 2) {
+            if (!gd::setKeepConnected(!gd::keepConnected())) message("Google Drive", wrapText(gd::lastError(), 52));
+        } else if (r == 3) { toggleDrive(); return; }
+        else if (r == 4) {
+            if (modal("Desconectar conta", wrapText("Encerra a sessão e impede reconexão automática. Arquivos e autorização local são preservados.", 44), {"Cancelar", "Desconectar"}) == 1) logoutAll();
+        } else if (r == 5) {
+            if (modal("Trocar de conta", wrapText("As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.", 44), {"Cancelar", "Autorizar outra conta"}) == 1 && ensureDriveLogin(true)) {
+                resetDrivePanels(); openFreshDrivePanel(); return;
+            }
+        } else if (r == 6) {
+            if (modal("Esquecer esta conta", wrapText("Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada.", 44), {"Cancelar", "Esquecer esta conta"}) == 1) {
+                bool ok = gd::forgetAccount(); resetDrivePanels();
+                message("Google Drive", ok ? "Conta esquecida neste aplicativo. Nenhuma revogação remota foi realizada." : wrapText(gd::lastError(), 52));
+            }
+        }
+    }
+}
+
+static bool goToPath(const std::string& path) {
+    if (!isDir(path)) {
+        message("Pasta não encontrada", "Essa pasta não existe mais:\n" + path);
+        return false;
+    }
+    Pane& p = panes[active];
+    p.drive = false;
+    p.dstack.clear();
+    p.path = path;
+    p.cur = 0;
+    p.scroll = 0;
+    p.filter.clear();
+    p.reload();
+    return true;
+}
+
+static void clearFavorites() {
+    if (modal("Limpar favoritos",
+              "Remover todas as referências da lista? Nenhum arquivo ou pasta real será apagado.",
+              {"Cancelar", "Limpar favoritos"}, 0) != 1)
+        return;
+    if (!sfm::paths::storageReady) {
+        message("Favoritos preservados", "Conclua a migração antes de alterar esta lista.");
+        return;
+    }
+    // O armazenamento transacional admite listas vazias com uma quebra de linha.
+    gd::persist::Error error;
+    if (!gd::persist::save(CFG_DIR, gd::persist::File::Favorites, "\n", error)) {
+        message("Favoritos preservados", "Não foi possível salvar a lista. " + gd::persist::describe(error));
+        return;
+    }
+    g_favs.clear();
+    sfm_diag::event(sfm_diag::Level::Info, "FAVORITOS", "lista-limpa", 0,
+                    "Somente referências removidas; arquivos preservados");
+    message("Favoritos", "Lista de favoritos limpa. Seus arquivos e pastas foram preservados.");
+}
+static void favoritesList() {
+    nav::MenuScope level(g_menuStack, "Favoritos");
+    for (;;) {
+        if (g_favs.empty()) {
+            message("Favoritos", "Você ainda não tem favoritos.\nAbra uma pasta e use \"Adicionar esta pasta\".");
+            return;
+        }
+        int r =
+            modal("Favoritos", "Toque em uma pasta para escolher o que fazer.", g_favs, level.selection());
+        if (r >= 0)
+            level.selection(r);
+        if (r < 0) return;
+        int a = modal(baseName(g_favs[r]), g_favs[r], {"Ir para a pasta", "Remover dos favoritos", "Cancelar"}, 0);
+        if (a == 0) { goToPath(g_favs[r]); return; }
+        if (a == 1) {
+            g_favs.erase(g_favs.begin() + r);
+            saveLines("favoritos.txt", g_favs);
+        }
+    }
+}
+
+static void historyList() {
+    nav::MenuScope level(g_menuStack, "Histórico");
+    while (!g_quit && !g_session.menuPending) {
+        if (g_hist.empty()) {
+            message("Pastas recentes", "Ainda não há pastas recentes.");
+            return;
+        }
+        std::vector<std::string> o = g_hist;
+        o.push_back("Limpar o histórico");
+        int r = modal("Pastas recentes", "Toque em uma pasta para ir até ela.", o, level.selection());
+        if (r < 0)
+            return;
+        level.selection(r);
+        if (r < 0)
+            return;
+        if (r == (int)g_hist.size()) {
+            if (modal("Limpar o histórico", "Apagar a lista de pastas recentes?", {"Cancelar", "Limpar"},
+                      0) == 1) {
+                g_hist.clear();
+                saveLines("historico.txt", g_hist);
+            }
+            return;
+        }
+        goToPath(g_hist[r]);
+    }
+}
+
+static void favMenu() {
+    nav::MenuScope level(g_menuStack, "Favoritos e histórico");
+    while (!g_quit && !g_session.menuPending) {
+        Pane &p = panes[active];
+        std::vector<std::string> o = {
+            "Adicionar esta pasta aos favoritos", "Ver favoritos (" + std::to_string(g_favs.size()) + ")",
+            "Pastas recentes (" + std::to_string(g_hist.size()) + ")", "Limpar favoritos"};
+        int r = modal("Favoritos e histórico", p.drive ? std::string() : "Pasta atual: " + p.path, o,
+                      level.selection());
+        if (r < 0)
+            return;
+        level.selection(r);
+        if (r == 0) {
+            if (p.drive) {
+                message("Favoritos", "Só pastas do cartão SD podem ser favoritas.");
+                return;
+            }
+            if (std::find(g_favs.begin(), g_favs.end(), p.path) != g_favs.end()) {
+                message("Favoritos", "Essa pasta já está nos favoritos.");
+                return;
+            }
+            g_favs.push_back(p.path);
+            saveLines("favoritos.txt", g_favs);
+            message("Favoritos", "Pasta adicionada aos favoritos.");
+        } else if (r == 1)
+            favoritesList();
+        else if (r == 2)
+            historyList();
+        else if (r == 3)
+            clearFavorites();
+    }
+}
+
+static void sortMenu() {
+    nav::MenuScope level(g_menuStack, "Ordenar e buscar");
+    while (!g_quit && !g_session.menuPending) {
+        Pane &p = panes[active];
+        std::vector<std::string> o = {
+            "Ordenar por nome", "Ordenar por tamanho", "Ordenar por data",
+            "Ordenar por tipo", "Inverter a ordem",    "Buscar por nome...",
+            "Limpar a busca",   "Atualizar as listas", "Detalhes de tamanhos (somente leitura)"};
+        int r = modal("Ordenar e buscar",
+                      "Ordem atual: " + p.sortLabel() + (p.filter.empty() ? "" : "\nBusca: " + p.filter) +
+                          (p.sortMode == 1 ? "\n" + p.sizeSummary() : ""),
+                      o, level.selection());
+        if (r < 0)
+            return;
+        level.selection(r);
+        if (r >= 0 && r <= 3) {
+            p.sortMode = r;
+            p.sortDesc = (r == 1 || r == 2); // tamanho e data: maiores/mais novos primeiro
+            p.resort();
+        } else if (r == 4) {
+            p.sortDesc = !p.sortDesc;
+            p.resort();
+        } else if (r == 5) {
+            std::string q;
+            if (askText("Buscar por nome", p.filter, q)) {
+                p.filter = q;
+                p.cur = 0;
+                p.scroll = 0;
+                p.reload();
+            }
+        } else if (r == 6) {
+            p.filter.clear();
+            p.reload();
+        } else if (r == 7) {
+            reloadBoth();
+        } else if (r == 8) {
+            message("Diagnóstico de tamanhos", p.path + "\n" + p.sortLabel() + "\n" + p.sizeSummary(true));
+        }
+
+        g_lastSort = p.sortLabel() + "; itens=" + std::to_string(p.items.size()) +
+                     "; filtro=" + (p.filter.empty() ? "não" : "sim") +
+                     (p.sortMode == 1 ? "\n" + p.sizeSummary() : "");
+        g_hint = "Organização aplicada: " + p.sortLabel();
+        sfm_diag::write("ORDENACAO", "modo=" + std::to_string(p.sortMode) +
+                                         " desc=" + std::to_string(p.sortDesc) +
+                                         " itens=" + std::to_string(p.items.size()) +
+                                         " filtro=" + std::to_string(!p.filter.empty()));
+    }
+}
+
+// Seleção em lote no painel ativo. Respeita a busca atual e não altera arquivos.
+static void selectionMenu() {
+    nav::MenuScope level(g_menuStack, "Seleção múltipla");
+    while (!g_quit && !g_session.menuPending) {
+        Pane &p = panes[active];
+        const std::vector<std::string> opts = {"Marcar todos os itens visíveis", "Marcar somente arquivos",
+                                               "Marcar somente pastas", "Inverter marcação visível",
+                                               "Limpar todas as marcações"};
+        int choice = modal("Seleção múltipla",
+                           std::to_string(p.marks.size()) + " marcado(s) / " +
+                               std::to_string(p.items.size()) + " item(ns) visíveis",
+                           opts, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice < 0)
+            return;
+        if (choice == 4)
+            p.marks.clear();
+        for (const auto &e : p.items) {
+            if (choice == 0 || (choice == 1 && !e.dir) || (choice == 2 && e.dir))
+                p.marks.insert(e.key);
+            else if (choice == 3) {
+                if (p.marks.count(e.key))
+                    p.marks.erase(e.key);
+                else
+                    p.marks.insert(e.key);
+            }
+        }
+        p.contextFocused = !p.marks.empty();
+        g_lastShortcut +=
+            "; callback=" + std::to_string(choice) + " marcados=" + std::to_string(p.marks.size());
+        g_hint = "Seleção aplicada: " + std::to_string(p.marks.size()) + " marcado(s)";
+        sfm_diag::write("SELECAO",
+                        "comando=" + std::to_string(choice) + " marcados=" + std::to_string(p.marks.size()));
+    }
+}
+
+// Fila v0.8.0: instantâneos locais; nenhuma operação ocorre ao adicionar.
+struct QueuedTransfer {
+    std::string source, destination;
+    std::vector<Entry> entries;
+    bool move = false;
+};
+static std::vector<QueuedTransfer> g_transferQueue;
+static const size_t QUEUE_LIMIT = 20;
+
+static void enqueueTransfer(bool move) {
+    Pane& source = panes[active];
+    Pane& destination = panes[1 - active];
+    if (source.drive || destination.drive) {
+        message("Fila local", "A fila aceita apenas transferências entre pastas do cartão SD nesta versão. Para Google Drive, use a operação direta.");
+        return;
+    }
+    auto chosen = selection(source);
+    if (chosen.empty()) { message("Fila", "Selecione um arquivo ou pasta primeiro."); return; }
+    if (source.path == destination.path) {
+        message("Fila", "Abra pastas diferentes nos dois painéis."); return;
+    }
+    if (g_transferQueue.size() >= QUEUE_LIMIT) {
+        message("Fila cheia", "Execute ou limpe a fila antes de adicionar mais tarefas."); return;
+    }
+    QueuedTransfer job;
+    job.source = source.path;
+    job.destination = destination.path;
+    job.entries = chosen;
+    job.move = move;
+    g_transferQueue.push_back(job);
+    message("Adicionado à fila", std::to_string(chosen.size()) + " item(ns). Tarefas na fila: " + std::to_string(g_transferQueue.size()) + ". Nenhum arquivo foi alterado.");
+}
+
+static void runTransferQueue() {
+    if (g_transferQueue.empty()) { message("Fila vazia", "Adicione tarefas antes de executar."); return; }
+    // Manter a interface do usuário e suas marcações intactas ao processar a fila.
+    Pane saved0 = panes[0], saved1 = panes[1];
+    int savedActive = active;
+    size_t finished = 0;
+    bool interrupted = false;
+    while (!g_transferQueue.empty()) {
+        QueuedTransfer job = g_transferQueue.front();
+        Pane source, destination;
+        source.path = job.source;
+        destination.path = job.destination;
+        source.items = job.entries;
+        source.cur = 0;
+        for (const auto& e : job.entries) source.marks.insert(e.key);
+        panes[0] = source;
+        panes[1] = destination;
+        active = 0;
+        // doCopyMove verifica destino e preserva a origem em falhas de cópia.
+        doCopyMove(job.move);
+        interrupted = g_cancel || !g_err.empty();
+        if (interrupted) break;
+        g_transferQueue.erase(g_transferQueue.begin());
+        ++finished;
+    }
+    panes[0] = saved0;
+    panes[1] = saved1;
+    active = savedActive;
+    reloadBoth();
+    if (interrupted) {
+        message("Fila interrompida", std::to_string(finished) + " tarefa(s) concluída(s). A tarefa interrompida e as restantes continuam na fila. Confira os arquivos antes de tentar novamente.");
+    } else {
+        message("Fila concluída", std::to_string(finished) + " tarefa(s) processada(s).");
+    }
+}
+
+static void transferQueueMenu() {
+    nav::MenuScope level(g_menuStack, "Fila local");
+    while (!g_quit && !g_session.menuPending) {
+        const std::vector<std::string> options = {
+            "Adicionar cópia do painel ativo", "Adicionar movimentação do painel ativo", "Executar fila",
+            "Ver tarefas pendentes", "Limpar fila (sem apagar arquivos)"};
+        int choice = modal("Fila de transferências",
+                           std::to_string(g_transferQueue.size()) + " tarefa(s) pendente(s) / limite 20",
+                           options, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            enqueueTransfer(false);
+        else if (choice == 1)
+            enqueueTransfer(true);
+        else if (choice == 2)
+            runTransferQueue();
+        else if (choice == 3) {
+            if (g_transferQueue.empty()) {
+                message("Fila vazia", "Nenhuma tarefa pendente.");
+                return;
+            }
+            std::vector<std::string> labels;
+            for (const auto &job : g_transferQueue)
+                labels.push_back(std::string(job.move ? "Mover: " : "Copiar: ") +
+                                 std::to_string(job.entries.size()) +
+                                 " item(ns) | microSD → microSD | Origem: " + job.source +
+                                 " | Destino: " + job.destination + " | Pendente");
+            modal("Tarefas pendentes", "A fila é temporária e não persiste após fechar o aplicativo.",
+                  labels);
+        } else if (choice == 4 && !g_transferQueue.empty()) {
+            if (modal("Limpar fila", "Descartar tarefas pendentes? Nenhum arquivo será apagado.",
+                      {"Cancelar", "Limpar fila"}) == 1) {
+                g_transferQueue.clear();
+                message("Fila limpa", "Todas as tarefas pendentes foram descartadas.");
+            }
+        }
+    }
+}
+
+static void networkDiagnostic() {
+    if (gd::preparation::running()) { message("Diagnóstico de rede", wifi::diagnostics() + "\nDrive: preparação em segundo plano."); return; }
+    gd::preparation::finish();
+    message("Diagnóstico FTP / Drive", wifi::diagnostics() + "\nDrive: " + gd::networkDiagnostics());
+}
+static void wifiMenu() {
+    nav::MenuScope level(g_menuStack, "Servidor FTP");
+    while (!g_quit && !g_session.menuPending) {
+        if (!wifi::running()) {
+            int choice =
+                modal("Servidor FTP",
+                      "Porta 2121. Acesso anônimo sem TLS, apenas na rede confiável.\n"
+                      "O destino é o CWD enviado pelo cliente FTP; os painéis não escolhem a pasta remota.",
+                      {"Iniciar servidor FTP", "Diagnóstico FTP", "Voltar"}, level.selection());
+            if (choice < 0 || choice == 2)
+                return;
+            level.selection(choice);
+            if (choice == 1) {
+                networkDiagnostic();
+                continue;
+            }
+            if (modal("Autorizar FTP",
+                      "Ativar acesso de leitura e gravação ao cartão SD, sem senha?\nUse apenas Wi-Fi "
+                      "confiável.",
+                      {"Cancelar", "Iniciar FTP"}) != 1)
+                continue;
+            std::string error;
+            if (!wifi::start(error))
+                message("FTP indisponível", error);
+        } else {
+            int choice =
+                modal("Servidor FTP ativo", "",
+                      {"Manter ativo / Voltar", "Parar servidor FTP", "Diagnóstico FTP"}, level.selection());
+            if (choice < 0 || choice == 0)
+                return;
+            level.selection(choice);
+            if (choice == 1) {
+                if (modal("Parar servidor FTP",
+                          "Clientes conectados: " + std::to_string(wifi::activeClients()) +
+                              ". Parar pode interromper transferências desses clientes. O Drive permanece "
+                              "separado.",
+                          {"Cancelar", "Parar FTP"}, 0) == 1)
+                    wifi::stop();
+            } else if (choice == 2)
+                networkDiagnostic();
+        }
+    }
+}
+static void downloadsMenu() {
+    if (!awaitDrivePreparation()) return;
+    nav::MenuScope level(g_menuStack, "Downloads do Drive");
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<gd::downloads::Job> jobs;
+        unsigned invalid = 0;
+        std::vector<gd::downloads::Issue> issues;
+        if (!gd::pendingDownloads(jobs, invalid, &issues)) {
+            message("Downloads do Drive", wrapText(gd::lastError(), 48));
+            return;
+        }
+        std::string details;
+        for (const auto &issue : issues)
+            details += issue.stage + "; errno=" + std::to_string(issue.code) +
+                       "\nCaminho técnico: " + issue.path + "\n" + issue.action + "\n\n";
+        if (jobs.empty() && issues.empty()) {
+            message("Downloads do Drive", "Nenhum download pendente desta conta.");
+            return;
+        }
+        std::vector<std::string> labels;
+        for (const auto &job : jobs)
+            labels.push_back(std::string(gd::downloads::label(job.state)) + " — " +
+                             baseName(job.destination));
+        if (!issues.empty())
+            labels.push_back("Diagnóstico dos registros (" + std::to_string(issues.size()) + ")");
+        int selected = modal("Downloads do Drive",
+                             "Tarefas desta conta: " + std::to_string(jobs.size()) +
+                                 "\nRegistros com diagnóstico: " + std::to_string(issues.size()) +
+                                 ". Nenhum dado é excluído.",
+                             labels, level.selection());
+        if (selected < 0)
+            return;
+        level.selection(selected);
+        if (selected == int(jobs.size())) {
+            message("Diagnóstico dos downloads", details);
+            continue;
+        }
+        const auto &job = jobs[selected];
+        int choice =
+            modal("Download do Google Drive",
+                  "Direção: Google Drive → microSD\nOrigem: arquivo remoto " + job.id +
+                      "\nDestino: " + job.destination + "\nEstado: " + gd::downloads::label(job.state) +
+                      "\nProgresso validado: " + fmtSize(job.offset) + " / " + fmtSize(job.remote.size),
+                  {"Continuar", "Cancelar tarefa", "Voltar"});
+        if (choice == 0) {
+            g_cancel = false;
+            beginTransferProgress();
+            g_pTotal = job.remote.size;
+            g_pFilesTotal = 1;
+            g_pTitle = "Download do Google Drive";
+            g_transferContext = "Direção: Google Drive → microSD\nOrigem: arquivo remoto " + job.id +
+                                "\nDestino: " + job.destination;
+            g_transferContextTitle = g_pTitle;
+            g_pName = baseName(job.destination);
+            g_dlBase = 0;
+            g_dlOtherTotal = 0;
+            g_dlActive = true;
+            g_dlPaused = false;
+            bool ok = gd::resumeDownload(job, &g_bridge);
+            g_dlActive = false;
+            g_dlPaused = false;
+            reloadBoth();
+            message("Downloads do Drive",
+                    ok ? "Download concluido e verificado." : wrapText(gd::lastError(), 48));
+        } else if (choice == 1) {
+            bool ok = gd::cancelDownload(job);
+            message("Downloads do Drive",
+                    ok ? "Tarefa cancelada. O parcial foi preservado; nao sera retomado automaticamente."
+                       : wrapText(gd::lastError(), 48));
+        }
+    }
+}
+static sfm::migration::Result verifyMigration(bool recheck, bool startup = false) {
+    uint64_t last = 0;
+    sfm::migration::Phase latest;
+    return sfm::migration::run(
+        recheck, [](uint64_t) { return appletMainLoop(); },
+        [&](const sfm::migration::Phase &phase) {
+            const uint64_t now = armTicksToNs(armGetSystemTick()) / 1000000;
+            const bool changed = phase.name != latest.name;
+            latest = phase;
+            if (!changed && !(phase.total && phase.completed >= phase.total) && now - last < 80)
+                return;
+            last = now;
+            if (startup) {
+                const auto label = phase.name == "Copiando e conferindo arquivos" ? "Organizando dados do aplicativo" :
+                                   phase.name == "Conferindo novamente os originais" ? "Conferindo integridade dos dados" :
+                                   phase.name == "Migração concluída" ? "Dados verificados" : "Verificando dados do aplicativo";
+                drawSplash(label, phase.completed, phase.total, now / 80);
+            } else {
+                OperationPanel panel("Organização dos dados", phase.name,
+                                     phase.name == "Migração concluída" ? "Verificação finalizada. Dados preservados."
+                                     : phase.total ? std::to_string(std::min(phase.completed, phase.total)) + " de " +
+                                           std::to_string(phase.total) + " arquivos conferidos"
+                                     : "Os dados anteriores permanecem preservados.");
+                panel.done = phase.completed; panel.total = phase.total;
+                panel.active = phase.name != "Migração concluída";
+                panel.draw(now / 120);
+            }
+            present();
+        });
+}
+static std::string migrationSummary(const sfm::migration::Result &state) {
+    return state.ready && state.code == 0
+               ? "Migração concluída com sucesso. Nenhum erro encontrado."
+               : "Não foi possível concluir a migração. Seus dados foram preservados. Consulte Detalhes "
+                 "técnicos antes de tentar novamente.";
+}
+static std::string sessionText() {
+    const auto session = sfm_diag::sessionInfo();
+    return "Versão: " + session.version + "\nBuild: " + session.build +
+           "\nInício (UTC): " + session.startUtc + "\nAgora (UTC): " + session.currentUtc +
+           "\nFuso/offset conhecido: " + session.offset + "\nSessão: " + session.id +
+           "\nDuração: " + formatDuration(session.elapsedMs / 1000);
+}
+static void logsMenu() {
+    nav::MenuScope level(g_menuStack, "Migração e logs");
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Migração e logs", "Consulte a sessão ou verifique a organização dos dados.",
+                           {"Dados da sessão", "Verificar migração", "Detalhes técnicos"}, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            message("Dados da sessão", sessionText());
+        else if (choice == 2)
+            message("Detalhes técnicos",
+                    sessionText() + "\nRaiz: " + sfm::paths::kAppRoot + "\nNRO: " + g_executable +
+                        "\nLogger errno=" + std::to_string(sfm_diag::lastErrorCode()) +
+                        "\nMigração: " + g_migrationState.stage +
+                        " errno=" + std::to_string(g_migrationState.code) + "\n" + g_migrationState.detail);
+        else if (choice == 1) {
+            if (gd::preparation::running()) { message("Verificação adiada", "Aguarde o fim da preparação do Drive antes de verificar a migração."); continue; }
+            gd::preparation::finish();
+            auto state = verifyMigration(true);
+            g_migrationState = state;
+            sfm::paths::storageReady = state.ready;
+            if (state.ready) {
+                g_favs = loadLines("favoritos.txt");
+                g_hist = loadLines("historico.txt");
+                g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
+            }
+            if (state.ready) { g_initNotice.clear(); startDrivePreparation(); }
+            message("Verificação da migração", migrationSummary(state));
+        }
+    }
+}
+static void executablePath() { message("Caminho do NRO em execução", g_executable); }
+static void buildMenu() {
+    nav::MenuScope level(g_menuStack, "Diagnósticos");
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Versao e diagnostico do NRO",
+                           std::string("Versao compilada: ") + SFM_VERSION + "\nBuild: " + SFM_BUILD_ID +
+                               "\nÚltimo Y: " + g_lastShortcut + "\nOrdenação: " + g_lastSort,
+                           {"Caminho em execucao", "Conferir copias no SD", "Voltar", "Migração e logs"},
+                           level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 2)
+            return;
+        if (choice == 3)
+            logsMenu();
+        if (choice == 0)
+            executablePath();
+        else if (choice == 1) {
+            showBusy({"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."});
+            auto scan = sfm::build::inspect("sdmc:/switch", []() {
+                padUpdate(&pad);
+                return appletMainLoop() && !(padGetButtonsDown(&pad) & HidNpadButton_B);
+            });
+            if (scan.copies.empty()) {
+                message("Copias do aplicativo",
+                        scan.limited || scan.cancelled
+                            ? "Busca incompleta; nenhum NRO identificado na parte examinada."
+                            : "Nenhum NRO identificado em sdmc:/switch.");
+                return;
+            }
+            std::vector<std::string> options;
+            for (const auto &copy : scan.copies)
+                options.push_back(copy.version + " — " + copy.path);
+            int previousIndex = 0;
+            while (!g_quit && !g_session.menuPending) {
+                int index =
+                    modal("Copias do aplicativo",
+                          scan.limited || scan.cancelled ? "Busca limitada/cancelada; arquivos preservados."
+                                                         : "Somente leitura; nenhuma copia e excluida.",
+                          options, previousIndex);
+                if (index < 0)
+                    break;
+                previousIndex = index;
+                if (index >= 0) {
+                    const auto &copy = scan.copies[index];
+                    std::string hash, error;
+                    uint64_t bytes = 0;
+                    const bool hashed = sfm::updates::hashFile(copy.path, hash, bytes, error);
+                    message("Metadados da copia",
+                            "Caminho: " + copy.path + "\nNACP: " + copy.version + "\nBuild: " + copy.build +
+                                "\nSHA-256 (somente leitura):\n" +
+                                (hashed ? hash.substr(0, 32) + "\n" + hash.substr(32) : "Falha: " + error));
+                }
+            }
+        }
+    }
+}
+
+static std::string g_updateHelper;
+static std::string updateMenuText() {
+    auto state = g_updates.status();
+    auto prefs = g_updates.prefs();
+    std::vector<std::string> lines = {
+        std::string("Instalada: ") + SFM_VERSION + " experimental",
+        std::string("Canal de busca: ") + (prefs.channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"),
+        "Rede: " + state.network,
+        state.busy ? "Consulta/tarefa: em andamento"
+                   : (state.cached ? "Consulta: resultado anterior em cache"
+                                   : "Consulta: não concluída/não iniciada"),
+        state.state,
+        "Última resposta HTTP: " + std::to_string(state.httpStatus),
+        state.available.version.empty() ? "Sem versao disponivel"
+                                        : "Disponivel: " + state.available.version + " | " +
+                                              fmtSize(state.available.app.size + state.available.helper.size),
+        "Bytes: " + fmtSize(state.done) + " / " + fmtSize(state.total),
+        prefs.automatic ? "Checagem ao abrir: ativada" : "Checagem ao abrir: desativada",
+        state.error,
+        "",
+        "HTTPS + SHA-256; instalacao exige confirmacao"};
+    std::string out;
+    for (const auto &line : lines)
+        out += line + "\n";
+    return out;
+}
+static std::string updateSimple(bool fresh) { return sfm::updates::checkSummary(g_updates.status(), fresh); }
+static void performUpdateAction(int choice) {
+    const auto status = g_updates.status();
+    const auto prefs = g_updates.prefs();
+    std::string error;
+    if (choice == 0) {
+        g_manualAttempt = 0;
+        if (status.busy)
+            g_manualAttempt = status.attempt;
+        else if (!g_updates.check(false, error)) {
+            message("Consulta não executada",
+                    error + "\n" + sfm::updates::checkSummary(g_updates.status(), false));
+            return;
+        } else
+            g_manualAttempt = g_updates.status().attempt;
+        while (!g_quit && !g_session.menuPending) {
+            int answer = modal("Verificar atualizações", updateSimple(true),
+                               {"Voltar", "Informações técnicas", "Cancelar tarefa"});
+            if (answer < 0 || answer == 0)
+                break;
+            if (answer == 1)
+                message("Informações técnicas", updateMenuText());
+            if (answer == 2)
+                g_updates.cancel();
+        }
+    }
+    if (choice == 1) {
+        std::string notes = sfm::updates::releaseNotes(status);
+        message("Notas da versão", notes);
+    }
+    if (choice == 2 && modal("Baixar atualização",
+                             "Baixar NRO e auxiliar do canal escolhido?\nO NRO instalado sera preservado.",
+                             {"Cancelar", "Baixar"}) == 1) {
+        if (!g_updates.download(error))
+            message("Atualizações", wrapText(error, 48));
+    }
+    if (choice == 3 || choice == 4) {
+        sfm::updates::Transaction transaction;
+        if (!envHasNextLoad() ||
+            !sfm::updates::runningTarget(g_executable, SFM_VERSION, SFM_BUILD_ID, error) ||
+            !g_updates.pending(transaction, error))
+            message("Instalação bloqueada",
+                    wrapText(error.empty() ? "Launcher sem suporte seguro a proximo NRO" : error, 48));
+        else if (choice == 3 && sfm::updates::compareVersions(transaction.manifest.version, SFM_VERSION) <= 0)
+            message("Atualizações", "Tarefa nao e uma versao mais nova; downgrade automatico bloqueado.");
+        else if (choice == 3 && prefs.channel != transaction.manifest.channel)
+            message("Canal diferente", "Mude explicitamente para o canal da tarefa antes de instalar.");
+        else if (modal(choice == 4 ? "Recuperar versão anterior" : "Instalar atualização",
+                       "O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara "
+                       "backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem "
+                       "homologacao fisica.",
+                       {"Cancelar", "Confirmar"}) == 1) {
+            if (!sfm::updates::validateNro(transaction.directory + "/helper.nro", transaction.manifest, true,
+                                           error))
+                message("Auxiliar inválido", wrapText(error, 48));
+            else if ([&] {
+                         std::string request, ignored;
+                         bool requested = sfm::updates::readSmall(transaction.directory + "/rollback.request",
+                                                                  request, ignored);
+                         if (choice == 3 && requested) {
+                             error = "Rollback ja solicitado; baixe novamente para criar outra tarefa";
+                             return true;
+                         }
+                         if (choice == 4 && (!requested || request != "SFM_ROLLBACK_1\n"))
+                             return !sfm::updates::writeExclusive(transaction.directory + "/rollback.request",
+                                                                  "SFM_ROLLBACK_1\n", error);
+                         return false;
+                     }())
+                message("Rollback", wrapText(error, 48));
+            else {
+                g_updateHelper = transaction.directory + "/helper.nro";
+                g_quit = true;
+                return;
+            }
+        }
+    }
+    if (choice == 5 && !g_updates.configure(prefs.channel, !prefs.automatic, error))
+        message("Atualizações", wrapText(error, 48));
+    if (choice == 6) {
+        int channel = modal("Canal de atualização",
+                            "ESTÁVEL: somente versoes homologadas.\nEXPERIMENTAL: pode conter falhas e "
+                            "nao e homologado no Lite.",
+                            {"Manter atual", "ESTÁVEL", "EXPERIMENTAL"});
+        if (channel > 0 &&
+            !g_updates.configure(channel == 1 ? "stable" : "experimental", prefs.automatic, error))
+            message("Atualizações", wrapText(error, 48));
+    }
+    if (choice == 7)
+        g_updates.cancel();
+}
+static void updatesMenu() {
+    nav::MenuScope level(g_menuStack, "Atualizações");
+    while (!g_quit && !g_session.menuPending) {
+        auto prefs = g_updates.prefs();
+        int choice =
+            modal("Atualizações", updateSimple(),
+                  {"Verificar atualizações", "Canal de atualização", "Histórico e novidades",
+                   std::string("Verificação automática: ") + (prefs.automatic ? "ativada" : "desativada"),
+                   "Gerenciar download e instalação", "Informações técnicas"},
+                  level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            performUpdateAction(0);
+        else if (choice == 1)
+            performUpdateAction(6);
+        else if (choice == 2)
+            performUpdateAction(1);
+        else if (choice == 3)
+            performUpdateAction(5);
+        else if (choice == 5)
+            message("Informações técnicas", updateMenuText());
+        else if (choice == 4) {
+            nav::MenuScope downloads(g_menuStack, "Download e instalação");
+            while (!g_quit && !g_session.menuPending) {
+                int task = modal("Download e instalação", g_updates.status().state,
+                                 {"Baixar versão disponível", "Instalar download verificado",
+                                  "Recuperar versão anterior", "Cancelar tarefa"},
+                                 downloads.selection());
+                if (task < 0)
+                    break;
+                downloads.selection(task);
+                performUpdateAction(task + 2 == 5 ? 7 : task + 2);
+            }
+        }
+    }
+}
+// ---------------------------------------------------------------- menu contextual v0.10.13
+// Não misturar navegação geral com ações destrutivas sobre a seleção.
+static void selectAllInActivePane() {
+    Pane& p = panes[active];
+    for (const auto& item : p.items) p.marks.insert(item.key);
+    p.contextFocused = !p.marks.empty();
+}
+static void clearActiveSelection() {
+    Pane& p = panes[active];
+    p.marks.clear();
+    p.contextFocused = false;
+}
+static void extractSelectedZips() {
+    Pane& p = panes[active];
+    if (p.drive) { message("ZIP", "Baixe os arquivos para o microSD antes de extrair."); return; }
+    auto selected = selection(p); // instantâneo, pois a extração atualiza os painéis
+    if (selected.empty()) return;
+    std::vector<std::string> sources;
+    for (const auto& item : selected) {
+        if (item.dir || !endsWithZip(item.name)) {
+            message("ZIP", "A extração em lote exige somente arquivos .zip.");
+            return;
+        }
+        sources.push_back(join(p.path, item.name));
+    }
+    const int dest = modal("Extrair ZIP" + std::string(sources.size() > 1 ? "s" : ""),
+        std::to_string(sources.size()) + " arquivo(s). Cada ZIP será extraído em pasta própria.\nEscolha o destino.",
+        {"Cancelar", "Na pasta do painel ativo", "Na pasta do outro painel"}, 1);
+    if (dest <= 0) return;
+    Pane& target = panes[dest == 1 ? active : 1 - active];
+    if (target.drive) { message("ZIP", "A pasta de destino precisa estar no microSD."); return; }
+    std::string targetPath = target.path;
+    for (const auto& source : sources) {
+        if (!doExtractZip(source, targetPath)) break;
+    }
+}
+static const char* contextualLabel(sfm::ui::actions::Command action) {
+    using C = sfm::ui::actions::Command;
+    switch (action) {
+        case C::Copy: return "Copiar";
+        case C::Move: return "Mover";
+        case C::SelectAll: return "Selecionar tudo";
+        case C::ClearAll: return "Desmarcar tudo";
+        case C::Delete: return "Excluir";
+        case C::Rename: return "Renomear";
+        case C::CompressZip: return "Compactar em ZIP";
+        case C::ExtractZip: return "Extrair ZIP";
+    }
+    return "Desconhecido";
+}
+static void filesAndFoldersMenu() {
+    nav::MenuScope level(g_menuStack, "Arquivos e pastas");
+    while (!g_quit && !g_session.menuPending) {
+        const int choice =
+            modal("Arquivos e pastas", "",
+                  {"Nova pasta", "Espaço total e livre do microSD", "Analisar espaço desta pasta",
+                   "Caminho do painel ativo", "Alternar microSD / Google Drive neste painel"},
+                  level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            doMkdir();
+        else if (choice == 1) {
+            refreshSpace();
+            message("Espaço do microSD",
+                    "Total: " + fmtSize(g_total) + "\nLivre: " + fmtSize(g_free) +
+                        "\nOcupado: " + fmtSize(g_total >= g_free ? g_total - g_free : 0));
+        } else if (choice == 2)
+            doSpaceAnalyzer();
+        else if (choice == 3)
+            message("Pasta atual", panes[active].path);
+        else if (choice == 4)
+            toggleDrive();
+    }
+}
+// Painel de acesso comum. Ainda preserva filas locais e operações remotas distintas;
+// não anuncia indevidamente uma fila unificada que o motor ainda não possui.
+static void transfersMenu() {
+    nav::MenuScope level(g_menuStack, "Transferências");
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<gd::downloads::Job> jobs;
+        unsigned invalid = 0;
+        bool known = !gd::preparation::running() && sfm::paths::storageReady && gd::pendingDownloads(jobs, invalid);
+        std::string status =
+            "Fila local: " + std::to_string(g_transferQueue.size()) + " tarefa(s)" +
+            "\nFTP: " + (wifi::running() ? std::string("ativo") : std::string("desligado")) + "\nDrive: " +
+            (known ? std::to_string(jobs.size()) + " download(s) pendente(s)" : "estado não disponível");
+        const int choice = modal("Transferências", status,
+                                 {"Servidor FTP (Wi-Fi)", "Google Drive e conta", "Downloads do Google Drive",
+                                  "Fila local de cópias e movimentos", "Atividades e direções"},
+                                 level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            wifiMenu();
+        else if (choice == 1)
+            cloudMenu();
+        else if (choice == 2)
+            downloadsMenu();
+        else if (choice == 3)
+            transferQueueMenu();
+        else if (choice == 4)
+            message("Atividades e direções",
+                    "FTP: aparelho ↔ microSD; pasta escolhida pelo cliente.\nEstado: " +
+                        std::string(wifi::running() ? "ativo" : "desligado") +
+                        "; recebidos/enviados no serviço: " + fmtSize(wifi::bytesTransferred()) +
+                        ".\nDrive: nuvem → microSD (download) ou microSD → nuvem (upload). Downloads "
+                        "recuperáveis ficam na lista do Drive; uploads são diretos.\nFila local: microSD → "
+                        "microSD; " +
+                        std::to_string(g_transferQueue.size()) +
+                        " tarefa(s) preparada(s). Só avança ao executar.\nSão três estruturas separadas, sem "
+                        "progresso global unificado.");
+    }
+}
+static void helpMenu() {
+    nav::MenuScope level(g_menuStack, "Ajuda e atalhos");
+    Guide guide;
+    DirectionRepeat repeat;
+    while (!g_quit && !g_session.menuPending && appletMainLoop()) {
+        padUpdate(&pad); updateTouch(); pump();
+        const u64 down = padGetButtonsDown(&pad);
+        if (down & HidNpadButton_Plus) { g_session.menu(); return; }
+        if (down & HidNpadButton_Minus) quickMenu();
+        if (down & HidNpadButton_B) { if (guide.back()) return; }
+        const auto direction = readDirection(repeat);
+        guide.move(direction.x, direction.y);
+        if (down & HidNpadButton_ZL) guide.turn(-1);
+        if (down & HidNpadButton_ZR) guide.turn(1);
+        if (down & HidNpadButton_A) guide.open();
+        if (tp.released && !tp.moved) {
+            if (inRect(tp.x, tp.y, 80, 616, 260, 58)) { if (guide.back()) return; }
+            else guide.touch(tp.x, tp.y);
+        }
+        guide.draw(); present();
+    }
+}
+static void quickMenu(bool operationActive) {
+    if (g_quickOpen || g_startupBusy)
+        return;
+    operationActive = operationActive || g_progressVisible || g_operationDepth > 0;
+    g_quickOpen = true;
+    struct Reset {
+        ~Reset() { g_quickOpen = false; }
+    } reset;
+    nav::MenuScope level(g_menuStack, "Menu rápido");
+    if (!operationActive && gd::preparation::state() == gd::preparation::State::Idle) startDrivePreparation();
+    while (!g_quit && !g_session.menuPending) {
+        int choice = modal("Menu rápido",
+                           operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
+                                           : "Escolha um serviço ou saia com confirmação.",
+                           {driveMenuLabel(),
+                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
+                            "Sair do aplicativo"},
+                           level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0) {
+            if (operationActive)
+                message("Operação em andamento",
+                        "O acesso ao Drive estará disponível quando a operação atual terminar. Você pode "
+                        "voltar sem interrompê-la, ou usar o cancelamento indicado na tela da operação.");
+            else
+                cloudMenu();
+        } else if (choice == 1)
+            wifiMenu();
+        else if (choice == 2)
+            requestExit();
+    }
+}
+static void organizationMenu() {
+    nav::MenuScope level(g_menuStack, "Organização");
+    while (!g_quit && !g_session.menuPending) {
+        const int choice =
+            modal("Organização", "",
+                  {"Ordenar e pesquisar", "Favoritos e histórico", "Atualizar painéis", "Seleção avançada"},
+                  level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            sortMenu();
+        else if (choice == 1)
+            favMenu();
+        else if (choice == 2)
+            reloadBoth();
+        else if (choice == 3)
+            selectionMenu();
+    }
+}
+static void aboutScreen() {
+    for (;;) {
+        if (g_quit || g_session.menuPending) return;
+        if (!appletMainLoop()) { g_quit = true; return; }
+        padUpdate(&pad);
+        updateTouch();
+        const u64 pressed = padGetButtonsDown(&pad);
+        if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
+        if (pressed & HidNpadButton_Minus) {
+            quickMenu();
+            if (g_quit)
+                return;
+        }
+        if (pressed & (HidNpadButton_A | HidNpadButton_B | HidNpadButton_X)) return;
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, 918, 637, 240, 46)) return;
+        drawMain();
+        drawAbout({SFM_VERSION, SFM_BUILD_ID,
+            g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"});
+        present();
+    }
+}
+static void systemMenu() {
+    nav::MenuScope level(g_menuStack, "Sistema");
+    while (!g_quit && !g_session.menuPending) {
+        const int choice = modal("Sistema", "", {"Atualizações", "Versão e diagnósticos"}, level.selection());
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        if (choice == 0)
+            updatesMenu();
+        else if (choice == 1)
+            buildMenu();
+    }
+}
+static void globalMenu() {
+    g_session.menuPending = false;
+    g_hint.clear();
+    nav::MenuScope level(g_menuStack, "Menu principal");
+    const std::vector<std::string> sections(nav::sections.begin(), nav::sections.end());
+    while (!g_quit) {
+        int choice = modal("Menu — v" SFM_VERSION, "", sections, level.selection());
+        if (g_session.menuPending) {
+            g_session.menuPending = false;
+            level.selection(0);
+            continue;
+        }
+        if (choice < 0)
+            return;
+        level.selection(choice);
+        sfm_diag::write("MENU", sections[choice]);
+        if (choice == 0)
+            filesAndFoldersMenu();
+        else if (choice == 1)
+            transfersMenu();
+        else if (choice == 2)
+            organizationMenu();
+        else if (choice == 3)
+            systemMenu();
+        else if (choice == 4)
+            aboutScreen();
+        else if (choice == 5)
+            requestExit();
+        if (g_session.menuPending) {
+            g_session.menuPending = false;
+            level.selection(0);
+        }
+    }
+}
+static void actionsMenu() {
+    Pane& pane = panes[active];
+    auto selected = selection(pane);
+    bool allZip = !selected.empty();
+    for (const auto& item : selected)
+        if (item.dir || !endsWithZip(item.name)) { allZip = false; break; }
+    sfm::ui::actions::Context state;
+    state.focused = pane.contextFocused;
+    state.selected = (state.focused || !pane.marks.empty()) ? selected.size() : 0;
+    state.marked = pane.marks.size();
+    state.allZip = allZip;
+    state.cloud = pane.drive;
+    auto commands = sfm::ui::actions::contextualCommands(state);
+    if (commands.empty()) {
+        g_hint = "Selecione um arquivo ou pasta";
+        return;
+    }
+    const std::string originalPath = pane.path;
+    const auto originalMarks = pane.marks;
+    const int originalCursor = pane.cur;
+    std::vector<std::string> labels;
+    for (auto command : commands)
+        labels.push_back(command == sfm::ui::actions::Command::ExtractZip && state.selected > 1
+            ? "Extrair ZIPs" : contextualLabel(command));
+    int choice = modal("Ações — seleção", std::to_string(state.selected) + " item(ns) selecionado(s)", labels);
+    if (choice < 0) return;
+    // Um reload remoto durante o diálogo pode invalidar a seleção. Nunca aplicar
+    // operações ao item que tomou a posição do cursor por acidente.
+    if ((!pane.contextFocused && pane.marks.empty()) || pane.drive != state.cloud ||
+        pane.path != originalPath || pane.marks != originalMarks || pane.cur != originalCursor) {
+        message("Seleção alterada", "A lista mudou. Selecione novamente antes de executar.");
+        return;
+    }
+    sfm_diag::write("ACAO", labels[choice]);
+    using C = sfm::ui::actions::Command;
+    switch (commands[choice]) {
+        case C::Copy: doCopyMove(false); break;
+        case C::Move: doCopyMove(true); break;
+        case C::SelectAll: selectAllInActivePane(); break;
+        case C::ClearAll: clearActiveSelection(); break;
+        case C::Delete: doDelete(); break;
+        case C::Rename: doRename(); break;
+        case C::CompressZip: {
+            if (pane.drive) break;
+            int compression = modal("Compactar em ZIP", "Escolha o modo de compactação",
+                {"Cancelar", "Rápida", "Sem compressão"}, 1);
+            if (compression > 0) doCompressZip(compression == 1 ? 1 : 0);
+            break;
+        }
+        case C::ExtractZip: extractSelectedZips(); break;
+    }
+}
+
+static void dispatch(nav::Action action) {
+    switch (action) {
+        case nav::Action::Open: openCur(); break;
+        case nav::Action::Up: goUp(); break;
+        case nav::Action::Mark: toggleMark(); break;
+        case nav::Action::Context: actionsMenu(); break;
+        case nav::Action::Pane: active = 1 - active; break;
+        case nav::Action::Menu: globalMenu(); break;
+        case nav::Action::Exit: requestExit(); break;
+        case nav::Action::QuickMenu:
+            quickMenu();
+            break;
+        case nav::Action::Help:
+            helpMenu();
+            break;
+        case nav::Action::Selection:
+            sfm_diag::write("ENTRADA", "acao=selecao-avancada ZL+Y");
+            selectionMenu();
+            break;
+        case nav::Action::Properties: doProperties(); break;
+        case nav::Action::None: break;
+    }
+}
+
+static void movePane(Pane& p, int delta) {
+    if (p.items.empty()) return;
+    p.cur = std::max(0, std::min((int)p.items.size() - 1, p.cur + delta));
+    p.contextFocused = true;
+    p.ensureVisible();
+}
+
+static void handleInput() {
+    g_cancel = false;
+    g_progressVisible = false;
+    static int dragPane = -1, accum = 0;
+    static DirectionRepeat repeat;
+    u64 d = padGetButtonsDown(&pad);
+    u64 h = padGetButtons(&pad);
+
+    const nav::Buttons keys{HidNpadButton_A, HidNpadButton_B, HidNpadButton_X, HidNpadButton_Y,
+        HidNpadButton_L, HidNpadButton_R, HidNpadButton_ZL, HidNpadButton_Plus, HidNpadButton_Minus};
+    const auto action = nav::buttons(d, h, keys);
+    if (d & HidNpadButton_Y)
+        g_lastShortcut = "ZL observado=" + std::to_string(bool(h & HidNpadButton_ZL)) +
+                         " Y acionado=1 ação=" + std::to_string(static_cast<int>(action));
+    if (action != nav::Action::None) { g_hint.clear(); dispatch(action); return; }
+    const auto direction = readDirection(repeat);
+    if (direction.x < 0)
+        active = 0;
+    if (direction.x > 0)
+        active = 1;
+    if (d & HidNpadButton_ZL) movePane(panes[active], -ROWS);
+    if (d & HidNpadButton_ZR) movePane(panes[active], ROWS);
+
+    if (direction.y)
+        movePane(panes[active], direction.y);
+
+    // toque
+    if (tp.pressed) {
+        dragPane = (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) ? (tp.x < 640 ? 0 : 1) : -1;
+        accum = 0;
+    }
+    if (tp.down && tp.moved && dragPane >= 0) {
+        accum += tp.ly - tp.y;
+        tp.ly = tp.y;
+        Pane& p = panes[dragPane];
+        while (accum >= ROW_H) { p.scroll++; accum -= ROW_H; }
+        while (accum <= -ROW_H) { p.scroll--; accum += ROW_H; }
+        p.clamp();
+    }
+    if (tp.released && !tp.moved) {
+        const auto action = nav::touch(tp.x, tp.y);
+        if (action != nav::Action::None) { g_hint.clear(); dispatch(action); return; }
+        if (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) {
+            int pi = tp.x < 640 ? 0 : 1;
+            Pane& p = panes[pi];
+            if (tp.y >= LIST_TOP) {
+                int idx = p.scroll + (tp.y - LIST_TOP) / ROW_H;
+                if (idx >= 0 && idx < (int)p.items.size()) {
+                    if (active == pi && p.cur == idx) { openCur(); return; }
+                    active = pi;
+                    p.cur = idx;
+                    p.contextFocused = true;
+                } else active = pi;
+            } else active = pi;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- main
+
+static void initializeLocalUi() {
+    g_startupBusy = true;
+    drawSplash("Preparando o aplicativo"); present();
+    auto migration = verifyMigration(false, true);
+    g_migrationState = migration;
+    sfm::paths::storageReady = migration.ready;
+    std::string warning;
+    if (migration.ready) {
+        if (!sfm::migration::retireLegacyExecutables(warning)) {
+            sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0, warning);
+            g_initNotice = "Instalação precisa de atenção; detalhes em Sistema.";
+        }
+        sfm_diag::write("INICIO", "etapa=migracao-verificada pronta=1");
+    } else {
+        g_initNotice = "Configurações protegidas: conclua a migração em Sistema.";
+        int choice = modal("Preparação dos dados não concluída", migrationSummary(migration),
+                           {"Continuar no aplicativo", "Detalhes técnicos"});
+        if (choice == 1) message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +
+                                  std::to_string(migration.code) + "\n" + migration.detail);
+    }
+    if (g_quit) { g_startupBusy = false; return; }
+    gd::setNetworkPump(driveNetworkPump);
+    drawSplash("Carregando pastas locais"); present();
+    if (sfm::paths::storageReady) {
+        g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
+        std::string error;
+        if (g_updates.check(true,error)) g_autoAttempt = g_updates.status().attempt;
+        else g_updateNotice = updateSimple();
+    }
+    g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
+    refreshSpace(); panes[0].reload(); panes[1].reload();
+    g_startupBusy = false;
+    drawMain(); present();
+    startDrivePreparation();
+}
+
+int main(int argc, char** argv) {
+    if (argc > 0 && argv && argv[0])
+        g_executable = argv[0];
+    sfm::paths::setExecutable(g_executable);
+    sfm_diag::beginSession(SFM_VERSION, SFM_BUILD_ID, g_executable);
+    sfm_diag::write("APP", sfm::build::identity());
+
+    padConfigureInput(1, HidNpadStyleSet_NpadStandard);
+    padInitializeDefault(&pad);
+    hidInitializeTouchScreen();
+
+    const bool graphicsReady = initialize();
+    if (graphicsReady) {
+        initializeLocalUi();
+        uint64_t lastFrame = progressNowMs();
+        int frame = 0;
+        while (!g_quit && appletMainLoop()) {
+            padUpdate(&pad);
+            updateTouch();
+            const auto now = progressNowMs();
+            if (now - lastFrame > 60000) startDrivePreparation();
+            lastFrame = now;
+            pump();
+            handleInput();
+            if (g_session.menuPending && !g_quit) globalMenu();
+            static unsigned lastFtpChanges = 0;
+            unsigned ftpChanges = wifi::fileChanges();
+            if (ftpChanges != lastFtpChanges) {
+                lastFtpChanges = ftpChanges;
+                for (int pi = 0; pi < 2; ++pi)
+                    if (!panes[pi].drive) panes[pi].reload();
+                refreshSpace();
+            }
+            if (++frame % 300 == 0) refreshSpace();
+            drawMain();
+            present();
+        }
+    }
+
+    g_updates.stop();
+    gd::preparation::stop();
+    gd::setNetworkPump({});
+    wifi::stop();
+    gd::netExit();
+    if(!g_updateHelper.empty()) {
+        Result result=envSetNextLoad(g_updateHelper.c_str(),("\""+g_updateHelper+"\"").c_str());
+        if(R_FAILED(result)) {
+            std::string error="Falha no next-load Result="+std::to_string(unsigned(result));
+            sfm_diag::write("UPDATES",error);
+            message("Auxiliar nao iniciado",wrapText(error+". O NRO instalado permanece intacto.",48));
+        }
+    }
+    sfm_diag::endSession();
+    shutdown();
+    return graphicsReady ? 0 : 1;
+}

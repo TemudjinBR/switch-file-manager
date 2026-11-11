@@ -1,0 +1,997 @@
+SWITCH FILE MANAGER 0.10.21 EXPERIMENTAL — BLOCO 2
+Registro: 2026-11-10T11:59:02-03:00 (America/Sao_Paulo).
+main congelada logicamente: db81e91ff73852a933f8c93a5d4177c3a98de2f0
+HEAD documental auditado: 2b4c3d1e909c76a5d6b7b5d3a98bddee0db13bf5
+Build informada pelo proprietário: v0.10.21-588967134b56.
+Implementação/binários de referência: 7a8bbaa0b2e86ac13ead88de4f01ac168de6902d; Actions 42809142266.
+Este relatório é posterior ao HEAD auditado; seu commit documental não substitui o commit dos binários. Não houve compilação ou teste físico pelo Codex neste bloco.
+Os cinco cenários da 0.10.21 são APROVADOS POR RELATO DO PROPRIETÁRIO, não homologação integral. Testes antigos 6/tamanho e 19/FTP SUSPENSOS: não executar nem solicitar.
+
+RELATÓRIO DE AUDITORIA DE INTEGRAÇÃO
+Decisão sugerida: BLOQUEADO para integração administrativa/publicação neste momento. Relatórios disponíveis para análise independente da direção técnica; encerramento do Bloco 2 depende dessa análise. Não confundir ausência de conflitos com autorização de merge.
+
+A — INVENTÁRIO REMOTO
+Consulta atual dos PRs #1–#9 e #11: todos open, merged=false, mergeable=true; revisões via /pulls/N/reviews retornaram [] para todos. Isso não comprova revisão externa em outros canais. Eventos /issues/N/events (per_page=100; cada lista teve menos de 100 eventos) não retornaram base_ref_changed. Bases/heads são iguais aos registrados no Bloco 1, exceto avanço documental esperado do PR #11 de 64d5a503 para 2b4c3d1. Nenhuma mudança de base desde o inventário anterior foi encontrada. Os 14 arquivos entre a implementação 7a8bbaa e o HEAD inicial deste bloco são somente documentação.
+Tabela: PR | base (branch e SHA completo) | head (branch e SHA completo) | commits exclusivos | arquivos | versão | checks | revisões | risco.
+
+#1 | main @ db81e91ff73852a933f8c93a5d4177c3a98de2f0 | codex/reorganizacao-estabilizacao @ 84e3f769e69380bfae74f7a23a0e3c67f7a9188e | 16 | 155 | 0.10.13 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Base ampla: reorganização, persistência OAuth, downloads, sockets e atualizador; revisão cumulativa indispensável.
+
+#2 | codex/reorganizacao-estabilizacao @ 84e3f769e69380bfae74f7a23a0e3c67f7a9188e | codex/patch-menu-contextual-0-10-13 @ 02d6b065bb20a888452d7f380fb96f84f2abb402 | 14 | 11 | 0.10.13 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Menu contextual e QR/miniatura adicionados; mantém versão 0.10.13, sem promessa de binários idênticos ao PR #1.
+
+#3 | codex/patch-menu-contextual-0-10-13 @ 02d6b065bb20a888452d7f380fb96f84f2abb402 | codex/menu-global-sobre-0-10-14 @ 46a2f1b96665160c5e38d856ef11a516b281beec | 2 | 45 | 0.10.14 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Integração UI/controles/Sobre e política de executáveis; risco de foco/atalhos.
+
+#4 | codex/menu-global-sobre-0-10-14 @ 46a2f1b96665160c5e38d856ef11a516b281beec | codex/estabilizacao-final-0-10-15 @ b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 | 5 | 71 | 0.10.15 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Transações, journals, FTP e menus; falhas físicas históricas não encerradas por CI.
+
+#5 | codex/estabilizacao-final-0-10-15 @ b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 | codex/correcao-ftp-ordenacao-0-10-16 @ 0ce57a0164bb3759a1a12609bd853ec8012cf2ab | 2 | 38 | 0.10.16 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Publicação FTP e metadados/tamanho: testes físicos antigos 6/19 suspensos.
+
+#6 | codex/correcao-ftp-ordenacao-0-10-16 @ 0ce57a0164bb3759a1a12609bd853ec8012cf2ab | codex/organizacao-logs-atualizacao-0-10-17 @ 6c694ffb59d9282b02b041809ba1038192075e30 | 2 | 50 | 0.10.17 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Migração e raiz ativa, logs e auxiliar: preservar originais e compatibilidade dos dados.
+
+#7 | codex/organizacao-logs-atualizacao-0-10-17 @ 6c694ffb59d9282b02b041809ba1038192075e30 | codex/ux-ajuda-menus-0-10-18 @ 72ca843de6c592013dd2de1811d7d9fddfc5c640 | 1 | 55 | 0.10.18 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Persistência/config/UI; fonte, migração e cache exigem distinção entre host e hardware.
+
+#8 | codex/ux-ajuda-menus-0-10-18 @ 72ca843de6c592013dd2de1811d7d9fddfc5c640 | codex/legibilidade-drive-progresso-0-10-19 @ 190b618d05accefc584b59035b2fb3299f3b052d | 1 | 50 | 0.10.19 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Sessão Drive/guia/progresso: aprovação física histórica restrita à UX relatada.
+
+#9 | codex/legibilidade-drive-progresso-0-10-19 @ 190b618d05accefc584b59035b2fb3299f3b052d | codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028 | 1 | 34 | 0.10.20 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Layout de operações e retirada da ajuda dos menus; preservar ajuda inicial/contextual.
+
+#11 | codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028 | codex/inicializacao-drive-0-10-21 @ 2b4c3d1e909c76a5d6b7b5d3a98bddee0db13bf5 | 4 | 36 | 0.10.21 | tests=success; build=success; promote-stable=skipped; publish-experimental=skipped | 0 | Thread de preparação Drive e raiz por painel; cinco relatos aprovados, sem prova de todos os modos de rede/SD.
+
+Checks são os publicados nos SHAs consultados, não checks exigidos por proteção. No PR #11 a consulta adicional confirmou tests=success e build=in_progress no Actions 42837973747, app github-actions (15368). Não foi aguardado nem disparado CI manualmente; o verde do binário 7a8bbaa não é atribuído ao HEAD documental. Status API legado /commits/HEAD/status retornou pending com statuses=[]: isso é ausência de status legado, não falha dos Check Runs.
+
+B — ANCESTRALIDADE E ESCOPO TÉCNICO
+Para TODOS os dez elos, git merge-base(base,head) é exatamente a base, e rev-list --left-right --count base...head retorna 0 no lado da base. Todos os commits ancestrais estão alcançáveis no HEAD final. Os intervalos exclusivos são disjuntos e somam 48 commits. Não há divergência de base nem conflito textual a resolver nesses pares congelados; não se executou merge. GitHub mergeable=true é evidência complementar, não garantia futura ou semântica.
+Não foram encontrados patch-ids estáveis repetidos entre os 48 commits não vazios. Isso exclui duplicação textual de patches segundo git patch-id --stable, não duplicação lógica entre funções. Alterações posteriores podem deliberadamente substituir código anterior: ancestralidade não demonstra preservação semântica universal.
+
+Diff cumulativo main..HEAD: 284 files changed, 41953 insertions(+), 4330 deletions(-); 48 commits. PR #11 isolado: 36 arquivos/4 commits. SHA-256 do git diff --binary main HEAD: d1eece3e824091a1b79a6cf151b46270ac050228a8c97d6f0a0d6ba257825260.
+
+O principal escopo cumulativo é migração de fontes para src/include e terceiros para third_party; substituição de patches de compilação por preparação de gerados; preservação de entradas de compatibilidade em scripts/legacy; rede/cloud/arquivos/ZIP, segurança de caminhos, persistência e recuperação; atualização transacional e workflows; testes e documentação. Não tratar exclusões de main.cpp/gdrive.cpp na raiz como exclusão do aplicativo: implementações estão em src/app e src/cloud. Scripts apply_* na raiz foram substituídos por entradas scripts/legacy e lógica consolidada; manutenção futura deve usar Makefile atual, não o legado.
+Todos os 10 heads têm o JPEG oficial com SHA-256 858ebcb92444859e77ba2485a9532bedda25254ddc00d3fca72517eb5ff38cca, igual a main:icon.jpg. miniz.c, miniz.h e stb_truetype.h mantêm os mesmos blobs de main nos caminhos third_party; não houve atualização implícita dessas bibliotecas. QR/SVG e cabeçalhos RGB/QR foram acrescentados nos PRs de interface, dentro do escopo descrito; isso não é troca do ícone Homebrew.
+Versões avançam de 0.10.13 nos PRs #1/#2 a 0.10.21 no #11. Mesma versão em #1/#2 não significa conteúdo igual; não publicar ambos sob a mesma tag. A versão de main vem do Makefile antigo, não de VERSION. Fontes atuais e scripts/prepare.py incorporam a versão central; layouts e caminhos de Makefile foram revisados no diff. O hash da árvore src é idêntico entre 7a8bbaa e 2b4c3d1: 771990b581192e762847dee40f4b1d030e4ff466. Documentação nova altera SHA do commit, não prova equivalência byte a byte de recompilações.
+A revisão estática focou fronteiras de integração (Makefile, caminhos/migração, APIs e chamadas de UI/Drive, persistência, sockets, políticas/workflows de publicação) e inventariou todos os arquivos/commits abaixo. Não é prova formal linha a linha de ausência de regressões; não se repetiu teste completo ou hardware. Não se encontrou commit solto exterior à cadeia esperada; funcionalidades reais e defeitos históricos continuam condicionados às evidências da matriz.
+
+C — GOVERNANÇA E ACHADOS
+P0 — main desprotegida: API /branches/main retornou protected=false, protection.enabled=false, required_status_checks enforcement_level=off, contexts=[], checks=[]; /rulesets retornou []. Não há exigência de PR/revisões/checks, nem bloqueio de force-push/deleção, estabelecidos por esses mecanismos consultados. Regras organizacionais ou papéis não expostos não foram presumidos. Ausência de regra não demonstra que o token do Codex consegue forçar ou administrar a branch; nenhuma escrita administrativa foi tentada.
+P0 — nenhuma revisão formal nos dez PRs consultados; a própria missão exige análise independente antes de encerrar o bloco. Autoria/autoridade final do proprietário não é substituída por CI.
+P0 — promoção estável ainda bloqueada: PR #11 não tem base main; proteção ausente; registro 5/5 não satisfaz relatório integral/ambiente/hashes exigidos por release_policy.py; não é aprovação estruturada para merge/Release e README continua experimental. Não fabricar campos, remover suspensões ou reduzir gates para obter aprovação.
+P0 — workflow ainda na main é LEGADO e perigoso para uma ação de teste: dispara em push/main e workflow_dispatch, tem contents:write, modifica Makefile/notas, faz git push main e publica Release com softprops/action-gh-release. Não disparar manualmente para auditar. O PR #1 substitui esse fluxo por validação com publicação condicionada; reverter cegamente o PR #1 poderia restaurar o comportamento de publicação automática.
+P1 — dependência funcional de toda a cadeia, não apenas PR #11; todos os snapshots precisam ser revalidados antes de integração autorizada. Controle de artefatos é por SHA e hashes reais, não número de versão isolado.
+P1 — publish experimental de scripts/github_distribution.py ainda compara o SHA com a branch codex/reorganizacao-estabilizacao. Portanto o head da 0.10.21 em outra branch não pode simplesmente ser publicado por esse caminho. Registrar decisão/correção futura separada se a distribuição experimental pública for autorizada; não executar agora.
+P1 — ausência de validação física integral, especialmente auxiliar/rollback/migração legada/arquivos grandes; riscos FTP e tamanho suspensos. Logs e tokens no SD exigem cautela e não recebem segurança criptográfica implícita.
+P2 — documentação acumulada contém procedimentos históricos que precisam de leitura contextual (inclusive comandos antigos de testes/retetes). Licença geral do aplicativo não definida; texto deve ser decidido pelo titular, sem inventar licença. Atalho direto microSD↔Drive e autenticação híbrida são futuros, não correções implementadas.
+
+D — EVIDÊNCIAS REPRODUZÍVEIS (SOMENTE LEITURA)
+GitHub REST via conector autorizado: GET /repos/TemudjinBR/switch-file-manager/pulls/{N}; /pulls/{N}/reviews?per_page=100; /issues/{N}/events?per_page=100; /commits/{HEAD}/check-runs?per_page=100; /branches/main; /rulesets; /commits/{HEAD}/status.
+Git: fetch --no-tags origin refs/heads/*:refs/remotes/origin/* (apenas referências locais); merge-base BASE HEAD; merge-base --is-ancestor BASE HEAD; rev-list --left-right --count BASE...HEAD; log --format=%H\ %s BASE..HEAD; diff --name-status --find-renames BASE HEAD; diff --binary BASE HEAD | sha256sum; show COMMIT:CAMINHO; show --pretty=format: COMMIT | git patch-id --stable.
+As referências completas abaixo permitem reproduzir os resultados sem depender de branches móveis. Hash de patch não é hash de binário. Nenhuma consulta recusada foi apresentada como configuração aplicada; leituras bem-sucedidas não comprovam autorização administrativa. Nenhum token solicitado ou exposto.
+
+E — INVENTÁRIO POR ELO, COMMITS E DIFFS
+
+PR #1: merge-base=db81e91ff73852a933f8c93a5d4177c3a98de2f0; base-exclusivos/head-exclusivos=0	16; 155 files changed, 13524 insertions(+), 2250 deletions(-)
+SHA-256 do diff binário: dc2bbef369af9a967b739a6972b5f2d79738ccfd8b5cbd32715a1a9d8fa53fff
+Commits exclusivos (mais novo primeiro):
+84e3f769e69380bfae74f7a23a0e3c67f7a9188e Alinha mensagem de cancelamento ao worker em segundo plano
+4ddc9d6b5e35915d88baffbf78acb3bac0d464c2 Permite entrada manual registrada sem merge antecipado e evita ciclo de workflows
+63ec922c763eb1eca50a9f3f3e06c6d7184f05ac Documenta atualização experimental, recuperação e homologação de Releases
+4c458441f608830ae6780ea059ea7c871a67e00d Implementa atualizações por canal com auxiliar transacional e gates de promoção
+7116e3415e808dc8a21f0ce2318a264c1960b3cd Documentar candidata 0.10.12 e retificar matriz física da Missão 3.2
+67a239a2c374b65d4cf7e47cbd9d83e1fafbf477 Estabilizar concorrência FTP e Drive e reforçar recuperação de downloads
+c78ce357891a50d66b70ad90c224c49d2e2bd0aa Diagnostica FTP no Lite e implementa downloads Drive recuperáveis
+d66994c71e7b287fa8627cc3a06862387b87fa78 Estabiliza sockets, versão NACP e gerenciamento de contas Drive
+b9f104a41009afc910907e87d50e5d35f102e64a Documenta candidata 0.10.9 e validação da persistência Drive
+61ee94ba69d55acf595cd04ff5bed421733be419 Corrige persistência OAuth no SD com backup e releitura
+97382fc9d2cbee8f9dddabafccf3933da52a486a docs: preservar identidade oficial e apresentar catálogo completo de recursos
+8be971079763e6c74bb3b6f37f1e25d3b976e35f docs: consolidar referência, validação e publicação controlada
+b6a3a5b131bbff23f1a5fa15f36bd529a7836933 fix: preservar dados e detectar falhas em transferências e ZIP
+0e75ea67faab6532aa67564a156cb61c1122a44f refactor: extrair renderização, caminhos, armazenamento e diagnósticos
+da4ef7d00598bb46390b0e5bdfce8468dbff841d refactor: organizar fontes, dependências e documentação legada
+29006deae0e5a85148ed1cab12c6a242ecf17e99 build: incorporar migrações e tornar preparação idempotente
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+A	.github/workflows/experimental.yml
+A	.github/workflows/release.yml
+A	.github/workflows/validate.yml
+A	.gitignore
+A	.markdownlint-cli2.jsonc
+A	CHANGELOG.md
+M	Makefile
+M	README.md
+A	VERSION
+D	apply_diagnostics.py
+D	apply_ftp_performance.py
+D	apply_ftp_status.py
+D	apply_ftp_update.py
+D	apply_live_refresh.py
+D	apply_log_fix_0108.py
+A	assets/branding/README.md
+R100	icon.jpg	assets/icon.jpg
+A	docs/ARMAZENAMENTO.md
+A	docs/ARQUITETURA.md
+A	docs/ATUALIZACOES.md
+A	docs/AUDITORIA.md
+A	docs/CONTROLES.md
+A	docs/DOWNLOADS_DRIVE.md
+A	docs/FTP.md
+A	docs/FUNCIONALIDADES.md
+A	docs/GOOGLE_DRIVE.md
+A	docs/GOOGLE_DRIVE_PERSISTENCIA.md
+A	docs/MISSAO_2.md
+A	docs/PROBLEMAS_CONHECIDOS.md
+A	docs/PROMOCAO_E_RELEASES.md
+A	docs/README.md
+A	docs/REFERENCIA.md
+A	docs/RELATORIO_VALIDACAO.md
+A	docs/ROADMAP.md
+A	docs/TESTES.md
+A	docs/VALIDACAO_SWITCH_LITE_3_2.md
+A	docs/VALIDACAO_SWITCH_LITE_3_3.md
+A	docs/VERSAO_E_INSTALACAO.md
+A	docs/ZIP.md
+A	docs/historico/VALIDACAO_MISSAO_1.md
+A	docs/historico/VALIDACAO_MISSAO_2.md
+A	docs/historico/VALIDACAO_MISSAO_3.md
+A	docs/historico/VALIDACAO_MISSAO_3_1.md
+A	docs/historico/VALIDACAO_MISSAO_3_2_INICIAL.md
+A	docs/historico/VALIDACAO_MISSAO_3_2_SIMULTANEIDADE.md
+R100	INSTRUCOES.md	docs/legacy/INSTRUCOES.md
+R100	LEIA-ME-ATUALIZACAO.txt	docs/legacy/LEIA-ME-ATUALIZACAO.txt
+R100	Makefile.txt	docs/legacy/Makefile.txt
+R100	README-Google-Drive-Switch-File-Manager.md	docs/legacy/README-Google-Drive-Switch-File-Manager.md
+A	docs/legacy/README.md
+R100	SwitchFileManager-README-atualizado.md	docs/legacy/SwitchFileManager-README-atualizado.md
+R100	SwitchFileManager-v0.9.0-upload.zip	docs/legacy/SwitchFileManager-v0.9.0-upload.zip
+R100	build.yml	docs/legacy/build.yml
+A	docs/screenshots/README.md
+A	docs/validacao/missao2/readme-desktop.png
+A	docs/validacao/missao2/readme-mobile.png
+D	gdrive.cpp
+A	include/cloud/credential_store.h
+A	include/cloud/download_manager.h
+A	include/core/paths.h
+A	include/diagnostics/build_info.h
+R057	gdrive.h	include/gdrive.h
+A	include/network/io_wait.h
+A	include/network/socket_runtime.h
+A	include/security/oauth.h
+A	include/security/paths.h
+A	include/sfm_diag.h
+A	include/storage/filesystem.h
+A	include/storage/operations.h
+A	include/ui/renderer.h
+A	include/updates/update_core.h
+A	include/updates/update_http.h
+A	include/updates/update_service.h
+R070	wifi_transfer.h	include/wifi_transfer.h
+R100	zipx.h	include/zipx.h
+R100	CHANGELOG-v0.10.2.md	release-notes/CHANGELOG-v0.10.2.md
+R100	CHANGELOG-v0.10.3.md	release-notes/CHANGELOG-v0.10.3.md
+A	release-notes/v0.10.10.md
+A	release-notes/v0.10.11.md
+A	release-notes/v0.10.12.md
+A	release-notes/v0.10.13.md
+A	release-notes/v0.10.8.md
+A	release-notes/v0.10.9.md
+A	scripts/build.sh
+A	scripts/check_docs.py
+A	scripts/ci_build.sh
+A	scripts/github_distribution.py
+A	scripts/inspect_installation.py
+A	scripts/legacy/apply_diagnostics.py
+A	scripts/legacy/apply_ftp_performance.py
+A	scripts/legacy/apply_ftp_status.py
+A	scripts/legacy/apply_ftp_update.py
+A	scripts/legacy/apply_live_refresh.py
+A	scripts/legacy/apply_log_fix_0108.py
+A	scripts/package.py
+A	scripts/prepare.py
+A	scripts/release_policy.py
+A	scripts/validate_nro.py
+A	scripts/version.py
+D	sfm_diag.h
+R070	main.cpp	src/app/main.cpp
+R084	zipx.cpp	src/archives/zipx.cpp
+A	src/cloud/credential_store.cpp
+A	src/cloud/download_manager.cpp
+A	src/cloud/gdrive.cpp
+A	src/core/paths.cpp
+A	src/diagnostics/build_info.cpp
+A	src/diagnostics/logger.cpp
+A	src/network/socket_runtime.cpp
+A	src/network/update_http.cpp
+R066	wifi_transfer.cpp	src/network/wifi_transfer.cpp
+A	src/security/oauth.cpp
+A	src/security/path_policy.cpp
+A	src/storage/filesystem.cpp
+A	src/storage/operations.cpp
+A	src/ui/renderer.cpp
+A	src/updates/update_core.cpp
+A	src/updates/update_service.cpp
+A	tests/host/build_info.cpp
+A	tests/host/concurrent.cpp
+A	tests/host/credential_store.cpp
+A	tests/host/downloads.cpp
+A	tests/host/drive.cpp
+A	tests/host/fsdev_rename.cpp
+A	tests/host/ftp.cpp
+A	tests/host/io_wait.cpp
+A	tests/host/modules.cpp
+A	tests/host/network_lifecycle.cpp
+A	tests/host/oauth.cpp
+A	tests/host/updater.cpp
+A	tests/run.py
+A	tests/stubs/switch.h
+A	tests/test_build_info.py
+A	tests/test_build_metadata.py
+A	tests/test_concurrent_network.py
+A	tests/test_credential_store.py
+A	tests/test_distribution.py
+A	tests/test_distribution_controller.py
+A	tests/test_documentation.py
+A	tests/test_download_manager.py
+A	tests/test_infrastructure.py
+A	tests/test_io_wait.py
+A	tests/test_modules.py
+A	tests/test_network.py
+A	tests/test_network_lifecycle.py
+A	tests/test_oauth.py
+A	tests/test_release_policy.py
+A	tests/test_repository.py
+A	tests/test_updater.py
+A	third_party/README.md
+R100	miniz.c	third_party/miniz/miniz.c
+R100	miniz.h	third_party/miniz/miniz.h
+R100	stb_truetype.h	third_party/stb/stb_truetype.h
+A	tools/updater/updater_main.cpp
+
+PR #2: merge-base=84e3f769e69380bfae74f7a23a0e3c67f7a9188e; base-exclusivos/head-exclusivos=0	14; 11 files changed, 679 insertions(+), 74 deletions(-)
+SHA-256 do diff binário: 0ecffad7f9a590ccd1c0d025fbd6d8680859fccc415f68c7dad5343e5bbad31d
+Commits exclusivos (mais novo primeiro):
+02d6b065bb20a888452d7f380fb96f84f2abb402 test: corrigir escapes da expressão de inventário contextual
+777656007ab7284f6e9b8c8202e919e5d047c221 test: adaptar inventário ao novo menu contextual sem perder cobertura
+9d323f701e3b38336dba64fed44302ac3e3fb2a8 test(sobre): validar posição real do QR e referência ao ícone oficial
+6aad921ff9e72de8b9f5f75a1468c3477ab7bdad feat(sobre): exibir miniatura do ícone oficial sobre o QR Pix
+a135950ff77dfaea3cce09cde6a4aafed4c3e413 feat(sobre): incluir miniatura da arte do ícone oficial sem nova dependência
+233d8f40fc8e2820dc7f32936ba33b4e3255feb2 docs: distinguir catálogo legado do menu contextual atual
+6db2e8820daab2e3c1bbf271b6bf17b059c42d79 docs: especificar menu contextual 0.10.13 e homologação física
+e9abe9b683275d833f685393f605aeddc5dec366 docs: explicar seleções, atalhos e navegação do menu contextual
+98715b0ec33a3b0db22b8e45ed6a4281ab1cf597 docs(readme): documentar menu contextual e apoio Pix discreto com QR oficial
+5ee87dda1b57e06c04d3ea3651da2467307cbdf8 test(ui): verificar menus gerais, ações por seleção e QR de doação
+cc395a059661a564c3f5505813b062180520ca40 docs: adicionar QR Pix oficial em SVG para README
+faae4234a1312bd5e82fff993809a173ac894bd9 feat(ui): integrar menu contextual por seleção, ZIP em lote e Sobre com Pix offline
+e2e6d94e3ff2c7f4a6caa8d0aed1227624f79f3e feat(sobre): incluir QR Pix estático para uso offline
+33bd72c89c2dd20efabd9300b038145fa43b54aa feat(ui): criar modelo testável de ações contextuais
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	README.md
+A	assets/pix_doacoes.svg
+M	docs/CONTROLES.md
+M	docs/FUNCIONALIDADES.md
+A	docs/MENU_CONTEXTUAL.md
+A	include/ui/context_actions.h
+A	include/ui/official_icon.h
+A	include/ui/pix_qr.h
+M	src/app/main.cpp
+A	tests/test_context_menu.py
+M	tests/test_documentation.py
+
+PR #3: merge-base=02d6b065bb20a888452d7f380fb96f84f2abb402; base-exclusivos/head-exclusivos=0	2; 45 files changed, 9270 insertions(+), 477 deletions(-)
+SHA-256 do diff binário: cdd845e863d5b5ce0c9f7e5cc6c9bc40156e0bc87474711e4ee82f7b19f448b8
+Commits exclusivos (mais novo primeiro):
+46a2f1b96665160c5e38d856ef11a516b281beec Vincula candidata ao PR 3 e atualiza rota de diagnóstico
+64ecbec54f0266ced3ec952c34b3b531b100b453 Corrige menu global, atalhos e Sobre na candidata 0.10.14
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	.markdownlint-cli2.jsonc
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARQUITETURA.md
+M	docs/ATUALIZACOES.md
+M	docs/CONTROLES.md
+M	docs/FTP.md
+M	docs/FUNCIONALIDADES.md
+M	docs/GOOGLE_DRIVE.md
+M	docs/MENU_CONTEXTUAL.md
+A	docs/MISSAO_3_6.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+M	docs/TESTES.md
+M	docs/VERSAO_E_INSTALACAO.md
+M	docs/ZIP.md
+A	docs/validacao/missao3_6/icone-comparacao.png
+A	docs/validacao/missao3_6/menu-host.png
+A	docs/validacao/missao3_6/resultados-host.json
+A	docs/validacao/missao3_6/sobre-host.png
+A	docs/validacao/missao3_6/system-host.png
+A	include/ui/about_view.h
+M	include/ui/context_actions.h
+A	include/ui/menu_view.h
+A	include/ui/navigation.h
+M	include/ui/official_icon.h
+M	include/ui/renderer.h
+A	release-notes/v0.10.14.md
+M	scripts/ci_build.sh
+A	scripts/generate_about_icon.py
+M	scripts/inspect_installation.py
+M	scripts/package.py
+M	src/app/main.cpp
+A	src/ui/about_view.cpp
+A	src/ui/menu_view.cpp
+M	src/ui/renderer.cpp
+A	tests/host/about_preview.cpp
+A	tests/host/navigation.cpp
+M	tests/test_context_menu.py
+M	tests/test_distribution.py
+M	tests/test_documentation.py
+A	tests/test_navigation.py
+
+PR #4: merge-base=46a2f1b96665160c5e38d856ef11a516b281beec; base-exclusivos/head-exclusivos=0	5; 71 files changed, 8315 insertions(+), 700 deletions(-)
+SHA-256 do diff binário: 63f412c9b041b8eb711e99bfcc0cae9f78b6f3715ab995b8641cca0f070df5c1
+Commits exclusivos (mais novo primeiro):
+b80ac256e0bdf62535781fcbba2fb5c90b6f71f3 Documenta estabilização 0.10.15 e entrega evidências dos 251 testes e NROs
+8e85a7fa4f264b8d962be7cad97a3bda7186c1a2 Exercita fila de 20 tarefas e favoritos e histórico no main real
+8506ccc8f906baf87d3b6e660402be6b77bf449d Completa recuperação de journals e valida menus, seleção e ordenação reais
+173fb946b151901b5fcaba2e15c0b52fd40fdb8a Preserva destino e parciais FTP e distingue consulta offline e cache
+de18058951c44a801c17add69b2746a565c0d220 Corrige persistência de download e navegação paginada na 0.10.15
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARMAZENAMENTO.md
+M	docs/ARQUITETURA.md
+M	docs/ATUALIZACOES.md
+M	docs/CONTROLES.md
+M	docs/DOWNLOADS_DRIVE.md
+A	docs/ESTABILIZACAO_0_10_15.md
+M	docs/FTP.md
+M	docs/FUNCIONALIDADES.md
+M	docs/GOOGLE_DRIVE.md
+A	docs/INVENTARIO_MENUS.md
+M	docs/MENU_CONTEXTUAL.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+M	docs/RELATORIO_VALIDACAO.md
+M	docs/ROADMAP.md
+M	docs/TESTES.md
+A	docs/VALIDACAO_FISICA_0_10_14_FINAL.md
+M	docs/VERSAO_E_INSTALACAO.md
+A	docs/validacao/contrato-98.json
+A	docs/validacao/estabilizacao15/build-local.txt
+A	docs/validacao/estabilizacao15/preview-about.png
+A	docs/validacao/estabilizacao15/preview-error-last.png
+A	docs/validacao/estabilizacao15/preview-error.png
+A	docs/validacao/estabilizacao15/preview-menu.png
+A	docs/validacao/estabilizacao15/preview-sort.png
+A	docs/validacao/estabilizacao15/regressoes-vermelho-verde.txt
+A	docs/validacao/estabilizacao15/resultados.json
+A	docs/validacao/estabilizacao15/suite-final.txt
+A	docs/validacao/inventario-menus.json
+M	include/cloud/download_manager.h
+A	include/core/file_time.h
+M	include/gdrive.h
+M	include/network/socket_runtime.h
+A	include/ui/dialog.h
+M	include/ui/menu_view.h
+M	include/ui/navigation.h
+M	include/updates/update_http.h
+M	include/updates/update_service.h
+M	include/wifi_transfer.h
+A	release-notes/v0.10.15.md
+A	scripts/menu_inventory.py
+M	src/app/main.cpp
+M	src/cloud/download_manager.cpp
+M	src/cloud/gdrive.cpp
+M	src/network/socket_runtime.cpp
+M	src/network/update_http.cpp
+M	src/network/wifi_transfer.cpp
+A	src/ui/dialog.cpp
+M	src/ui/menu_view.cpp
+M	src/updates/update_service.cpp
+M	tests/host/about_preview.cpp
+A	tests/host/dialog_audit.cpp
+A	tests/host/download_fsdev.cpp
+M	tests/host/downloads.cpp
+M	tests/host/drive.cpp
+A	tests/host/frontend.cpp
+M	tests/host/ftp.cpp
+M	tests/host/updater.cpp
+A	tests/stubs/app_input.h
+M	tests/test_concurrent_network.py
+A	tests/test_dialog_inventory.py
+M	tests/test_download_manager.py
+A	tests/test_file_time.py
+A	tests/test_frontend.py
+M	tests/test_navigation.py
+M	tests/test_network.py
+M	tests/test_updater.py
+
+PR #5: merge-base=b80ac256e0bdf62535781fcbba2fb5c90b6f71f3; base-exclusivos/head-exclusivos=0	2; 38 files changed, 3069 insertions(+), 667 deletions(-)
+SHA-256 do diff binário: 8725481d3cb636563db21d2d40861460c3d7b9fd2109ca202468d722c57ffe57
+Commits exclusivos (mais novo primeiro):
+0ce57a0164bb3759a1a12609bd853ec8012cf2ab Registra contrato físico 16/2/7 e provas da candidata 0.10.16
+ec8941dab9b4db496ee60b2a4a64e37c2bd518b2 Verifica publicação FTP e tamanhos locais na candidata 0.10.16
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARQUITETURA.md
+M	docs/CONTROLES.md
+A	docs/CORRECAO_FTP_ORDENACAO_0_10_16.md
+M	docs/FTP.md
+M	docs/FUNCIONALIDADES.md
+M	docs/GOOGLE_DRIVE.md
+M	docs/INVENTARIO_MENUS.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+M	docs/RELATORIO_VALIDACAO.md
+M	docs/ROADMAP.md
+M	docs/TESTES.md
+A	docs/VALIDACAO_FISICA_0_10_15_FINAL.md
+M	docs/VERSAO_E_INSTALACAO.md
+A	docs/validacao/contrato-25-0.10.15.json
+A	docs/validacao/correcao16/build-local.txt
+A	docs/validacao/correcao16/preview-size-panel.png
+A	docs/validacao/correcao16/preview-size.png
+A	docs/validacao/correcao16/resultados.json
+A	docs/validacao/correcao16/vermelho-verde.txt
+M	docs/validacao/inventario-menus.json
+A	include/security/sha256.h
+A	release-notes/v0.10.16.md
+M	src/app/main.cpp
+M	src/network/wifi_transfer.cpp
+M	src/updates/update_core.cpp
+A	tests/generate_physical_fixtures.py
+M	tests/host/download_fsdev.cpp
+M	tests/host/frontend.cpp
+A	tests/host/ftp_storage_faults.cpp
+A	tests/host/size_stat_faults.cpp
+M	tests/test_frontend.py
+A	tests/test_ftp_publication.py
+
+PR #6: merge-base=0ce57a0164bb3759a1a12609bd853ec8012cf2ab; base-exclusivos/head-exclusivos=0	2; 50 files changed, 3328 insertions(+), 623 deletions(-)
+SHA-256 do diff binário: 7e5b581f3f647243d07243c766b8ae2dfa662b4af04917743bda2d483937f64c
+Commits exclusivos (mais novo primeiro):
+6c694ffb59d9282b02b041809ba1038192075e30 Documenta migração, instalação e limites da candidata 0.10.17
+de6affde96cb85acefeb6d723f8c3e5160183908 Unifica dados e logs por sessão e recupera atualizações do par de NROs
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	CHANGELOG.md
+M	Makefile
+M	README.md
+M	VERSION
+M	docs/ARMAZENAMENTO.md
+M	docs/ARQUITETURA.md
+M	docs/ATUALIZACOES.md
+M	docs/GOOGLE_DRIVE.md
+M	docs/INVENTARIO_MENUS.md
+A	docs/ORGANIZACAO_E_LOGS_0_10_17.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+M	docs/ROADMAP.md
+M	docs/TESTES.md
+M	docs/VERSAO_E_INSTALACAO.md
+M	docs/validacao/inventario-menus.json
+M	include/core/paths.h
+M	include/sfm_diag.h
+A	include/storage/migration.h
+M	include/updates/update_core.h
+A	release-notes/v0.10.17.md
+M	scripts/package.py
+A	scripts/runtime_paths.py
+M	src/app/main.cpp
+M	src/cloud/credential_store.cpp
+M	src/cloud/download_manager.cpp
+M	src/cloud/gdrive.cpp
+M	src/diagnostics/logger.cpp
+M	src/network/wifi_transfer.cpp
+A	src/storage/migration.cpp
+M	src/updates/update_core.cpp
+M	src/updates/update_service.cpp
+M	tests/host/downloads.cpp
+M	tests/host/ftp.cpp
+A	tests/host/migration.cpp
+A	tests/host/migration_fsdev.cpp
+M	tests/host/modules.cpp
+A	tests/host/session_logs.cpp
+M	tests/host/updater.cpp
+M	tests/test_distribution.py
+M	tests/test_download_manager.py
+M	tests/test_frontend.py
+M	tests/test_ftp_publication.py
+A	tests/test_migration.py
+M	tests/test_modules.py
+M	tests/test_network.py
+A	tests/test_session_logs.py
+M	tests/test_updater.py
+M	tools/updater/updater_main.cpp
+
+PR #7: merge-base=6c694ffb59d9282b02b041809ba1038192075e30; base-exclusivos/head-exclusivos=0	1; 55 files changed, 2949 insertions(+), 1030 deletions(-)
+SHA-256 do diff binário: 2643e0c1a0fa456b940cdc81a8c0d600f38e002bc4909ecc02e26c41926fe8d5
+Commits exclusivos (mais novo primeiro):
+72ca843de6c592013dd2de1811d7d9fddfc5c640 Melhora ajuda, navegação e estados do Switch File Manager 0.10.18
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARMAZENAMENTO.md
+M	docs/ARQUITETURA.md
+M	docs/ATUALIZACOES.md
+A	docs/CHECKLIST_UX_0_10_18.md
+M	docs/CONTROLES.md
+M	docs/FUNCIONALIDADES.md
+M	docs/INVENTARIO_MENUS.md
+M	docs/MENU_CONTEXTUAL.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+A	docs/RESULTADOS_FISICOS_0_10_17.md
+M	docs/ROADMAP.md
+M	docs/TESTES.md
+A	docs/UX_0_10_18.md
+M	docs/validacao/inventario-menus.json
+A	docs/validacao/ux18/preview-help.png
+A	docs/validacao/ux18/preview-main-help.png
+A	docs/validacao/ux18/preview-menu.png
+A	docs/validacao/ux18/preview-quick.png
+A	docs/validacao/ux18/preview-updates.png
+M	include/cloud/credential_store.h
+M	include/sfm_diag.h
+M	include/storage/migration.h
+M	include/ui/dialog.h
+A	include/ui/directional_input.h
+A	include/ui/help.h
+M	include/ui/navigation.h
+M	include/updates/update_service.h
+A	release-notes/v0.10.18.md
+M	scripts/package.py
+M	src/app/main.cpp
+M	src/cloud/credential_store.cpp
+M	src/diagnostics/logger.cpp
+M	src/storage/migration.cpp
+M	src/ui/dialog.cpp
+M	src/ui/menu_view.cpp
+M	src/updates/update_service.cpp
+M	tests/host/frontend.cpp
+M	tests/host/migration.cpp
+M	tests/host/navigation.cpp
+M	tests/host/session_logs.cpp
+M	tests/host/updater.cpp
+A	tests/host/ux.cpp
+M	tests/stubs/app_input.h
+M	tests/test_documentation.py
+M	tests/test_frontend.py
+M	tests/test_migration.py
+M	tests/test_session_logs.py
+M	tests/test_updater.py
+A	tests/test_ux.py
+
+PR #8: merge-base=72ca843de6c592013dd2de1811d7d9fddfc5c640; base-exclusivos/head-exclusivos=0	1; 50 files changed, 1904 insertions(+), 1086 deletions(-)
+SHA-256 do diff binário: 3088747d2aeeb531b6350aac9cef1ebf1e96c0c9b978453684b347284fd22e3a
+Commits exclusivos (mais novo primeiro):
+190b618d05accefc584b59035b2fb3299f3b052d Corrige legibilidade, ajuda e sessão Drive no menu rápido da 0.10.19
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARMAZENAMENTO.md
+M	docs/ARQUITETURA.md
+M	docs/ATUALIZACOES.md
+A	docs/CHECKLIST_UX_0_10_19.md
+M	docs/CONTROLES.md
+A	docs/CORRECOES_UX_0_10_19.md
+M	docs/FUNCIONALIDADES.md
+M	docs/GOOGLE_DRIVE.md
+M	docs/INVENTARIO_MENUS.md
+M	docs/MENU_CONTEXTUAL.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+A	docs/RESULTADOS_FISICOS_0_10_18.md
+M	docs/ROADMAP.md
+M	docs/TESTES.md
+M	docs/validacao/inventario-menus.json
+A	docs/validacao/ux19/preview-busy.png
+A	docs/validacao/ux19/preview-help-chapter.png
+A	docs/validacao/ux19/preview-help.png
+A	docs/validacao/ux19/preview-main-help.png
+A	docs/validacao/ux19/preview-menu.png
+A	docs/validacao/ux19/preview-progress.png
+A	docs/validacao/ux19/preview-quick.png
+A	docs/validacao/ux19/preview-updates.png
+M	include/gdrive.h
+M	include/ui/dialog.h
+A	include/ui/guide.h
+M	include/ui/help.h
+A	include/ui/operation_panel.h
+M	include/ui/renderer.h
+A	release-notes/v0.10.19.md
+M	scripts/menu_inventory.py
+M	src/app/main.cpp
+M	src/cloud/gdrive.cpp
+M	src/ui/dialog.cpp
+A	src/ui/guide.cpp
+M	src/ui/menu_view.cpp
+A	src/ui/operation_panel.cpp
+M	src/ui/renderer.cpp
+M	tests/host/frontend.cpp
+M	tests/host/ux.cpp
+M	tests/test_dialog_inventory.py
+M	tests/test_documentation.py
+M	tests/test_frontend.py
+M	tests/test_ux.py
+
+PR #9: merge-base=190b618d05accefc584b59035b2fb3299f3b052d; base-exclusivos/head-exclusivos=0	1; 34 files changed, 1342 insertions(+), 957 deletions(-)
+SHA-256 do diff binário: 1c7e71bbcad0f70a9099df3d8d0ef6c67888293eacc92d11ac12395cf3162768
+Commits exclusivos (mais novo primeiro):
+33ae8958616436fdb1135db49a0f64e5e34fe028 Compacta carregamentos e mantém ajuda somente na tela inicial na 0.10.20
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+A	docs/ACABAMENTO_VISUAL_0_10_20.md
+M	docs/ARQUITETURA.md
+A	docs/CHECKLIST_UX_0_10_20.md
+M	docs/CONTROLES.md
+M	docs/INVENTARIO_MENUS.md
+M	docs/MENU_CONTEXTUAL.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+A	docs/RESULTADOS_FISICOS_0_10_19.md
+M	docs/validacao/inventario-menus.json
+A	docs/validacao/ux20/preview-busy.png
+A	docs/validacao/ux20/preview-main-help.png
+A	docs/validacao/ux20/preview-menu.png
+A	docs/validacao/ux20/preview-other-wait.png
+A	docs/validacao/ux20/preview-progress.png
+M	include/ui/navigation.h
+M	include/ui/operation_panel.h
+A	release-notes/v0.10.20.md
+M	scripts/ci_build.sh
+A	scripts/ci_report.py
+M	src/app/main.cpp
+M	src/ui/operation_panel.cpp
+M	tests/host/frontend.cpp
+M	tests/host/navigation.cpp
+M	tests/host/ux.cpp
+A	tests/test_ci_report.py
+M	tests/test_documentation.py
+M	tests/test_frontend.py
+M	tests/test_ux.py
+
+PR #11: merge-base=33ae8958616436fdb1135db49a0f64e5e34fe028; base-exclusivos/head-exclusivos=0	4; 36 files changed, 1998 insertions(+), 891 deletions(-)
+SHA-256 do diff binário: c7b518675eeddcba0894eeea8549d2c441678cd068eac72b97eb11c905149c18
+Commits exclusivos (mais novo primeiro):
+2b4c3d1e909c76a5d6b7b5d3a98bddee0db13bf5 Regulariza relato físico e governança pré-lançamento da 0.10.21
+64d5a503fdbe64b5223f3e99e5e8e459a1b885a1 Documenta auditoria pré-lançamento da 0.10.21
+7a8bbaa0b2e86ac13ead88de4f01ac168de6902d Atualiza aviso Drive após reconexão e cobre recuperação da rede
+05cf5246d9e76f05bbeeac533ce57f24fe30b07e Corrige inicialização e ancora navegação Drive na 0.10.21 experimental
+Arquivos (A/M/D/R; limiar padrão de similaridade Git):
+M	.github/workflows/build.yml
+M	CHANGELOG.md
+M	README.md
+M	VERSION
+M	docs/ARQUITETURA.md
+A	docs/CHECKLIST_UX_0_10_21.md
+M	docs/CONTROLES.md
+A	docs/INICIALIZACAO_E_DRIVE_0_10_21.md
+M	docs/INVENTARIO_MENUS.md
+M	docs/PROBLEMAS_CONHECIDOS.md
+M	docs/PROMOCAO_E_RELEASES.md
+M	docs/README.md
+M	docs/REFERENCIA.md
+A	docs/RESULTADOS_FISICOS_0_10_20.md
+M	docs/TESTES.md
+A	docs/auditorias/AUDITORIA_PRE_LANCAMENTO_0.10.21.txt
+A	docs/auditorias/REGULARIZACAO_BLOCO_1_0.10.21.txt
+A	docs/validacao-console/v0.10.21.md
+M	docs/validacao/inventario-menus.json
+A	docs/validacao/ux21/README.md
+A	docs/validacao/ux21/preview-main-help.png
+A	docs/validacao/ux21/preview-splash.png
+A	include/cloud/session_preparation.h
+M	include/gdrive.h
+A	include/ui/splash_view.h
+A	release-notes/v0.10.21.md
+M	scripts/ci_report.py
+M	src/app/main.cpp
+M	src/cloud/gdrive.cpp
+A	src/cloud/session_preparation.cpp
+A	src/ui/splash_view.cpp
+M	tests/host/frontend.cpp
+M	tests/host/ux.cpp
+M	tests/test_ci_report.py
+M	tests/test_frontend.py
+M	tests/test_ux.py
+
+INVENTÁRIO CUMULATIVO MAIN..HEAD
+M	.github/workflows/build.yml
+A	.github/workflows/experimental.yml
+A	.github/workflows/release.yml
+A	.github/workflows/validate.yml
+A	.gitignore
+A	.markdownlint-cli2.jsonc
+A	CHANGELOG.md
+M	Makefile
+M	README.md
+A	VERSION
+D	apply_diagnostics.py
+D	apply_ftp_performance.py
+D	apply_ftp_status.py
+D	apply_ftp_update.py
+D	apply_live_refresh.py
+D	apply_log_fix_0108.py
+A	assets/branding/README.md
+R100	icon.jpg	assets/icon.jpg
+A	assets/pix_doacoes.svg
+A	docs/ACABAMENTO_VISUAL_0_10_20.md
+A	docs/ARMAZENAMENTO.md
+A	docs/ARQUITETURA.md
+A	docs/ATUALIZACOES.md
+A	docs/AUDITORIA.md
+A	docs/CHECKLIST_UX_0_10_18.md
+A	docs/CHECKLIST_UX_0_10_19.md
+A	docs/CHECKLIST_UX_0_10_20.md
+A	docs/CHECKLIST_UX_0_10_21.md
+A	docs/CONTROLES.md
+A	docs/CORRECAO_FTP_ORDENACAO_0_10_16.md
+A	docs/CORRECOES_UX_0_10_19.md
+A	docs/DOWNLOADS_DRIVE.md
+A	docs/ESTABILIZACAO_0_10_15.md
+A	docs/FTP.md
+A	docs/FUNCIONALIDADES.md
+A	docs/GOOGLE_DRIVE.md
+A	docs/GOOGLE_DRIVE_PERSISTENCIA.md
+A	docs/INICIALIZACAO_E_DRIVE_0_10_21.md
+A	docs/INVENTARIO_MENUS.md
+A	docs/MENU_CONTEXTUAL.md
+A	docs/MISSAO_2.md
+A	docs/MISSAO_3_6.md
+A	docs/ORGANIZACAO_E_LOGS_0_10_17.md
+A	docs/PROBLEMAS_CONHECIDOS.md
+A	docs/PROMOCAO_E_RELEASES.md
+A	docs/README.md
+A	docs/REFERENCIA.md
+A	docs/RELATORIO_VALIDACAO.md
+A	docs/RESULTADOS_FISICOS_0_10_17.md
+A	docs/RESULTADOS_FISICOS_0_10_18.md
+A	docs/RESULTADOS_FISICOS_0_10_19.md
+A	docs/RESULTADOS_FISICOS_0_10_20.md
+A	docs/ROADMAP.md
+A	docs/TESTES.md
+A	docs/UX_0_10_18.md
+A	docs/VALIDACAO_FISICA_0_10_14_FINAL.md
+A	docs/VALIDACAO_FISICA_0_10_15_FINAL.md
+A	docs/VALIDACAO_SWITCH_LITE_3_2.md
+A	docs/VALIDACAO_SWITCH_LITE_3_3.md
+A	docs/VERSAO_E_INSTALACAO.md
+A	docs/ZIP.md
+A	docs/auditorias/AUDITORIA_PRE_LANCAMENTO_0.10.21.txt
+A	docs/auditorias/REGULARIZACAO_BLOCO_1_0.10.21.txt
+A	docs/historico/VALIDACAO_MISSAO_1.md
+A	docs/historico/VALIDACAO_MISSAO_2.md
+A	docs/historico/VALIDACAO_MISSAO_3.md
+A	docs/historico/VALIDACAO_MISSAO_3_1.md
+A	docs/historico/VALIDACAO_MISSAO_3_2_INICIAL.md
+A	docs/historico/VALIDACAO_MISSAO_3_2_SIMULTANEIDADE.md
+R100	INSTRUCOES.md	docs/legacy/INSTRUCOES.md
+R100	LEIA-ME-ATUALIZACAO.txt	docs/legacy/LEIA-ME-ATUALIZACAO.txt
+R100	Makefile.txt	docs/legacy/Makefile.txt
+R100	README-Google-Drive-Switch-File-Manager.md	docs/legacy/README-Google-Drive-Switch-File-Manager.md
+A	docs/legacy/README.md
+R100	SwitchFileManager-README-atualizado.md	docs/legacy/SwitchFileManager-README-atualizado.md
+R100	SwitchFileManager-v0.9.0-upload.zip	docs/legacy/SwitchFileManager-v0.9.0-upload.zip
+R100	build.yml	docs/legacy/build.yml
+A	docs/screenshots/README.md
+A	docs/validacao-console/v0.10.21.md
+A	docs/validacao/contrato-25-0.10.15.json
+A	docs/validacao/contrato-98.json
+A	docs/validacao/correcao16/build-local.txt
+A	docs/validacao/correcao16/preview-size-panel.png
+A	docs/validacao/correcao16/preview-size.png
+A	docs/validacao/correcao16/resultados.json
+A	docs/validacao/correcao16/vermelho-verde.txt
+A	docs/validacao/estabilizacao15/build-local.txt
+A	docs/validacao/estabilizacao15/preview-about.png
+A	docs/validacao/estabilizacao15/preview-error-last.png
+A	docs/validacao/estabilizacao15/preview-error.png
+A	docs/validacao/estabilizacao15/preview-menu.png
+A	docs/validacao/estabilizacao15/preview-sort.png
+A	docs/validacao/estabilizacao15/regressoes-vermelho-verde.txt
+A	docs/validacao/estabilizacao15/resultados.json
+A	docs/validacao/estabilizacao15/suite-final.txt
+A	docs/validacao/inventario-menus.json
+A	docs/validacao/missao2/readme-desktop.png
+A	docs/validacao/missao2/readme-mobile.png
+A	docs/validacao/missao3_6/icone-comparacao.png
+A	docs/validacao/missao3_6/menu-host.png
+A	docs/validacao/missao3_6/resultados-host.json
+A	docs/validacao/missao3_6/sobre-host.png
+A	docs/validacao/missao3_6/system-host.png
+A	docs/validacao/ux18/preview-help.png
+A	docs/validacao/ux18/preview-main-help.png
+A	docs/validacao/ux18/preview-menu.png
+A	docs/validacao/ux18/preview-quick.png
+A	docs/validacao/ux18/preview-updates.png
+A	docs/validacao/ux19/preview-busy.png
+A	docs/validacao/ux19/preview-help-chapter.png
+A	docs/validacao/ux19/preview-help.png
+A	docs/validacao/ux19/preview-main-help.png
+A	docs/validacao/ux19/preview-menu.png
+A	docs/validacao/ux19/preview-progress.png
+A	docs/validacao/ux19/preview-quick.png
+A	docs/validacao/ux19/preview-updates.png
+A	docs/validacao/ux20/preview-busy.png
+A	docs/validacao/ux20/preview-main-help.png
+A	docs/validacao/ux20/preview-menu.png
+A	docs/validacao/ux20/preview-other-wait.png
+A	docs/validacao/ux20/preview-progress.png
+A	docs/validacao/ux21/README.md
+A	docs/validacao/ux21/preview-main-help.png
+A	docs/validacao/ux21/preview-splash.png
+D	gdrive.cpp
+D	gdrive.h
+A	include/cloud/credential_store.h
+A	include/cloud/download_manager.h
+A	include/cloud/session_preparation.h
+A	include/core/file_time.h
+A	include/core/paths.h
+A	include/diagnostics/build_info.h
+A	include/gdrive.h
+A	include/network/io_wait.h
+A	include/network/socket_runtime.h
+A	include/security/oauth.h
+A	include/security/paths.h
+A	include/security/sha256.h
+A	include/sfm_diag.h
+A	include/storage/filesystem.h
+A	include/storage/migration.h
+A	include/storage/operations.h
+A	include/ui/about_view.h
+A	include/ui/context_actions.h
+A	include/ui/dialog.h
+A	include/ui/directional_input.h
+A	include/ui/guide.h
+A	include/ui/help.h
+A	include/ui/menu_view.h
+A	include/ui/navigation.h
+A	include/ui/official_icon.h
+A	include/ui/operation_panel.h
+A	include/ui/pix_qr.h
+A	include/ui/renderer.h
+A	include/ui/splash_view.h
+A	include/updates/update_core.h
+A	include/updates/update_http.h
+A	include/updates/update_service.h
+R066	wifi_transfer.h	include/wifi_transfer.h
+R100	zipx.h	include/zipx.h
+D	main.cpp
+R100	CHANGELOG-v0.10.2.md	release-notes/CHANGELOG-v0.10.2.md
+R100	CHANGELOG-v0.10.3.md	release-notes/CHANGELOG-v0.10.3.md
+A	release-notes/v0.10.10.md
+A	release-notes/v0.10.11.md
+A	release-notes/v0.10.12.md
+A	release-notes/v0.10.13.md
+A	release-notes/v0.10.14.md
+A	release-notes/v0.10.15.md
+A	release-notes/v0.10.16.md
+A	release-notes/v0.10.17.md
+A	release-notes/v0.10.18.md
+A	release-notes/v0.10.19.md
+A	release-notes/v0.10.20.md
+A	release-notes/v0.10.21.md
+A	release-notes/v0.10.8.md
+A	release-notes/v0.10.9.md
+A	scripts/build.sh
+A	scripts/check_docs.py
+A	scripts/ci_build.sh
+A	scripts/ci_report.py
+A	scripts/generate_about_icon.py
+A	scripts/github_distribution.py
+A	scripts/inspect_installation.py
+A	scripts/legacy/apply_diagnostics.py
+A	scripts/legacy/apply_ftp_performance.py
+A	scripts/legacy/apply_ftp_status.py
+A	scripts/legacy/apply_ftp_update.py
+A	scripts/legacy/apply_live_refresh.py
+A	scripts/legacy/apply_log_fix_0108.py
+A	scripts/menu_inventory.py
+A	scripts/package.py
+A	scripts/prepare.py
+A	scripts/release_policy.py
+A	scripts/runtime_paths.py
+A	scripts/validate_nro.py
+A	scripts/version.py
+D	sfm_diag.h
+A	src/app/main.cpp
+R084	zipx.cpp	src/archives/zipx.cpp
+A	src/cloud/credential_store.cpp
+A	src/cloud/download_manager.cpp
+A	src/cloud/gdrive.cpp
+A	src/cloud/session_preparation.cpp
+A	src/core/paths.cpp
+A	src/diagnostics/build_info.cpp
+A	src/diagnostics/logger.cpp
+A	src/network/socket_runtime.cpp
+A	src/network/update_http.cpp
+A	src/network/wifi_transfer.cpp
+A	src/security/oauth.cpp
+A	src/security/path_policy.cpp
+A	src/storage/filesystem.cpp
+A	src/storage/migration.cpp
+A	src/storage/operations.cpp
+A	src/ui/about_view.cpp
+A	src/ui/dialog.cpp
+A	src/ui/guide.cpp
+A	src/ui/menu_view.cpp
+A	src/ui/operation_panel.cpp
+A	src/ui/renderer.cpp
+A	src/ui/splash_view.cpp
+A	src/updates/update_core.cpp
+A	src/updates/update_service.cpp
+A	tests/generate_physical_fixtures.py
+A	tests/host/about_preview.cpp
+A	tests/host/build_info.cpp
+A	tests/host/concurrent.cpp
+A	tests/host/credential_store.cpp
+A	tests/host/dialog_audit.cpp
+A	tests/host/download_fsdev.cpp
+A	tests/host/downloads.cpp
+A	tests/host/drive.cpp
+A	tests/host/frontend.cpp
+A	tests/host/fsdev_rename.cpp
+A	tests/host/ftp.cpp
+A	tests/host/ftp_storage_faults.cpp
+A	tests/host/io_wait.cpp
+A	tests/host/migration.cpp
+A	tests/host/migration_fsdev.cpp
+A	tests/host/modules.cpp
+A	tests/host/navigation.cpp
+A	tests/host/network_lifecycle.cpp
+A	tests/host/oauth.cpp
+A	tests/host/session_logs.cpp
+A	tests/host/size_stat_faults.cpp
+A	tests/host/updater.cpp
+A	tests/host/ux.cpp
+A	tests/run.py
+A	tests/stubs/app_input.h
+A	tests/stubs/switch.h
+A	tests/test_build_info.py
+A	tests/test_build_metadata.py
+A	tests/test_ci_report.py
+A	tests/test_concurrent_network.py
+A	tests/test_context_menu.py
+A	tests/test_credential_store.py
+A	tests/test_dialog_inventory.py
+A	tests/test_distribution.py
+A	tests/test_distribution_controller.py
+A	tests/test_documentation.py
+A	tests/test_download_manager.py
+A	tests/test_file_time.py
+A	tests/test_frontend.py
+A	tests/test_ftp_publication.py
+A	tests/test_infrastructure.py
+A	tests/test_io_wait.py
+A	tests/test_migration.py
+A	tests/test_modules.py
+A	tests/test_navigation.py
+A	tests/test_network.py
+A	tests/test_network_lifecycle.py
+A	tests/test_oauth.py
+A	tests/test_release_policy.py
+A	tests/test_repository.py
+A	tests/test_session_logs.py
+A	tests/test_updater.py
+A	tests/test_ux.py
+A	third_party/README.md
+R100	miniz.c	third_party/miniz/miniz.c
+R100	miniz.h	third_party/miniz/miniz.h
+R100	stb_truetype.h	third_party/stb/stb_truetype.h
+A	tools/updater/updater_main.cpp
+D	wifi_transfer.cpp
+
+ATUALIZAÇÃO DE CHECKS NO ENCERRAMENTO DA REDAÇÃO
+2026-11-10T12:02:43-03:00: consulta do mesmo HEAD 2b4c3d1 confirmou tests=success e build=success; promote-stable/publish-experimental=skipped, Actions 42837973747. A tabela foi atualizada; a passagem anterior sobre in_progress registra a primeira consulta. Isso não declara sucesso de CI do futuro commit destes três relatórios. Reconsulta git ls-remote confirmou main e head experimental ainda nos SHAs congelados antes da gravação documental.
