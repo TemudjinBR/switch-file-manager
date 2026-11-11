@@ -30,8 +30,7 @@ jobs:
           expected=$(printf '%s\n' '.github/workflows/sfm-contrato-protecao-classica.yml' 'docs/auditorias/BLOCO_19_CONTRATO_PROTECAO_MAIN_0.10.21.md' 'tests/test_sfm_classic_protection_contract.py')
           actual=$(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
           test "$actual" = "$expected"
-          test "$(git rev-parse "$BASE:scripts/release_policy.py")" = "$(git rev-parse HEAD:scripts/release_policy.py")"
-          test "$(git rev-parse "$BASE:scripts/github_distribution.py")" = "$(git rev-parse HEAD:scripts/github_distribution.py")"
+          git diff --exit-code "$BASE" HEAD -- scripts/release_policy.py scripts/github_distribution.py
       - name: Testes existentes da politica de publicacao
         run: python3 -m unittest discover -s tests -p test_release_policy.py -v
       - name: Testes do contrato com fixtures ficticias
