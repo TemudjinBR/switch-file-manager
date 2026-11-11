@@ -29,7 +29,8 @@ jobs:
           test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
           test "$GITHUB_REF" = "refs/heads/codex/validacao-nativa-isolada-0-10-21"
           test "$WORKFLOW_REF" = "TemudjinBR/switch-file-manager/.github/workflows/sfm-validacao-nativa-isolada.yml@refs/heads/codex/validacao-nativa-isolada-0-10-21"
-          test "$(git rev-parse HEAD^)" = "1931ecfcd9346317324422862bde696a8985bb6b"
+          test "$(git rev-parse HEAD^)" = "758a11a883a12153f4c62d052b4d30ef4db59409"
+          test "$(git rev-parse HEAD^^)" = "1931ecfcd9346317324422862bde696a8985bb6b"
           test "$(git rev-parse HEAD)" = "$EVENT_SHA"
           files_expected=$(printf '%s\n' '.github/workflows/build.yml' '.github/workflows/experimental.yml' '.github/workflows/release.yml' '.github/workflows/sfm-validacao-nativa-isolada.yml' '.github/workflows/validate.yml')
           files_actual=$(git diff --name-only "1931ecfcd9346317324422862bde696a8985bb6b" HEAD | LC_ALL=C sort)
@@ -45,7 +46,7 @@ jobs:
           export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
           aarch64-none-elf-g++ --version
           python3 --version
-          pacman -Q
+          dkp-pacman -Q
           make -j2
           python3 scripts/validate_nro.py SwitchFileManager.nro
           python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
