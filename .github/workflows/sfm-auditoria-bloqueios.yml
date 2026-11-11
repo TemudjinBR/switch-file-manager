@@ -1,0 +1,39 @@
+name: SFM Auditoria Somente Leitura — Bloco 18
+on:
+  push:
+    branches:
+      - codex/auditoria-prontidao-isolada-0-10-21
+permissions:
+  contents: read
+jobs:
+  audit-safe-snapshot:
+    name: sfm-auditoria-snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout sem credenciais persistidas
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validar origem da branch e ausência de mudanças funcionais
+        env:
+          EXPECTED_BASE: 01058f56ed12207ebde21b2338f2d6c1380c5a6e
+          EXPECTED_REF: refs/heads/codex/auditoria-prontidao-isolada-0-10-21
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "TemudjinBR/switch-file-manager"
+          test "$GITHUB_REF" = "$EXPECTED_REF"
+          test "$(git rev-parse HEAD)" = "$EVENT_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_BASE"
+          test "$(git merge-base "$EXPECTED_BASE" HEAD)" = "$EXPECTED_BASE"
+          actual=$(git diff --name-only "$EXPECTED_BASE" HEAD | LC_ALL=C sort)
+          expected=$(printf '%s\n' '.github/workflows/sfm-auditoria-bloqueios.yml' 'docs/auditorias/BLOCO_18_AUDITORIA_BLOQUEIOS.md' 'scripts/sfm_integration_audit.py' 'tests/test_sfm_integration_audit.py')
+          test "$actual" = "$expected"
+      - name: Validar casos offline de bloqueio
+        run: python3 -m unittest discover -s tests -p test_sfm_integration_audit.py -v
+      - name: Auditar situação remota sem mutações
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/sfm_integration_audit.py --expect-snapshot
