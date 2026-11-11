@@ -1,0 +1,63 @@
+MISSÃO 46 — PRÉ-VALIDAÇÃO DO PACOTE 0.10.21 (SEM RELEASE)
+Data de preparação: 11/11/2026
+Status: EM VALIDAÇÃO, sem autorização de distribuição
+Repositório privado: TemudjinBR/switch-file-manager
+
+OBJETIVO
+Verificar automaticamente os arquivos produzidos pelo pipeline
+de compilação, sem publicá-los nem alterar a instalação do Switch Lite.
+
+ALTERAÇÕES PROPOSTAS (APENAS BRANCH ISOLADA)
+1. tools/qa/release_preflight.py: pós-compilação, verificar conjunto
+   exato de arquivos, dois NROs, versão/NACP, build, ícone oficial,
+   hashes dos arquivos, ZIP, CRC, nomes/caminhos internos, manifesto,
+   instruções e update.json, exigindo canal experimental.
+2. tests/test_release_preflight.py: rejeição de checksums malformados,
+   arquivos extras/duplicados e canal estável.
+3. .github/workflows/build.yml: executar o novo pré-voo após
+   scripts/ci_build.sh, sem upload-artifact nem permissões de escrita.
+4. release-notes/v0.10.21.md: atualizar notas da 0.10.21 para o
+   estado correto após a integração do código na main.
+5. Este documento TXT.
+
+RESTRIÇÕES INEGOCIÁVEIS
+- Nenhuma criação, exclusão ou edição de Releases, tags ou assets.
+- Não publicar arquivos ou artifícios de distribuição em Actions.
+- Não executar scripts/github_distribution.py publish.
+- Não habilitar o atualizador, canais de publicação ou atualização
+  automática.
+- Não alterar a main, PRs antigos ou visibilidade privada.
+- A versão permanece 0.10.21 EXPERIMENTAL; nenhuma homologação
+  estável ou de console é inferida da compilação.
+- Cinco cenários físicos registrados como Funcionou, sem extrapolar.
+  Testes antigos 6 (tamanho) e 19 (FTP) SUSPENSOS.
+- Os endereços em update.json são placeholders funcionais para uma
+  futura Release, e NÃO representam download real disponível.
+- O pipeline trabalha no armazenamento temporário do runner;
+  os arquivos não são enviados a Releases ou artifacts.
+- O script de pré-voo foi situado em tools/qa e o teste em tests
+  para não interferir no cálculo de build_identity, que inclui
+  scripts/*.py, scripts/*.sh e tools/*.cpp.
+- A mudança de workflow/documentação não publica nenhum arquivo.
+
+VALIDAÇÃO EXIGIDA PARA CONCLUIR
+[ ] PR em rascunho aberto e diff restrito aos cinco arquivos.
+[ ] Workflow security: success.
+[ ] Workflow tests: success; conferir nova quantidade de casos.
+[ ] Workflow build: success e validação real dos dois NROs.
+[ ] Pré-voo: resultado APROVADO, arquivos/hashes conferidos,
+    sem segredos nem caminhos adicionais no ZIP.
+[ ] Confirmar que artifacts=[] e nenhum upload/Release criado.
+[ ] Conferir se a compilação manteve a identidade da 0.10.21.
+[ ] Atualizar o PR com evidências da execução final.
+
+ESTADO INICIAL
+Execução do novo pipeline: pendente até a abertura do PR.
+Checks físicos suplementares: não executados.
+Integração na main: não autorizada nesta missão.
+Publicação: não autorizada.
+
+PRÓXIMA ETAPA APÓS VALIDAÇÃO
+Manter a branch e o PR em rascunho e solicitar autorização
+separada para eventual merge APENAS das melhorias de validação.
+Qualquer publicação futura requer missão e consentimento novos.
