@@ -1,0 +1,42 @@
+SWITCH FILE MANAGER — BLOCO 5
+DECISÃO PROPOSTA — 10/11/2026, America/Sao_Paulo
+
+RECOMENDAÇÃO: PARADA — MANTER BLOQUEADA A APLICAÇÃO REAL.
+Bloco 5 pode ser concluído apenas DOCUMENTALMENTE, após publicação dos três TXT e análise independente. Não foi removido controle ou bloqueio administrativo. O avanço concreto é propor CI com identidade separada, sem depender do reconhecimento de checks antigos de um workflow desabilitado.
+
+REFERÊNCIA ATUAL
+main db81e91ff73852a933f8c93a5d4177c3a98de2f0; PR #1 aberto/não merged, head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e, base main. PR #11 aberto/não merged, head remoto inicial 3fde545fc95efb6f1a335c6651a4221559817326, base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028. Timestamp/fonte e respostas atuais no BLOCO_5_CAPACIDADES_E_BLOQUEIOS_0.10.21.txt; arquitetura no BLOCO_5_ESTRATEGIA_CI_E_REVISAO_0.10.21.txt. Relatórios anteriores preservados.
+
+QUATRO PRÉ-REQUISITOS E DECISÃO OBJETIVA
+1. Legado/runs: código perigoso confirmado; enabled/disabled/queued/in_progress NÃO COMPROVADOS. API global de workflows não suportada pela ferramenta. PARADA até capacidade legítima de Ações/interface autorizada poder ler/verificar runtime. Não inferir ausência a partir de listagem de PRs.
+2. Proteção: resumo protected=false, rulesets=[]; recurso detalhado GitHub 403 por escopo. CLI/credencial presente não autoriza contornar restrição. PARADA até capacidade legítima de Administração ler e verificar a configuração efetiva; escrita requer autorização própria posterior. Não declarar proteção aplicada.
+3. Revisor: nenhuma pessoa independente elegível e disponível foi comprovada; listas inacessíveis não provam inexistência. Decisão humana inevitável é designar pessoa real e aceitar acesso/responsabilidade, ou manter a integração suspensa. Não simular aprovação com autor/IA/conta emprestada. Política de uma revisão independente continua recomendada para projeto pessoal.
+4. Circularidade do CI: documentação confirma que workflow desabilitado não aceita rerun de seus jobs e não cancela existentes. O plano anterior baseado em checks preservados não é fundamento suficiente. Proposta mínima: PR futuro de infraestrutura com arquivo sfm-preintegracao.yml e contexts únicos sfm-pre-tests/sfm-pre-build. Implementar/observar runs reais antes da janela; após contenção, nova execução do workflow independente ainda habilitado, sem execução do legado. Isso é proposta, não solução já implantada ou teste realizado.
+
+AUTORIZAÇÕES EXATAS NECESSÁRIAS — NÃO CONCEDIDAS NESTA MISSÃO
+A. Aceite da direção técnica dos três relatórios e decisão do proprietário sobre capacidade legítima de Ações/Administração e revisor humano elegível/disponível. Sem solicitar comandos/tokens/arquivos pessoais.
+B. Autorização de implementar PR separado de infraestrutura, baseado no head revisado de #1 e com base em sua branch, adicionando apenas CI seguro independente. Merge desse PR auxiliar na branch de #1, se necessário, exige autorização própria e revisão; não fazer push main nem criar tags/publicações. Nenhuma dessas escritas está autorizada pelo Bloco 5.
+C. Autorização de validar o novo CI em PR e obter os contexts reais/IDs/origem/SHAs; sem publicação de artefatos nessa proposta mínima. Não executar workflow legado para validar CI. Se o novo fluxo não puder ser observado legitimamente, voltar à PARADA.
+D. Após prova do CI e capacidade/revisor, autorizar uma janela para conter workflow legado por ID real e, separadamente, cancelar runs especificados; não desabilitar todos os Actions. Nenhum run deve ser tratado como cancelado por simples desabilitação.
+E. Autorizar nova execução verificável do CI independente, configuração exata de proteção com contexts reais/origem/revisão/admins/force/deleção e sua verificação. Os contextos propostos ainda não existem e não devem ser exigidos antecipadamente. O gate atual de promoção exige tests/build; a mudança de nomes é decisão explícita de governança, com compatibilidade a revisar em etapa/PR coordenado. Promoção permanece bloqueada até isso ser resolvido, sem enfraquecer ou retirar gates.
+F. Só então decidir autorização de integração futura de #1, substituição/reativação do build.yml seguro e demais elos, com revisões/checks reais do resultado. Nenhuma destas decisões concede Release, instalação no console ou retarget direto do PR #11.
+
+ORDEM MÍNIMA FUTURA
+1) Confirmar acesso legítimo e revisor; congelar identidades.
+2) Implementar/revisar CI independente em PR próprio na branch de #1, sem atualizar main, e provar sua execução segura/identidade distinta.
+3) Obter aceite e autorização de janela; consultar runtime e conter legado/runs autorizados.
+4) Obter validação NOVA do CI independente ativo, verificar contextos no SHA/merge corretos e aplicar/verificar proteção aprovada. Não reutilizar conclusão velha para suprir run impossível.
+5) Com revisão independente válida, submeter integração de #1 à autorização específica; conferir definição segura na main antes de reativar qualquer workflow desabilitado.
+6) Validar resultado/proteção por caminho seguro e decidir próximos elos; promoção estável continua condicionada à política/relatório integral e aprovação específica.
+As ações são automatizáveis por executor se dispuser das capacidades legítimas, mas faltam meios comprovados de ler/administrar os recursos necessários nesta sessão. Presença de credencial/papel admin não cria a capacidade que o conector não expõe. UI é somente contingência futura autorizada; não foi pedida execução manual agora.
+
+CRITÉRIOS DE ACEITE E PARADAS
+Aceite futuro: runtime lido; proteção inspecionável/efetiva; revisor real elegível/disponível; CI independente registrado, habilitado e validado sem publicação; contextos únicos reais em SHA correto; revisão da compatibilidade do controlador; aprovação específica por ação. Mudança de main/head, erro 403/URL recusada, falta de revisão, check falho/ambíguo/skipped, dependência de legado ou divergência de definição => PARAR. Não improvisar.
+Riscos residuais: revisão de workflows pode introduzir código perigoso; GitHub Actions é app compartilhada, não prova de confiança em qualquer contexto; strict/base/merge sintético exigem prova do conteúdo; reexecução independente precisa de capacidade de Ações não comprovada agora; política do controlador estável não se adapta sozinha a nomes novos. Nenhum deles é resolvido por relatório ou CI histórico.
+Rollback: manter legado contido e proteção, preservar fotografia de estados/IDs/SHAs; corrigir via PR/revert revisado sob autorização, sem restaurar publicação automática. Nunca reset/force-push, apagar tags/histórico ou recriar check artificial. Rollback de código não modifica tokens/dados do SD. Se não houver correção legítima disponível, permanecer bloqueado.
+
+ALTERNATIVA SEGURA SE NÃO HOUVER ACESSO/REVISOR/CI
+Manter main e candidata experimental sem novas integrações ou publicações, preservando evidências e distribuição já existente. Não repetir blocos de auditoria sem fonte/capacidade nova. A próxima decisão útil é sobre pessoa/capacidade e escopo do PR de CI independente; não outra tentativa de executar o legado ou contornar a ferramenta.
+
+PRESERVAÇÕES E ENTREGA
+0.10.21 EXPERIMENTAL, cinco cenários aprovados por relato do proprietário, sem homologação integral. Testes físicos antigos 6 e 19 SUSPENSOS, sem executar/solicitar. Ícone, código, VERSION, binários, workflows, settings, proteção, colaboradores, revisores, permissões, secrets, bases e documentação anterior preservados. Sem novo PR, merge, rebase/squash/retarget, force-push, tag, Release, compilação, instalação ou execução física. Somente estes três TXT e push documental normal à branch existente, sob autorização limitada, após comparar remoto e conferir escopo. Aplicação real permanece bloqueada até revisão independente e autorização expressa.

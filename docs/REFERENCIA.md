@@ -1,8 +1,8 @@
 # Referência do Switch File Manager
 
-## Referência corrente — 0.10.20 experimental
+## Referência corrente — 0.10.21 experimental
 
-Base PR #8 (`190b618d05accefc584b59035b2fb3299f3b052d`), branch `codex/acabamento-visual-0-10-20`. [Acabamento visual e acessos](ACABAMENTO_VISUAL_0_10_20.md) · [5/5 verificações de UX aprovadas da 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Ajuda somente na tela inicial; cartões de espera dimensionados pelo conteúdo, com controles medidos. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge, Release, instalação ou exclusão de versões. Seções anteriores abaixo são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 

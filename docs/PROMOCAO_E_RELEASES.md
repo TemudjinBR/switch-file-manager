@@ -1,6 +1,10 @@
 # Canais, homologação e promoção
 
-## Estado desta missão
+## Estado corrente — regularização 0.10.21
+
+Em 10/11/2026, leitura da API confirmou main sem proteção, enforcement off e checks obrigatórios vazios; rulesets vazios. PR #11 aberto sobre a branch do PR #9, que está sobre a branch do PR #8. A cadeia completa e o plano futuro constam no [relatório do Bloco 1](auditorias/REGULARIZACAO_BLOCO_1_0.10.21.txt). [Cinco cenários físicos aprovados por relato](validacao-console/v0.10.21.md), sem autorização de promoção. Não houve mudança administrativa. Capacidade de edição administrativa não foi testada nem solicitada; leitura não comprova permissão de escrita.
+
+## Histórico — estado da Missão 3.3
 
 A candidata 0.10.13 é experimental no PR #1. A 0.10.12 não foi homologada como estável; não houve merge, tag, pré-Release ou Release nesta missão. O CI produz artefato para instalação inicial Android. Os workflows de publicação foram preparados para execução futura pelo proprietário.
 

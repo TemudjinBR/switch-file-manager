@@ -23,13 +23,13 @@ class CIReportTests(unittest.TestCase):
         (root / "tests.log").write_text(log)
         (root / "update.json").write_text(
             json.dumps(
-                {"version": "0.10.20", "build": "fixture-build", "commit": commit}
+                {"version": "0.10.21", "build": "fixture-build", "commit": commit}
             )
         )
         for name in [
             "SwitchFileManager.nro",
             "SfmUpdateHelper.nro",
-            "SwitchFileManager-v0.10.20.zip",
+            "SwitchFileManager-v0.10.21.zip",
         ]:
             data = ("dados fictícios: " + name).encode()
             (root / name).write_bytes(data)

@@ -48,6 +48,7 @@ SessionStatus sessionStatus();
 // ---- login
 bool isLoggedIn();
 bool hasCredentials();
+bool validateSavedSession(); // revalidação serializada, sem novo OAuth
 bool loadSavedLogin();   // tenta usar o login salvo (renova o token)
 bool reconnectSavedLogin();
 bool keepConnected();
@@ -63,6 +64,7 @@ int loginServerPoll();
 void loginServerStop();
 
 // ---- Drive
+bool resolveFolderIdentity(const std::string& reference, Item& out);
 bool listFolder(const std::string& folderId, std::vector<Item>& out);
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* pr);
 bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,

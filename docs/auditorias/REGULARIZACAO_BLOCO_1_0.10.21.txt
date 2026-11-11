@@ -1,0 +1,73 @@
+SWITCH FILE MANAGER — REGULARIZAÇÃO PRÉ-LANÇAMENTO, BLOCO 1
+10/11/2026 — America/Sao_Paulo
+
+ESTADO EXATO
+0.10.21 experimental. Cinco cenários físicos aprovados por relato do proprietário, não por execução Codex; não homologação integral nem autorização de publicação estável.
+Build informada: v0.10.21-588967134b56.
+Commit de implementação auditado: 7a8bbaa0b2e86ac13ead88de4f01ac168de6902d.
+HEAD inicial deste bloco: 64d5a503fdbe64b5223f3e99e5e8e459a1b885a1 (acrescentou somente auditoria). O novo commit documental não é o commit do binário testado. Nenhum binário foi alterado.
+PR: https://github.com/TemudjinBR/switch-file-manager/pull/11
+CI histórico da implementação: https://github.com/TemudjinBR/switch-file-manager/actions/runs/42809142266
+O CI desse SHA não é evidência de execução física nem de uma nova compilação neste bloco.
+
+CONFERÊNCIA INICIAL
+Branch codex/inicializacao-drive-0-10-21; checkout limpo e consistente com head remoto do PR #11. Auditoria anterior lida integralmente e preservada como fotografia datada. Não foram encontrados AGENTS.md no repositório ou nos ancestrais consultados. Políticas de promoção existentes em docs/PROMOCAO_E_RELEASES.md e scripts/release_policy.py foram lidas, sem alterá-las funcionalmente. Não houve conflito ou trabalho alheio a sobrescrever.
+A ressalva da auditoria anterior sobre ausência do TXT original permanece como registro histórico; o presente Bloco 1 foi fornecido e lido integralmente e delimita esta entrega.
+
+HOMOLOGAÇÃO DOCUMENTAL
+Criado docs/validacao-console/v0.10.21.md. Recebimento comprovado nesta conversa em 10/11/2026, confirmado pela missão Bloco 1. Data/hora de teste no aparelho: não informado.
+Resultados: tela oficial FUNCIONOU; inicialização sem interrupções FUNCIONOU; Drive em segundo plano FUNCIONOU; B na primeira navegação sem ultrapassar raiz FUNCIONOU; recuperação e estabilidade FUNCIONOU.
+Dispositivo: Nintendo Switch Lite. Atmosphère, FAT32/exFAT, modo applet/memória completa, caminho instalado, hashes verificados no console, logs e screenshots: não informado. Hashes conhecidos do CI não foram apresentados como medição no aparelho. Nenhum teste adicional foi solicitado para preencher esses campos.
+A expressão recuperação e estabilidade não homologa rollback do atualizador ou todas as formas de retomada. Os testes antigos 6/tamanho e 19/FTP continuam SUSPENSOS, não aprovados e sem solicitação de execução.
+
+GOVERNANÇA — EVIDÊNCIA DE LEITURA DA API EM 10/11/2026
+PR #11 aberto, head inicial 64d5a503fdbe64b5223f3e99e5e8e459a1b885a1, base codex/acabamento-visual-0-10-20 no SHA 33ae8958616436fdb1135db49a0f64e5e34fe028.
+PR #9 aberto, head 33ae8958616436fdb1135db49a0f64e5e34fe028, base codex/legibilidade-drive-progresso-0-10-19 no SHA 190b618d05accefc584b59035b2fb3299f3b052d.
+Endpoints consultados: /repos/TemudjinBR/switch-file-manager/pulls/1 a /9 e /11, /branches/main e /rulesets, via conector autorizado.
+main: db81e91ff73852a933f8c93a5d4177c3a98de2f0; protected=false; protection.enabled=false; required_status_checks.enforcement_level=off; contexts=[]; checks=[]; rulesets=[]. Respostas de leitura bem-sucedidas, não erros de autenticação. Não se habilitaram regras nem configurações.
+Leitura disponível não comprova capacidade administrativa de escrita. Essa capacidade não foi testada nem solicitada; não houve rejeição de escrita para atribuir a permissões. Futuramente será necessário acesso administrativo autorizado para aplicar proteção, fora do escopo atual.
+
+CADEIA REAL DE DEPENDÊNCIAS
+Todos os PRs consultados estavam abertos:
+main -> #1 codex/reorganizacao-estabilizacao
+#1 -> #2 codex/patch-menu-contextual-0-10-13
+#2 -> #3 codex/menu-global-sobre-0-10-14
+#3 -> #4 codex/estabilizacao-final-0-10-15
+#4 -> #5 codex/correcao-ftp-ordenacao-0-10-16
+#5 -> #6 codex/organizacao-logs-atualizacao-0-10-17
+#6 -> #7 codex/ux-ajuda-menus-0-10-18
+#7 -> #8 codex/legibilidade-drive-progresso-0-10-19
+#8 -> #9 codex/acabamento-visual-0-10-20
+#9 -> #11 codex/inicializacao-drive-0-10-21
+A seta significa dependência pela base do PR, não merge executado.
+
+PLANO FUTURO DE INTEGRAÇÃO, NÃO EXECUTADO
+P0: registrar SHAs de toda a cadeia e revisar ancestralidade/diffs cumulativos contra main; mudanças posteriores em branches ancestrais não devem ser incorporadas implicitamente. Confirmar aprovações e ausência de commits alheios ao escopo.
+P0: planejar proteção real e checks obrigatórios tests/build para todos conforme política, com acesso administrativo autorizado. Não reduzir os gates para contornar bloqueios.
+P1: após autorização futura específica, integrar dependências da base para o topo, preferindo estratégia que preserve ancestralidade. Se houver squash/rebase, reconciliar explicitamente commits antes de retarget de PRs descendentes, sem force-push e sem duplicação ou perda de alterações.
+P1: revisar cada alteração de base, atualizar evidência do head final e executar os checks apropriados nessa etapa futura. Não basta trocar a base do PR #11 diretamente para main e presumir revisão das dependências.
+P1: só depois decidir escopo/canal e obter aprovação específica vinculada ao commit e aos binários exatos para qualquer promoção. Nenhuma autorização de merge/Release foi inferida dos cinco testes.
+
+DOCUMENTAÇÃO REGULARIZADA
+README.md: estado corrente 5/5, histórico identificado, remoção de convocação corrente dos retestes suspensos e requisitos futuros explícitos.
+CHANGELOG.md: anotação exclusivamente documental da regularização.
+docs/validacao-console/v0.10.21.md: novo registro fiel ao relato, limites e rastreabilidade.
+docs/CHECKLIST_UX_0_10_21.md: registro dos cinco resultados recebidos, sem pedir repetição nem ampliar o relato.
+docs/TESTES.md, docs/PROBLEMAS_CONHECIDOS.md, docs/README.md, docs/REFERENCIA.md e docs/ARQUITETURA.md: referência corrente alinhada ao relato, sem homologação integral.
+docs/INICIALIZACAO_E_DRIVE_0_10_21.md e release-notes/v0.10.21.md: distinguir evidência física recebida de limites da compilação e da execução original.
+docs/PROMOCAO_E_RELEASES.md: evidência atual de governança e separação do histórico.
+docs/auditorias/REGULARIZACAO_BLOCO_1_0.10.21.txt: este relatório consolidado. Auditoria anterior preservada, não reescrita retroativamente.
+
+LIMITAÇÕES E BLOQUEIOS REMANESCENTES
+- main sem proteção/checks obrigatórios; cadeia ainda não integrada/revisada para lançamento estável.
+- Registro de cinco cenários não satisfaz automaticamente todos os campos/gates do controlador de promoção. Metadados físicos não informados continuam assim, sem inventar aprovação estruturada ou hashes no console.
+- FTP anônimo sem TLS; tokens e backups no SD sem promessa de criptografia; formulário local HTTP somente em rede confiável. Não publicar credenciais ou logs pessoais.
+- Retomada individual de downloads não significa retomada de upload ou fila persistente integral de árvores. Sem lock global de alterações concorrentes entre protocolos. Não alterar o mesmo arquivo por FTP e Drive simultaneamente.
+- Atualização pelo auxiliar, next-load e rollback físicos não homologados por estes cinco cenários. Arquivos grandes, FAT32/exFAT e falha elétrica não recebem aprovação implícita.
+- Ausência de licença geral do aplicativo permanece; avisos/licenças dos terceiros preservados. Definir licenciamento futuramente exige decisão do titular, não licença inventada pelo Codex.
+- Atalho direto microSD↔Drive no painel ativo e autenticação híbrida são requisitos futuros; não implementados ou comprovados neste bloco.
+- Testes antigos 6 e 19 suspensos, sem conclusão de correção.
+
+VALIDAÇÃO E ESCOPO
+Validações documentais locais aprovadas (56 documentos com links/âncoras/imagens conferidos): git diff --check, scripts/check_docs.py e revisão de referências/diff. Nenhum download de dependências, teste completo, compilação ou geração de artefato solicitado neste bloco. Mudanças limitadas a documentação; src, include, assets, testes, workflows, VERSION, NRO e NACP preservados.
+Não houve merge, Release, instalação, alteração administrativa, exclusão ou mudança funcional. Encerrar após entrega documental e aguardar nova ordem.

@@ -36,7 +36,87 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode == "ux20-no-help-menu") {
+    if (mode.rfind("ux21-navigation",0)==0) {
+        gd::testDir="legacy";gd::testPort=atoi(argv[2]);
+        assert(gd::netInit() && gd::loadSavedLogin());
+        host_input::frames.assign(10000,0);
+        auto mount = [&] { openFreshDrivePanel(mode=="ux21-navigation-shared"?"shared-root":"root");assert(panes[active].drive); };
+        mount();
+        auto &pane=panes[active];
+        assert(pane.driveRootResolved && pane.dstack.empty());
+        const auto root=pane.driveRootId;
+        if(mode=="ux21-navigation-empty") {
+            assert(pane.items.empty());for(int i=0;i<8;++i)goUp();assert(pane.drive && pane.dstack.empty());
+        } else {
+            assert(pane.items[0].id=="folder-A");openCur();assert(pane.dstack.size()==1);
+            if(mode=="ux21-navigation-failure" || mode=="ux21-navigation-invalid") {
+                const auto before=pane.path;auto items=pane.items;
+                host_input::reset();host_input::tap(HidNpadButton_A);
+                goUp();assert(pane.path==before && pane.dstack.size()==1 && pane.items.size()==items.size());
+                goUp();assert(pane.dstack.empty());
+            } else {
+                openCur();assert(pane.dstack.size()==2);
+                goUp();assert(pane.dstack.size()==1);
+                g_cancel=true;gd::setNetworkPump([] {return !g_cancel;});
+                goUp();gd::setNetworkPump({});assert(pane.dstack.empty() && !g_cancel);
+            }
+            auto count=pane.items.size();for(int i=0;i<8;++i)goUp();
+            assert(pane.driveRootId==root && pane.dstack.empty() && pane.items.size()==count);
+            // Outra abertura e outro painel não herdam histórico/âncoras antigas.
+            toggleDrive();assert(!pane.drive);mount();goUp();assert(pane.driveRootId==root);
+            active=1;mount();openCur();goUp();goUp();assert(panes[1].dstack.empty());
+            active=0;assert(panes[0].dstack.empty());
+            assert(gd::logout());assert(gd::reconnectSavedLogin());resetDrivePanels();mount();goUp();
+        }
+        assert(!g_quit);gd::netExit();
+    } else if (mode.rfind("ux21-startup",0)==0 && mode!="ux21-startup-blocked") {
+        gd::testDir=CFG_DIR;gd::testPort=atoi(argv[2]);sfm::updates::httpTestPort=gd::testPort;
+        host_input::frames.assign(10000,0);clearPreviewText();
+        initializeLocalUi();
+        assert(!g_startupBusy && !g_quit && host_input::position==0);
+        assert(!panes[0].drive && !panes[1].drive && pathExists("sdmc:/fixtures/Beta.bin"));
+        for(const auto &row:previewText()) {
+            assert(row.original!="Verificação da migração");
+            assert(row.original.find("Migração concluída com sucesso")==std::string::npos);
+            assert(row.original!="Google Drive");
+        }
+        if(mode=="ux21-startup-slow" || mode=="ux21-startup-cancel") {
+            assert(gd::preparation::running());
+            host_input::reset();host_input::frames={HidNpadButton_Y};padUpdate(&pad);handleInput();
+            assert(!panes[0].marks.empty()); // uso local enquanto a rede está bloqueada no servidor fictício
+            if(mode=="ux21-startup-cancel") {
+                host_input::reset();host_input::frames={HidNpadButton_B,0};
+                assert(!awaitDrivePreparation());assert(!g_quit);
+            }
+        }
+        if(mode!="ux21-startup-slow" && mode!="ux21-startup-cancel") {
+            for(int i=0;i<5000 && gd::preparation::running();++i)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            assert(!gd::preparation::running());gd::preparation::finish();
+        }
+        gd::preparation::stop();pump();
+        if(mode=="ux21-startup-first")assert(gd::preparation::state()==gd::preparation::State::NoSavedSession);
+        if(mode=="ux21-startup") {
+            startDrivePreparation();
+            for(int i=0;i<5000 && gd::preparation::running();++i)std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            assert(!gd::preparation::running());gd::preparation::finish();
+            assert(gd::preparation::state()==gd::preparation::State::Ready && !panes[0].drive);
+        }
+        assert(!panes[0].drive && !panes[1].drive);
+        if(mode=="ux21-startup-offline" || mode=="ux21-startup-expired")assert(gd::preparation::state()==gd::preparation::State::Unavailable);
+        if(mode=="ux21-startup-offline") {
+            assert(!g_driveNotice.empty());
+            assert(gd::reconnectSavedLogin());pump();
+            assert(g_driveNotice.empty() && gd::isLoggedIn());
+        }
+    } else if(mode=="ux21-startup-blocked") {
+        sfm::migration::testFault("espaco", EIO);
+        host_input::tap(HidNpadButton_A);initializeLocalUi();
+        assert(!sfm::paths::storageReady && !g_initNotice.empty() && !gd::preparation::running());
+        assert(pathExists("sdmc:/fixtures/Beta.bin") && !panes[0].drive);
+        assert(g_migrationState.stage=="espaco" && g_migrationState.code==EIO);
+    } else if(mode=="preview-splash") {
+        drawSplash("Verificando dados do aplicativo",0,0,30);snapshot(argv[2]);
+    } else if (mode == "ux20-no-help-menu") {
         clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
         int choices=0;
         for (const auto &row : previewText()) if (row.y>=Dialog::contentY && row.y<360) {
@@ -63,6 +143,9 @@ int main(int argc, char **argv) {
         assert(argc == 3);
         gd::testPort = std::atoi(argv[2]); gd::testDir = "legacy";
         if (mode == "ux19-quick-retry") { assert(gd::netInit()); assert(!gd::loadSavedLogin()); }
+        startDrivePreparation();
+        for(int i=0;i<5000 && gd::preparation::running();++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        assert(!gd::preparation::running());gd::preparation::finish();gd::setNetworkPump({});
         host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
         padUpdate(&pad); handleInput();
         const bool expected = mode != "ux19-quick-disabled" && mode != "ux19-quick-failure" && mode != "ux19-quick-storage";
@@ -717,5 +800,7 @@ int main(int argc, char **argv) {
         assert(panes[0].items.size() >= 3);
     } else
         return 2;
+    gd::preparation::stop();
+    g_updates.stop();
     shutdown();
 }

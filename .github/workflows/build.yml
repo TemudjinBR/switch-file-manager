@@ -104,8 +104,8 @@ jobs:
         with:
           name: SwitchFileManager-checklist-UX
           path: |
-            docs/CHECKLIST_UX_0_10_20.md
-            docs/RESULTADOS_FISICOS_0_10_19.md
+            docs/CHECKLIST_UX_0_10_21.md
+            docs/RESULTADOS_FISICOS_0_10_20.md
           if-no-files-found: error
 
       - name: Disponibilizar relatório TXT baixável

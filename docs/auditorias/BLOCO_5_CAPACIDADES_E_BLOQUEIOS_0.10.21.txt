@@ -1,0 +1,54 @@
+SWITCH FILE MANAGER — BLOCO 5 — SOMENTE LEITURA E DOCUMENTAÇÃO
+Registro da rodada: 2026-11-10T12:56:07-03:00 — America/Sao_Paulo.
+main revalidada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #1: aberto, merged=false, autor TemudjinBR; head 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; base main no SHA acima.
+PR #11: aberto, merged=false, autor TemudjinBR; head remoto inicial 3fde545fc95efb6f1a335c6651a4221559817326; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+Branch documental: codex/inicializacao-drive-0-10-21; https://github.com/TemudjinBR/switch-file-manager/pull/11
+0.10.21 EXPERIMENTAL; build relatada v0.10.21-588967134b56. Cinco cenários físicos aprovados por RELATO DO PROPRIETÁRIO; não execução Codex nem homologação integral. Testes antigos 6/tamanho e 19/FTP SUSPENSOS, sem executar/solicitar.
+Bloco 5: conclusão somente DOCUMENTAL, condicionada à publicação destes três TXT e revisão independente. Aplicação administrativa, integração, alterações funcionais e Release permanecem BLOQUEADAS.
+
+CAPACIDADES E BLOQUEIOS ATUAIS
+
+ESCOPO E DIFERENÇAS EM RELAÇÃO AO BLOCO 4
+Reutilizados apenas os três relatórios BLOCO_4_* no commit remoto 3fde545; não repetida auditoria cumulativa de PRs, compilação ou testes. main e head/base do PR #1 continuam no snapshot anterior; PR #11 avançou legitimamente de 2258c499 para 3fde545 somente pelos três TXT do Bloco 4. Não houve divergência inesperada no início. A fotografia a seguir é atual, não simples cópia do resultado histórico.
+
+LEGENDA
+COMPROVADO: dado observado, inclusive uma recusa real de leitura. NÃO COMPROVADO: lacuna que não prova inexistência. BLOQUEADO: impedimento de avançar. Sucessos do conector não expõem status HTTP bruto; não se inventou captura HTTP 200. Há distinção entre 403 retornado pelo GitHub e 400/INVALID_ARGUMENT retornado pela ferramenta antes da consulta ao recurso.
+
+TABELA — CAPACIDADE/RECURSO | RESULTADO | IMPACTO E CAMINHO LEGÍTIMO
+1. GitHub fetch GET /branches/main | COMPROVADO: SHA do cabeçalho; protected=false; protection.enabled=false; required_status_checks.enforcement_level=off, contexts=[], checks=[] | Resumo acessível não é inspeção completa da política efetiva. Não há main protegida comprovada suficiente para liberar integração.
+2. GET /pulls/1 e /pulls/11 | COMPROVADO: identidades do cabeçalho, requested_reviewers=[] em ambos | Fonte atual de alvo/autor/base; sem solicitação de revisão ou mudança de PR.
+3. GET /branches/main/protection | COMPROVADO/BLOQUEADO: GitHub HTTP 403 Resource not accessible by integration | Falta de acesso ao recurso detalhado, não 404 de regra ausente e não autorização administrativa. Futuro executor precisa de Administração legítima de leitura e, após autorização específica, de aplicação/verificação. Não testar escrita para descobrir escopo.
+4. GET /rulesets | COMPROVADO: sucesso, [] | Não prova ausência universal de controles. Regras agregadas, exceções e eficácia que não puderam ser lidas continuam NÃO COMPROVADAS.
+5. GET /actions/workflows | BLOQUEADO pela ferramenta: INVALID_ARGUMENT/HTTPError 400, URL não permitida, Response: None | Sem resposta de estado/ID habilitado/desabilitado do GitHub. Ferramentas atuais não listam todos os workflows/runs da main por status. Nenhum ID atual administrativo ou ausência de runs foi inferido do nome/caminho.
+6. Runs queued/in_progress do legado | NÃO COMPROVADO | A ferramenta github_fetch_commit_workflow_runs filtra PR e retorna primeira página; não serve para provar ausência global de runs na main. get_workflow_run_jobs/get_job_logs/get_job_steps leem execução conhecida; não descobrem a população completa do legado. Leitura legítima futura: ferramenta/API de Ações com listagem de workflow/execuções ou interface autenticada autorizada. Sem isso, PARADA P0.
+7. GET /collaborators?affiliation=all&per_page=100 | BLOQUEADO pela ferramenta: 400/INVALID_ARGUMENT, não resposta GitHub de lista vazia | Não se conclui que o projeto não tenha colaboradores. Não se tentou rota alternativa para listar o mesmo recurso.
+8. github_get_repo_collaborator_permission(TemudjinBR) | COMPROVADO: permission=admin | Só prova o papel dessa pessoa identificada. Não transfere Administração à integração; a ferramenta não descobre outros candidatos nem sua disponibilidade.
+9. GET /pulls/1/reviews e /pulls/11/reviews, per_page=100 | COMPROVADO: [] nos dois | Não há revisão formal nessas respostas; não prova ausência de conversa/revisor fora do GitHub. Autoria de ambos é do proprietário, que não satisfaz revisão independente dos próprios PRs.
+10. Metadados de pessoa independente com papel elegível/disponibilidade | NÃO COMPROVADO/BLOQUEADO | Não há identidade distinta comprovada para consultar papel; não inventar um nome. Nem contributor nem comentarista público é automaticamente colaborador com permissão elegível. Decisão humana inevitável: indicar pessoa real independente e aceitar seu acesso/compromisso, ou manter integração suspensa. Não houve contato, convite, revisão solicitada ou permissão alterada.
+11. GET /commits/84e3f769.../check-runs?per_page=100 | COMPROVADO: tests/build completed success; publish-experimental/promote-stable skipped, app github-actions (15368), Actions 42271864123 | Resultados atuais associados ao head de #1; conteúdo do checkout histórico é merge sintético, conforme seção abaixo. Não são proteção aplicada nem garantia de reconhecer checks após disable.
+12. GET /commits/3fde545f.../check-runs?per_page=100 | COMPROVADO: tests success, build in_progress e promote-stable skipped na consulta, app 15368, Actions 42848272050 | Não se aguardou CI; o futuro commit destes relatórios e a build física de 0.10.21 têm identidades diferentes. Não declarar sucesso final desse run.
+13. Git de leitura e push documental autenticado | COMPROVADO: ls-remote para main/branch #11, árvore limpa e leitura de objetos | Capacidade de transportar documentos não significa permissão de administrar proteção/Ações. Push normal autorizado só dos três novos TXT após conferir remoto, sem force.
+14. Ambiente CLI | COMPROVADO: executável gh disponível e ao menos uma variável GH_TOKEN/GITHUB_TOKEN configurada; somente presença booleana consultada | Nenhum valor, identidade, tipo de credencial, origem ou escopo foi exibido/inferido. Não se usou a credencial para repetir endpoints recusados nem se testou sua permissão. Sua presença NÃO autoriza rota alternativa ou prova capacidade administrativa. Não solicitar token pessoal ao proprietário.
+15. Ferramentas administrativas disponíveis | NÃO COMPROVADO/BLOQUEADO para os recursos necessários | Catálogo atual tem fetch genérico e leitores específicos de PR/check/run/job, metadados de repositório e permissão de colaborador identificado. Não foram encontradas capacidades dedicadas de ler/aplicar proteção nem listar workflow global/runs/colaboradores. Há ferramentas de revisão/rerun, mas executam mutações proibidas nesta missão e não resolvem lacunas de leitura. Não foram invocadas.
+
+AUTENTICAÇÃO, RESTRIÇÃO E ESCRITA SÃO CAMADAS DISTINTAS
+A integração está autenticada para leituras permitidas; a presença de papel admin em metadados não supera 403 de escopo. URL não aceita pela ferramenta não é falha de autenticação no GitHub. Nenhuma consulta recusada foi refeita com cookies, token em CLI, identidade emprestada, rota alternativa ou HTTP bruto. A permissão administrativa de escrita continua não comprovada e não autorizada; não executar PUT/PATCH/POST como teste. Uma futura autorização de negócio não altera automaticamente escopo técnico do conector.
+
+DEFINIÇÕES INSPECIONADAS SOMENTE POR LEITURA
+main:.github/workflows/build.yml SHA-256 b1ae5ee2f8e485f25dd3df30a7600fa743924c8b137b16a68b41ce5e8aef8935. push/main + workflow_dispatch, contents:write, git push para main e softprops/action-gh-release condicionada por tag. O estado operacional é desconhecido; o caminho de publicação no arquivo é comprovado.
+PR #1:.github/workflows/build.yml SHA-256 0538a4b4d2948fd3dd7e9545a12560f918e7e5684b3903f893bf1427a70fe22d. PR/push main/dispatch/call, contents:read padrão, jobs tests/build; publicação exige dispatch/flags/proprietário em jobs separados com escrita. Nenhum desses eventos foi disparado manualmente nesta missão. Hashes iguais aos do Bloco 4: nenhuma divergência de definição detectada; qualquer futura divergência é PARADA P0.
+Leitura complementar restrita dos gatilhos no head de #1: experimental.yml usa workflow_dispatch e release.yml usa workflow_call/workflow_dispatch; nenhum deles é acionado por push comum em branch de trabalho ou abertura de PR sem chamada específica. A proposta independente não deve chamá-los. Isso não garante ausência de run legado em andamento ou aplicação de proteção.
+A leitura do Bloco 4 comprovou que Actions 42271864123 fez checkout do merge sintético 460f60aac461e4500583ac39ccbabf4e531ab5ca, pais main db81e91 e head 84e3f769, árvore fa80e6fb5fddebec65db79033788739f9a14d9e9 igual ao head naquela fotografia. Isso é evidência histórica reutilizada, não nova execução de CI nem confirmação de futuros merge SHAs. Qualquer alteração de base/head exige identificação/teste novo apropriado.
+
+QUATRO P0 E RESULTADO DESTA MISSÃO
+Workflow legado: leitura de runtime bloqueada; caminho legítimo existe em API/interface de Ações, mas capacidade atual insuficiente. Proteção: resumo lido, detalhamento 403; capacidade legítima futura necessária. Revisor: identidade elegível/disponível não comprovada; requer decisão humana real, não simulável. CI circular: solução arquitetural proposta em arquivo independente, com implementação/validação futuras; ainda não existe e não libera janela.
+Não foi removido nenhum bloqueio administrativo. PARADA para aplicação real. O avanço documental concreto é uma proposta que elimina a dependência de reconhecimento de checks antigos; ver BLOCO_5_ESTRATEGIA_CI_E_REVISAO_0.10.21.txt e BLOCO_5_DECISAO_PROPOSTA_0.10.21.txt.
+
+FONTES DATADAS
+REST base https://api.github.com/repos/TemudjinBR/switch-file-manager ; endpoints exatos acima (SHAs completos no cabeçalho). Sucessos sem código HTTP bruto; erros 403 e 400 explicitados.
+https://github.com/TemudjinBR/switch-file-manager/pull/1
+https://github.com/TemudjinBR/switch-file-manager/pull/11
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42271864123
+https://github.com/TemudjinBR/switch-file-manager/actions/runs/42848272050
+Comandos de leitura: git ls-remote origin refs/heads/main refs/heads/codex/inicializacao-drive-0-10-21; git show SHA:.github/workflows/build.yml; SHA-256 dos bytes; inspeção de scripts/release_policy.py. Catálogo ALL_TOOLS e presença booleana de CLI/variáveis, sem ler segredos. Nenhuma auditoria extensa dos demais PRs refeita.

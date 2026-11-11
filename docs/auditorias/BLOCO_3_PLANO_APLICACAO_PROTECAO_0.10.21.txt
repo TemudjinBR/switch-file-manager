@@ -1,0 +1,111 @@
+SWITCH FILE MANAGER — BLOCO 3
+PLANO OPERACIONAL DE PROTEÇÃO — PROPOSTA NÃO APLICADA
+10/11/2026 — America/Sao_Paulo
+
+0. REFERÊNCIAS, HORÁRIO E LIMITES
+Usar o horário com offset, fontes e respostas detalhadas em BLOCO_3_DIAGNOSTICO_SEGURANCA_MAIN_0.10.21.txt, produzido junto deste plano.
+main auditada: db81e91ff73852a933f8c93a5d4177c3a98de2f0.
+PR #11 remoto: d70e0d790d591a977cf59fdd2948acf9f505b093, open, merged=false; base codex/acabamento-visual-0-10-20 @ 33ae8958616436fdb1135db49a0f64e5e34fe028.
+O commit documental local desta proposta não será enviado ao GitHub: esta missão proíbe push. A branch local continua codex/inicializacao-drive-0-10-21.
+Relatórios do Bloco 1 e os três do Bloco 2, na mesma pasta, permanecem a base de integração e cobertura; este plano resolve somente preparação de segurança e ordem administrativa futura, sem refazer a cadeia.
+0.10.21 experimental; 5/5 físicos por relato do proprietário, não homologação integral. Testes antigos 6/tamanho e 19/FTP suspensos, sem executar/solicitar.
+Bloco 3 ABERTO para análise independente; aplicação, Bloco 4, integração e publicação BLOQUEADOS. Nada abaixo deve ser executado sob esta missão.
+
+1. PERMISSÕES E AUTORIZAÇÕES NECESSÁRIAS NO FUTURO
+A) Direção técnica aceita ou devolve os dois documentos, incluindo a reconciliação entre protected=false acessível e 403 no recurso detalhado. Não presumir acesso administrativo total pela integração.
+B) Proprietário autoriza expressamente janela de manutenção, leitura administrativa, desabilitação temporária do workflow legado e, se necessário, cancelamento de execuções, com identidade, alvo e motivo registrados. Cada ação é alteração administrativa e não está autorizada agora.
+C) Proprietário autoriza separadamente aplicação da configuração exata de proteção. Preferir executor com capacidade legítima comprovada: Administração para proteção, Ações para consultar/desabilitar/reativar/cancelar workflows. Nenhuma operação de escrita para descobrir permissões. Se a capacidade não existir, usar contingência de interface abaixo, somente após autorização; não pedir token/senha ou burlar o 403.
+D) Integração do PR #1, demais PRs, alterações de base e execução futura de validação são autorizações distintas. Não inferir da aprovação da proteção autorização para merge. A cadeia e os gates de lançamento dos Blocos 1/2 permanecem.
+E) Publicação é autorização separada e fora deste plano. Cinco relatos físicos não são autorização estruturada de merge/Release.
+
+2. CONFIGURAÇÃO MÍNIMA EFETIVA PROPOSTA
+Preferência inicial: proteção clássica da branch main, por compatibilidade com scripts/release_policy.py, que consulta a projeção de proteção/checks do endpoint de branch. Ruleset é alternativa legítima se a leitura posterior e o controlador reconhecerem os mesmos gates; não aplicar ambas sem analisar composição. Não modificar o controlador para aceitar proteção fictícia.
+
+Alvo exato: main (evitar padrão amplo que bloqueie branches de trabalho/documentação).
+- Exigir PR antes de qualquer atualização na main.
+- Uma aprovação de revisor independente com permissão elegível; descartar aprovações obsoletas e exigir aprovação do último push revisável. Confirmar a disponibilidade de pessoa elegível: o autor não aprova o próprio PR. Na ausência de revisor, parar; não reduzir a zero ou adicionar bypass automático.
+- Exigir resolução das conversas.
+- Exigir status checks nos contextos exatos tests e build, origem GitHub Actions, app_id=15368, ambos comprovadamente publicados no SHA d70e0d790d591a977cf59fdd2948acf9f505b093. Na consulta tests=success, build=in_progress: o plano não afirma verde desse head. O Bloco 2 identificou ambos nos heads da cadeia; revalidar o SHA específico a integrar.
+- Não exigir promote-stable/publish-experimental: checks condicionais de promoção não podem ser pré-requisito circular de merge. Não escolher apenas build do workflow legado, que não testa a suíte atual.
+- Aplicar proteção a administradores: enforce_admins=true e não permitir bypass dos requisitos. Não cadastrar proprietário/robô/app como exceção automática. Isso limita as operações normais; não impede o proprietário de futuramente editar a própria regra, que precisa de governança e registro.
+- Bloquear force-push e deleção, inclusive por administradores quando os controles aplicáveis permitirem. Não habilitar Allow force pushes ou Allow deletions.
+- Não habilitar exigência de histórico linear, pois a estratégia de merge commits preserva ancestralidade da cadeia. Merge queue, deployments, assinaturas e CODEOWNERS não são exigidos sem suporte, arquivo/configuração e plano separados; não adicionar check inexistente.
+- PR obrigatório + revisão/checks sem bypass é a barreira contra push direto. Não prometer restrição nominal de quem pode fazer push num repositório pessoal com recurso reservado a organizações; avaliar a regra efetiva, não um checkbox indisponível.
+
+Representação REST proposta (texto de especificação, NÃO enviado):
+{
+  "required_status_checks": {
+    "strict": false,
+    "checks": [
+      {"context": "tests", "app_id": 15368},
+      {"context": "build", "app_id": 15368}
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 1,
+    "require_last_push_approval": true
+  },
+  "restrictions": null,
+  "required_conversation_resolution": true,
+  "required_linear_history": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+A ausência de lista nominal em restrictions não deve ser confundida com autorização de push sem PR. Verificar a eficácia conjunta. Se campos/recursos não forem aceitos, parar e revisar desenho, não retirar controles silenciosamente.
+strict=false é escolha explícita de bootstrap: mantém os dois checks obrigatórios, mas não força atualização do head de #1 apenas porque a base mudou. Exige congelamento da main/base/head e revisão do merge resultante. Não é verificação de integração com base atual por si só. Após o workflow seguro estar disponível, a proposta de fase seguinte é strict=true para exigir validação com a base atual, atualizando branches por merges autorizados que preservem ancestralidade. Essa alteração precisa de autorização expressa e planejamento da cadeia, sem rebase destrutivo. Nunca trocar strict durante um bloqueio como atalho não aprovado.
+Checks com nomes iguais em workflows diferentes podem produzir ambiguidade. Fixar app é necessário, mas não vincula o contexto a um único arquivo: conferir URL/run/workflow/head e origem de cada resultado antes de considerar um gate atendido.
+
+3. ORDEM SEGURA ENTRE CONTENÇÃO, PROTEÇÃO E TROCA DO WORKFLOW
+Esta sequência depende das autorizações acima. Nenhuma etapa foi executada.
+Fase 0 — Preparar condições de saída e congelamento lógico.
+Reconsultar os SHAs, PRs/revisões, regras, checks e estado real do workflow build.yml, incluindo execuções queued/in_progress. Estado enabled/disabled não foi verificável pela ferramenta atual; obter por futura capacidade autorizada ou interface. Não iniciar dispatch do legado para inspecioná-lo. Guardar fotografia das configurações, sem secrets/tokens.
+Identificar um PR de substituição já revisado (#1 no plano da cadeia), seu head exato e dois checks válidos concluídos desse head. O snapshot do Bloco 2 é 84e3f769e69380bfae74f7a23a0e3c67f7a9188e; não presumir que permaneça igual. Revisar diff do workflow e confirmar que o resultado remove publicação automática e git push, e que scripts/Makefile necessários estarão presentes. Isso exige autorização de integração própria no futuro.
+A inexistência de checks recentes/inequívocos desse head é critério de parada. Preparar validação segura antes de desabilitar o workflow, em capacidade de CI autorizada com definição revisada que não execute o legado. Não fabricar checks ou marcar dispensas como sucesso.
+Fase 1 — Conter publicação ANTES de qualquer atualização da main.
+Executor administrativo autorizado desabilita o workflow legado build.yml (futuramente: API de Ações para disable por caminho/ID ou interface). Se já estiver desabilitado, registrar e preservar. Tratar runs já iniciados: desabilitar não garante cancelamento de execuções em andamento; listar e cancelar somente os runs autorizados, registrando eventual publicação já ocorrida sem apagar nada automaticamente.
+Não desabilitar todos os Actions indiscriminadamente: isso também impediria os checks obrigatórios. Como o mesmo build.yml é usado pelas branches da cadeia, desabilitá-lo pode interromper novas validações da versão segura; a Fase 0 precisa ter checks do head exato e nenhum novo commit deve ser introduzido durante esse intervalo.
+A proteção de branch isolada não contém Release: escrita em Release não é controlada por review de main, e dispatch continua possível enquanto o workflow estiver habilitado.
+Fase 2 — Aplicar proteção completa aprovada e verificar por leitura.
+Instalar a configuração mínima acima, sem bypass automático, incluindo tests/build. Confirmar controles e revisão elegível. Não permitir um push direto para instalar o workflow. A main ainda não deve mudar; nenhum merge é autorizado pelo simples término desta fase.
+Fase 3 — Substituição futura do workflow com autorização de integração separada.
+Somente após revisão independente, checks reconhecidos do head exato e aprovação específica de integração, o plano da cadeia pode integrar #1 por PR. O workflow deve continuar desabilitado durante essa atualização para evitar disparo de definição legada. Não prometer que uma corrida de runs ficará segura apenas pela troca do arquivo.
+Se a interface/servidor não reconhecer os checks pré-existentes enquanto o workflow estiver desabilitado, PARAR. Não reativar a definição legada para satisfazer o gate, não usar bypass e não desativar os checks. É necessária nova proposta técnica/autorização de um caminho de validação independente e seguro antes de retomar, que esta missão não implementa. Esta é uma condição operacional a verificar, não um fato já testado.
+Fase 4 — Verificar conteúdo e reativar somente a definição segura.
+Ler por SHA o workflow agora presente na main: sem escrita/push/Release automática; publicação explícita exige canal/autorizações próprias. Confirmar que nenhuma reversão reintroduziu o legado. Só então um executor autorizado pode reativar o workflow, conferindo o mesmo ID/caminho e seu novo conteúdo. Reativação não é autorização de publicação. Não presumir que o push ocorrido durante a desabilitação será reexecutado; planejar validação posterior explícita com opções de publicação falsas, somente quando autorizada.
+Fase 5 — Confirmar eficácia dos gates e revisão da cadeia antes de próximo passo.
+Aguardar resultado dos checks verdadeiros da revisão necessária, verificar proteção e registrar evidência. Considerar strict=true somente na fase aprovada de reconciliação. Não avançar automaticamente para #2…#11, não retargetar #11 para main e não disparar promoção estável.
+
+4. LIMITES DO PLANO DO GITHUB E ALTERNATIVA SEGURA
+Metadados lidos: repositório público/pessoal; proprietário TemudjinBR com permission=admin pela ferramenta dedicada. Segundo GitHub Docs, branch protection e branch rulesets estão disponíveis para repositórios públicos no Free. Nenhuma assinatura paga foi comprovada ou necessária presumidamente neste caso. Admin do proprietário não transfere Administração para a integração, cujo GET da proteção retorna 403.
+Se rulesets não estiverem disponíveis na interface/capacidade, usar proteção clássica se suportada e aprovada, validando os mesmos resultados. Se nenhum mecanismo puder ser aplicado/verificado legitimamente, manter integração/publicação bloqueadas. Convenção escrita, branch documental ou pedido de cuidado não são proteção efetiva da main. Não propor alteração de visibilidade, compra de plano ou migração do projeto sem análise/autorização própria. Não contornar política do conector com URLs alternativas ou credencial pessoal.
+
+5. CONTINGÊNCIA MÍNIMA PELA INTERFACE DO PROPRIETÁRIO
+Somente se executor autorizado não tiver a capacidade necessária e após autorização explícita. Não é tarefa solicitada ao proprietário nesta missão.
+1) Abrir o repositório correto > Actions > workflow “Compilar e publicar Switch File Manager” associado ao build.yml legado. Consultar runs; após autorização da janela, usar menu do workflow > Disable workflow e cancelar apenas runs aprovados que ainda estejam em execução. Não escolher Run workflow.
+2) Settings > Branches > Add branch protection rule (ou Add classic branch protection rule, conforme interface). Padrão exato main. Caso já haja regra, revisar a existente antes de criar duplicação.
+3) Marcar Require a pull request before merging, 1 aprovação elegível, descarte de aprovações antigas e aprovação do último push quando disponível; Require status checks to pass, selecionando tests e build da GitHub Actions; Require conversation resolution; Do not allow bypassing the above settings/aplicação a administradores. Manter force pushes/deletions desabilitados; não exigir linear history. Fase inicial de up-to-date conforme strict=false acima.
+4) Salvar somente a proposta aprovada; conferir que não há exceção de bypass e que main é o alvo. Se checks não aparecerem, não inventar nomes nem substituir por check de publicação; parar para completar a pré-condição de CI.
+5) Não fazer merge nem reativar o workflow até os respectivos pontos de aprovação. Após futura substituição segura, a interface Actions do mesmo caminho permite Enable workflow, conforme fase 4.
+Nomes de UI podem variar. Evidência do papel admin torna o proprietário elegível, mas a tela dele e a disponibilidade efetiva de cada opção não foram observadas. Se faltar opção essencial, registrar como pendência. Um único autor sem revisor elegível deve continuar bloqueado; não pedir que aprove o próprio PR.
+
+6. PROPOSTA DE VERIFICAÇÃO POSTERIOR, SEM TESTE CRIADO AGORA
+- Ler novamente /branches/main, /branches/main/protection e /rulesets por capacidade autorizada; quando permitido, listar regras efetivas de main. Registrar códigos HTTP completos e campos, inclusive checks/origem, enforce_admins e bypass. 403/URL bloqueada não prova eficácia nem ausência; manter a lacuna aberta se continuar sem leitura.
+- Confirmar workflow/estado/runs por API ou interface e ler o arquivo por SHA após a substituição; revisar settings de permissões de Actions sem alterá-las implicitamente.
+- Verificar na interface de um PR legítimo que ausência de revisão ou check impede merge. Evidência de formulário/checks é necessária, mas a validação de negação deve ser planejada numa futura operação controlada e autorizada, sem tocar dados do app.
+- Somente numa missão futura explicitamente autorizada: ensaio em branch descartável com configuração equivalente para push direto/force/deleção, review, conversa e check falho. Não criar commits, branches ou PRs de teste neste bloco e não tentar push destrutivo contra main para “provar” proteção. Um ensaio equivalente não substitui leitura/verificação da regra aplicada à main.
+- Não usar skip/neutral como substituto de tests/build executados com sucesso. Verificar SHA e origem do check e não apenas selo global. Gate de aprovação humana deve ser independente do autor.
+- Guardar snapshot anterior/posterior e relatório da janela. Critérios de aceite: controles observados, workflow legado contido e substituído, validação reconhecida no head correto e revisão independente; publicação permanece bloqueada até autorização própria.
+
+7. RISCOS P0, PARADAS E RECUPERAÇÃO
+P0: habilitação/runs desconhecidos do legado; risco de Release mesmo sem push de código. P0: 403 administrativo e possível ausência de proteção; lacunas de acesso não podem ser preenchidas por suposição. P0: checks bloqueados ao desabilitar o mesmo workflow; manter a operação suspensa se a sequência não puder cumprir todos os gates. P0: falta de revisor independente ou autorização expressa; nenhuma exceção automática.
+Se houver erro de aplicação numa futura janela, preservar main sem novas atualizações e workflow legado desabilitado; corrigir desenho somente com autorização. Não remover proteções, reativar legado, usar force-push ou restaurar cegamente configuração insegura para “voltar ao normal”. Registrar falha e submeter à direção técnica. Reversão funcional, dados do SD e recuperação do atualizador são problemas separados, não tratados por este plano administrativo.
+
+8. FONTES E NÃO EXECUTADO
+Fontes: diagnóstico complementar com endpoints/horário/SHAs; Blocos 1 e 2; .github/workflows/build.yml da main db81e91 e da cadeia; scripts/release_policy.py; GitHub Docs:
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+https://docs.github.com/en/rest/branches/branch-protection#get-branch-protection
+Não houve aplicação de proteção/ruleset/settings/secrets/permissões/workflow, push, merge, rebase, squash, retarget, force-push, tag, Release, disparo manual, compilação, instalação ou alteração funcional. Somente documentação local e eventual commit exclusivo dos dois TXT. Sem retomada dos testes 6/19, troca de ícone ou homologação integral presumida. A direção técnica decide o aceite do Bloco 3; este plano não inicia Bloco 4.

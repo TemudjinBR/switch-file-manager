@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.21 — 2026-11-10 (experimental)
+
+- Regularização documental: cinco cenários físicos aprovados por relato do proprietário; [rastreabilidade e limites](docs/validacao-console/v0.10.21.md). Sem alteração funcional ou nova compilação; testes antigos 6/19 suspensos.
+
+- Splash usa exatamente o ícone oficial de 256×256, sem ampliação, nome oficial e indicador inferior baseado na fase real; sem espera artificial ou confirmação normal.
+- Migração segura mantém verificações, logs e originais; sucesso não abre modal. Bloqueio de integridade protege configuração e informa o motivo.
+- Sessão Drive salva é preparada em thread exclusiva, sem tocar na UI ou abrir painel/login automaticamente; uso local permanece livre. Cancelamento cooperativo e revalidação após intervalo de suspensão.
+- Raiz Drive validada e fixada por painel, sem consultar ancestrais ou ampliar escopo OAuth. Entrada/retorno de pasta só publicam estado após listagem válida; B na raiz não pede rede. Erros preservam pasta/seleção/conta; pasta vazia legítima continua válida.
+- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
+
 ## 0.10.20 — experimental (08/11/2026)
 
 - Ajuda somente na tela inicial; guia e ajuda contextual aprovados preservados. Menu + com seis entradas, mantendo Sair.

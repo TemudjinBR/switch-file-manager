@@ -11,7 +11,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "190b618d05accefc584b59035b2fb3299f3b052d"
+BASE = "33ae8958616436fdb1135db49a0f64e5e34fe028"
 REPO = "https://github.com/TemudjinBR/switch-file-manager"
 
 
@@ -58,21 +58,21 @@ def report(log_path, output, dist):
         rows.append(f"{name}: {len(data)} bytes; SHA-256 {digest}")
     stamp = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M:%S %Z")
     text = f"""SWITCH FILE MANAGER — {update['version']} EXPERIMENTAL
-ACABAMENTO VISUAL E ACESSOS
+INICIALIZAÇÃO E RAIZ DO GOOGLE DRIVE
 Gerado em {stamp} (America/Sao_Paulo).
 
-Base: PR #8, commit {BASE}; build físico 0.10.19 aprovado pelo proprietário em 5/5 verificações de UX. Isso não homologa todas as funcionalidades do aplicativo.
+Base: PR #9, commit {BASE}, 0.10.20/build v0.10.20-99ac33cf871a. Aprovações anteriores preservadas, sem homologação integral ou física desta candidata.
 Commit desta candidata: {commit}
 Build incorporado: {update['build']}
 PR: {pr or 'Não informado pelo evento.'}
 Actions: {run}
 
-CORREÇÕES
-Ajuda e atalhos permanece somente na tela inicial. Guia em cartões, conteúdo e controles aprovados preservados; ajuda contextual mantida. Menu + tem seis entradas, com Sair no índice 5; menu rápido continua Drive, FTP e Sair.
-O modal antigo fixava 1080x580 pixels, sete linhas e rodapé grande para qualquer mensagem. O novo cartão é centralizado, mede texto e conteúdo, usa altura variável, margens consistentes e hierarquia de título/mensagem/atividade/ação.
-Listagem Drive: Google Drive / Preparando seus arquivos para exibição / Carregando informações do Google Drive... / B — Cancelar somente no callback cooperativo.
-Não há Página 1/1 ou frase técnica de total desconhecido. Espera indeterminada usa pontos animados, sem porcentagem; total conhecido usa progresso real. Texto longo permanece integral por páginas somente quando necessário. Desenho e toque usam as mesmas áreas dos controles. Detalhes por ZR continuam separados quando suportados.
-Títulos e mensagens de conexão, cópia, upload, download, exclusão, verificação e migração descrevem suas próprias operações; nenhum texto fixo do Drive é aplicado a outros serviços. Não foram alterados motores FTP/ZIP/Drive, autorização, credenciais, formatos de dados ou política de cancelamento.
+CAUSAS E CORREÇÕES
+O código anterior já bloqueava B quando a pilha estava vazia. O defeito físico da primeira abertura foi relatado pelo proprietário, sem log/captura de rede nesta missão para provar sua causa exclusiva no Lite.
+Defeitos comprovados no código: pilha alterada e itens limpos antes da listagem; resposta files ausente/inválida aceita como vazio; raiz apenas por alias, sem identidade explícita; cancelamento antigo podia persistir em nova navegação. Inicialização mostrava sucesso de migração incondicional e restaurava Drive sincronamente na UI.
+A raiz visível é validada e fixada por painel; pilha só contém descendentes. B na raiz não emite rede. Navegação publica um candidato somente após resposta integral válida, conservando pasta/seleção/conta em erro. Vazio legítimo continua válido. Pasta compartilhada explícita mantém seu ID; nenhum ancestral ou escopo OAuth adicional é solicitado. Logs registram etapas e profundidade, sem IDs remotos/tokens.
+Splash reutiliza os pixels do ícone oficial 256x256, em tamanho nativo, nome oficial e indicador inferior; contadores reais por fase, indeterminado sem métrica, sem porcentagem inventada ou espera artificial. Sucesso de migração segue automaticamente e permanece nos logs. Falha crítica protege configuração e informa motivo; falha não crítica fica discreta em Sistema/logs.
+Drive restaura/revalida sessão salva em thread exclusiva, com estado atômico e join antes de devolver APIs mutáveis à UI. Sem OAuth, painel ou modal automático. Uso local permanece independente de rede; ações Drive aguardam cooperativamente, com B/toque para cancelar a espera. Retomada após intervalo entre frames agenda nova preparação segura. Credenciais, persistência, motores FTP/ZIP, atualizador, menus e dois painéis preservados.
 
 VALIDAÇÃO DESTA ETAPA
 Compilação real principal/auxiliar com devkitPro/libnx, validadores NRO/ASET/NACP/versão/build e ícone, testes e empacotamento concluídos antes de gerar este TXT.
@@ -90,15 +90,18 @@ INSTALAÇÃO MANUAL, QUANDO DESEJADA
 Preferir o ZIP do par. Com o aplicativo fechado, instalar SwitchFileManager.nro e SfmUpdateHelper.nro em sdmc:/switch/SwitchFileManager/, preservando dados, configurações, credenciais e versões anteriores. Se usar leitor SD, desligar o console antes de retirar o cartão. Não substituir NRO ativo pelo FTP do próprio aplicativo. Nada foi instalado no aparelho por esta missão.
 
 CHECKLIST FÍSICO MÍNIMO — AINDA NÃO EXECUTADO
-(a) Ajuda apenas na tela inicial, ausente de + e −; guia aprovado preservado.
-(b) Janela Drive com textos aprovados, proporções compactas e atividade discreta, sem Página 1/1.
-(c) Outra espera com texto da própria operação; progresso real somente com total conhecido.
-(d) B/toque cancela de forma cooperativa quando indicado; voltar/paginar não encerra sessão nem altera arquivos por efeito colateral.
-Testes físicos antigos 6/tamanho e 19/FTP: PENDENTES/SUSPENSOS, sem execução ou solicitação. Não repetir os 98 testes. Migração física de origens legadas continua sem aprovação; não fazer testes destrutivos.
+Usar docs/CHECKLIST_UX_0_10_21.md: cada item oferece Funcionou / Não funcionou, comentários e imagem de erro.
+1. Splash com ícone oficial, sem A/B obrigatório.
+2. Chegada direta aos painéis locais, sem modal normal de migração ou abertura automática do Drive.
+3. Uso local sem rede.
+4. Primeiro acesso Drive, subpastas e B extra na raiz sem tela vazia inacessível.
+5. Reabertura Drive, painéis e estabilidade/retomada de suspensão.
+Testes físicos antigos 6/tamanho e 19/FTP: PENDENTES/SUSPENSOS, sem execução ou solicitação. Não repetir os 98 testes ou fazer testes destrutivos.
 
 RESTRIÇÕES E LIMITES
-Sem merge na main, Release, exclusão de versões, reescrita de histórico, instalação ou mudança de canal. PRs anteriores, ícone, nome, dois painéis e recursos aprovados preservados. A diretriz futura de lançamento e limpeza de Releases não foi executada.
-0.10.20 ainda exige validação física focada. Não se afirma homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
+Sem merge na main, Release, exclusão de versões, reescrita de histórico, instalação ou mudança de canal. PRs anteriores, ícone, nome, dois painéis e funções aprovadas preservados.
+DNS e chamadas síncronas do sistema podem atrasar cancelamento/join na saída; thread não é abandonada com estado compartilhado ativo. Migração essencial continua antecedendo acesso à configuração. SSL/thread no libnx, SD, fonte/display, modo applet/memória completa e suspensão exigem hardware. Fonte oficial disponível apenas 256x256, sem ampliação.
+0.10.21 exige as cinco verificações físicas focadas. Não se afirma correção/homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
 
 ARQUIVOS MODIFICADOS DESDE A BASE
 {files}
