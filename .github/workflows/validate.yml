@@ -3,6 +3,10 @@ name: Validar candidata imutável
 on:
   workflow_call:
     inputs:
+      publish_artifacts:
+        description: Opt-in explícito de publicação recebido do caller manual
+        type: boolean
+        default: false
       ref:
         required: true
         type: string
@@ -48,6 +52,7 @@ jobs:
         shell: bash
         run: bash scripts/ci_build.sh
       - name: Disponibilizar distribuição de teste
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifacts && github.actor == github.repository_owner }}
         uses: actions/upload-artifact@v4
         with:
           name: SwitchFileManager-validado
