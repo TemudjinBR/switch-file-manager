@@ -83,5 +83,12 @@ jobs:
           SFM_CHANNEL: experimental
         shell: bash
         run: bash scripts/ci_build.sh
+      - name: Conferir pacote ZIP, dois NROs e manifesto sem publicar
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/qa/release_preflight.py \
+            --dist dist \
+            --report build/qa/PREFLIGHT_RELEASE_0.10.21.txt
 
 # Sem upload, Release, tag, merge ou push automatico.
