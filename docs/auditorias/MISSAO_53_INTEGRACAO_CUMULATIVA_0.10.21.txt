@@ -1,0 +1,38 @@
+MISSÃO 53 — INTEGRAÇÃO CUMULATIVA EXPERIMENTAL DOS PRs #20–#25
+Switch File Manager 0.10.21 experimental
+Data: 12/11/2026
+Sol recomendado: ALTO — consumo alto, devido a testes de integração.
+
+ESCOPO
+Foi criada uma branch isolada, partindo do commit validado do PR #25
+(581c8e18f5934ace8942f1f8e9bbe64cf6ea86b3), com a composição das
+alterações dos PRs #20, #21, #22, #23 e #24.
+
+SOBREPOSIÇÕES RESOLVIDAS NESTA BRANCH
+1) tests/test_distribution_controller.py
+   PR #21: nomes atuais e identificação por caminho/evento/status do CI.
+   PR #22: referência de branch experimental explícita e regressões
+   contra branch main, ref inválida e SHA divergente.
+   Ambas as mudanças foram preservadas no arquivo consolidado.
+2) src/updates/update_service.cpp
+   PR #23: inclusão do cabeçalho release_origin.h e API centralizada.
+   PR #25: inclusão do cabeçalho release_identity.h e validação legada.
+   Ambas as mudanças foram preservadas no arquivo consolidado.
+
+GARANTIAS
+- Nenhum PR anterior foi alterado, integrado ou fechado.
+- Nenhum merge na main, nenhuma tag, Release ou publicação.
+- Os workflows de publicação permanecem desativados.
+- A origem do app permanece o repositório privado atual, SEM
+  ativar schema=2 nem um repositório de binários público.
+- Esta branch representa uma integração DE TESTE, não autorização
+  para integração definitiva ou publicação.
+- Testes físicos 6 e 19 permanecem suspensos.
+
+CHECKLIST
+[ ] CI security/tests/build da branch cumulativa concluído com sucesso.
+[ ] Auditoria de arquivos e divergências do PR cumulativo.
+[ ] Confirmar zero upload de artifacts e zero publicação.
+[ ] Confirmar main sem alterações.
+[ ] Preservar PRs #20–#25 como rascunho, sem merge.
+[ ] Antes de integração real, exigir autorização específica do dono.
