@@ -1,5 +1,6 @@
 #include "updates/update_service.h"
 #include "updates/release_identity.h"
+#include "release_origin.h"
 #include "cloud/credential_store.h"
 #include "network/socket_runtime.h"
 #include "sfm_diag.h"
@@ -279,7 +280,7 @@ void Service::work(bool download) {
     };
     if (!download) {
         std::string text;
-        std::string api = "https://api.github.com/repos/TemudjinBR/switch-file-manager/releases" +
+        std::string api = std::string(kGithubReleasesApi) +
                           (p.channel == "stable" ? std::string("/latest") : std::string("?per_page=10"));
         if (read(api, 256 * 1024, text)) {
             Json releases;
