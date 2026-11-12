@@ -9,7 +9,7 @@ class ReleaseOriginConsistencyTests(unittest.TestCase):
     """Regressoes de configuracao da origem; nao acessa a rede nem publica."""
 
     def setUp(self):
-        self.header = (ROOT / "src/release_origin.h").read_text(encoding="utf-8")
+        self.header = (ROOT / "src/updates/release_origin.h").read_text(encoding="utf-8")
         self.core = (ROOT / "src/updates/update_core.cpp").read_text(encoding="utf-8")
         self.service = (ROOT / "src/updates/update_service.cpp").read_text(encoding="utf-8")
 
