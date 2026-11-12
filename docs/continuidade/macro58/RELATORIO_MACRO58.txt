@@ -1,0 +1,117 @@
+SWITCH FILE MANAGER — MACRO58: RESULTADOS REAIS
+12/11/2026, Brasília. Esforço recomendado no anexo: Sol ALTO; consumo qualitativo estimado ALTO.
+PR DRAFT https://github.com/TemudjinBR/switch-file-manager/pull/29; HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; árvore ff0d311967f56aa90f3c7cb046291ee9ea805482.
+Base preservada PR28/179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Main preservada 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Fonte compilada 944de581a15ab7965f9669d7865d69d73542d5bc: merge sintético de teste, não integração na main.
+CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152; security/tests/build success. Build v0.10.21-4a95746d827b.
+Segurança: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131558492756
+Testes host: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131558563694
+Build e testes com NROs: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131561122905
+Árvore do merge sintético conferida como idêntica à árvore do HEAD do PR29.
+
+CORREÇÃO FUNCIONAL
+Tamanho de pastas agora soma bytes de arquivos descendentes usando descritores
+fstat, incluindo níveis aninhados, vazios e zeros. A ordenação compara os bytes recursivos.
+Ordenação, Propriedades e Análise usam o mesmo serviço TreeIndex/TreeSize.
+Pastas continuam primeiro; cada grupo ordena bytes asc/desc, desconhecidos ao fim,
+empates estáveis. Foco/marcas/navegação preservados; refresh do Drive aceita ID.
+Estados calculando/válido/incompleto/erro/cancelado, sem total parcial/erro como zero válido.
+Somente leitura de metadados; nenhum conteúdo de arquivo é lido pelo indexador.
+
+CACHE E LIMITES
+Somente RAM, sem persistência ou dados de usuário escritos. Até 128 entradas,
+caminhos até 1024 bytes, 64 níveis/diretórios abertos e 100000 itens. Limites do
+backend podem ser menores. Overflow de uint64, stat/fstat/open/readdir/closedir,
+links e cancelamento impedem resultado válido e invalidam o caminho/ancestrais.
+Cache reaproveitado até 5 segundos ao consultar, com revalidação de existência e
+identidade quando fornecida. Dispositivo/painel/navegação e mutações internas
+invalidam conservadoramente; criar/copiar/mover/renomear/apagar/ZIP/transferências
+passam pelos pontos de invalidação. Recalcular um caminho invalida ancestrais.
+Entrada e saída do menu FTP invalidam o índice por guarda de ciclo de vida.
+FTP ativo/download em andamento impede reutilizar o cache nas consultas.
+X > Atualizar lista e tamanhos descarta o índice inclusive após DBI.
+Não há detecção externa perfeita nem snapshot transacional de arquivos modificados
+simultaneamente. Linhas são snapshots, não observação contínua. Libnx pode fornecer
+identidade zero; remoção/reinserção sem identidade deve ser seguida de recálculo.
+Sem scan do SD no boot; sem varredura remota Drive nem modificação OAuth/quota.
+Scanner cooperativo cede à UI a cada lote de até 32 entradas. B cancela. Uma chamada
+síncrona de driver pode atrasar o lote. FPS, latência e uso de memória real no Lite
+não foram medidos; não declarar garantia de performance no hardware.
+
+MENU X
+Abre com pasta vazia, cursor inicial e sem seleção. Primeiro nível: Nova pasta na
+pasta ATUAL, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço desta
+pasta, Atualizar lista e tamanhos, Selecionar tudo se houver itens visíveis.
+Com seleção explícita: propriedades dos itens, copiar, mover local, renomear um,
+ZIP local, desmarcar e excluir com confirmação e validação de alvo/seleção.
+Não há autorização destrutiva por cursor inicial. B conserva estado; menus longos
+usam paginação existente. Rodapé/ajuda atualizados, README/ícone preservados.
+Drive conserva criação autorizada; propriedades/análise informam restrições sem
+inventar total remoto. Abrir X não inicia leitura remota recursiva ou OAuth.
+
+TESTES EFETIVOS
+Suíte local final: 492 coletados, 489 executados, 3 dispensas por ausência dos NROs,
+zero falhas/erros; 278,259 s. Rodadas anteriores de 488, 490 e 491 também passaram. Após revisão, 16 fluxos 58
+foram aprovados (pastas reais 1/5/20 MiB e igualdade propriedades/ordenação,
+cache/criação, X vazio/criar/propriedades/B/foco/marcas/múltiplos/Drive/selecionar/
+ordenar/analisar/recalcular e seleção alterada impedindo ação).
+Scanner standalone: árvore de 6 GB lógica em arquivo esparso, zero, aninhamento,
+cache quente com zero callbacks, expiração real após 5,05 s, invalidação ancestral,
+150 entradas para limite de 128, stat/readdir com erro, overflow injetado, links,
+limite de profundidade e cancelamento. Testes usam dados fictícios, não SD pessoal.
+Integração adicional aquece o cache ancestral e executa de fato copiar, renomear,
+mover, apagar com confirmação, compactar e extrair ZIP; após CADA operação exige
+cache frio e o novo número exato de bytes. Simula edição externa de arquivo e
+recálculo pelo X, entrada/saída do menu FTP e troca de painel; totais conferidos.
+Os testes funcionais anteriores de falhas de operações/rede também foram mantidos.
+CI host: 492 coletados/489 executados/3 dispensas; 296,816 s. CI com NROs disponíveis:
+492 executados, ZERO dispensas/falhas/erros; 255.338 s. Python/C++ rodam no host do runner;
+não houve execução dos NROs no console. FTP/Drive/ZIP/updater e rede preservados.
+Actionlint, shell, git diff --check, inventário (244 pontos/162 chamadas) e links
+locais de 58 Markdown ativos aprovados. README, VERSION, ícone e workflows intactos. Critérios prévios de nome/data/tipo
+ascendentes e descendentes continuam cobertos pela suíte existente.
+
+BUILD REAL
+Principal 1554136 bytes; auxiliar 501464 bytes.
+NRO/segmentos/ASET/NACP/versão/build/ícone, ZIP/CRC/manifestos/hashes aprovados.
+Kit offline Macro58 gerado/verificado SOMENTE no runner efêmero. Artifacts deste
+run: ZERO. Nenhum NRO distribuído. Autorização de pacote anterior consumida.
+302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940  SwitchFileManager.nro
+119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4  SfmUpdateHelper.nro
+b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c  SwitchFileManager-v0.10.21.zip
+564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1  SFM-homologacao-944de581a15a.zip
+
+CONTINUIDADE
+Teste6 REPROVADO no build Macro57; candidata Macro58 aguarda nova homologação
+física de tamanhos/cache e X. Teste19/FTP APROVADO pelo proprietário, não repetir
+sem regressão. ZIP Macro55/56 e proteção main/Issue13 e histórico Issue14 pendentes.
+PR29 tem base main para CI seguro e herda PR28; comparação dirigida parte do SHA
+179dce47b8fc730047608f3bc0485a7bb8ad3c51. PRs históricos não foram alterados.
+Foram feitos refinamentos normais de foco por ID e composição do X; os runs de
+HEADs anteriores foram superados pelo CI do HEAD acima. Apenas os 15 arquivos Macro58 abaixo
+foram alterados em relação à base PR28; o diff completo do PR29 também inclui
+o trabalho herdado ainda não integrado de PR28.
+docs/CHECKLIST_HOMOLOGACAO_MACRO_58.txt
+docs/INDEXACAO_MACRO58.md
+docs/INVENTARIO_MENUS.md
+docs/validacao/inventario-menus.json
+include/storage/tree_index.h
+include/ui/help.h
+include/ui/navigation.h
+scripts/ci_report.py
+src/app/main.cpp
+tests/host/frontend.cpp
+tests/stubs/app_input.h
+tests/test_ci_report.py
+tests/test_frontend.py
+tests/test_tree_index.py
+tools/qa/private_homologation.py
+Comparação dirigida: https://github.com/TemudjinBR/switch-file-manager/compare/179dce47b8fc730047608f3bc0485a7bb8ad3c51...cd54f838e91cb0e6969c2d613e0754dc61c61869
+Sem force/rebase.
+SDK local inacessível diretamente e Docker sem espaço: build real via CI existente.
+Uma rodada local foi interrompida preventivamente por usar /tmp; a validação
+completa subsequente usou TMPDIR=/dev/shm e é a considerada no resultado.
+A revisão também preservou B capturado no primeiro frame, antes da primeira leitura;
+um teste dedicado cobre esse cancelamento sem gerar cache ou total falso.
+Não houve merge, tags, Release, publicação pública, auto-update ou alteração administrativa.

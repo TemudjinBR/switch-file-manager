@@ -1,0 +1,6 @@
+MACRO58 — documentos privados sem binários
+SFM_CHECKLIST_MESTRE_INTEGRAL_MACRO58.txt
+RELATORIO_MACRO58.txt
+PROXIMA_HOMOLOGACAO_MACRO58.txt
+SHA256SUMS.txt cobre estes três TXT e o índice, sem autorreferência.
+Abrir autenticado no GitHub e usar Raw/Download raw file.
