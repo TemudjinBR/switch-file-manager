@@ -1,0 +1,68 @@
+SWITCH FILE MANAGER — PRÓXIMA HOMOLOGAÇÃO PRIVADA MACRO57
+PREPARADA; NÃO ATIVADA; SEM AUTORIZAÇÃO DE DISTRIBUIÇÃO NOVA.
+Código revisado 179dce47b8fc730047608f3bc0485a7bb8ad3c51; árvore f6471108500c7ca344e9b51f866650fd6f586dd3; build v0.10.21-93063ef519d7; PR28 https://github.com/TemudjinBR/switch-file-manager/pull/28.
+Checkout compilado pelo CI: 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66. CI aprovado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401.
+
+A autorização anterior cobria exclusivamente um artifact do PR27 e já foi consumida.
+O artifact 13961398224 contém o build base v0.10.21-7b87862c2817, não esta correção;
+foi entregue antes e expira em 13/11/2026 13:12:23 Brasília. Não foi modificado,
+renovado ou substituído. Não usar esse pacote para homologar a Macro57.
+
+MÉTODO CONCRETO APÓS NOVA AUTORIZAÇÃO
+Uma entrega autenticada por GitHub Actions artifact do repositório privado,
+retention-days=1, sem Release, tag, espelho público ou updater. Colaboradores que
+tenham acesso ao repo podem ter acesso ao artifact; não é canal exclusivo do dono.
+Criar branch auxiliar nova partindo do código revisado, sem PR/alteração de main
+ou PRs históricos. Acrescentar somente workflow de entrega única, validado por
+Actionlint e simulações de bloqueio, como o método autorizado anterior.
+Restringir push a nome de branch/caminho exatos, pai esperado, proprietário,
+run_number=1 e run_attempt=1. Sem schedule/manual/pull_request. Permissões somente
+contents/actions/pull-requests read, persist-credentials=false, SDK fixado no digest
+acima, actions oficiais fixadas em SHA. Não reutilizar o workflow consumido do PR27.
+
+Antes do checkout e imediatamente antes do upload: confirmar repo privado,
+PR28 open/draft/HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51, main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e,
+merge sintético 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, árvore f6471108500c7ca344e9b51f866650fd6f586dd3 e ausência de artifact anterior com nome
+único da entrega. Interromper em qualquer divergência, sem force ou substituição.
+Checkout EXATAMENTE 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66; executar bash scripts/ci_build.sh com fonte DejaVu
+do CI aprovado. Exigir 475 testes com NROs, zero dispensas/falhas/erros e pré-voo.
+Conferir hashes dos dois NROs, ZIP e kit contra a referência abaixo. Se mudarem,
+investigar; nunca enviar automaticamente bytes divergentes.
+
+REFERÊNCIA DOS HASHES REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+
+Verificação offline já implementada:
+python3 tools/qa/private_homologation.py verify \
+  build/qa/homologacao-privada/SFM-homologacao-11c755eec53e.zip \
+  --expected-commit 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66 \
+  --expected-sha256 143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a
+
+Upload SOMENTE do ZIP privado, seu .zip.sha256 e VALIDACAO_PRIVADA.txt, por lista
+explícita; include-hidden-files=false, if-no-files-found=error, overwrite=false.
+O kit interno tem oito membros fechados: dois NROs em switch/SwitchFileManager/,
+LEIA-ME.txt, manifest.json, RECIBO_PRIVADO.json, INSTALACAO_PRIVADA.txt,
+CHECKLIST_HOMOLOGACAO_MACRO_57.txt e SHA256SUMS. Não incluir config, credenciais,
+tokens, históricos, favoritos, fontes, caches, logs ou update.json.
+Depois: reler ID/digest/tamanho/created_at/expires_at e repo privado; exigir um único
+artifact não expirado e retenção real de um dia. Baixar autenticado e verificar
+digest externo, CRC, lista de membros, recibo, NRO/NACP/ícone e hashes novamente.
+Só então entregar URL autenticada com prazo em Brasília e atualizar o mestre.
+
+INSTALAÇÃO ANDROID APÓS ENTREGA
+Baixar autenticado antes de expirar. Extrair ZIP externo e kit interno no telefone.
+Fechar SFM, desligar completamente o Switch, usar leitor microSD/USB-C OTG.
+Cancelar qualquer pedido de formatação. Backup dos dois NROs antigos; substituir
+somente SwitchFileManager.nro e SfmUpdateHelper.nro em switch/SwitchFileManager/,
+sem trocar/apagar a pasta inteira, configs, google.json/token.txt, favoritos,
+históricos, logs, downloads, backups ou diretórios legados. Ejetar pelo Android,
+recolocar no console desligado e abrir o NRO canônico, conferindo build v0.10.21-93063ef519d7.
+Não iniciar helper diretamente nem ativar canais/atualização automática.
+
+TESTE FÍSICO 6: AGUARDANDO NOVA HOMOLOGAÇÃO.
+TESTE FÍSICO 19: APROVADO no build base relatado pelo proprietário; preservar.
+ZIP Macro55/56 ainda pendente. Critérios/fallbacks descritos no roteiro; nenhum
+resultado de hardware foi antecipado. Nenhuma entrega binária foi feita nesta missão.

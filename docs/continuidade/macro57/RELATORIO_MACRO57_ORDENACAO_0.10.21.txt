@@ -1,0 +1,138 @@
+SWITCH FILE MANAGER — RELATÓRIO TÉCNICO MACRO 57
+12/11/2026 — horário de referência Brasília. Esforço Sol ALTO; consumo qualitativo ALTO.
+Implementação/testes/build concluídos; teste físico 6 AGUARDANDO NOVA HOMOLOGAÇÃO.
+Teste 19/FTP APROVADO pelo proprietário no build base v0.10.21-7b87862c2817.
+
+REFERÊNCIAS REAIS / PRESERVAÇÃO
+Repositório PRIVADO: https://github.com/TemudjinBR/switch-file-manager
+PR draft novo: https://github.com/TemudjinBR/switch-file-manager/pull/28; branch codex/macro57-ordenacao-subpastas.
+HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51; árvore f6471108500c7ca344e9b51f866650fd6f586dd3; pai 017d0b86fd512d2b41b57e531b7719535440c5a1 (PR27 intacto).
+Main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e preservada. Nenhuma branch histórica foi atualizada.
+O PR28 tem base main para usar o CI seguro já existente, herdando alterações ainda
+não integradas do PR27. Comparação da Macro57 isolada: https://github.com/TemudjinBR/switch-file-manager/compare/017d0b86fd512d2b41b57e531b7719535440c5a1...179dce47b8fc730047608f3bc0485a7bb8ad3c51
+Não houve merge, tag, Release, publicação pública, auto-update ou alteração administrativa.
+Checkout compilado de CI: 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, mesma árvore do HEAD. É o merge sintético
+de teste de refs/pull/28/merge criado pelo GitHub, não integração realizada na main.
+Build v0.10.21-93063ef519d7; NACP 0.10.21; VERSION e ícone oficial preservados.
+
+RELATO FÍSICO OBRIGATÓRIO
+O proprietário instalou/abriu o build v0.10.21-7b87862c2817 e informou:
+arquivos-only: todas as ordens funcionam; subpastas-only e listas mistas: nenhuma
+funciona. FTP/19 funcionou perfeitamente. O adendo mais recente substitui o status
+antigo de suspensão de 6/19. ZIP Macro55/56 ainda não foi homologado.
+
+CAUSAS DEMONSTRADAS
+1. O comparador aplicava sortDesc antes de resolver empate por nome. Subpastas em
+   Tamanho e em empates de Data/Tipo eram recolocadas em A-Z mesmo ao inverter.
+2. Tipo usava extOf também em pastas: um ponto no nome era tratado como extensão.
+3. Data zero/ausente era comparada como data válida de 1970, em vez de indisponível.
+4. A implementação fsdev_stat de diretórios consultada no libnx 4.12.0 zera stat,
+   preenche modo/nlink e retorna sem timestamp. Referência verificável:
+   https://github.com/switchbrew/libnx/blob/v4.12.0/nx/source/runtime/devices/fs_dev.c
+   Um shim restrito reproduz esses campos zerados; não emula o SD inteiro.
+5. A cobertura anterior filtrava arquivos ao conferir a ordem ou usava apenas uma
+   subpasta. Assim, não detectava a direção nem o tratamento de tipos das subpastas.
+
+LIMITES DA CONCLUSÃO
+Os testes Nome A-Z/Z-A passaram também ANTES da mudança no host. Não reproduzimos
+integralmente a falha física generalizada em Nome e não inventamos causa exclusiva
+do Lite. A nova matriz verifica esse caminho, renderer e navegação. Caso reapareça,
+o roteiro pede opção/sentido, build/NRO e linhas antes/depois, sem dados pessoais.
+Nenhum resultado de CI constitui aprovação física.
+
+CORREÇÃO APLICADA
+Pastas continuam primeiro em grupo separado; inverter não troca os grupos.
+Direção aplicada também ao nome usado no desempate das pastas. Tipo de pasta é
+sempre pasta, independentemente de pontos. Datas positivas disponíveis primeiro,
+ausentes no fim do próprio grupo em ambos os sentidos; fallback explícito por nome.
+Arquivos mantêm bytes reais, desconhecidos no fim e desempates por nome A-Z.
+Foco/chaves, marcações e visibilidade preservados ao ordenar. Critério/sentido
+persistem ao buscar, atualizar, entrar e voltar durante a sessão. Reload mantém
+seu contrato anterior de limpar marcações; não foi criada persistência nova no SD.
+O menu explica as regras e conta subpastas sem data. Não há soma recursiva de
+conteúdo de pastas, datas/totais fictícios ou varredura que bloqueie a interface.
+
+REGRA DE CADA CRITÉRIO
+Nome: arquivos e subpastas por nome no sentido indicado, grupos separados.
+Tamanho: arquivos por bytes; subpastas por nome no sentido indicado, sem total recursivo.
+Data: datas disponíveis por tempo; ausentes ao fim; pastas empatadas/sem data por nome
+no sentido indicado. Arquivos empatados mantêm A-Z.
+Tipo: arquivos por extensão; subpastas por nome no sentido indicado.
+Desempates finais determinísticos por nome exato/chave conservam IDs do Drive.
+
+TESTES EFETIVAMENTE EXECUTADOS
+30 novos testes de UI real, executados antes e depois:
+- 24 combinações: arquivos/subpastas/mistos x Nome/Tamanho/Data/Tipo x asc/desc.
+- 4 cenários com diretórios sem data (pastas/mistos x dois sentidos).
+- 1 cenário com 26 pastas, foco, marcações, rolagem e linhas do renderer.
+- 1 cenário de Drive com IDs distintos para nomes duplicados e datas ausentes.
+Todos os cenários da matriz também conferem filtro/limpeza, reload, navegação,
+foco/seleção, painel inativo e preservação dos bytes dos arquivos fictícios.
+Vermelho: 30 testes, 20 passaram e 10 falharam por asserção no código anterior.
+Verde: os 30 passaram após a correção. Sem flexibilizar/dispensar cenários.
+Três expectativas antigas de tamanho foram ajustadas apenas quanto à direção
+intencional das subpastas; bytes e desempates dos arquivos continuam idênticos.
+
+Suíte local: 475 coletados, 472 executados, 3 dispensas por ausência de NROs,
+zero falhas/erros; 205,411 segundos. Após atualizar o TXT gerado pelo CI, os
+16 testes de metadados/pacote/build foram novamente aprovados.
+CI host final: 475 coletados, 472 executados,
+3 dispensas binárias, nenhuma falha/erro.
+CI com os dois NROs reais: 475 executados, zero dispensas/falhas/erros.
+São testes Python/C++ no host do runner e verificações binárias; não execução
+dos NROs no Nintendo Switch. FTP, concorrência/rede, ZIP, OAuth/Drive/downloads,
+atualizador e demais regressões existentes integram a suíte inteira.
+Actionlint 1.7.7, bash -n, git diff --check, inventário 241 pontos/159 chamadas
+e links/âncoras/imagens de 57 Markdown ativos: aprovados.
+
+GITHUB ACTIONS / COMPILAÇÃO REAL
+CI #101: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475760665
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475838152
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131477476677
+Principal 1537752 bytes; auxiliar 501464 bytes; ZIP 1084781 bytes.
+SDK do workflow: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+NRO/segmentos/ASET/NACP, versão/build, ícone, ZIP/CRC, manifestos e hashes aprovados.
+Kit privado offline preparado e verificado no runner com roteiro Macro57.
+Artifacts NOVOS deste run: ZERO; nenhum binário distribuído nesta missão.
+Docker do executor permanece sem espaço (~17 MiB), SDK não disponível diretamente.
+A compilação real foi feita no CI; nenhum cache/camada/dado de terceiros foi apagado.
+
+SHA-256 DOS ARQUIVOS REAIS (NÃO SÃO FIXTURES)
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+
+ARQUIVOS ALTERADOS NA MACRO57 (13)
+docs/CHECKLIST_HOMOLOGACAO_MACRO_57.txt
+docs/INVENTARIO_MENUS.md
+docs/ORDENACAO_MACRO_57.md
+docs/TESTES.md
+docs/validacao/inventario-menus.json
+scripts/ci_report.py
+src/app/main.cpp
+tests/host/frontend.cpp
+tests/host/size_stat_faults.cpp
+tests/test_ci_report.py
+tests/test_frontend.py
+tools/qa/private_homologation.py
+tools/qa/release_preflight.py
+Os dois inventários são regenerados por linhas/textos reais da UI. ci_report foi
+reconciliado com esta missão em vez de continuar relatando inicialização/Drive
+e artifacts antigos. O roteiro e whitelist do kit passam a Macro57; o protocolo
+do atualizador permanece intacto. Workflows, rede/FTP, cloud/credenciais, ZIP,
+core do atualizador, VERSION, ícone e configurações do proprietário não mudaram.
+
+PRÓXIMO PASSO E PENDÊNCIAS
+1. Nova autorização específica para entregar UM artifact privado do build novo;
+   autorização anterior do artifact PR27 foi consumida e não se aplica ao PR28.
+   Não há download de NRO novo nesta missão: runner não reteve binários.
+2. Executor recompila/revalida fonte e hashes fixados, entrega autenticada de um dia,
+   relê metadata e verifica download; sem transferir tarefas técnicas ao dono.
+3. Proprietário homologa teste 6 conforme docs/CHECKLIST_HOMOLOGACAO_MACRO_57.txt:
+   composições/critério/sentido/foco/rolagem/navegação; dados fictícios apenas.
+4. Manter FTP/19 aprovado no build físico base, sem exigir nova repetição. Se surgir
+   regressão demonstrada, investigar pontualmente. ZIP Macro55/56 permanece pendente.
+5. Main sem proteção/P0 Issue13 e histórico Issue14 permanecem pendentes, sem
+   repetir auditoria administrativa. CI verde não autoriza merge, produção ou Release.

@@ -1,0 +1,326 @@
+SWITCH FILE MANAGER — CHECKLIST MESTRE APÓS MISSÃO MACRO 57
+Atualizado em 12/11/2026 (Brasília). Esforço Sol ALTO; consumo qualitativo ALTO.
+Estado: implementação, regressões, dois NROs e CI aprovados; SEM distribuição nova.
+
+RECONCILIAÇÃO OBRIGATÓRIA
+Lido integralmente o TXT HOMOLOGACAO_6_19 anexado e o mestre Macro56 do GitHub
+no commit 9e8bdcaa194cbbc08c5ee3e429f04ee5c183064e antes de alterar código.
+O adendo físico é prioritário: teste 6 falhou com pastas/mistos; FTP/19 aprovado.
+As antigas marcações SUSPENSO para 6/19 nos anexos históricos não são o estado atual.
+
+[AGUARDANDO NOVA HOMOLOGAÇÃO FÍSICA] TESTE 6 — ORDENAÇÃO
+Defeitos reproduzidos corrigidos no código novo. Não marcar como aprovado no Lite.
+30 regressões novas: dez falhas antes, todas passaram depois. Nome já passou antes
+no host; falha física generalizada não foi integralmente reproduzida.
+Pastas primeiro, grupos separados. Direção também no desempate das pastas; Tipo
+não interpreta ponto no nome de pasta; Data ausente fica ao fim do grupo.
+Tamanho de subpastas continua por nome, sem soma recursiva; sem data usa nome
+no sentido indicado. Menu explica a política, sem bytes/datas fictícios.
+Reteste mínimo: arquivos-only/subpastas-only/mistos x Nome/Tamanho/Data/Tipo e
+inversão; filtro/limpeza/reload, foco/marcas/rolagem, entrar/voltar e painel inativo.
+Roteiro: docs/CHECKLIST_HOMOLOGACAO_MACRO_57.txt no novo PR, dados fictícios apenas.
+
+[APROVADO PELO PROPRIETÁRIO] TESTE 19 — FTP
+Funcionou perfeitamente no Switch Lite no build v0.10.21-7b87862c2817, conforme
+relato/fotografia da instalação. Preservado; não pedir repetição física desnecessária.
+Código FTP/rede não alterado. Regressões automatizadas FTP/concorrência passaram
+na suíte completa. Aprovação física anterior não é uma execução física do build novo.
+
+[CONCLUÍDO, NÃO NA MAIN] PR draft separado https://github.com/TemudjinBR/switch-file-manager/pull/28
+Branch codex/macro57-ordenacao-subpastas; HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Pai 017d0b86fd512d2b41b57e531b7719535440c5a1; PR27 preservado nesse SHA, ainda draft/open.
+Árvore f6471108500c7ca344e9b51f866650fd6f586dd3; base main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, sem mudanças/proteção nova.
+O PR herda trabalhos não integrados do PR27; Macro57 isolada é um commit/13 arquivos.
+PR26 e todos os históricos preservados. Não houve merge, rebase/force, tag ou Release.
+
+[CONCLUÍDO] CI #101 https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475760665
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475838152
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131477476677
+CI host 475 coletados/472 executados/3 dispensas binárias; zero falhas/erros.
+CI com dois NROs reais: 475 executados, zero dispensas/falhas/erros.
+Compilação real devkitPro/libnx; NRO/ASET/NACP/ícone/ZIP/CRC/manifestos/hashes
+aprovados. Python/C++ executam no host do runner; NROs não foram executados no console.
+Local: 475 coletados/472 executados/3 dispensas; 16 testes direcionados de metadados
+novamente aprovados após ajustar o relatório. Inventário/documentação/sintaxe aprovados.
+Checkout de CI 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, merge sintético de teste, mesma árvore do HEAD;
+isso NÃO é merge na main. Versão 0.10.21; build v0.10.21-93063ef519d7.
+
+SHA-256 DOS BINÁRIOS/PACOTES REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+Principal 1537752 bytes; auxiliar 501464 bytes; ZIP 1084781 bytes.
+Não confundir ZIP base, kit privado e invólucro de artifact do GitHub.
+
+[PREPARADO, NÃO DISTRIBUÍDO] NOVO KIT DE HOMOLOGAÇÃO
+Kit offline validado no runner, com roteiro Macro57 e recibo do SHA/build.
+ZERO artifacts do run desta missão. Nenhum novo NRO hospedado para download.
+A autorização anterior de UM artifact do PR27 já foi consumida; não vale para
+este PR28/build. Artifact antigo 13961398224 é do build base 7b87862c2817 e expira
+13/11/2026 13:12:23 Brasília; não foi alterado/renovado e não contém esta correção.
+Nova entrega exige autorização específica. Plano exato no TXT de próxima homologação.
+Não solicitar credenciais/tokens. Após autorizar, executor executa toda a rotina,
+sem depender de computador local ou repassar comandos técnicos ao proprietário.
+
+[PRESERVADO] FTP, ZIP, Drive/OAuth, persistência de login, dois painéis, controles,
+ícone oficial, VERSION e protocolo/canais do atualizador. Sem auto-update ou schema
+novo. Os quatro workflows continuam byte a byte intactos, contents: read, sem upload.
+Relatório CI e checklist do kit atualizados para esta missão/status físico real.
+[PENDENTE] ZIP Macro55/56 ainda exige homologação física.
+[BLOQUEADO P0] Proteção da main/Issue13 permanece pendente, protected=false.
+403 administrativos anteriores preservados como histórico; não repetir auditorias,
+comprar plano, mudar visibilidade ou administrar permissões sem autorização.
+[PENDENTE] Issue14 de histórico; PR15 continua fechado/merged por ancestralidade.
+[AMBIENTE] SDK local indisponível diretamente; Docker sem espaço (~17 MiB).
+Build real pelo CI, sem apagar caches/camadas ou dados existentes.
+
+PRÓXIMO PASSO
+1. Nova autorização para UMA entrega privada autenticada por um dia do build novo.
+2. Executor revalida PR28/main/SHA, recompila com 475 testes sem dispensas, confere
+   quatro hashes, cria artifact único e confirma expiração/conteúdo via download.
+3. Proprietário instala pelo Android preservando dados e homologa o teste 6 com o
+   roteiro mínimo. FTP/19 permanece aprovado, sem repetição desnecessária.
+4. Registrar resultados reais neste TXT. CI verde não autoriza merge, produção ou Release.
+Manter restrições: main/PRs históricos intactos; sem merge, Release, publicação
+pública, auto-update, exclusão de versões, visibilidade/plano, rebase/force-push.
+Atualizar/entregar TXT baixável após toda evolução, anunciar esforço/cota e preservar
+decisões. Próximo bloco de entrega/validação: esforço ALTO, consumo ALTO.
+
+DOCUMENTOS
+RELATORIO_MACRO57_ORDENACAO_0.10.21.txt — causas, evidências, limites e arquivos.
+PROXIMA_HOMOLOGACAO_PRIVADA_MACRO57.txt — plano concreto ainda não ativado.
+INDICE_MACRO57.txt / SHA256SUMS.txt — índice e integridade documental.
+O TXT será disponibilizado em branch documental privada separada sem PR/CI adicional.
+
+===== CHECKLIST HOMOLOGACAO_6_19 RECEBIDO — INTEGRAL, ESTADO ANTERIOR =====
+Os estados atuais no topo substituem apenas os itens superados; decisões preservadas.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+Atualização: 12/11/2026 — após Macro 55
+
+REGRA FIXA: atualizar este TXT após TODA evolução; entregar TXT baixável; antes de missão informar esforço Sol e cota qualitativa; agrupar implementação, testes, build e correções em macroblocos; não repetir auditoria de proteção sem mudança material.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager (PRIVADO)
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — SEM ALTERAÇÃO, SEM PROTEÇÃO.
+PR #26: draft, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d; consolida #20–#25, sem merge.
+PR #27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft, open, mergeable; HEAD a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc; derivado de #26, não integrado.
+
+[CONCLUÍDO — EM PR #27, NÃO NA MAIN] Macro 55: ZIP seguro com criação exclusiva, proteção contra colisão/sobrescrita, erros de leitura/finalização, preservação de parciais; interface informa pasta parcial. Dez testes novos. Workflows, OAuth, updater, VERSION e ícone não alterados.
+[CONCLUÍDO — CI] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43243761199: security/tests/build success, 432 testes executados com NROs, 0 falhas, 0 dispensas; host 429 executados + 3 dispensas; dois NROs compilados; ZIP/manifesto/hashes pré-voo aprovado; zero artifacts publicados.
+[PENDENTE] Disponibilizar pacote de teste por canal PRIVADO autorizado, verificando hashes e sem Release pública. Binários compilados no runner não foram retidos para download; será necessária nova compilação com mecanismo privado de entrega seguro e autorizado.
+[PENDENTE] Homologação física no Switch Lite, sem alegar que CI a substitui.
+[SUSPENSOS] Testes físicos antigos #6 ordenação por tamanho e #19 FTP; não declarar aprovados.
+[BLOQUEADO] Proteção main: protected=false; integração GitHub 403; rulesets repo privado 403 por elegibilidade. Issue #13 aberta; não repetir auditorias, não mudar plano/visibilidade.
+[PENDENTE] Issue #14 histórico de PRs, preservar históricos.
+[SEM ALTERAÇÃO] Release pública v0.10.7; nenhuma nova publicação; sem updater automático ou schema v2 ativo.
+
+SEGURANÇA E AUTORIZAÇÕES
+NÃO fazer merge, Release, tag, upload público, atualização automática, exclusão de versões antigas, mudança de visibilidade, compra de plano, rebase/force-push, nem alterar PRs históricos sem autorização explícita específica. PR #27 ainda draft. Não pedir credenciais/tokens no chat.
+
+PRÓXIMO MACROBLOCO SUGERIDO — 56
+Revisar PR #27 com foco nas operações ZIP, detectar e corrigir regressões reais, verificar ancestralidade com PR #26, manter todos os gates de segurança. Preparar método de entrega privada do pacote de homologação que não publique artifacts nem faça Release, respeitando necessidade de autorização antes de efetivamente distribuir binários. Se não houver canal seguro autorizado, entregar plano exato e aguardar autorização. Testes físicos apenas após arquivo disponível. Evitar auditoria documental redundante.
+Sol recomendado: ALTO para alterações de build/distribuição e validação end-to-end; consumo ALTO. Para mera leitura do resultado, MÉDIO (consumo moderado).
+
+REGRA DE RETOMADA: anexar este TXT ao Work no início; ao final Work deve fornecer TXT atualizado como arquivo baixável, não apenas link /workspace/output/... inacessível fora de sua sessão. Registrar SHA, CI, PR, arquivos produzidos, bloqueios e próximo passo.
+
+FONTE DA MACRO 55: relatório trazido pelo usuário e descrição do PR #27 verificada via conector GitHub nesta conversa. Os TXT originais do Work em /workspace/output/macro55 não foram anexados a esta conversa; conteúdo interno não foi relido aqui.
+
+
+===============================================================
+ATUALIZAÇÃO PRIORITÁRIA — HOMOLOGAÇÃO FÍSICA 12/11/2026
+===============================================================
+Fonte: relato direto do proprietário após instalar e abrir no Switch Lite.
+Build confirmado por fotografia: v0.10.21-7b87862c2817.
+
+[REPROVADO — DEFEITO CONFIRMADO] TESTE 6 — ORDENAÇÃO
+- Em pasta que contém SOMENTE ARQUIVOS: todas as opções de ordenação funcionam.
+- Em pasta com PASTAS E ARQUIVOS misturados: nenhuma opção de ordenação funciona.
+- Em pasta que contém SOMENTE PASTAS: nenhuma opção de ordenação funciona.
+- Hipótese a investigar, NÃO conclusão: lógica de ordenação agrupa ou ignora diretórios, ou interface não aplica comparador às pastas. Inspecionar código antes de decidir.
+- Critério de aceite: ordenar corretamente arquivos, pastas e listas mistas, conforme regra de pastas primeiro/separadas que o produto já utiliza; validar todas as modalidades de ordenação, direção, atualização visual e persistência de navegação.
+- Não marcar como resolvido por teste automatizado: exigir nova homologação física após correção.
+
+[APROVADO — TESTE FÍSICO] TESTE 19 — ENVIO FTP
+- Usuário informou que funcionou perfeitamente no build instalado.
+- Não repetir desnecessariamente; manter como aprovado salvo regressão demonstrada.
+
+[CONFIRMADO] Instalação e abertura do build v0.10.21-7b87862c2817 no Switch Lite, tela Sobre exibida.
+[RELATADO PELO WORK] Macro 56: 445 testes CI sem dispensas, dois NROs compilados; artifact privado entregue, expiração 13/11/2026 13:12:23 Brasília; sem merge, Release, tag ou publicação pública.
+[AINDA PENDENTE] Homologação física de ZIP Macro 55/56 e correção do Teste 6.
+
+PRÓXIMO MACROBLOCO — 57 (NÃO EXECUTADO)
+Sol recomendado: ALTO, custo ALTO para diagnóstico de código, correção, testes e compilação; MEDIO apenas para simples atualização documental.
+Em uma só missão: localizar causa real do defeito de ordenação envolvendo diretórios; corrigir sem regredir ordenação de arquivos; adicionar testes de pastas-only, arquivos-only e mistos para cada modo; compilar dois NROs; CI completo; produzir pacote privado apenas mediante autorização aplicável; fornecer roteiro físico mínimo; atualizar ESTE checklist e registrar PR/SHA/CI. Preservar PRs históricos e main; sem merge/Release/publicação/atualizador automático.
+
+ATENÇÃO: Este arquivo consolida o checklist local anterior com atualização física mais recente. A versão completa da Macro 56 permanece no GitHub:
+https://github.com/TemudjinBR/switch-file-manager/raw/9e8bdcaa194cbbc08c5ee3e429f04ee5c183064e/docs/continuidade/macro56/SFM_CHECKLIST_MESTRE_CONTINUIDADE_2026-11-12_ATUALIZADO_MACRO56.txt
+Ao executar a próxima missão, reconciliar este adendo com a versão Macro 56 do GitHub antes de modificar código.
+
+===== MESTRE MACRO56 DO GITHUB — INTEGRAL, REGISTRO HISTÓRICO =====
+SWITCH FILE MANAGER — CHECKLIST MESTRE ATUALIZADO APÓS ENTREGA PRIVADA
+12/11/2026 — autorização efetivamente executada. Esforço Sol ALTO; consumo ALTO.
+
+[CONFIRMADO] UM artifact PRIVADO criado no GitHub Actions, retenção de 1 dia.
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/artifacts/13961398224
+Run aprovado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892
+Artifact ID 13961398224; 1087363 bytes.
+Expira: 13/11/2026 às 16:12:23 UTC / 13/11/2026 às 13:12:23 (Brasília).
+Nome: SFM-0.10.21-PR27-privado-24h-eccdb07eace2.
+Digest do invólucro: sha256:97e6d81cd3ec31fe9aeeb23e8decef6e8dae8081386d94537f6f37b6a914c0d0.
+[CONFIRMADO] Repo privado antes e após upload; um único artifact, não expirado.
+[CONFIRMADO] Dois NROs recompilados; 445 testes com NROs disponíveis, zero dispensas,
+falhas ou erros; pré-voo/kit e os quatro hashes fixados iguais aos do CI #100.
+[CONFIRMADO] Download autenticado e reinspecionado: digest externo, CRC externo/interno, oito membros, recibo, hashes dos dois NROs, NRO/NACP/build e ícone oficial aprovados no executor.
+[CONFIRMADO] Conteúdo fechado: três arquivos externos; oito membros no kit; sem
+credenciais, dados pessoais ou update.json. Sem ativação do atualizador.
+[PRESERVADO] PR27 HEAD 017d0b86fd512d2b41b57e531b7719535440c5a1, draft/open; main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Source compilado eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; árvore a304916d104a76849821cbc055399fc209275cb6; build v0.10.21-7b87862c2817.
+Workflow auxiliar f80dfadc8ce37b91a80fee98bfa32d586da5062a; um push restrito, sem PR, read-only e bloqueio de repetição.
+Código, main e PRs históricos intactos nesta entrega. Sem merge, Release, tags
+ou publicação pública. Branch documental atualizada por avanço normal, sem CI.
+
+SHA-256 DO KIT INTERNO
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Principal: fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545
+Auxiliar: b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab
+ZIP base: 55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768
+
+INSTALAÇÃO ANDROID — RESUMO
+Baixar autenticado antes do vencimento. Extrair ZIP externo e ZIP interno no telefone.
+Sair do SFM, desligar completamente o Switch e conectar microSD ao Android por leitor OTG.
+Fazer backup dos NROs anteriores e substituir SOMENTE os dois arquivos em
+switch/SwitchFileManager/. Não substituir a pasta inteira, não formatar, não apagar
+config, tokens, favoritos, históricos, logs, downloads, backups ou diretórios legados.
+Ejetar pelo Android, recolocar com Switch desligado, ligar e conferir build/caminho
+no Sobre. Roteiro completo e recibo em ENTREGA_PRIVADA_PR27_2026-11-12.txt.
+
+PENDÊNCIAS REAIS / PRÓXIMO PASSO
+O proprietário deve baixar dentro do prazo e homologar M56-A..G no Switch Lite,
+com dados fictícios e registro Funcionou/Não funcionou, comentários/imagens sem segredos.
+Testes antigos #6 e #19 continuam SUSPENSOS. Nenhum teste físico executado nesta missão.
+A proteção da main/P0 Issue13 e histórico Issue14 continuam pendentes; sem nova
+auditoria administrativa, compra de plano ou alteração de visibilidade.
+A autorização de UM artifact foi consumida: não autoriza segunda criação,
+renovação automática ou execução posterior de upload. Após expirar, este link
+não terá mais binário disponível. Não usar relatórios antigos como aprovação nova.
+Manter PR27 draft e todas as restrições de merge/Release/publicação pública/auto-update.
+Atualizar e entregar este TXT após cada evolução, preservando decisões anteriores.
+
+===== REGISTRO ANTERIOR DA MACRO56 — INTEGRAL, ANTES DA AUTORIZAÇÃO/UPLOAD =====
+As pendências antigas de autorização e disponibilização abaixo foram resolvidas
+APENAS pela entrega única confirmada acima; limites técnicos/físicos permanecem.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+ATUALIZADO APÓS MACRO 56 — 12/11/2026
+Estado real: código em PR27; testes/build aprovados; pacote preparado sem distribuição.
+Esforço informado: Sol ALTO; consumo qualitativo ALTO (sem medidor numérico de cota).
+Preservar as regras e decisões do registro histórico integral ao final deste TXT.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager — PRIVADO.
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — INTACTA, SEM PROTEÇÃO (P0 continua).
+PR26: draft/open, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d — intacto.
+PR27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft/open, mergeable, não merged.
+HEAD: 017d0b86fd512d2b41b57e531b7719535440c5a1; branch codex/macro55-zip-seguro.
+Árvore: a304916d104a76849821cbc055399fc209275cb6. Pai: a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc.
+Checkout compilado de CI: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46 (merge sintético de teste; mesma árvore, não merge na main).
+Versão NACP: 0.10.21. Build: v0.10.21-7b87862c2817. VERSION e ícone oficial intactos.
+
+[CONCLUÍDO EM PR27, NÃO NA MAIN] Revisão Macro56: corrigida limpeza de ZIP cancelado
+que podia excluir substituto de outro produtor; parcial preservado se identidade do
+arquivo for desconhecida. Falha de iterador agora é erro. Três regressões reproduzidas
+antes e aprovadas depois. Janela lstat/remove residual e fsdev físico ainda pendentes.
+[CONCLUÍDO] Ferramenta offline de kit privado com recibo commit/build, oito membros,
+SHA-256 interno/externo, validação NRO/NACP/ícone e guia físico. Dez testes de integridade.
+[CONCLUÍDO] Local final: 445 coletados, 442 executados, 3 dispensas binárias, zero falhas.
+[CONCLUÍDO CI #100] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497
+security/tests/build success. Host: 445 coletados/442 executados/3 dispensas.
+CI com NROs: 445 executados, zero dispensas/falhas/erros. Dois NROs compilados de verdade.
+ZIP, NRO/NACP, ícones, manifesto e pré-voo aprovados. Kit privado verificado no runner.
+Artifacts: ZERO. Nenhum binário foi distribuído, retido ou tornado público.
+[CONCLUÍDO] Nove arquivos alterados na Macro56; workflows byte a byte preservados.
+[CONCLUÍDO] Entrega deste TXT/relatório/proposta em branch documental PRIVADA separada,
+sem PR nem alteração funcional adicional, para download autenticado fora do executor.
+[PENDENTE DE AUTORIZAÇÃO] Executar a entrega privada binária conforme a proposta
+concreta. A geração efêmera do runner não oferece link de download. Será necessário
+recompilar e validar novamente, antes do único upload privado autorizado por um dia.
+[PENDENTE FÍSICO] Homologar o build exato no Switch Lite com roteiro M56-A..G do kit.
+Validar inicialização, Drive/sessão/B na raiz, ZIP fictício/CRC/cancelamento, parciais,
+cópia/fila e build/caminho. Registrar Funcionou/Não funcionou e comentários/imagens.
+[SUSPENSOS] Testes antigos #6 ordenação por tamanho e #19 FTP. Não reativados.
+[BLOQUEADO P0] Issue13: main protected=false; 403 da integração/elegibilidade já
+documentados. Não repetir auditoria/alterar plano, visibilidade ou administração.
+[PENDENTE] Issue14 histórica; PR15 é CLOSED/MERGED por ancestralidade, não está aberto.
+[PRESERVADO] PR26 e históricos; main; Release v0.10.7; OAuth/credenciais; logotipo;
+dois painéis; canais/atualizador. Sem updater automático, schema v2 ou min_updater 3.
+[AMBIENTE] SDK local inacessível e Docker sem espaço (~19 MiB livres); CI utilizado
+para build real. Nenhum cache/camada/dado de terceiros apagado para abrir espaço.
+
+SHA-256 DOS ARQUIVOS REAIS DO CI
+fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545  SwitchFileManager.nro
+b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab  SfmUpdateHelper.nro
+55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768  SwitchFileManager-v0.10.21.zip
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Principal 1533656 bytes; auxiliar 501464 bytes.
+Não confundir ZIP de distribuição com kit privado; hashes distintos e ambos verificados.
+Origem exige conferir o run/documentação autenticados; checksum sozinho não autentica.
+
+REGRAS FIXAS / AUTORIZAÇÃO
+Atualizar e entregar este TXT baixável após toda evolução; anunciar esforço Sol e cota
+qualitativa; agrupar implementação/testes/build/correção; não repetir auditorias sem
+mudança material. Não pedir credenciais/tokens no chat. Não fazer merge, Release, tag,
+upload público, auto-update, exclusão de versões, alteração de main/PRs históricos,
+visibilidade/plano, rebase ou force-push sem autorização específica.
+Distribuição binária privada exige a autorização adicional expressa no checklist recebido.
+O próximo executor deverá fazer todas as tarefas rotineiras, sem exigir comandos do dono.
+
+PRÓXIMO MACROBLOCO CONCRETO
+1. Obter autorização específica para UMA entrega privada via GitHub Actions artifact,
+   retenção de um dia e acesso autenticado do repo privado, conforme proposta anexa.
+2. Executor revalida as referências, compila o SHA fixado, executa os 445 testes sem
+   dispensas, confere todos os hashes e só então entrega o kit. Interrompe em divergência.
+3. Proprietário homologa no console com dados fictícios. Testes #6/#19 suspensos.
+4. Registrar resultados reais neste TXT; resolver regressões antes de discutir integração.
+Não presumir aprovação física ou autorização de merge/Release por sucesso do CI.
+Sol sugerido: ALTO para ativação/validação da entrega; consumo ALTO. Leitura: MÉDIO.
+
+DOCUMENTOS DESTA ENTREGA
+RELATORIO_MACRO_56_0.10.21.txt — causas, limites, arquivos, evidência dos jobs e hashes.
+PROPOSTA_ENTREGA_PRIVADA_MACRO_56.txt — procedimento exato ainda não ativado.
+INDICE_MACRO56.txt e SHA256SUMS.txt — índice e integridade documental.
+URLs permanentes dos jobs:
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297303864
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297379509
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131299563204
+
+===== REGISTRO HISTÓRICO RECEBIDO — MACRO55 (INTEGRAL, ESTADO DAQUELA DATA) =====
+Os itens acima atualizam o estado; o texto abaixo mantém as decisões e a rastreabilidade.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+Atualização: 12/11/2026 — após Macro 55
+
+REGRA FIXA: atualizar este TXT após TODA evolução; entregar TXT baixável; antes de missão informar esforço Sol e cota qualitativa; agrupar implementação, testes, build e correções em macroblocos; não repetir auditoria de proteção sem mudança material.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager (PRIVADO)
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — SEM ALTERAÇÃO, SEM PROTEÇÃO.
+PR #26: draft, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d; consolida #20–#25, sem merge.
+PR #27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft, open, mergeable; HEAD a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc; derivado de #26, não integrado.
+
+[CONCLUÍDO — EM PR #27, NÃO NA MAIN] Macro 55: ZIP seguro com criação exclusiva, proteção contra colisão/sobrescrita, erros de leitura/finalização, preservação de parciais; interface informa pasta parcial. Dez testes novos. Workflows, OAuth, updater, VERSION e ícone não alterados.
+[CONCLUÍDO — CI] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43243761199: security/tests/build success, 432 testes executados com NROs, 0 falhas, 0 dispensas; host 429 executados + 3 dispensas; dois NROs compilados; ZIP/manifesto/hashes pré-voo aprovado; zero artifacts publicados.
+[PENDENTE] Disponibilizar pacote de teste por canal PRIVADO autorizado, verificando hashes e sem Release pública. Binários compilados no runner não foram retidos para download; será necessária nova compilação com mecanismo privado de entrega seguro e autorizado.
+[PENDENTE] Homologação física no Switch Lite, sem alegar que CI a substitui.
+[SUSPENSOS] Testes físicos antigos #6 ordenação por tamanho e #19 FTP; não declarar aprovados.
+[BLOQUEADO] Proteção main: protected=false; integração GitHub 403; rulesets repo privado 403 por elegibilidade. Issue #13 aberta; não repetir auditorias, não mudar plano/visibilidade.
+[PENDENTE] Issue #14 histórico de PRs, preservar históricos.
+[SEM ALTERAÇÃO] Release pública v0.10.7; nenhuma nova publicação; sem updater automático ou schema v2 ativo.
+
+SEGURANÇA E AUTORIZAÇÕES
+NÃO fazer merge, Release, tag, upload público, atualização automática, exclusão de versões antigas, mudança de visibilidade, compra de plano, rebase/force-push, nem alterar PRs históricos sem autorização explícita específica. PR #27 ainda draft. Não pedir credenciais/tokens no chat.
+
+PRÓXIMO MACROBLOCO SUGERIDO — 56
+Revisar PR #27 com foco nas operações ZIP, detectar e corrigir regressões reais, verificar ancestralidade com PR #26, manter todos os gates de segurança. Preparar método de entrega privada do pacote de homologação que não publique artifacts nem faça Release, respeitando necessidade de autorização antes de efetivamente distribuir binários. Se não houver canal seguro autorizado, entregar plano exato e aguardar autorização. Testes físicos apenas após arquivo disponível. Evitar auditoria documental redundante.
+Sol recomendado: ALTO para alterações de build/distribuição e validação end-to-end; consumo ALTO. Para mera leitura do resultado, MÉDIO (consumo moderado).
+
+REGRA DE RETOMADA: anexar este TXT ao Work no início; ao final Work deve fornecer TXT atualizado como arquivo baixável, não apenas link /workspace/output/... inacessível fora de sua sessão. Registrar SHA, CI, PR, arquivos produzidos, bloqueios e próximo passo.
+
+FONTE DA MACRO 55: relatório trazido pelo usuário e descrição do PR #27 verificada via conector GitHub nesta conversa. Os TXT originais do Work em /workspace/output/macro55 não foram anexados a esta conversa; conteúdo interno não foi relido aqui.
+

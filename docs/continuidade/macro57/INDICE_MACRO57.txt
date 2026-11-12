@@ -1,0 +1,11 @@
+SWITCH FILE MANAGER — ÍNDICE MACRO57
+Branch privada codex/macro57-checklist; sem PR/CI ou binários nesta branch.
+Pai funcional 179dce47b8fc730047608f3bc0485a7bb8ad3c51; PR28 https://github.com/TemudjinBR/switch-file-manager/pull/28; CI https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401.
+SFM_CHECKLIST_MESTRE_CONTINUIDADE_2026-11-12_ATUALIZADO_MACRO57.txt
+RELATORIO_MACRO57_ORDENACAO_0.10.21.txt
+PROXIMA_HOMOLOGACAO_PRIVADA_MACRO57.txt
+SHA256SUMS.txt cobre os três documentos e este índice, sem autorreferência.
+Para baixar, abrir autenticado no GitHub e usar Raw/Download raw file, ou endereço
+/raw/<SHA-do-commit-documental>/docs/continuidade/macro57/<arquivo>.
+Teste físico 6 aguardando nova homologação; teste 19 aprovado no build base.
+Nova distribuição binária NÃO autorizada nem executada nesta missão.
