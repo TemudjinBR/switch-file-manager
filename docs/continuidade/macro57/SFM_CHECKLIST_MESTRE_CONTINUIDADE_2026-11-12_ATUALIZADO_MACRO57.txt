@@ -1,3 +1,43 @@
+SWITCH FILE MANAGER — MESTRE APÓS ENTREGA PRIVADA MACRO57
+12/11/2026, Brasília. Esforço ALTO; consumo qualitativo ALTO.
+[CONFIRMADO] Um artifact privado autorizado criado e baixado/reverificado.
+Download: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890/artifacts/13983408138
+Expiração: 13/11/2026 às 18:01:35 (Brasília). ID 13983408138; 1088453 bytes.
+Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890; workflow b36b83d0c01315e3bb5d211af65dc505756530d1.
+[CONFIRMADO] Dois NROs recompilados; 475 testes sem dispensas/falhas/erros;
+versão/build v0.10.21-93063ef519d7 e quatro hashes iguais ao CI #101.
+[CONFIRMADO] Digest externo, oito membros do kit, CRC, recibo, NRO/NACP/ícones e
+hashes verificados novamente após download. Sem credenciais/tokens/dados pessoais.
+[CONFIRMADO] Entrega privada autorizada do PR28 HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Fonte compilada 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, árvore idêntica ao HEAD.
+[AGUARDANDO] Nova homologação física do teste 6: arquivos/subpastas/mistos, quatro
+critérios e inversão, foco/rolagem/filtro/reload/navegação. Sem aprovação por CI.
+[APROVADO] FTP/19 pelo proprietário no build base; não repetir desnecessariamente.
+[PRESERVADO] Main, PR28 e históricos; sem merge, Release, tags, publicação pública,
+auto-update ou dados removidos. A única autorização de artifact foi consumida.
+[REGISTRADO] Primeiro run auxiliar inválido/falho sem artifact; corrigido sem force.
+
+HASHES REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+
+INSTALAÇÃO: usar DBI Run MTP responder e cliente MTP no Android; não retirar SD.
+Backup e substituição SOMENTE dos dois NROs em switch/SwitchFileManager/.
+Preservar pasta inteira, config, tokens, favoritos, históricos, downloads e logs.
+Roteiro completo/recibo em ENTREGA_PRIVADA_MACRO57_DBI.txt, que prevalece sobre
+instruções Android anteriores que removiam o cartão. Não executar helper diretamente.
+
+PRÓXIMO PASSO: proprietário instala pelo DBI e preenche o roteiro físico 6.
+Registrar resultados reais neste TXT. FTP19 aprovado; ZIP Macro55/56 ainda pendente.
+Proteção main/P0 Issue13 e histórico Issue14 não foram alterados; sem nova auditoria.
+Não presumir aprovação de produção/merge/Release. Não renovar ou criar outro artifact
+sem autorização específica. Atualizar/entregar TXT após cada evolução.
+
+===== MESTRE ANTERIOR INTEGRAL — ANTES DESTA AUTORIZAÇÃO/ENTREGA =====
+As pendências de entrega abaixo foram resolvidas somente para o artifact acima.
+Demais decisões/limites preservados; instrução DBI atual prevalece para instalação.
 SWITCH FILE MANAGER — CHECKLIST MESTRE APÓS MISSÃO MACRO 57
 Atualizado em 12/11/2026 (Brasília). Esforço Sol ALTO; consumo qualitativo ALTO.
 Estado: implementação, regressões, dois NROs e CI aprovados; SEM distribuição nova.

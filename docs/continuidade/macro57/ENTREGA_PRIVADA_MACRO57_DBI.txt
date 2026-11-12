@@ -1,0 +1,69 @@
+SWITCH FILE MANAGER — ENTREGA PRIVADA MACRO57 / PR28 CONFIRMADA
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890/artifacts/13983408138
+Run aprovado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890
+Artifact ID 13983408138; SFM-0.10.21-PR28-privado-24h-11c755eec53e; 1088453 bytes.
+Criado 2026-11-12T21:01:36Z; expira 13/11/2026 às 18:01:35 (Brasília); retenção real: 1 dia.
+Digest externo GitHub: sha256:7ed66bc2243f089b85c9740b4bf5e186f693af21dee3d236d97fb72cb95b0786
+Repositório privado conferido antes/depois; um único artifact nesta execução.
+
+PR28 HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51, draft/open, não integrado.
+Fonte recompilada 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, merge sintético de teste,
+árvore f6471108500c7ca344e9b51f866650fd6f586dd3, igual à árvore do HEAD do PR.
+Isso não é merge na main. Main preservada em 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Workflow auxiliar b36b83d0c01315e3bb5d211af65dc505756530d1; branch codex/entrega-privada-pr28-20261112.
+Dois NROs reais recompilados; 475 testes automatizados aprovados, zero dispensas,
+falhas/erros. NRO/ASET/NACP/ícone/versão/build/ZIP/CRC/manifestos aprovados.
+Build v0.10.21-93063ef519d7; hashes idênticos ao CI #101.
+Download posterior reinspecionado: digest externo, CRC e membros dos dois ZIPs,
+recibo, hashes dos dois NROs, NRO/NACP/build e ícone aprovados no executor.
+O kit tem oito membros fechados; o artifact externo tem somente kit ZIP, checksum
+externo e VALIDACAO_PRIVADA.txt. Sem credenciais, tokens ou dados pessoais.
+
+SHA-256 DOS ARQUIVOS REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+O digest do invólucro GitHub difere do hash do kit interno. A origem deve ser
+conferida por este documento/run autenticado, não só pelo checksum junto do ZIP.
+
+INCIDENTE E CONTENÇÃO
+O primeiro preparo local falhou por campo tree ausente no JSON antigo. O conteúdo
+inválido foi registrado na auxiliar e gerou run 43305305201, falho, sem artifact.
+Foi corrigido por avanço normal para o workflow validado por Actionlint. Nenhum
+código funcional, PR histórico ou main foi alterado. O gate limita pai do push,
+branch/caminho, proprietário, run_attempt=1 e ausência de artifact anterior.
+Permissões somente leitura; actions/SDK fixados; upload único de lista explícita,
+retention-days=1, overwrite=false; revalidação de privacidade antes do envio.
+Não houve merge, Release, tags, publicação pública ou auto-update.
+Autorização deste único artifact consumida; não autoriza segundo envio/renovação.
+
+TESTE 6: aguardando nova homologação física. TESTE 19/FTP: aprovado pelo dono no
+build base v0.10.21-7b87862c2817; não repetido nem rebaixado para pendente.
+ZIP Macro55/56, proteção da main/P0 Issue13 e histórico Issue14 seguem pendentes.
+
+INSTALAÇÃO PELO DBI — SEM REMOVER O MICROSD
+1. No Android, entre no GitHub com acesso ao repositório privado e baixe o artifact
+   antes do vencimento. Extraia o ZIP do GitHub e depois SFM-homologacao-11c755eec53e.zip.
+2. Saia completamente do Switch File Manager. Abra o DBI pelo Homebrew Menu e
+   escolha Run MTP responder. Não use instalação de NSP nem execute o auxiliar NRO.
+3. Conecte Switch e Android por cabo de dados/OTG, com o Android atuando como host.
+   No Android, use um gerenciador com suporte a cliente MTP. Se o gerenciador nativo
+   não mostrar o dispositivo, use um cliente MTP compatível; a conexão não é FTP.
+4. Abra no MTP a unidade SD Card/cartão SD. Não escolha NAND, jogos instalados ou
+   destinos de instalação. Abra switch/SwitchFileManager/.
+5. Copie os dois NROs antigos para uma pasta de backup no telefone, se existirem.
+   Da pasta extraída, copie SOMENTE os arquivos abaixo para os mesmos destinos,
+   confirmando substituição apenas destes arquivos, nunca da pasta inteira:
+     switch/SwitchFileManager/SwitchFileManager.nro
+     switch/SwitchFileManager/SfmUpdateHelper.nro
+6. Preserve todos os demais arquivos, incluindo config, google.json, token.txt,
+   favoritos, históricos, logs, downloads, backups e diretórios legados. Não formate,
+   não copie update.json e não ative atualização automática.
+7. Aguarde o término das duas cópias, encerre MTP no DBI e saia do DBI. Abra o SFM
+   pelo Homebrew Menu e confira no Sobre/diagnósticos o build
+   v0.10.21-93063ef519d7 e sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+8. Homologue apenas o teste 6 com dados fictícios conforme CHECKLIST_HOMOLOGACAO_MACRO_57.txt.
+   FTP/19 continua aprovado no build físico anterior; não repetir desnecessariamente.
+A disponibilidade de cliente MTP/USB host depende do Android e do cabo. Este roteiro
+não é declaração de teste físico DBI/Android realizado pelo executor.
