@@ -61,7 +61,7 @@ class CIReportTests(unittest.TestCase):
             self.assertIn("/actions/runs/12345", text)
             self.assertIn("/pull/9", text)
             self.assertIn("zero falhas e zero dispensas", text)
-            self.assertIn("MACRO 57 — ORDENAÇÃO", text)
+            self.assertIn("MACRO 58 — ORDENAÇÃO", text)
             self.assertIn("6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO", text)
             self.assertIn("19/FTP: APROVADO pelo proprietário no build base", text)
             self.assertIn(

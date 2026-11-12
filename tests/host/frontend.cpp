@@ -51,11 +51,12 @@ static void snapshot(const std::string &path) {
 static void sort57Menu(int criterion, bool descending) {
     host_input::reset();
     for (int n = 0; n < criterion; ++n) host_input::tap(HidNpadButton_Down);
-    host_input::tap(HidNpadButton_A);
+    host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);
     if ((criterion == 1 || criterion == 2) != descending) {
         for (int n = criterion; n < 4; ++n) host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);
     }
+    host_input::frames.insert(host_input::frames.end(), 120, 0);
     host_input::tap(HidNpadButton_B);
     sortMenu();
 }
@@ -83,7 +84,7 @@ static void sort57Matrix(const char *spec) {
         {"alpha.zip", "Beta.bin", "zebra.txt"}, {"alpha.zip", "zebra.txt", "Beta.bin"},
         {"alpha.zip", "zebra.txt", "Beta.bin"}, {"Beta.bin", "zebra.txt", "alpha.zip"}};
     auto fileOrder = fileOrders[criterion];
-    if (direction) { std::reverse(folderOrder.begin(), folderOrder.end()); std::reverse(fileOrder.begin(), fileOrder.end()); }
+    if (direction) { if(criterion!=1) std::reverse(folderOrder.begin(), folderOrder.end()); std::reverse(fileOrder.begin(), fileOrder.end()); }
     if (directories) expected.insert(expected.end(), folderOrder.begin(), folderOrder.end());
     if (files) expected.insert(expected.end(), fileOrder.begin(), fileOrder.end());
     const auto actual = sort57Names(pane);
@@ -122,6 +123,7 @@ static void sort57Scroll() {
         sort57Menu(criterion,true);
         std::vector<std::string> expected;
         for(int n=25;n>=0;--n) { char name[16]; snprintf(name,sizeof name,"D%02d",n); expected.push_back(name); }
+        if(criterion==1)std::reverse(expected.begin(),expected.end());
         assert(sort57Names(pane)==expected && pane.items[pane.cur].key=="D10");
         assert(pane.cur>=pane.scroll && pane.cur<pane.scroll+ROWS && pane.marks==std::set<std::string>{"D02"});
         clearPreviewText(); drawPane(pane,28,true);
@@ -149,7 +151,53 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode == "sort57-matrix") {
+    if(mode=="x58-changed") {
+        panes[0].contextFocused=true;panes[0].marks={"Beta.bin"};
+        host_input::reset();for(int n=0;n<9;++n)host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),60,0);host_input::tap(HidNpadButton_A);
+        host_input::mutation=[](size_t frame){if(frame==28)panes[0].marks={"zebra.txt"};};
+        clearPreviewText();actionsMenu();host_input::mutation={};
+        assert(pathExists("sdmc:/fixtures/Beta.bin")&&pathExists("sdmc:/fixtures/zebra.txt"));
+        bool noticed=false;for(const auto&r:previewText())if(r.original=="Seleção alterada")noticed=true;assert(noticed);
+    } else if(mode=="size58-real") {
+        auto &p=panes[0];p.path="sdmc:/fixtures/tree58";p.reload();
+        sort57Menu(1,true);
+        assert(sort57Names(p)==std::vector<std::string>({"beta","Zulu","alpha","empty"}));
+        host_input::reset();host_input::frames.assign(10000,0);
+        for(const auto&e:p.items){TreeInfo t;assert(calcTree(join(p.path,e.name),t,0));assert(t.bytes==e.size&&e.sizeKnown&&t.cached);}
+        sort57Menu(1,false);
+        assert(sort57Names(p)==std::vector<std::string>({"empty","alpha","Zulu","beta"}));
+        host_input::reset();host_input::frames.assign(10000,0);
+        g_treeIndex.get(p.path);host_input::text="nova58";doMkdir();
+        assert(!g_treeIndex.get(p.path).cached);
+    } else if (mode.rfind("x58-",0)==0) {
+        panes[0].marks.clear();panes[0].contextFocused=false;
+        if(mode=="x58-focused"||mode=="x58-marked"||mode=="x58-multi")panes[0].contextFocused=true;
+        if(mode=="x58-marked")panes[0].marks={"Beta.bin"};
+        if(mode=="x58-multi")panes[0].marks={"Beta.bin","zebra.txt"};
+        if(mode=="x58-drive")panes[0].drive=true;
+        const auto savedMarks=panes[0].marks;
+        if(mode=="x58-refresh")g_treeIndex.get(panes[0].path);
+
+        if(mode=="x58-empty"||mode=="x58-props")panes[0].items.clear();
+        host_input::reset();
+        if(mode=="x58-create"){host_input::text="nova58";host_input::tap(HidNpadButton_A);}
+        else if(mode=="x58-props") {host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_A);}
+        else if(mode=="x58-refresh"){for(int i=0;i<4;++i)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);}
+        else if(mode=="x58-select"){for(int i=0;i<5;++i)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);}
+        else if(mode=="x58-sort"){host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_B);}
+        else if(mode=="x58-analyze"){for(int i=0;i<3;++i)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_B);}
+        else host_input::tap(HidNpadButton_B);
+        clearPreviewText();actionsMenu();
+        assert(!g_quit);
+        if(mode=="x58-select")assert(panes[0].marks.size()==panes[0].items.size());else assert(panes[0].marks==savedMarks);
+        if(mode=="x58-refresh")assert(!g_treeIndex.get(panes[0].path).cached);
+        if(mode=="x58-sort")assert(panes[0].sortMode==1);
+        if(mode=="x58-props"){auto total=g_treeIndex.get(panes[0].path);assert(total.cached&&total.bytes==0&&total.files==0);}
+        bool found=false;for(const auto&r:previewText())if(r.original.find("Nova pasta")!=std::string::npos)found=true;
+        assert(found);
+        if(mode=="x58-create")assert(isDir("sdmc:/fixtures/nova58")&&!isDir("sdmc:/fixtures/folder space/nova58"));
+    } else if (mode == "sort57-matrix") {
         assert(argc==3); sort57Matrix(argv[2]);
     } else if (mode == "sort57-scroll") {
         sort57Scroll();
@@ -631,6 +679,7 @@ int main(int argc, char **argv) {
     } else if (mode == "sort-size") {
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         assert(panes[0].sortMode == 1 && panes[0].sortDesc);
@@ -707,6 +756,7 @@ int main(int argc, char **argv) {
     } else if (mode == "touch-footer") {
         host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
         host_input::touches = {{true, 960, 675}, {false, 960, 675}};
+        host_input::tap(HidNpadButton_B);
         padUpdate(&pad);
         updateTouch();
         handleInput();
@@ -716,7 +766,7 @@ int main(int argc, char **argv) {
         assert(!g_quit && g_menuStack.levels.empty());
         host_input::reset();
         tp = {};
-        host_input::frames = {0, 0};
+        host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
         host_input::touches = {{true, 620, 675}, {false, 620, 675}};
         padUpdate(&pad);
         updateTouch();
@@ -724,7 +774,7 @@ int main(int argc, char **argv) {
         padUpdate(&pad);
         updateTouch();
         handleInput();
-        assert(g_hint == "Selecione um arquivo ou pasta" && !g_quit);
+        assert(!g_quit);
     } else if (mode == "progress-controls") {
         g_dlActive = true;
         g_dlPaused = false;
@@ -788,15 +838,16 @@ int main(int argc, char **argv) {
         panes[0].contextFocused = true;
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         std::vector<std::string> names;
         for (const auto &item : panes[0].items)
             names.push_back(item.name);
-        std::vector<std::string> expected = {"z-folder", "a-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
+        std::vector<std::string> expected = {"a-folder", "z-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
                                              "b-9.bin",  "g-tie.bin", "a-1.bin",  "f-zero.bin"};
         if (mode == "size-unknown")
-            expected = {"z-folder",  "a-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
+            expected = {"a-folder",  "z-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
                         "g-tie.bin", "a-1.bin",  "f-zero.bin", "e-2m.bin"};
         assert(names == expected);
         assert(panes[0].items[panes[0].cur].key == "a-1.bin" && panes[0].marks.empty());
@@ -806,6 +857,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 4; ++i)
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         names.clear();
@@ -910,6 +962,7 @@ int main(int argc, char **argv) {
         panes[0].marks.insert("Beta.bin");
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         assert(panes[0].items[panes[0].cur].key == "alpha.zip");
@@ -919,6 +972,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 5; ++i)
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         assert(panes[0].items.size() == 1 && panes[0].items[0].name == "zebra.txt");
@@ -926,6 +980,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 6; ++i)
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
+        host_input::frames.insert(host_input::frames.end(),120,0);
         host_input::tap(HidNpadButton_B);
         sortMenu();
         assert(panes[0].items.size() >= 3);

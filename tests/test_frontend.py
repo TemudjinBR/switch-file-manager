@@ -882,3 +882,34 @@ def _sort57_drive_ties(self):
 
 FrontendTests.test_sort57_many_folders_keep_focus_scroll_and_marks = _sort57_scroll
 FrontendTests.test_sort57_drive_dates_unknown_and_duplicate_names_keep_ids = _sort57_drive_ties
+
+for _mode in ("empty","create","props","back"):
+    def _x58(self,mode=_mode): self.run_case("x58-"+mode)
+    setattr(FrontendTests,"test_x58_"+_mode,_x58)
+
+def _size58_real(self):
+    with tempfile.TemporaryDirectory() as d:
+        r=Path(d)/"sdmc:/fixtures/tree58"
+        for name,n in [("alpha",1),("Zulu",5),("beta",20),("empty",0)]:
+            (r/name).mkdir(parents=True)
+            if n:
+                (r/name/"nested").mkdir()
+                with (r/name/"nested/data").open("wb") as f:f.truncate(n*1024*1024)
+        subprocess.run([str(self.binary),"size58-real"],cwd=d,check=True,timeout=30)
+FrontendTests.test_size58_real_folders_properties_cache_and_create = _size58_real
+
+for _mode in ("focused","marked","multi","drive","select","sort","analyze"):
+    def _more58(self,mode=_mode):self.run_case("x58-"+mode)
+    setattr(FrontendTests,"test_x58_"+_mode,_more58)
+def _empty58(self,mode):
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d)/"sdmc:/fixtures").mkdir(parents=True)
+        subprocess.run([str(self.binary),"x58-"+mode],cwd=d,check=True,timeout=30)
+FrontendTests.test_x58_empty=lambda self:_empty58(self,"empty")
+FrontendTests.test_x58_props=lambda self:_empty58(self,"props")
+
+def _changed58(self):self.run_case("x58-changed")
+FrontendTests.test_x58_changed_selection_cannot_delete = _changed58
+
+def _refresh58(self):self.run_case("x58-refresh")
+FrontendTests.test_x58_refresh_external_index = _refresh58

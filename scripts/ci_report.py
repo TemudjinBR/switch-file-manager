@@ -11,7 +11,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "017d0b86fd512d2b41b57e531b7719535440c5a1"
+BASE = "179dce47b8fc730047608f3bc0485a7bb8ad3c51"
 REPO = "https://github.com/TemudjinBR/switch-file-manager"
 
 
@@ -58,20 +58,18 @@ def report(log_path, output, dist):
         rows.append(f"{name}: {len(data)} bytes; SHA-256 {digest}")
     stamp = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M:%S %Z")
     text = f"""SWITCH FILE MANAGER — {update['version']} EXPERIMENTAL
-MACRO 57 — ORDENAÇÃO DE ARQUIVOS E SUBPASTAS
+MACRO 58 — ORDENAÇÃO DE ARQUIVOS E SUBPASTAS
 Gerado em {stamp} (America/Sao_Paulo).
 
-Base: PR #27, commit {BASE}, build v0.10.21-7b87862c2817. Teste físico 6 reprovado no build base; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
+Base: PR #28, commit {BASE}, build v0.10.21-93063ef519d7. Teste físico 6 reprovado no build base; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
 Commit desta candidata: {commit}
 Build incorporado: {update['build']}
 PR: {pr or 'Não informado pelo evento.'}
 Actions: {run}
 
 CAUSAS E CORREÇÕES
-O desempate por nome de subpastas ignorava o sentido nos critérios tamanho/data/tipo; nomes de pastas com ponto eram interpretados como extensão; datas ausentes eram tratadas como 1970. O fsdev_stat de diretórios consultado no libnx 4.12.0 retorna data zero. O shim modela essa condição, sem emular o SD completo.
-Trinta regressões novas da UI real: dez falhas antes, todas aprovadas após corrigir direção do desempate, tipo de diretório e datas desconhecidas. Nome já passou antes no host: a falha física generalizada não foi reproduzida integralmente; exige reteste e evidência do console se reaparecer.
-Pastas continuam primeiro, em grupo separado. Tamanho de pastas não é somado recursivamente: fallback por nome no sentido indicado, sem bloquear UI. Data disponível tem prioridade; ausente fica no fim do grupo. Arquivos mantêm bytes reais e desempates anteriores. Foco/chaves, marcações, rolagem, filtro e navegação são conferidos no renderer/menu reais.
-FTP, ZIP, Google Drive, OAuth, atualizador, interface de dois painéis e ícone preservados. O protocolo de atualização não foi alterado. Preparação offline usa roteiro Macro57; nenhum novo binário foi distribuído.
+A Macro57 não calculava bytes recursivos para ordenar pastas. Agora ordenação, propriedades e análise compartilham scanner/cache local cooperativo, 64 bits, limites e estados explícitos. Erros, cancelamento, links e limites não produzem total válido. Cache RAM até 128 entradas/5 segundos; invalidação conservadora e recálculo manual após DBI. Não há detecção externa perfeita nem scan do cartão no boot/Drive.
+Menu X abre sempre, com Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço, Atualizar lista/tamanhos e Selecionar tudo. Contextuais continuam exigindo seleção explícita e validação antes de destruição.
 
 VALIDAÇÃO DESTA ETAPA
 Compilação real principal/auxiliar com devkitPro/libnx, validadores NRO/ASET/NACP/versão/build e ícone, testes e empacotamento concluídos antes de gerar este TXT.
@@ -88,16 +86,16 @@ O script prepara ZIP, dois NROs, hashes e relatório no runner; não envia artif
 INSTALAÇÃO MANUAL, QUANDO DESEJADA
 Preferir o ZIP do par. Com o aplicativo fechado, instalar SwitchFileManager.nro e SfmUpdateHelper.nro em sdmc:/switch/SwitchFileManager/, preservando dados, configurações, credenciais e versões anteriores. Se usar leitor SD, desligar o console antes de retirar o cartão. Não substituir NRO ativo pelo FTP do próprio aplicativo. Nada foi instalado no aparelho por esta missão.
 
-CHECKLIST FÍSICO MÍNIMO — MACRO 57
-Usar docs/CHECKLIST_HOMOLOGACAO_MACRO_57.txt, somente após entrega privada autorizada.
+CHECKLIST FÍSICO MÍNIMO — MACRO 58
+Usar docs/CHECKLIST_HOMOLOGACAO_MACRO_58.txt, somente após entrega privada autorizada.
 Teste 6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO após correção. Teste físico 19/FTP: APROVADO pelo proprietário no build base v0.10.21-7b87862c2817; não repetido nesta missão.
-Listas de arquivos, subpastas e mistos: Nome/Tamanho/Data/Tipo e inversão, foco, rolagem, busca, atualização e navegação. Pastas primeiro; sem totais/datas inventados.
+Listas de arquivos, subpastas e mistos: Nome/Tamanho/Data/Tipo e inversão, foco, rolagem, busca, atualização e navegação. Pastas primeiro, bytes recursivos reais; sem total parcial como válido.
 As cinco verificações antigas de inicialização/Drive já foram aprovadas no relato histórico; isso não homologa este novo build. ZIP Macro55/56 continua pendente. Não repetir os 98 testes ou fazer testes destrutivos.
 
 RESTRIÇÕES E LIMITES
 Sem merge na main, Release, exclusão de versões, reescrita de histórico, instalação ou mudança de canal. PRs anteriores, ícone, nome, dois painéis e funções aprovadas preservados.
 DNS e chamadas síncronas do sistema podem atrasar cancelamento/join na saída; thread não é abandonada com estado compartilhado ativo. Migração essencial continua antecedendo acesso à configuração. SSL/thread no libnx, SD, fonte/display, modo applet/memória completa e suspensão exigem hardware. Fonte oficial disponível apenas 256x256, sem ampliação.
-A Macro57 exige novo reteste físico 6; a aprovação do FTP/19 é a do build base. Não se afirma correção/homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
+A Macro58 exige novo reteste físico 6; a aprovação do FTP/19 é a do build base. Não se afirma correção/homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
 
 ARQUIVOS MODIFICADOS DESDE A BASE
 {files}

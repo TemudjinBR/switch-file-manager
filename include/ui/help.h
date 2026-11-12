@@ -16,6 +16,9 @@ inline std::string description(const std::string &title, const std::string &opti
                "não cancela outras transferências.";
     using Pair = std::pair<const char *, const char *>;
     static const std::vector<Pair> entries = {
+        {"Atualizar lista e tamanhos", "Descarta o cache local e recalcula; use após mudanças por DBI. Não exclui arquivos."},
+        {"Propriedades da pasta atual", "Conta bytes, arquivos e subpastas com o mesmo índice da ordenação."},
+        {"Ordenar e buscar", "Abre diretamente os critérios e a busca; tamanhos locais são recursivos."},
         {"Verificar erro de armazenamento",
          "Mostra a falha de leitura da conta no SD. Preserva a autorização e não inicia um novo login."},
         {"Confirmar", "Confirma a ação descrita nesta tela. Confira o aviso antes de prosseguir; Cancelar "
@@ -249,7 +252,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "Cada painel mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
          "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
          "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
-         "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações do item "
+         "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
          "escolhido ou dos itens marcados. − abre o menu rápido. Nenhuma dessas telas apaga arquivos "
          "sozinha."},
         {"Selecionar e organizar",
@@ -292,7 +295,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "salva ao sair.\nFTP funciona como servidor e os downloads do Drive têm recuperação própria. Essas "
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
-         "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações "
+         "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
          "contextuais. L/R: alternar painel.\n+: menu principal. −: menu rápido (Drive, FTP, Sair). ZL+Y: "
          "seleção avançada. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
