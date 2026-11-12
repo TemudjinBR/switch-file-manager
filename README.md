@@ -10,16 +10,16 @@
 </p>
 
 <p align="center">
-  <strong>0.10.21 experimental — inicialização e raiz Drive</strong> · Release pública: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a><br>
+  <strong>Código na main: 0.10.21 experimental</strong> · Release existente: <a href="https://github.com/TemudjinBR/switch-file-manager/releases/tag/v0.10.7">v0.10.7</a> (acesso restrito ao repositório privado)<br>
   Homebrew para Nintendo Switch desbloqueado com Atmosphère · C++17 e libnx
 </p>
 
 <p align="center">
-  <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Download público</a> ·
+  <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Releases (acesso restrito)</a> ·
   <a href="#funcionalidades">Funcionalidades</a> ·
   <a href="#como-instalar">Instalação</a> ·
   <a href="docs/README.md">Documentação</a> ·
-  <a href="https://github.com/TemudjinBR/switch-file-manager/compare/codex/acabamento-visual-0-10-20...codex/inicializacao-drive-0-10-21">Candidata 0.10.21</a> ·
+  <a href="release-notes/v0.10.21.md">Notas da versão 0.10.21</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/4">Base anterior (PR #4)</a> ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/pull/1">Base (PR #1)</a>
 </p>
@@ -28,9 +28,11 @@
 
 ## Revisão corrente — 0.10.21 experimental
 
+**Estado de distribuição (11/11/2026):** o código 0.10.21 foi integrado à `main`, mas continua **experimental, sem Release própria publicada**. O repositório permanece privado: acesso à aba Releases e aos downloads exige permissão no GitHub. A única Release existente na verificação foi a `v0.10.7`; seus arquivos não foram alterados ou removidos. A criação de uma Release 0.10.21 e a ativação do atualizador continuam bloqueadas até autorização específica. O ZIP e os dois NROs 0.10.21 foram gerados e conferidos no ambiente temporário do Actions, **sem upload de artefatos**. [Evidência da validação do pacote](https://github.com/TemudjinBR/switch-file-manager/actions/runs/43115262393).
+
 Inicialização com ícone oficial, migração normal sem confirmação e chegada direta aos dois painéis. Drive prepara a sessão salva em segundo plano; uso local continua disponível sem rede. A navegação conserva a pasta anterior em falhas e ancora o B na raiz visível autorizada. [Causas, implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md).
 
-Preservadas as aprovações anteriores; os cinco cenários da 0.10.21 foram aprovados por relato do proprietário; ver [registro físico e limites](docs/validacao-console/v0.10.21.md). Testes físicos antigos 6/19 continuam PENDENTES/SUSPENSOS. ZIP com os dois NROs e relatório TXT ficam nos artefatos do Actions vinculados ao novo PR, sem Release ou merge. Compilação e testes host não homologam o Switch Lite.
+Preservadas as aprovações anteriores; os cinco cenários da 0.10.21 foram aprovados por relato do proprietário; ver [registro físico e limites](docs/validacao-console/v0.10.21.md). Testes físicos antigos 6/19 continuam PENDENTES/SUSPENSOS. O código da candidata entrou na `main` pelo [PR #17](https://github.com/TemudjinBR/switch-file-manager/pull/17), e a validação offline do pacote pelo [PR #19](https://github.com/TemudjinBR/switch-file-manager/pull/19). A execução da validação nativa concluiu 385 testes e aprovou os NROs e o ZIP, **mas não disponibilizou artifacts nem criou uma Release**. Compilação e testes host não homologam integralmente o Switch Lite.
 
 ## Histórico — 0.10.17 experimental
 
