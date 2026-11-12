@@ -18,7 +18,8 @@ ESCOPO CONCLUÍDO EM BRANCH ISOLADA
      para separar source_repository/source_commit de
      distribution_repository/distribution_commit.
    - Exige SHA de origem obtido do checkout confiável do CI, build
-     local conferido, e SHA da tag pública verificado de modo independente.
+     local conferido, hashes/tamanhos dos dois NROs medidos localmente
+     e SHA da tag pública verificado de modo independente.
    - Confere repositórios, release metadata, URLs, tag, canal, tamanho,
      SHA-256 e sete nomes exatos dos assets, rejeitando extras.
    - A API do GitHub permite que target_commitish seja nome de branch;
@@ -43,6 +44,9 @@ IMPORTANTE — SEGURANÇA E LIMITES
   a documentação. O protocolo proposto exige SHA fixo. Para Releases
   com tags já criadas, target_commitish não substitui a leitura
   independente do objeto da tag. Tags anotadas precisam ser resolvidas.
+- O contrato exige HASHES medidos nos arquivos reais e não apenas
+  valores declarados no manifesto. Essa verificação não substitui
+  a autenticação da procedência.
 - Os hashes SHA-256 garantem integridade relativa ao manifesto
   confiável, mas NÃO garantem por si autenticidade da origem; aprovação
   do repositório, acesso seguro, política de publicação e proteção da
