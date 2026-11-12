@@ -71,6 +71,10 @@ class ReleaseLineageContractTests(unittest.TestCase):
             "expected_source_commit": SOURCE_SHA,
             "expected_build": BUILD,
             "verified_distribution_tag_commit": MIRROR_SHA,
+            "trusted_binaries": {
+                APP: {"size": 30000, "sha256": "c" * 64},
+                HELPER: {"size": 32000, "sha256": "d" * 64},
+            },
             "public_repository_confirmed": True,
         }
 
@@ -109,6 +113,16 @@ class ReleaseLineageContractTests(unittest.TestCase):
         self.manifest["distribution_commit"] = SOURCE_SHA
         with self.assertRaisesRegex(ValueError, "SHA"):
             self.check()
+
+    def test_local_binary_proof_must_be_independent_of_manifest(self):
+        invalid = {
+            APP: {"size": 30000, "sha256": "e" * 64},
+            HELPER: {"size": 32000, "sha256": "d" * 64},
+        }
+        with self.assertRaisesRegex(ValueError, "NRO local"):
+            self.check(trusted_binaries=invalid)
+        with self.assertRaisesRegex(ValueError, "Evidência local"):
+            self.check(trusted_binaries={APP: invalid[APP]})
 
     def test_v1_downgrade_or_v2_legacy_minimum_rejected(self):
         for schema, minimum in ((1, 2), (2, 2), (3, 3), (1, 3)):
