@@ -1,0 +1,81 @@
+MISSÃO 52 — CONTRATO DE IDENTIDADE DUPLA PARA DISTRIBUIÇÃO FUTURA
+SWITCH FILE MANAGER 0.10.21 — EXPERIMENTAL
+Data: 12/11/2026 — Brasília
+Modelo Sol recomendado: ALTO (consumo alto; segurança/compatibilidade).
+
+ESCOPO CONCLUÍDO EM BRANCH ISOLADA
+1. include/updates/release_identity.h
+   - Identidade SHA-1 Git de 40 hex minúsculos; recusa SHA nulo.
+   - Contrato legado: releaseTarget precisa ser igual ao SHA do fonte.
+   - Contrato espelho: fonte e distribuição têm SHAs diferentes;
+     origem aprovada e distribuição habilitada explicitamente.
+     Sem habilitação o retorno é sempre false (fail-closed).
+2. src/updates/update_service.cpp
+   - Reutiliza a verificação legada estrita, SEM mudar URL, protocolo,
+     canais, preferências ou qualquer instalação.
+3. tools/qa/release_lineage_contract.py
+   - Define uma versão de manifesto FUTURA, schema=2 e min_updater=3,
+     para separar source_repository/source_commit de
+     distribution_repository/distribution_commit.
+   - Exige SHA de origem obtido do checkout confiável do CI, build
+     local conferido, e SHA da tag pública verificado de modo independente.
+   - Confere repositórios, release metadata, URLs, tag, canal, tamanho,
+     SHA-256 e sete nomes exatos dos assets, rejeitando extras.
+   - A API do GitHub permite que target_commitish seja nome de branch;
+     este protocolo exige SHA COMPLETO LITERAL para não confundir
+     branch móvel com commit fixado.
+   - NÃO acessa rede, não publica e não grava manifesto ou pacote;
+     o resultado avisa publication_authorized=false.
+4. tests/test_release_lineage_contract.py
+   - Casos positivos/negativos para origens, SHA, manipulação de
+     manifesto, assets, downgrade, URLs, canais, CI e releases.
+5. tests/host/updater.cpp e tests/test_updater.py
+   - Execução do contrato em C++: legado permitido com SHA correto;
+     espelho bloqueado por padrão e SHA/repositório incorretos negados.
+
+IMPORTANTE — SEGURANÇA E LIMITES
+- O app continua entendendo APENAS schema=1 e min_updater=2.
+  O schema=2 é um CONTRATO DE HOMOLOGAÇÃO OFFLINE, não atualização ativa.
+- O schema=2 NÃO pode ser usado por clientes antigos: min_updater=3.
+- A origem dos downloads no app continua privada e inalterada;
+  a Missão 50 centralizou essa origem apenas na sua branch (PR #23).
+- A referência oficial target_commitish pode ser branch ou SHA segundo
+  a documentação. O protocolo proposto exige SHA fixo. Para Releases
+  com tags já criadas, target_commitish não substitui a leitura
+  independente do objeto da tag. Tags anotadas precisam ser resolvidas.
+- Os hashes SHA-256 garantem integridade relativa ao manifesto
+  confiável, mas NÃO garantem por si autenticidade da origem; aprovação
+  do repositório, acesso seguro, política de publicação e proteção da
+  assinatura/metadata ainda devem ser projetados e auditados.
+- O GitHub atual não tem repositório público exclusivo de binários
+  criado por esta missão; é proibido supor que ele exista.
+- Não usar dados sensíveis do Google Drive nem solicitar tokens.
+- Nenhuma Release, arquivo binário, tag, workflow, privacidade ou
+  configuração da main é alterada ou publicada.
+- PRs #20-#24 são independentes; #21 e #22 alteram arquivo de testes
+  em comum e exigem reconciliação antes de eventual integração.
+- Issues #13 e #14 continuam abertas, testes físicos 6 e 19 suspensos,
+  última Release identificada anteriormente v0.10.7 preservada.
+
+PRÉ-REQUISITOS DA ETAPA DE ATIVAÇÃO (NÃO EXECUTADOS)
+[ ] Repositório público APROVADO somente com binários e metadados,
+    sem código-fonte privado, chaves, OAuth ou arquivos pessoais.
+[ ] Política de confiança: confirmar integridade e procedência da
+    build originada no repo privado e SHA de tag do espelho.
+[ ] Implementar schema=2 no cliente, rollback/journal e URLs do espelho
+    de modo atômico, com tests host, Switch Lite e segurança.
+[ ] Provar que a versão com min_updater=3 não é aceita por clientes v2.
+[ ] Reconciliação dos PRs e CI cumulativo sem divergência de testes.
+[ ] Proteção da main elegível/ativa, autorização do proprietário,
+    homologação física e Release explícita.
+
+CRITÉRIOS DE ACEITE DESTA MISSÃO
+[ ] PR aberto em DRAFT, sem merge nem publicação.
+[ ] CI: security/tests/build = success no SHA final.
+[ ] Sem upload de Artifacts, Release, tag, deploy ou publicador ativo.
+[ ] Testes de identidade em C++ e contrato offline em Python aprovados.
+[ ] Integridade da main e dos PRs históricos preservada.
+
+REFERÊNCIAS
+https://docs.github.com/en/rest/releases/releases
+https://docs.github.com/en/rest/releases/assets
