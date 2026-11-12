@@ -411,7 +411,7 @@ struct Pane {
         if (cur < 0) cur = 0;
         if (!focus.empty()) {
             for (int i = 0; i < (int)items.size(); i++)
-                if (items[i].name == focus) { cur = i; scroll = std::max(0, i - 3); break; }
+                if (items[i].key == focus || items[i].name == focus) { cur = i; scroll = std::max(0, i - 3); break; }
         }
         clamp();
         return true;
