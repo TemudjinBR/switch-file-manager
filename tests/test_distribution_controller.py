@@ -182,13 +182,19 @@ class DistributionControllerTests(unittest.TestCase):
                             {
                                 "id": 8,
                                 "head_sha": sha,
-                                "name": "Compilar e testar Switch File Manager",
+                                "name": "SFM - CI segura 0.10.21",
+                                "path": ".github/workflows/build.yml",
+                                "event": "pull_request",
+                                "status": "completed",
                                 "conclusion": "success",
                             },
                             {
                                 "id": 9,
                                 "head_sha": sha,
-                                "name": "Compilar e testar Switch File Manager",
+                                "name": "SFM - CI segura 0.10.21",
+                                "path": ".github/workflows/build.yml",
+                                "event": "pull_request",
+                                "status": "in_progress",
                                 "conclusion": None,
                             },
                         ]
