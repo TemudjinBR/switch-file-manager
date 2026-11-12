@@ -1,0 +1,31 @@
+MISSÃO MACRO 58 — ÍNDICE DE TAMANHOS DE PASTAS E ORDENAÇÃO REAL (Switch File Manager 0.10.21)
+Data: 12/11/2026. SOL: ALTO; consumo ALTO. Material obrigatório: Checklist Mestre atualizado desta branch.
+
+PAPÉIS E PREMISSAS
+Proprietário aprova objetivos e homologação; executor Work/Codex é programador sênior autônomo; ChatGPT é direção técnica. Não pedir decisões triviais nem repartir em várias mini-missões. Repositório PRIVADO: https://github.com/TemudjinBR/switch-file-manager
+Estado de partida: PR draft #28 HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51; main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e. Checklist canônico desta etapa: branch continuidade/macro58-indexacao-tamanhos-20261112, docs/continuidade/macro58/SFM_CHECKLIST_MESTRE_MACRO58_TESTE6_REPROVADO.txt.
+Leia o Checklist Mestre integralmente antes de agir e revalide o estado remoto. Não confundir testes automatizados com homologação física.
+
+DEFEITO REPRODUZIDO NO SWITCH
+Teste físico #6 reprova mesmo no build v0.10.21-93063ef519d7. Ordenação por tamanho coloca pastas pequenas entre grandes; propriedades exibem o tamanho real percorrendo árvore, mas com demora. O usuário quer tamanhos recursivos e INDEXAÇÃO/CACHE para acelerar ordenações e telas. Teste FTP #19 aprovado no build anterior, preservar.
+
+EVIDÊNCIA DO CÓDIGO
+Em src/app/main.cpp, Pane::refreshSizes() pula entradas item.dir; Pane::sortItems() no sortMode 1 só compara bytes se !a.dir; Pane::sortPolicy() diz "Pastas por nome ... sem somar conteúdo". calcTree() calcula recursivamente para Propriedades, mas não compartilha o resultado com ordenação; stat falho/limite de profundidade precisam de tratamento para não apresentar total falso. Essa é a causa principal confirmada, não especulação. Macro57 tratou desempates, mas não tratou esta exigência.
+
+ENTREGA OBRIGATÓRIA — IMPLEMENTAR, TESTAR E COMPILAR
+1. Criar serviço compartilhado de cálculo seguro de tamanho recursivo por pasta do microSD, com contagem de bytes em uint64_t e estados conhecido/pendente/incompleto/erro/cancelado; não inventar tamanho zero em erros ou ao atingir limite de profundidade. Tratar symlinks, loops, permissão, caminho inválido, remoção ou desconexão e overflow. Não tocar conteúdo de arquivos.
+2. Cache indexado por localização/identidade de diretório e escopo de dispositivo, eficiente em memória e opcionalmente persistente em área privada do SFM com gravação atômica; evitar indexação completa do cartão no boot. Avaliar o limite real de memória/armazenamento do Switch Lite. Cache não pode expor dados de credenciais e não deve gerar lixo ilimitado.
+3. Calcular em segundo plano ou em pequenos lotes com progresso legível e cancelamento, sem travar tela, impedir falhas por concorrência e preservar responsividade. Indexar sob demanda no painel/pastas pertinentes e reusar para propriedades/listagens.
+4. Ordenação por tamanho usa tamanhos RECURSIVOS reais nas pastas, inclusive subpastas aninhadas, com menor→maior / maior→menor funcionando. Preservar por padrão "pastas primeiro" e grupo de arquivos separado, como decidido; dentro de cada grupo ordenar por bytes, empate estável por nome, estados desconhecidos claramente indicados e nunca apresentados falsamente como tamanho conhecido. A posição/foco, filtro, marcações e seleção devem persistir.
+5. Revalidar/invalidação de cache após copiar, mover, renomear, excluir, criar pasta, editar, extrair ZIP, transferência FTP iniciada pelo SFM, operações em lote e reentrar/atualizar. Para mudanças EXTERNAS como DBI, não prometer detecção perfeita apenas por mtime (libnx pode não fornecer timestamps de diretórios); incorporar ação de "Recalcular tamanhos/Atualizar índice", expiração e/ou estratégia segura para dados obsoletos. Corrigir atualização de ANCESTRAIS. Informar usuário quando índice é antigo/está atualizando.
+6. Google Drive e outros provedores: não iniciar varredura remota recursiva sem permissão; preservar quotas, autenticação e operação. Não misturar cache local e metadados do Drive. Pode restringir indexação à SD local, documentando isso claramente.
+7. Reusar scanner atual quando seguro, mas eliminar tratamento silencioso de erros; verificar se cálculos das Propriedades e da Ordenação têm a MESMA definição de tamanho e correspondem.
+8. Testes: cenários sem pastas/somente pastas/mistos, árvores aninhadas, tamanhos diferentes/iguais, vazio, zero bytes, limite profundidade, muitos itens, tamanho grande 64-bit, erro stat/dir, cancelamento no meio, remoção e reinserção microSD, cache frio/quente, exclusão/renomeação/transferência/ZIP/FTP, mudança via DBI (via recálculo), filtro/foco/painel inativo e não regressão. Testes antes/depois para reproduzir causa, medidas de desempenho sem inventar métricas.
+9. Executar suíte completa de testes e compilação REAL dos dois NROs no GitHub Actions; validar versão/NACP, hashes SHA-256, ZIP, manifiesto e workflow seguro. Corrigir erros autonomamente e repetir CI até verde.
+10. Entregar UM PR draft novo e um relatório técnico objetivo, sem alterar PRs #26/#27/#28, main ou releases históricos. Incluir somente alterações necessárias e Checklist Mestre atualizado de ponta a ponta. Preferir ações concretas, não relatórios repetitivos.
+
+GUARDAS OBRIGATÓRIAS
+Sem merge, tag, Release, upload público, ativação de updater, alteração de visibilidade, compra de plano, rebase/force push ou alteração histórica sem autorização específica. Nenhum novo artifact de binários distribuído sem autorização separada (a permissão anterior foi consumida). Não apagar arquivos do usuário nem modificar configurações dele. Não publicar credenciais. Não afirmar aprovação física por sucesso do CI. Teste #19 FTP fica aprovado; #6 fica REPROVADO até nova homologação.
+
+FORMATO DA RESPOSTA FINAL
+Entregar: PR + SHA, CI + total de testes e dispensas, prova de compilação de dois NROs, hashes, diferença funcional, limite de cache e invalidação, resultado de testes e fatos pendentes. Atualizar e entregar Checklist Mestre INTEGRAL em TXT acessível, com estado testado, versão e próxima ação. Preparar plano de eventual kit privado de 1 dia para solicitação de autorização separada. Não exigir que o dono rode comandos ou faça manutenção manual de arquivos do projeto.
