@@ -4,6 +4,8 @@ import json
 import re
 
 REPOSITORY = "TemudjinBR/switch-file-manager"
+# Referência ao arquivo do CI; o título visível do workflow pode mudar.
+CI_WORKFLOW_PATH = ".github/workflows/build.yml"
 ASSETS = (
     "SwitchFileManager.nro",
     "SwitchFileManager.nro.sha256",
@@ -73,14 +75,20 @@ def promotion_gate(pr, branch, runs, comment, report, owner, sha, version):
         and {"tests", "build"} <= set(checks.get("contexts", [])),
         "Proteção precisa exigir tests/build para todos, inclusive administradores",
     )
+    # Não confiar no nome exibido pelo GitHub: ele pode mudar a cada versão.
+    # Incluir runs pendentes/falhos para que um sucesso antigo não os oculte.
     valid = [
         run
         for run in runs
         if run.get("head_sha") == sha
-        and run.get("name") == "Compilar e testar Switch File Manager"
+        and run.get("path") == CI_WORKFLOW_PATH
+        and run.get("event") in ("push", "pull_request", "workflow_dispatch")
     ]
+    require(valid, "CI oficial do commit exato não encontrado")
+    latest = max(valid, key=lambda run: run["id"])
     require(
-        valid and max(valid, key=lambda r: r["id"]).get("conclusion") == "success",
+        latest.get("status") == "completed"
+        and latest.get("conclusion") == "success",
         "CI mais recente do commit exato não aprovado",
     )
     approval = approval_record(comment, owner, sha, version)
