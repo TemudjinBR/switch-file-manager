@@ -2801,6 +2801,10 @@ static void actionsMenu() {
     state.allZip = allZip;
     state.cloud = pane.drive;
     auto commands = sfm::ui::actions::contextualCommands(state);
+    using Cmd=sfm::ui::actions::Command;
+    commands.erase(std::remove(commands.begin(),commands.end(),Cmd::SelectAll),commands.end());
+    if(state.marked && std::find(commands.begin(),commands.end(),Cmd::ClearAll)==commands.end())commands.push_back(Cmd::ClearAll);
+
 
     const std::string originalPath = pane.path;
     const auto originalMarks = pane.marks;

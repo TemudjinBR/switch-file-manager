@@ -3052,7 +3052,7 @@
   {
     "id": 192,
     "arquivo": "src/app/main.cpp",
-    "linha": 2817,
+    "linha": 2821,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Ações — seleção\"",
@@ -3073,7 +3073,7 @@
   {
     "id": 193,
     "arquivo": "src/app/main.cpp",
-    "linha": 2839,
+    "linha": 2843,
     "funcao": "actionsMenu",
     "tipo": "message",
     "titulo_expr": "\"Seleção alterada\"",
@@ -3088,7 +3088,7 @@
   {
     "id": 194,
     "arquivo": "src/app/main.cpp",
-    "linha": 2853,
+    "linha": 2857,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Compactar em ZIP\"",
@@ -3107,7 +3107,7 @@
   {
     "id": 195,
     "arquivo": "src/app/main.cpp",
-    "linha": 2968,
+    "linha": 2972,
     "funcao": "initializeLocalUi",
     "tipo": "modal",
     "titulo_expr": "\"Preparação dos dados não concluída\"",
@@ -3124,7 +3124,7 @@
   {
     "id": 196,
     "arquivo": "src/app/main.cpp",
-    "linha": 2970,
+    "linha": 2974,
     "funcao": "initializeLocalUi",
     "tipo": "message",
     "titulo_expr": "\"Detalhes técnicos\"",
@@ -3141,7 +3141,7 @@
   {
     "id": 197,
     "arquivo": "src/app/main.cpp",
-    "linha": 3038,
+    "linha": 3042,
     "funcao": "main",
     "tipo": "message",
     "titulo_expr": "\"Auxiliar nao iniciado\"",

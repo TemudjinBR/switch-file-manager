@@ -197,12 +197,12 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 189 | src/app/main.cpp:2738 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,             g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
 | 190 | src/app/main.cpp:2746 | systemMenu | modal | "Sistema" |
 | 191 | src/app/main.cpp:2762 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 192 | src/app/main.cpp:2817 | actionsMenu | modal | "Ações — seleção" |
-| 193 | src/app/main.cpp:2839 | actionsMenu | message | "Seleção alterada" |
-| 194 | src/app/main.cpp:2853 | actionsMenu | modal | "Compactar em ZIP" |
-| 195 | src/app/main.cpp:2968 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 196 | src/app/main.cpp:2970 | initializeLocalUi | message | "Detalhes técnicos" |
-| 197 | src/app/main.cpp:3038 | main | message | "Auxiliar nao iniciado" |
+| 192 | src/app/main.cpp:2821 | actionsMenu | modal | "Ações — seleção" |
+| 193 | src/app/main.cpp:2843 | actionsMenu | message | "Seleção alterada" |
+| 194 | src/app/main.cpp:2857 | actionsMenu | modal | "Compactar em ZIP" |
+| 195 | src/app/main.cpp:2972 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 196 | src/app/main.cpp:2974 | initializeLocalUi | message | "Detalhes técnicos" |
+| 197 | src/app/main.cpp:3042 | main | message | "Auxiliar nao iniciado" |
 | 198 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
 | 199 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
 | 200 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |
