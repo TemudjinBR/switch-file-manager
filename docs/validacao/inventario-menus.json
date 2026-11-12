@@ -2094,7 +2094,7 @@
   {
     "id": 136,
     "arquivo": "src/app/main.cpp",
-    "linha": 2132,
+    "linha": 2134,
     "funcao": "wifiMenu",
     "tipo": "modal",
     "titulo_expr": "\"Servidor FTP\"",
@@ -2114,7 +2114,7 @@
   {
     "id": 137,
     "arquivo": "src/app/main.cpp",
-    "linha": 2143,
+    "linha": 2145,
     "funcao": "wifiMenu",
     "tipo": "modal",
     "titulo_expr": "\"Autorizar FTP\"",
@@ -2133,7 +2133,7 @@
   {
     "id": 138,
     "arquivo": "src/app/main.cpp",
-    "linha": 2150,
+    "linha": 2152,
     "funcao": "wifiMenu",
     "tipo": "message",
     "titulo_expr": "\"FTP indisponível\"",
@@ -2147,7 +2147,7 @@
   {
     "id": 139,
     "arquivo": "src/app/main.cpp",
-    "linha": 2153,
+    "linha": 2155,
     "funcao": "wifiMenu",
     "tipo": "modal",
     "titulo_expr": "\"Servidor FTP ativo\"",
@@ -2166,7 +2166,7 @@
   {
     "id": 140,
     "arquivo": "src/app/main.cpp",
-    "linha": 2159,
+    "linha": 2161,
     "funcao": "wifiMenu",
     "tipo": "modal",
     "titulo_expr": "\"Parar servidor FTP\"",
@@ -2186,7 +2186,7 @@
   {
     "id": 141,
     "arquivo": "src/app/main.cpp",
-    "linha": 2178,
+    "linha": 2180,
     "funcao": "downloadsMenu",
     "tipo": "message",
     "titulo_expr": "\"Downloads do Drive\"",
@@ -2200,7 +2200,7 @@
   {
     "id": 142,
     "arquivo": "src/app/main.cpp",
-    "linha": 2186,
+    "linha": 2188,
     "funcao": "downloadsMenu",
     "tipo": "message",
     "titulo_expr": "\"Downloads do Drive\"",
@@ -2215,7 +2215,7 @@
   {
     "id": 143,
     "arquivo": "src/app/main.cpp",
-    "linha": 2195,
+    "linha": 2197,
     "funcao": "downloadsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Downloads do Drive\"",
@@ -2232,7 +2232,7 @@
   {
     "id": 144,
     "arquivo": "src/app/main.cpp",
-    "linha": 2204,
+    "linha": 2206,
     "funcao": "downloadsMenu",
     "tipo": "message",
     "titulo_expr": "\"Diagnóstico dos downloads\"",
@@ -2246,7 +2246,7 @@
   {
     "id": 145,
     "arquivo": "src/app/main.cpp",
-    "linha": 2209,
+    "linha": 2211,
     "funcao": "downloadsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Download do Google Drive\"",
@@ -2269,7 +2269,7 @@
   {
     "id": 146,
     "arquivo": "src/app/main.cpp",
-    "linha": 2232,
+    "linha": 2234,
     "funcao": "downloadsMenu",
     "tipo": "message",
     "titulo_expr": "\"Downloads do Drive\"",
@@ -2284,7 +2284,7 @@
   {
     "id": 147,
     "arquivo": "src/app/main.cpp",
-    "linha": 2236,
+    "linha": 2238,
     "funcao": "downloadsMenu",
     "tipo": "message",
     "titulo_expr": "\"Downloads do Drive\"",
@@ -2299,7 +2299,7 @@
   {
     "id": 148,
     "arquivo": "src/app/main.cpp",
-    "linha": 2288,
+    "linha": 2290,
     "funcao": "logsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Migração e logs\"",
@@ -2318,7 +2318,7 @@
   {
     "id": 149,
     "arquivo": "src/app/main.cpp",
-    "linha": 2294,
+    "linha": 2296,
     "funcao": "logsMenu",
     "tipo": "message",
     "titulo_expr": "\"Dados da sessão\"",
@@ -2332,7 +2332,7 @@
   {
     "id": 150,
     "arquivo": "src/app/main.cpp",
-    "linha": 2296,
+    "linha": 2298,
     "funcao": "logsMenu",
     "tipo": "message",
     "titulo_expr": "\"Detalhes técnicos\"",
@@ -2352,7 +2352,7 @@
   {
     "id": 151,
     "arquivo": "src/app/main.cpp",
-    "linha": 2302,
+    "linha": 2304,
     "funcao": "logsMenu",
     "tipo": "message",
     "titulo_expr": "\"Verificação adiada\"",
@@ -2367,7 +2367,7 @@
   {
     "id": 152,
     "arquivo": "src/app/main.cpp",
-    "linha": 2313,
+    "linha": 2315,
     "funcao": "logsMenu",
     "tipo": "message",
     "titulo_expr": "\"Verificação da migração\"",
@@ -2381,7 +2381,7 @@
   {
     "id": 153,
     "arquivo": "src/app/main.cpp",
-    "linha": 2317,
+    "linha": 2319,
     "funcao": "executablePath",
     "tipo": "message",
     "titulo_expr": "\"Caminho do NRO em execução\"",
@@ -2395,7 +2395,7 @@
   {
     "id": 154,
     "arquivo": "src/app/main.cpp",
-    "linha": 2321,
+    "linha": 2323,
     "funcao": "buildMenu",
     "tipo": "modal",
     "titulo_expr": "\"Versao e diagnostico do NRO\"",
@@ -2418,7 +2418,7 @@
   {
     "id": 155,
     "arquivo": "src/app/main.cpp",
-    "linha": 2336,
+    "linha": 2338,
     "funcao": "buildMenu",
     "tipo": "showBusy",
     "titulo_expr": "{\"Verificação de executáveis\", \"Conferindo as cópias encontradas\", \"Esta etapa apenas lê os arquivos.\"}",
@@ -2434,7 +2434,7 @@
   {
     "id": 156,
     "arquivo": "src/app/main.cpp",
-    "linha": 2342,
+    "linha": 2344,
     "funcao": "buildMenu",
     "tipo": "message",
     "titulo_expr": "\"Copias do aplicativo\"",
@@ -2450,7 +2450,7 @@
   {
     "id": 157,
     "arquivo": "src/app/main.cpp",
-    "linha": 2354,
+    "linha": 2356,
     "funcao": "buildMenu",
     "tipo": "modal",
     "titulo_expr": "\"Copias do aplicativo\"",
@@ -2466,7 +2466,7 @@
   {
     "id": 158,
     "arquivo": "src/app/main.cpp",
-    "linha": 2366,
+    "linha": 2368,
     "funcao": "buildMenu",
     "tipo": "message",
     "titulo_expr": "\"Metadados da copia\"",
@@ -2486,7 +2486,7 @@
   {
     "id": 159,
     "arquivo": "src/app/main.cpp",
-    "linha": 2412,
+    "linha": 2414,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Consulta não executada\"",
@@ -2501,7 +2501,7 @@
   {
     "id": 160,
     "arquivo": "src/app/main.cpp",
-    "linha": 2418,
+    "linha": 2420,
     "funcao": "performUpdateAction",
     "tipo": "modal",
     "titulo_expr": "\"Verificar atualizações\"",
@@ -2519,7 +2519,7 @@
   {
     "id": 161,
     "arquivo": "src/app/main.cpp",
-    "linha": 2423,
+    "linha": 2425,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Informações técnicas\"",
@@ -2533,7 +2533,7 @@
   {
     "id": 162,
     "arquivo": "src/app/main.cpp",
-    "linha": 2430,
+    "linha": 2432,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Notas da versão\"",
@@ -2547,7 +2547,7 @@
   {
     "id": 163,
     "arquivo": "src/app/main.cpp",
-    "linha": 2432,
+    "linha": 2434,
     "funcao": "performUpdateAction",
     "tipo": "modal",
     "titulo_expr": "\"Baixar atualização\"",
@@ -2565,7 +2565,7 @@
   {
     "id": 164,
     "arquivo": "src/app/main.cpp",
-    "linha": 2436,
+    "linha": 2438,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Atualizações\"",
@@ -2579,7 +2579,7 @@
   {
     "id": 165,
     "arquivo": "src/app/main.cpp",
-    "linha": 2443,
+    "linha": 2445,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Instalação bloqueada\"",
@@ -2594,7 +2594,7 @@
   {
     "id": 166,
     "arquivo": "src/app/main.cpp",
-    "linha": 2446,
+    "linha": 2448,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Atualizações\"",
@@ -2609,7 +2609,7 @@
   {
     "id": 167,
     "arquivo": "src/app/main.cpp",
-    "linha": 2448,
+    "linha": 2450,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Canal diferente\"",
@@ -2624,7 +2624,7 @@
   {
     "id": 168,
     "arquivo": "src/app/main.cpp",
-    "linha": 2449,
+    "linha": 2451,
     "funcao": "performUpdateAction",
     "tipo": "modal",
     "titulo_expr": "choice == 4 ? \"Recuperar versão anterior\" : \"Instalar atualização\"",
@@ -2645,7 +2645,7 @@
   {
     "id": 169,
     "arquivo": "src/app/main.cpp",
-    "linha": 2456,
+    "linha": 2458,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Auxiliar inválido\"",
@@ -2659,7 +2659,7 @@
   {
     "id": 170,
     "arquivo": "src/app/main.cpp",
-    "linha": 2470,
+    "linha": 2472,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Rollback\"",
@@ -2673,7 +2673,7 @@
   {
     "id": 171,
     "arquivo": "src/app/main.cpp",
-    "linha": 2479,
+    "linha": 2481,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Atualizações\"",
@@ -2687,7 +2687,7 @@
   {
     "id": 172,
     "arquivo": "src/app/main.cpp",
-    "linha": 2481,
+    "linha": 2483,
     "funcao": "performUpdateAction",
     "tipo": "modal",
     "titulo_expr": "\"Canal de atualização\"",
@@ -2707,7 +2707,7 @@
   {
     "id": 173,
     "arquivo": "src/app/main.cpp",
-    "linha": 2487,
+    "linha": 2489,
     "funcao": "performUpdateAction",
     "tipo": "message",
     "titulo_expr": "\"Atualizações\"",
@@ -2721,7 +2721,7 @@
   {
     "id": 174,
     "arquivo": "src/app/main.cpp",
-    "linha": 2497,
+    "linha": 2499,
     "funcao": "updatesMenu",
     "tipo": "modal",
     "titulo_expr": "\"Atualizações\"",
@@ -2744,7 +2744,7 @@
   {
     "id": 175,
     "arquivo": "src/app/main.cpp",
-    "linha": 2514,
+    "linha": 2516,
     "funcao": "updatesMenu",
     "tipo": "message",
     "titulo_expr": "\"Informações técnicas\"",
@@ -2758,7 +2758,7 @@
   {
     "id": 176,
     "arquivo": "src/app/main.cpp",
-    "linha": 2518,
+    "linha": 2520,
     "funcao": "updatesMenu",
     "tipo": "modal",
     "titulo_expr": "\"Download e instalação\"",
@@ -2777,7 +2777,7 @@
   {
     "id": 177,
     "arquivo": "src/app/main.cpp",
-    "linha": 2544,
+    "linha": 2546,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -2792,7 +2792,7 @@
   {
     "id": 178,
     "arquivo": "src/app/main.cpp",
-    "linha": 2550,
+    "linha": 2552,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -2807,7 +2807,7 @@
   {
     "id": 179,
     "arquivo": "src/app/main.cpp",
-    "linha": 2555,
+    "linha": 2557,
     "funcao": "extractSelectedZips",
     "tipo": "modal",
     "titulo_expr": "\"Extrair ZIP\" + std::string(sources.size() > 1 ? \"s\" : \"\")",
@@ -2828,7 +2828,7 @@
   {
     "id": 180,
     "arquivo": "src/app/main.cpp",
-    "linha": 2560,
+    "linha": 2562,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -2843,7 +2843,7 @@
   {
     "id": 181,
     "arquivo": "src/app/main.cpp",
-    "linha": 2584,
+    "linha": 2586,
     "funcao": "filesAndFoldersMenu",
     "tipo": "modal",
     "titulo_expr": "\"Arquivos e pastas\"",
@@ -2864,7 +2864,7 @@
   {
     "id": 182,
     "arquivo": "src/app/main.cpp",
-    "linha": 2595,
+    "linha": 2597,
     "funcao": "filesAndFoldersMenu",
     "tipo": "message",
     "titulo_expr": "\"Espaço do microSD\"",
@@ -2881,7 +2881,7 @@
   {
     "id": 183,
     "arquivo": "src/app/main.cpp",
-    "linha": 2601,
+    "linha": 2603,
     "funcao": "filesAndFoldersMenu",
     "tipo": "message",
     "titulo_expr": "\"Pasta atual\"",
@@ -2895,7 +2895,7 @@
   {
     "id": 184,
     "arquivo": "src/app/main.cpp",
-    "linha": 2618,
+    "linha": 2620,
     "funcao": "transfersMenu",
     "tipo": "modal",
     "titulo_expr": "\"Transferências\"",
@@ -2915,7 +2915,7 @@
   {
     "id": 185,
     "arquivo": "src/app/main.cpp",
-    "linha": 2634,
+    "linha": 2636,
     "funcao": "transfersMenu",
     "tipo": "message",
     "titulo_expr": "\"Atividades e direções\"",
@@ -2938,7 +2938,7 @@
   {
     "id": 186,
     "arquivo": "src/app/main.cpp",
-    "linha": 2679,
+    "linha": 2681,
     "funcao": "~Reset",
     "tipo": "modal",
     "titulo_expr": "\"Menu rápido\"",
@@ -2960,7 +2960,7 @@
   {
     "id": 187,
     "arquivo": "src/app/main.cpp",
-    "linha": 2691,
+    "linha": 2693,
     "funcao": "~Reset",
     "tipo": "message",
     "titulo_expr": "\"Operação em andamento\"",
@@ -2976,7 +2976,7 @@
   {
     "id": 188,
     "arquivo": "src/app/main.cpp",
-    "linha": 2706,
+    "linha": 2708,
     "funcao": "organizationMenu",
     "tipo": "modal",
     "titulo_expr": "\"Organização\"",
@@ -2996,7 +2996,7 @@
   {
     "id": 189,
     "arquivo": "src/app/main.cpp",
-    "linha": 2738,
+    "linha": 2740,
     "funcao": "aboutScreen",
     "tipo": "drawAbout",
     "titulo_expr": "{SFM_VERSION, SFM_BUILD_ID,\n            g_updates.prefs().channel == \"stable\" ? \"ESTÁVEL\" : \"EXPERIMENTAL\"}",
@@ -3012,7 +3012,7 @@
   {
     "id": 190,
     "arquivo": "src/app/main.cpp",
-    "linha": 2746,
+    "linha": 2748,
     "funcao": "systemMenu",
     "tipo": "modal",
     "titulo_expr": "\"Sistema\"",
@@ -3030,7 +3030,7 @@
   {
     "id": 191,
     "arquivo": "src/app/main.cpp",
-    "linha": 2762,
+    "linha": 2764,
     "funcao": "globalMenu",
     "tipo": "modal",
     "titulo_expr": "\"Menu — v\" SFM_VERSION",
@@ -3052,7 +3052,7 @@
   {
     "id": 192,
     "arquivo": "src/app/main.cpp",
-    "linha": 2821,
+    "linha": 2823,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Ações — seleção\"",
@@ -3073,7 +3073,7 @@
   {
     "id": 193,
     "arquivo": "src/app/main.cpp",
-    "linha": 2843,
+    "linha": 2845,
     "funcao": "actionsMenu",
     "tipo": "message",
     "titulo_expr": "\"Seleção alterada\"",
@@ -3088,7 +3088,7 @@
   {
     "id": 194,
     "arquivo": "src/app/main.cpp",
-    "linha": 2857,
+    "linha": 2859,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Compactar em ZIP\"",
@@ -3107,7 +3107,7 @@
   {
     "id": 195,
     "arquivo": "src/app/main.cpp",
-    "linha": 2972,
+    "linha": 2974,
     "funcao": "initializeLocalUi",
     "tipo": "modal",
     "titulo_expr": "\"Preparação dos dados não concluída\"",
@@ -3124,7 +3124,7 @@
   {
     "id": 196,
     "arquivo": "src/app/main.cpp",
-    "linha": 2974,
+    "linha": 2976,
     "funcao": "initializeLocalUi",
     "tipo": "message",
     "titulo_expr": "\"Detalhes técnicos\"",
@@ -3141,7 +3141,7 @@
   {
     "id": 197,
     "arquivo": "src/app/main.cpp",
-    "linha": 3042,
+    "linha": 3044,
     "funcao": "main",
     "tipo": "message",
     "titulo_expr": "\"Auxiliar nao iniciado\"",

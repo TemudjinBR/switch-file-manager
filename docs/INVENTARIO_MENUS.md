@@ -141,68 +141,68 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 133 | src/app/main.cpp:2116 | transferQueueMenu | message | "Fila limpa" |
 | 134 | src/app/main.cpp:2123 | networkDiagnostic | message | "Diagnóstico de rede" |
 | 135 | src/app/main.cpp:2125 | networkDiagnostic | message | "Diagnóstico FTP / Drive" |
-| 136 | src/app/main.cpp:2132 | wifiMenu | modal | "Servidor FTP" |
-| 137 | src/app/main.cpp:2143 | wifiMenu | modal | "Autorizar FTP" |
-| 138 | src/app/main.cpp:2150 | wifiMenu | message | "FTP indisponível" |
-| 139 | src/app/main.cpp:2153 | wifiMenu | modal | "Servidor FTP ativo" |
-| 140 | src/app/main.cpp:2159 | wifiMenu | modal | "Parar servidor FTP" |
-| 141 | src/app/main.cpp:2178 | downloadsMenu | message | "Downloads do Drive" |
-| 142 | src/app/main.cpp:2186 | downloadsMenu | message | "Downloads do Drive" |
-| 143 | src/app/main.cpp:2195 | downloadsMenu | modal | "Downloads do Drive" |
-| 144 | src/app/main.cpp:2204 | downloadsMenu | message | "Diagnóstico dos downloads" |
-| 145 | src/app/main.cpp:2209 | downloadsMenu | modal | "Download do Google Drive" |
-| 146 | src/app/main.cpp:2232 | downloadsMenu | message | "Downloads do Drive" |
-| 147 | src/app/main.cpp:2236 | downloadsMenu | message | "Downloads do Drive" |
-| 148 | src/app/main.cpp:2288 | logsMenu | modal | "Migração e logs" |
-| 149 | src/app/main.cpp:2294 | logsMenu | message | "Dados da sessão" |
-| 150 | src/app/main.cpp:2296 | logsMenu | message | "Detalhes técnicos" |
-| 151 | src/app/main.cpp:2302 | logsMenu | message | "Verificação adiada" |
-| 152 | src/app/main.cpp:2313 | logsMenu | message | "Verificação da migração" |
-| 153 | src/app/main.cpp:2317 | executablePath | message | "Caminho do NRO em execução" |
-| 154 | src/app/main.cpp:2321 | buildMenu | modal | "Versao e diagnostico do NRO" |
-| 155 | src/app/main.cpp:2336 | buildMenu | showBusy | {"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."} |
-| 156 | src/app/main.cpp:2342 | buildMenu | message | "Copias do aplicativo" |
-| 157 | src/app/main.cpp:2354 | buildMenu | modal | "Copias do aplicativo" |
-| 158 | src/app/main.cpp:2366 | buildMenu | message | "Metadados da copia" |
-| 159 | src/app/main.cpp:2412 | performUpdateAction | message | "Consulta não executada" |
-| 160 | src/app/main.cpp:2418 | performUpdateAction | modal | "Verificar atualizações" |
-| 161 | src/app/main.cpp:2423 | performUpdateAction | message | "Informações técnicas" |
-| 162 | src/app/main.cpp:2430 | performUpdateAction | message | "Notas da versão" |
-| 163 | src/app/main.cpp:2432 | performUpdateAction | modal | "Baixar atualização" |
-| 164 | src/app/main.cpp:2436 | performUpdateAction | message | "Atualizações" |
-| 165 | src/app/main.cpp:2443 | performUpdateAction | message | "Instalação bloqueada" |
-| 166 | src/app/main.cpp:2446 | performUpdateAction | message | "Atualizações" |
-| 167 | src/app/main.cpp:2448 | performUpdateAction | message | "Canal diferente" |
-| 168 | src/app/main.cpp:2449 | performUpdateAction | modal | choice == 4 ? "Recuperar versão anterior" : "Instalar atualização" |
-| 169 | src/app/main.cpp:2456 | performUpdateAction | message | "Auxiliar inválido" |
-| 170 | src/app/main.cpp:2470 | performUpdateAction | message | "Rollback" |
-| 171 | src/app/main.cpp:2479 | performUpdateAction | message | "Atualizações" |
-| 172 | src/app/main.cpp:2481 | performUpdateAction | modal | "Canal de atualização" |
-| 173 | src/app/main.cpp:2487 | performUpdateAction | message | "Atualizações" |
-| 174 | src/app/main.cpp:2497 | updatesMenu | modal | "Atualizações" |
-| 175 | src/app/main.cpp:2514 | updatesMenu | message | "Informações técnicas" |
-| 176 | src/app/main.cpp:2518 | updatesMenu | modal | "Download e instalação" |
-| 177 | src/app/main.cpp:2544 | extractSelectedZips | message | "ZIP" |
-| 178 | src/app/main.cpp:2550 | extractSelectedZips | message | "ZIP" |
-| 179 | src/app/main.cpp:2555 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
-| 180 | src/app/main.cpp:2560 | extractSelectedZips | message | "ZIP" |
-| 181 | src/app/main.cpp:2584 | filesAndFoldersMenu | modal | "Arquivos e pastas" |
-| 182 | src/app/main.cpp:2595 | filesAndFoldersMenu | message | "Espaço do microSD" |
-| 183 | src/app/main.cpp:2601 | filesAndFoldersMenu | message | "Pasta atual" |
-| 184 | src/app/main.cpp:2618 | transfersMenu | modal | "Transferências" |
-| 185 | src/app/main.cpp:2634 | transfersMenu | message | "Atividades e direções" |
-| 186 | src/app/main.cpp:2679 | ~Reset | modal | "Menu rápido" |
-| 187 | src/app/main.cpp:2691 | ~Reset | message | "Operação em andamento" |
-| 188 | src/app/main.cpp:2706 | organizationMenu | modal | "Organização" |
-| 189 | src/app/main.cpp:2738 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,             g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
-| 190 | src/app/main.cpp:2746 | systemMenu | modal | "Sistema" |
-| 191 | src/app/main.cpp:2762 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 192 | src/app/main.cpp:2821 | actionsMenu | modal | "Ações — seleção" |
-| 193 | src/app/main.cpp:2843 | actionsMenu | message | "Seleção alterada" |
-| 194 | src/app/main.cpp:2857 | actionsMenu | modal | "Compactar em ZIP" |
-| 195 | src/app/main.cpp:2972 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 196 | src/app/main.cpp:2974 | initializeLocalUi | message | "Detalhes técnicos" |
-| 197 | src/app/main.cpp:3042 | main | message | "Auxiliar nao iniciado" |
+| 136 | src/app/main.cpp:2134 | wifiMenu | modal | "Servidor FTP" |
+| 137 | src/app/main.cpp:2145 | wifiMenu | modal | "Autorizar FTP" |
+| 138 | src/app/main.cpp:2152 | wifiMenu | message | "FTP indisponível" |
+| 139 | src/app/main.cpp:2155 | wifiMenu | modal | "Servidor FTP ativo" |
+| 140 | src/app/main.cpp:2161 | wifiMenu | modal | "Parar servidor FTP" |
+| 141 | src/app/main.cpp:2180 | downloadsMenu | message | "Downloads do Drive" |
+| 142 | src/app/main.cpp:2188 | downloadsMenu | message | "Downloads do Drive" |
+| 143 | src/app/main.cpp:2197 | downloadsMenu | modal | "Downloads do Drive" |
+| 144 | src/app/main.cpp:2206 | downloadsMenu | message | "Diagnóstico dos downloads" |
+| 145 | src/app/main.cpp:2211 | downloadsMenu | modal | "Download do Google Drive" |
+| 146 | src/app/main.cpp:2234 | downloadsMenu | message | "Downloads do Drive" |
+| 147 | src/app/main.cpp:2238 | downloadsMenu | message | "Downloads do Drive" |
+| 148 | src/app/main.cpp:2290 | logsMenu | modal | "Migração e logs" |
+| 149 | src/app/main.cpp:2296 | logsMenu | message | "Dados da sessão" |
+| 150 | src/app/main.cpp:2298 | logsMenu | message | "Detalhes técnicos" |
+| 151 | src/app/main.cpp:2304 | logsMenu | message | "Verificação adiada" |
+| 152 | src/app/main.cpp:2315 | logsMenu | message | "Verificação da migração" |
+| 153 | src/app/main.cpp:2319 | executablePath | message | "Caminho do NRO em execução" |
+| 154 | src/app/main.cpp:2323 | buildMenu | modal | "Versao e diagnostico do NRO" |
+| 155 | src/app/main.cpp:2338 | buildMenu | showBusy | {"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."} |
+| 156 | src/app/main.cpp:2344 | buildMenu | message | "Copias do aplicativo" |
+| 157 | src/app/main.cpp:2356 | buildMenu | modal | "Copias do aplicativo" |
+| 158 | src/app/main.cpp:2368 | buildMenu | message | "Metadados da copia" |
+| 159 | src/app/main.cpp:2414 | performUpdateAction | message | "Consulta não executada" |
+| 160 | src/app/main.cpp:2420 | performUpdateAction | modal | "Verificar atualizações" |
+| 161 | src/app/main.cpp:2425 | performUpdateAction | message | "Informações técnicas" |
+| 162 | src/app/main.cpp:2432 | performUpdateAction | message | "Notas da versão" |
+| 163 | src/app/main.cpp:2434 | performUpdateAction | modal | "Baixar atualização" |
+| 164 | src/app/main.cpp:2438 | performUpdateAction | message | "Atualizações" |
+| 165 | src/app/main.cpp:2445 | performUpdateAction | message | "Instalação bloqueada" |
+| 166 | src/app/main.cpp:2448 | performUpdateAction | message | "Atualizações" |
+| 167 | src/app/main.cpp:2450 | performUpdateAction | message | "Canal diferente" |
+| 168 | src/app/main.cpp:2451 | performUpdateAction | modal | choice == 4 ? "Recuperar versão anterior" : "Instalar atualização" |
+| 169 | src/app/main.cpp:2458 | performUpdateAction | message | "Auxiliar inválido" |
+| 170 | src/app/main.cpp:2472 | performUpdateAction | message | "Rollback" |
+| 171 | src/app/main.cpp:2481 | performUpdateAction | message | "Atualizações" |
+| 172 | src/app/main.cpp:2483 | performUpdateAction | modal | "Canal de atualização" |
+| 173 | src/app/main.cpp:2489 | performUpdateAction | message | "Atualizações" |
+| 174 | src/app/main.cpp:2499 | updatesMenu | modal | "Atualizações" |
+| 175 | src/app/main.cpp:2516 | updatesMenu | message | "Informações técnicas" |
+| 176 | src/app/main.cpp:2520 | updatesMenu | modal | "Download e instalação" |
+| 177 | src/app/main.cpp:2546 | extractSelectedZips | message | "ZIP" |
+| 178 | src/app/main.cpp:2552 | extractSelectedZips | message | "ZIP" |
+| 179 | src/app/main.cpp:2557 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
+| 180 | src/app/main.cpp:2562 | extractSelectedZips | message | "ZIP" |
+| 181 | src/app/main.cpp:2586 | filesAndFoldersMenu | modal | "Arquivos e pastas" |
+| 182 | src/app/main.cpp:2597 | filesAndFoldersMenu | message | "Espaço do microSD" |
+| 183 | src/app/main.cpp:2603 | filesAndFoldersMenu | message | "Pasta atual" |
+| 184 | src/app/main.cpp:2620 | transfersMenu | modal | "Transferências" |
+| 185 | src/app/main.cpp:2636 | transfersMenu | message | "Atividades e direções" |
+| 186 | src/app/main.cpp:2681 | ~Reset | modal | "Menu rápido" |
+| 187 | src/app/main.cpp:2693 | ~Reset | message | "Operação em andamento" |
+| 188 | src/app/main.cpp:2708 | organizationMenu | modal | "Organização" |
+| 189 | src/app/main.cpp:2740 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,             g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
+| 190 | src/app/main.cpp:2748 | systemMenu | modal | "Sistema" |
+| 191 | src/app/main.cpp:2764 | globalMenu | modal | "Menu — v" SFM_VERSION |
+| 192 | src/app/main.cpp:2823 | actionsMenu | modal | "Ações — seleção" |
+| 193 | src/app/main.cpp:2845 | actionsMenu | message | "Seleção alterada" |
+| 194 | src/app/main.cpp:2859 | actionsMenu | modal | "Compactar em ZIP" |
+| 195 | src/app/main.cpp:2974 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 196 | src/app/main.cpp:2976 | initializeLocalUi | message | "Detalhes técnicos" |
+| 197 | src/app/main.cpp:3044 | main | message | "Auxiliar nao iniciado" |
 | 198 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
 | 199 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
 | 200 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |

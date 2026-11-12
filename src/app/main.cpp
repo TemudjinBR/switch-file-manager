@@ -2125,6 +2125,8 @@ static void networkDiagnostic() {
     message("Diagnóstico FTP / Drive", wifi::diagnostics() + "\nDrive: " + gd::networkDiagnostics());
 }
 static void wifiMenu() {
+    g_treeIndex.clear();
+    struct IndexAfterFTP { ~IndexAfterFTP(){g_treeIndex.clear();} } indexAfterFTP;
     nav::MenuScope level(g_menuStack, "Servidor FTP");
     while (!g_quit && !g_session.menuPending) {
         if (!wifi::running()) {
