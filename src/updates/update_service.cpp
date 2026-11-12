@@ -1,5 +1,5 @@
 #include "updates/update_service.h"
-#include "updates/release_origin.h"
+#include "release_origin.h"
 #include "cloud/credential_store.h"
 #include "network/socket_runtime.h"
 #include "sfm_diag.h"
