@@ -29,3 +29,29 @@ Sem merge, tag, Release, upload público, ativação de updater, alteração de 
 
 FORMATO DA RESPOSTA FINAL
 Entregar: PR + SHA, CI + total de testes e dispensas, prova de compilação de dois NROs, hashes, diferença funcional, limite de cache e invalidação, resultado de testes e fatos pendentes. Atualizar e entregar Checklist Mestre INTEGRAL em TXT acessível, com estado testado, versão e próxima ação. Preparar plano de eventual kit privado de 1 dia para solicitação de autorização separada. Não exigir que o dono rode comandos ou faça manutenção manual de arquivos do projeto.
+
+
+===== ADITIVO OBRIGATÓRIO MACRO 58 — MENU X DIRETO / EXPERIÊNCIA DE USO =====
+SOL ALTO: ESTE ADITIVO É PARTE DA MACRO 58, NÃO UMA MISSÃO SEPARADA.
+
+RELATO DO PROPRIETÁRIO
+Criar pasta está escondido em Menu principal > Arquivos e pastas. Ordenar/buscar está em Menu principal > Organização. Para consultar propriedades/tamanho exige navegação adicional. O usuário quer TODAS essas opções diretamente ao apertar X no painel de arquivos, independentemente de haver arquivo selecionado, pasta selecionada, múltiplos itens marcados ou pasta vazia, sem percorrer submenus de categorias.
+
+FATO CONFIRMADO NO CÓDIGO ATUAL (PR28)
+src/app/main.cpp: actionsMenu() é chamado em nav::Action::Context pelo X, mas se contextualCommands(state) estiver vazio apenas escreve "Selecione um arquivo ou pasta" e retorna, sem abrir menu. filesAndFoldersMenu() oferece "Nova pasta" via doMkdir(); organizationMenu() leva ao sortMenu(); doProperties() obtém selection(p), cujo fallback é o item sob o cursor, mesmo se não explicitamente focado. doSpaceAnalyzer() já percorre a pasta do painel ativo.
+ 
+IMPLEMENTAR NA MESMA MACRO 58
+A. Ao apertar X, SEMPRE abrir o menu de ações no painel ativo: mesmo pasta vazia, nenhuma seleção focada, somente cursor padrão, item explicitamente focado, um item marcado ou vários itens marcados.
+B. Comandos SEMPRE disponíveis DIRETAMENTE no primeiro nível do menu X (não dentro de outro submenu categórico): "Nova pasta", "Ordenar e buscar" e "Propriedades". Incluir também "Analisar espaço desta pasta" diretamente se couber com boa legibilidade/paginação; a prioridade são os três primeiros. "Ordenar e buscar" chama diretamente sortMenu() sem passar por Organization; Nova pasta chama doMkdir() no DIRETÓRIO ATUAL DO PAINEL ATIVO, nunca dentro da pasta destacada.
+C. "Propriedades" tem semântica clara: se houver marcações explícitas, propriedades do(s) marcado(s); senão, se houver item com foco/seleção explícita, propriedades do item; senão, "Propriedades da pasta atual" (somatório recursivo, número de arquivos e subpastas, espaço ocupado; integrado ao cache da Macro58). Em pasta vazia deve mostrar total 0 quando concluído corretamente. Se for tecnicamente mais claro, usar dois comandos visíveis "Propriedades do item/seleção" e "Propriedades da pasta atual", com prioridade da pasta atual sempre acessível. NUNCA tratar cursor inicial como seleção explícita, nem aplicar ação destrutiva a um item sem seleção.
+D. Se houver seleção válida, preservar comandos contextuais atuais: copiar, mover, excluir, renomear, compactar/extrair ZIP, selecionar/desmarcar; não alterar regras de confirmação nem permitir operação destrutiva se seleção mudou enquanto menu aberto. Criar pasta/ordenar/propriedades devem funcionar sem seleção. Não exigir seleção para abrir o menu.
+E. Mantém navegação B retornando ao painel/menu anterior, sem sair do app ou apagar marcações/foco inadvertidamente. Menu X legível e paginado/rolável se a lista ficar longa; sem itens escondidos no fim. Atualizar ajuda/rodapé e documentação/README caso descrevam X ou comandos. Manter Menu principal como acesso secundário se útil, mas não exigir navegação por ele. Manter atalhos de outras teclas, FTP e Google Drive.
+F. No painel Drive, Nova pasta continua usando API oficial e permissões atuais; não exibir cálculo recursivo local como se valesse para pastas no Drive. Propriedades sem seleção no Drive devem ter feedback honesto de limitações/metadados. Não alterar OAuth nem cotas. Não iniciar listagens remotas custosas ao apenas abrir X.
+G. Reutilizar doMkdir(), sortMenu(), doProperties(), doSpaceAnalyzer() e componentes de contexto quando possível; evitar duplicação e facilitar manutenção. Preservar estados ao entrar/sair e ao trocar painéis.
+H. REGRESSÕES OBRIGATÓRIAS: menu X em pasta vazia, sem foco, cursor inicial, foco em arquivo/pasta, um/múltiplos marcados, SD/Drive, pasta destino distinta, menu curto/longo/paginação, X→B, X→Nova pasta, X→Ordenar e buscar, X→Propriedades do item, X→Propriedades da pasta atual, X→Analisar espaço, troca de painel, seleção alterada durante diálogo, nenhuma exclusão/movimentação acidental; iconografia/ajuda e FPS. Teste no host antes/depois; compilação REAL dois NROs no CI. Homologação física de X e ordenação/cache juntas no kit privado, somente após autorização específica.
+
+CRITÉRIOS DE ACEITE UX
+No Switch Lite, estando em pasta vazia e apertando X: aparecem Nova pasta, Ordenar e buscar e Propriedades; Nova pasta funciona na pasta atual. Em diretório com itens mas sem seleção explícita, X funciona e Propriedades da pasta atual exibe o total recursivo quando indexado. Com pasta ou arquivo explicitamente selecionado, X exibe também as ações específicas e propriedades pertinentes. Ao escolher Ordenar por tamanho, tamanhos recursivos de subpastas do microSD determinam a ordenação real em ambos sentidos. Nenhuma funcionalidade anterior desaparece.
+
+IMPORTANTE: Nenhum código foi alterado por este aditivo; Work deve IMPLEMENTAR a funcionalidade, não só descrevê-la. Atualizar o Checklist Mestre integral ao concluir e indicar no resultado os testes UX executados.
+===== FIM DO ADITIVO =====
