@@ -56,8 +56,8 @@ def validate_contract(
         and approved_repository.casefold() != SOURCE_REPOSITORY.casefold(),
         "Repositório aprovado inválido ou igual à fonte privada",
     )
-    require(valid_sha(expected_source_commit), "Commit de origem confiável inválido")
-    require(valid_sha(verified_distribution_tag_commit), "Commit de tag verificado inválido")
+    require(valid_sha(expected_source_commit), "SHA do commit de origem confiável inválido")
+    require(valid_sha(verified_distribution_tag_commit), "SHA do commit de tag verificado inválido")
     require(
         manifest.get("schema") == 2 and manifest.get("min_updater") == 3,
         "Novo protocolo exige schema=2 e min_updater=3",
@@ -114,7 +114,7 @@ def validate_contract(
             and 0x4000 <= item["size"] <= MAX_NRO
             and isinstance(item.get("sha256"), str)
             and HEX64.fullmatch(item["sha256"]) is not None,
-            f"URL, tamanho ou SHA-256 inválido para {field}",
+            f"Asset com URL, tamanho ou SHA-256 inválido para {field}",
         )
         local = trusted_binaries.get(name)
         require(
