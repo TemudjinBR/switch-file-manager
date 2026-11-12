@@ -1,0 +1,135 @@
+ENTREGA PRIVADA AUTORIZADA — SWITCH FILE MANAGER 0.10.21 / PR27
+Confirmada pelo GitHub Actions em 2026-11-12T16:12:24Z.
+Artifact ID: 13961398224; nome: SFM-0.10.21-PR27-privado-24h-eccdb07eace2.
+DOWNLOAD AUTENTICADO: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/artifacts/13961398224
+Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892
+Job: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/job/131311183973
+Tamanho do artifact do serviço: 1087363 bytes.
+Digest SHA-256 do invólucro GitHub: sha256:97e6d81cd3ec31fe9aeeb23e8decef6e8dae8081386d94537f6f37b6a914c0d0
+Retenção solicitada: 1 dia; expiração confirmada: 13/11/2026 às 16:12:23 UTC / 13/11/2026 às 13:12:23 (Brasília).
+Repositório PRIVADO confirmado antes do checkout, antes do upload e após o envio.
+Acesso exige conta GitHub com permissão de leitura no repositório; não é link público.
+
+AUTORIZAÇÃO E ESCOPO
+O proprietário autorizou expressamente um artifact privado com retenção de um dia.
+Autorização executada nesta única entrega; não autoriza renovação, segundo upload,
+merge, Release, publicação pública, alteração de main/PRs históricos ou auto-update.
+Nenhuma credencial pessoal, token OAuth, configuração ou dado do proprietário foi
+lido/enviado para compor o kit. O token efêmero do job ficou somente nos gates e
+na infraestrutura do GitHub; os validadores não o gravaram em arquivo, o checkout
+usa persist-credentials=false e nenhum token foi incluído no artifact.
+
+REFERÊNCIAS CONFERIDAS
+PR27 draft/open, HEAD 017d0b86fd512d2b41b57e531b7719535440c5a1; árvore a304916d104a76849821cbc055399fc209275cb6.
+Código efetivamente compilado: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46, merge sintético de teste do PR, mesma árvore.
+Isso NÃO é um merge realizado na main. Main preservada em 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Workflow de entrega: f80dfadc8ce37b91a80fee98bfa32d586da5062a, branch codex/entrega-privada-pr27-20261112.
+Workflow revisável: https://github.com/TemudjinBR/switch-file-manager/blob/f80dfadc8ce37b91a80fee98bfa32d586da5062a/.github/workflows/homologacao-privada-pr27.yml
+O workflow foi o único arquivo adicionado nessa branch auxiliar; código funcional,
+workflows existentes e PR27 não foram alterados. Nenhum PR novo foi aberto.
+
+EXECUÇÃO E VALIDAÇÃO EFETIVAS
+Job kit-privado: success. Dois NROs reais recompilados com devkitPro/libnx.
+445 testes automatizados executados no host do runner com os NROs disponíveis;
+zero dispensas/falhas/erros. Isso não executa os NROs no console físico.
+Pré-voo NRO/ASET/NACP, versão 0.10.21, build v0.10.21-7b87862c2817, ícone oficial, ZIP/CRC,
+manifestos e listas de hashes: aprovados. Hashes bit a bit iguais aos do CI #100.
+Antes do upload, sha256sum conferiu os dois NROs, ZIP de distribuição e kit privado.
+Verificador do kit confirmou commit/build e lista fechada de oito membros.
+Diretório de upload conferido: somente três arquivos regulares, sem links/ocultos.
+Gates de privacidade/referências aprovados duas vezes. API confirmou um único artifact
+para esta execução, não expirado, com expiração de um dia. Digest do serviço
+conferido contra a saída da action de upload.
+Download autenticado e reinspecionado: digest externo, CRC externo/interno, oito membros, recibo, hashes dos dois NROs, NRO/NACP/build e ícone oficial aprovados no executor.
+
+HASHES SHA-256 DOS CONTEÚDOS
+fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545  SwitchFileManager.nro
+b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab  SfmUpdateHelper.nro
+55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768  SwitchFileManager-v0.10.21.zip
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+O hash do invólucro do serviço é distinto do hash do kit interno acima.
+Conferir origem por este documento/run autenticado; checksum junto do pacote,
+isoladamente, não prova autenticidade.
+
+CONTEÚDO EXATO DO ARTIFACT EXTERNO
+SFM-homologacao-eccdb07eace2.zip
+SFM-homologacao-eccdb07eace2.zip.sha256
+VALIDACAO_PRIVADA.txt
+O relatório VALIDACAO_PRIVADA descreve o instante pré-upload; a mensagem de que a
+distribuição ainda não ocorreu naquele arquivo não substitui este recibo posterior.
+
+CONTEÚDO EXATO DO KIT INTERNO (8 MEMBROS)
+switch/SwitchFileManager/SwitchFileManager.nro
+switch/SwitchFileManager/SfmUpdateHelper.nro
+LEIA-ME.txt
+manifest.json
+RECIBO_PRIVADO.json
+INSTALACAO_PRIVADA.txt
+CHECKLIST_HOMOLOGACAO_MACRO_56.txt
+SHA256SUMS
+Nenhum update.json, google.json, token.txt, arquivo pessoal ou fonte .git foi incluído.
+O recibo marca experimental/public_publication=false/validação física pendente.
+
+CONTROLES E DIFERENÇA DO PLANO PRELIMINAR
+O conector não oferecia dispatch; a tentativa direta à API a partir do executor
+falhou no túnel do proxy com 403, antes de resposta da API GitHub. Isso não prova
+insuficiência das credenciais. Não alteramos política de rede nem contornamos proxy.
+Foi usado push normal via conector autorizado em uma branch exclusiva: apenas
+um nome de branch/caminho permitido, pai esperado, proprietário, run_number=1 e
+run_attempt=1. Repetições não passam pelo gate; não há manual/schedule/pull_request.
+Permissões read para contents/actions/pull-requests; actions oficiais fixadas em SHA;
+SDK fixado em digest; sem overwrite ou upload em falha. Retenção um dia.
+Actionlint/sintaxe e 12 cenários simulados do gate aprovados antes do push.
+Nada foi alterado nas branches de PRs históricos, na main, em permissões de
+administração, proteção, tags, Releases ou canais do atualizador.
+
+ESTADO REMANESCENTE
+Homologação física deste build: PENDENTE. Usar M56-A..G do kit com dados fictícios.
+Testes físicos antigos #6 (tamanho) e #19 (FTP): SUSPENSOS, não contados como aprovados.
+Main segue sem proteção; Issue13 bloqueio P0 e Issue14 histórica permanecem pendentes.
+Depois da homologação, registrar resultados reais no Checklist Mestre. Esta entrega
+não aprova integração, produção ou Release. Uma nova entrega após expirar exige
+autorização específica, pois esta autorização cobre somente um artifact.
+
+SWITCH FILE MANAGER 0.10.21 — INSTALAÇÃO PRIVADA PELO ANDROID
+Pacote referente ao PR27. Build esperado: v0.10.21-7b87862c2817.
+Sem uso de computador, FTP do SFM, atualização automática ou auxiliar executado manualmente.
+
+1. No navegador Android, entre na sua conta GitHub com acesso ao repositório privado.
+   Abra o link do artifact informado na entrega e baixe antes do vencimento.
+   Se a interface móvel ocultar Artifacts, use Versão para computador no navegador.
+2. Extraia o ZIP baixado pelo GitHub em uma pasta nova no telefone. Dentro haverá
+   SFM-homologacao-eccdb07eace2.zip, seu .zip.sha256 e VALIDACAO_PRIVADA.txt.
+   Extraia também esse ZIP interno. Ele contém a pasta switch e os documentos do kit.
+   Nenhum arquivo de configuração pessoal é distribuído. Se ocorrer erro de extração,
+   não copie arquivos incompletos para o cartão.
+3. Feche o SFM e DESLIGUE completamente o Nintendo Switch antes de remover o microSD.
+   Ligue o cartão ao Android com leitor microSD/USB-C OTG compatível.
+   Se o Android pedir para formatar o cartão, cancele. Não formate.
+4. No cartão, abra switch/SwitchFileManager/. Faça uma cópia dos dois NROs antigos,
+   se existirem, para uma pasta de backup separada no telefone.
+5. Da pasta extraída no telefone, copie SOMENTE estes dois arquivos para os mesmos
+   caminhos do cartão, substituindo apenas esses dois NROs:
+     switch/SwitchFileManager/SwitchFileManager.nro
+     switch/SwitchFileManager/SfmUpdateHelper.nro
+   Se a pasta canônica ainda não existir, crie-a; não renomeie nem apague pastas legadas.
+   Mescle a pasta existente, nunca escolha apagar/substituir a pasta inteira.
+6. Preserve todos os demais arquivos e diretórios, incluindo google.json, token.txt,
+   config, logs, downloads, favoritos, históricos, backups e caminhos legados
+   switch/Switch File Manager/ e switch/switch-manager/.
+   Não copie update.json, não altere canais e não inicie SfmUpdateHelper diretamente.
+7. Ejete o leitor pelo Android, recoloque o microSD no Switch ainda desligado e ligue.
+   Abra o SFM pelo Homebrew Menu. No menu Sobre/diagnósticos, confirme:
+     versão 0.10.21; build v0.10.21-7b87862c2817;
+     NRO sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+   Se houver ícones duplicados, confirme o caminho do executável aberto; não apague
+   cópias legadas automaticamente e não homologue uma cópia com build anterior.
+8. Use CHECKLIST_HOMOLOGACAO_MACRO_56.txt do kit, somente com dados fictícios.
+   Testes físicos antigos #6 (ordenação por tamanho) e #19 (FTP) continuam SUSPENSOS.
+   Nenhum resultado físico foi aprovado pelo CI. Registre Funcionou/Não funcionou.
+
+SHA-256 esperado do ZIP INTERNO:
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb
+O serviço GitHub envolve o kit em outro ZIP; o hash externo do artifact é diferente.
+As verificações prévias completas e o recibo do serviço constam do Checklist Mestre.
+

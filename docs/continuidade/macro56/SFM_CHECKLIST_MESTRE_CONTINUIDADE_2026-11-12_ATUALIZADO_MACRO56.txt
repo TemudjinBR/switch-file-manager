@@ -1,3 +1,55 @@
+SWITCH FILE MANAGER — CHECKLIST MESTRE ATUALIZADO APÓS ENTREGA PRIVADA
+12/11/2026 — autorização efetivamente executada. Esforço Sol ALTO; consumo ALTO.
+
+[CONFIRMADO] UM artifact PRIVADO criado no GitHub Actions, retenção de 1 dia.
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/artifacts/13961398224
+Run aprovado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892
+Artifact ID 13961398224; 1087363 bytes.
+Expira: 13/11/2026 às 16:12:23 UTC / 13/11/2026 às 13:12:23 (Brasília).
+Nome: SFM-0.10.21-PR27-privado-24h-eccdb07eace2.
+Digest do invólucro: sha256:97e6d81cd3ec31fe9aeeb23e8decef6e8dae8081386d94537f6f37b6a914c0d0.
+[CONFIRMADO] Repo privado antes e após upload; um único artifact, não expirado.
+[CONFIRMADO] Dois NROs recompilados; 445 testes com NROs disponíveis, zero dispensas,
+falhas ou erros; pré-voo/kit e os quatro hashes fixados iguais aos do CI #100.
+[CONFIRMADO] Download autenticado e reinspecionado: digest externo, CRC externo/interno, oito membros, recibo, hashes dos dois NROs, NRO/NACP/build e ícone oficial aprovados no executor.
+[CONFIRMADO] Conteúdo fechado: três arquivos externos; oito membros no kit; sem
+credenciais, dados pessoais ou update.json. Sem ativação do atualizador.
+[PRESERVADO] PR27 HEAD 017d0b86fd512d2b41b57e531b7719535440c5a1, draft/open; main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Source compilado eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; árvore a304916d104a76849821cbc055399fc209275cb6; build v0.10.21-7b87862c2817.
+Workflow auxiliar f80dfadc8ce37b91a80fee98bfa32d586da5062a; um push restrito, sem PR, read-only e bloqueio de repetição.
+Código, main e PRs históricos intactos nesta entrega. Sem merge, Release, tags
+ou publicação pública. Branch documental atualizada por avanço normal, sem CI.
+
+SHA-256 DO KIT INTERNO
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Principal: fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545
+Auxiliar: b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab
+ZIP base: 55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768
+
+INSTALAÇÃO ANDROID — RESUMO
+Baixar autenticado antes do vencimento. Extrair ZIP externo e ZIP interno no telefone.
+Sair do SFM, desligar completamente o Switch e conectar microSD ao Android por leitor OTG.
+Fazer backup dos NROs anteriores e substituir SOMENTE os dois arquivos em
+switch/SwitchFileManager/. Não substituir a pasta inteira, não formatar, não apagar
+config, tokens, favoritos, históricos, logs, downloads, backups ou diretórios legados.
+Ejetar pelo Android, recolocar com Switch desligado, ligar e conferir build/caminho
+no Sobre. Roteiro completo e recibo em ENTREGA_PRIVADA_PR27_2026-11-12.txt.
+
+PENDÊNCIAS REAIS / PRÓXIMO PASSO
+O proprietário deve baixar dentro do prazo e homologar M56-A..G no Switch Lite,
+com dados fictícios e registro Funcionou/Não funcionou, comentários/imagens sem segredos.
+Testes antigos #6 e #19 continuam SUSPENSOS. Nenhum teste físico executado nesta missão.
+A proteção da main/P0 Issue13 e histórico Issue14 continuam pendentes; sem nova
+auditoria administrativa, compra de plano ou alteração de visibilidade.
+A autorização de UM artifact foi consumida: não autoriza segunda criação,
+renovação automática ou execução posterior de upload. Após expirar, este link
+não terá mais binário disponível. Não usar relatórios antigos como aprovação nova.
+Manter PR27 draft e todas as restrições de merge/Release/publicação pública/auto-update.
+Atualizar e entregar este TXT após cada evolução, preservando decisões anteriores.
+
+===== REGISTRO ANTERIOR DA MACRO56 — INTEGRAL, ANTES DA AUTORIZAÇÃO/UPLOAD =====
+As pendências antigas de autorização e disponibilização abaixo foram resolvidas
+APENAS pela entrega única confirmada acima; limites técnicos/físicos permanecem.
 SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
 ATUALIZADO APÓS MACRO 56 — 12/11/2026
 Estado real: código em PR27; testes/build aprovados; pacote preparado sem distribuição.

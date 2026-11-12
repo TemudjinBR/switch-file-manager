@@ -1,14 +1,14 @@
-SWITCH FILE MANAGER — ÍNDICE DOCUMENTAL MACRO56
-Branch privada: codex/macro56-checklist-homologacao. Sem PR ou upload binário.
-Commit pai funcional: 017d0b86fd512d2b41b57e531b7719535440c5a1
-Esta entrega documental não modifica main nem o HEAD do PR27.
-Download: abrir cada TXT autenticado no GitHub e usar Raw/Download raw file.
-Também é possível usar /raw/<SHA-do-commit-documental>/docs/continuidade/macro56/<arquivo>.
+SWITCH FILE MANAGER — ÍNDICE MACRO56 APÓS ENTREGA PRIVADA AUTORIZADA
+Esta branch continua exclusivamente documental; não contém binários.
+Artifact privado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/artifacts/13961398224
+Expiração: 13/11/2026 às 16:12:23 UTC / 13/11/2026 às 13:12:23 (Brasília).
 
-SFM_CHECKLIST_MESTRE_CONTINUIDADE_2026-11-12_ATUALIZADO_MACRO56.txt
-RELATORIO_MACRO_56_0.10.21.txt
-PROPOSTA_ENTREGA_PRIVADA_MACRO_56.txt
-SHA256SUMS.txt — hashes SHA-256 dos três documentos e deste índice; não de si mesmo.
+SFM_CHECKLIST_MESTRE_CONTINUIDADE_2026-11-12_ATUALIZADO_MACRO56.txt — estado atual.
+ENTREGA_PRIVADA_PR27_2026-11-12.txt — recibo, hashes, escopo e instalação Android.
+RELATORIO_MACRO_56_0.10.21.txt — relatório anterior à autorização, preservado.
+PROPOSTA_ENTREGA_PRIVADA_MACRO_56.txt — proposta histórica; método final no recibo.
+SHA256SUMS.txt — integridade dos quatro documentos e deste índice, sem autorreferência.
 
-Binários: NÃO disponíveis nesta branch. A proposta ainda depende de autorização.
-Registros de CI autenticados: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497
+Abrir autenticado no GitHub e usar Raw/Download raw file. O endereço permanente
+usa /raw/<SHA-do-commit-documental>/docs/continuidade/macro56/<nome-do-arquivo>.
+Sem novo PR, CI documental, merge, Release ou publicação pública.
