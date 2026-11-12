@@ -916,3 +916,10 @@ FrontendTests.test_x58_refresh_external_index = _refresh58
 
 def _cancel58(self):self.run_case("x58-cancel")
 FrontendTests.test_x58_cancel_before_first_scan_is_preserved = _cancel58
+
+
+def _cache58_operations(self):
+    with tempfile.TemporaryDirectory(prefix="sfm-cache58-operations-") as directory:
+        (Path(directory)/"sdmc:/fixtures").mkdir(parents=True)
+        subprocess.run([str(self.binary),"cache58-operations"],cwd=directory,check=True,timeout=30)
+FrontendTests.test_cache58_copy_move_rename_delete_zip_external_refresh_and_panels = _cache58_operations

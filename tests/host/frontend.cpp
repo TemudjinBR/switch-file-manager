@@ -151,7 +151,32 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if(mode=="x58-changed") {
+    if(mode=="cache58-operations") {
+        const std::string root="sdmc:/fixtures/cache58",source=root+"/source",destination=root+"/destination";
+        assert(mkdir(root.c_str(),0777)==0&&mkdir(source.c_str(),0777)==0&&mkdir(destination.c_str(),0777)==0);
+        std::ofstream(source+"/data.bin",std::ios::binary)<<"1234567";
+        panes[0].path=source;panes[1].path=destination;assert(panes[0].reload()&&panes[1].reload());
+        auto check=[&](uint64_t expected){auto cold=g_treeIndex.get(root);assert(cold.state==sfm::storage::TreeState::Valid&&!cold.cached&&cold.bytes==expected);assert(g_treeIndex.get(root).cached);};
+        auto input=[](){host_input::reset();host_input::frames.assign(200,0);};
+        check(7);
+        panes[0].marks={"data.bin"};input();doCopyMove(false);check(14);
+        assert(pathExists(source+"/data.bin")&&pathExists(destination+"/data.bin"));
+        active=1;panes[1].marks={"data.bin"};input();host_input::text="renamed.bin";doRename();check(14);
+        assert(pathExists(destination+"/renamed.bin")&&!pathExists(destination+"/data.bin"));
+        active=0;panes[0].marks={"data.bin"};input();doCopyMove(true);check(14);
+        assert(!pathExists(source+"/data.bin")&&pathExists(destination+"/data.bin"));
+        active=1;panes[1].marks={"renamed.bin"};host_input::reset();host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),200,0);doDelete();check(7);
+        assert(!pathExists(destination+"/renamed.bin")&&pathExists(destination+"/data.bin"));
+        panes[1].marks={"data.bin"};input();doCompressZip(0);
+        struct stat compressed{};assert(stat((destination+"/data.zip").c_str(),&compressed)==0);const uint64_t packed=uint64_t(compressed.st_size);check(7+packed);
+        input();assert(doExtractZip(destination+"/data.zip",source));check(14+packed);
+        assert(pathExists(source+"/data/data.bin"));
+        // Simulação de DBI: alteração externa real, seguida da ação manual X.
+        std::ofstream(destination+"/data.bin",std::ios::binary|std::ios::app)<<"external";
+        assert(g_treeIndex.get(root).cached);host_input::reset();for(int n=0;n<4;++n)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),200,0);actionsMenu();check(22+packed);
+        input();host_input::frames[0]=HidNpadButton_B;wifiMenu();check(22+packed);assert(!wifi::running());
+        dispatch(nav::Action::Pane);check(22+packed);
+    } else if(mode=="x58-changed") {
         panes[0].contextFocused=true;panes[0].marks={"Beta.bin"};
         host_input::reset();for(int n=0;n<9;++n)host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),60,0);host_input::tap(HidNpadButton_A);
