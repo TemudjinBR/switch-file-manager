@@ -41,6 +41,7 @@ def validate_contract(
     expected_source_commit: str,
     expected_build: str,
     verified_distribution_tag_commit: str,
+    trusted_binaries: dict,
     public_repository_confirmed: bool = False,
 ) -> dict:
     """Validação offline; nenhum resultado deste método autoriza uma Release."""
@@ -97,6 +98,11 @@ def validate_contract(
         "Notas inválidas",
     )
 
+    require(
+        isinstance(trusted_binaries, dict)
+        and set(trusted_binaries) == {APP_NAME, HELPER_NAME},
+        "Evidência local independente dos dois NROs obrigatória",
+    )
     download = f"https://github.com/{approved_repository}/releases/download/{tag}/"
     assets = {}
     for field, name in (("app", APP_NAME), ("helper", HELPER_NAME)):
@@ -109,6 +115,14 @@ def validate_contract(
             and isinstance(item.get("sha256"), str)
             and HEX64.fullmatch(item["sha256"]) is not None,
             f"URL, tamanho ou SHA-256 inválido para {field}",
+        )
+        local = trusted_binaries.get(name)
+        require(
+            isinstance(local, dict)
+            and type(local.get("size")) is int
+            and local["size"] == item["size"]
+            and local.get("sha256") == item["sha256"],
+            "Hash ou tamanho do NRO local diverge do manifesto: " + name,
         )
         assets[name] = item
 
