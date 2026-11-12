@@ -1195,12 +1195,18 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     g_pName = baseName(zipPath);
     tickProgress(true);
     int skipped = 0;
-    bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped);
+    bool destinationCreated = false;
+    bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped, &destinationCreated);
     std::string err = zx::lastError();
-    if (!ok) removeTree(dest);
+    if (!ok && destinationCreated) {
+        // Não apagar recursivamente: pode haver itens concluídos ou dados de outro produtor.
+        // rmdir só remove a raiz se estiver vazia; arquivos nunca são apagados aqui.
+        if (rmdir(dest.c_str()) != 0)
+            err += " Pasta parcial preservada em: " + dest;
+    }
     reloadBoth();
     if (ok) focusOn(destParent, baseName(dest));
-    if (!ok) message(g_cancel ? "Cancelado" : "Erro ao extrair", wrapText(g_cancel ? std::string("A extração foi cancelada.") : err, 52));
+    if (!ok) message(g_cancel ? "Cancelado" : "Erro ao extrair", wrapText(g_cancel ? std::string("A extração foi cancelada. ") + err : err, 52));
     else if (skipped > 0)
         message("Concluído", std::to_string(skipped) + " item(ns) foram ignorados\n(caminho inseguro, senha ou formato não suportado).");    return ok;
 }

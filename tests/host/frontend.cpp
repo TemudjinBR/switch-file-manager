@@ -7,6 +7,20 @@
 #include <fstream>
 #include <iostream>
 #include <thread>
+// Simula outro produtor criando o destino entre uniqueName e mkdir da extração.
+static bool zipRootRace = false;
+extern "C" int __real_mkdir(const char*, mode_t);
+extern "C" int __wrap_mkdir(const char* path, mode_t mode) {
+    if (zipRootRace && std::string(path) == "sdmc:/fixtures/entrada") {
+        zipRootRace = false;
+        const int result = __real_mkdir(path, mode);
+        assert(result == 0);
+        std::ofstream(std::string(path) + "/pessoal.txt") << "preservar";
+        errno = EEXIST;
+        return -1;
+    }
+    return __real_mkdir(path, mode);
+}
 namespace sfm::ui {
 bool initialize() { return initializePreview("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); }
 } // namespace sfm::ui
@@ -36,7 +50,19 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode.rfind("ux21-navigation",0)==0) {
+    if (mode == "zip-root-race") {
+        zipRootRace = true;
+        host_input::frames.assign(30, 0);
+        assert(!doExtractZip("sdmc:/fixtures/entrada.zip", "sdmc:/fixtures"));
+        assert(!zipRootRace && pathExists("sdmc:/fixtures/entrada/pessoal.txt"));
+        std::ifstream f("sdmc:/fixtures/entrada/pessoal.txt");
+        std::string value; f >> value; assert(value == "preservar");
+    } else if (mode == "zip-partial-preserve") {
+        host_input::frames.assign(30, 0);
+        assert(!doExtractZip("sdmc:/fixtures/entrada.zip", "sdmc:/fixtures"));
+        assert(pathExists("sdmc:/fixtures/entrada/concluido.txt"));
+        assert(!pathExists("sdmc:/fixtures/entrada/corrompido.txt"));
+    } else if (mode.rfind("ux21-navigation",0)==0) {
         gd::testDir="legacy";gd::testPort=atoi(argv[2]);
         assert(gd::netInit() && gd::loadSavedLogin());
         host_input::frames.assign(10000,0);

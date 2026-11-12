@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import os
 import json
+import zipfile
 import threading
 from urllib.parse import urlsplit, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -100,7 +101,7 @@ class FrontendTests(unittest.TestCase):
                 ],
                 *[str(ROOT / p) for p in files],
                 str(obj),
-                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat",
+                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
                 "-o",
                 str(cls.binary),
             ],
@@ -801,3 +802,36 @@ class FrontendTests(unittest.TestCase):
 
     def test_blocked_migration_requires_notice_and_does_not_start_drive(self):
         self.run_case("ux21-startup-blocked")
+
+
+    def test_zip_destination_race_preserves_personal_folder_in_actual_ui(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-zip-ui-") as directory:
+            folder = Path(directory) / "sdmc:/fixtures"
+            folder.mkdir(parents=True)
+            with zipfile.ZipFile(folder / "entrada.zip", "w") as z:
+                z.writestr("novo.txt", b"nao-publicar")
+            subprocess.run([str(self.binary), "zip-root-race"], cwd=directory, check=True, timeout=20)
+            self.assertEqual((folder / "entrada/pessoal.txt").read_text(), "preservar")
+            self.assertFalse((folder / "entrada/novo.txt").exists())
+
+
+    def test_zip_failed_crc_preserves_completed_files_in_actual_ui(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-zip-partial-") as directory:
+            folder = Path(directory) / "sdmc:/fixtures"
+            folder.mkdir(parents=True)
+            archive = folder / "entrada.zip"
+            with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as z:
+                z.writestr("concluido.txt", b"concluido-intacto")
+                z.writestr("corrompido.txt", b"conteudo-corrompido")
+            with zipfile.ZipFile(archive) as z:
+                entry = z.getinfo("corrompido.txt")
+            raw = bytearray(archive.read_bytes())
+            offset = entry.header_offset
+            name_size = int.from_bytes(raw[offset+26:offset+28], "little")
+            extra_size = int.from_bytes(raw[offset+28:offset+30], "little")
+            raw[offset+30+name_size+extra_size] ^= 1
+            archive.write_bytes(raw)
+            subprocess.run([str(self.binary), "zip-partial-preserve"], cwd=directory, check=True, timeout=20)
+            self.assertEqual((folder / "entrada/concluido.txt").read_bytes(), b"concluido-intacto")
+            self.assertFalse((folder / "entrada/corrompido.txt").exists())
+            self.assertEqual(archive.read_bytes(), raw)
