@@ -1,5 +1,5 @@
 #include "updates/update_core.h"
-#include "updates/release_origin.h"
+#include "release_origin.h"
 #include "security/sha256.h"
 #include <algorithm>
 #include <array>
