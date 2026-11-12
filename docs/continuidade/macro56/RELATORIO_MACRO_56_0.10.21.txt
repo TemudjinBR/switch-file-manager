@@ -1,0 +1,113 @@
+SWITCH FILE MANAGER — RELATÓRIO REAL DA MISSÃO MACRO 56
+Data: 12/11/2026. Esforço informado: Sol ALTO; cota qualitativa ALTA.
+Resultado: implementação/testes/build concluídos; distribuição binária NÃO executada.
+
+REFERÊNCIAS
+Repo PRIVADO: https://github.com/TemudjinBR/switch-file-manager
+PR27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft, aberto, não merged.
+HEAD anterior a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc
+HEAD novo 017d0b86fd512d2b41b57e531b7719535440c5a1; árvore a304916d104a76849821cbc055399fc209275cb6.
+Pai do novo commit: HEAD anterior. Push normal, sem force/rebase.
+PR26 preservado em d16d7f27256a679e0f90883cd1047d370114ec8d.
+Main preservada em 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, protected=false.
+Commit efetivamente compilado no checkout de CI: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; mesma árvore do HEAD.
+É o merge sintético refs/pull/27/merge criado para testar, sem integração na main.
+
+CAUSA REPRODUZIDA NO HOST E CORREÇÃO
+A limpeza incondicional por pathname após cancelamento podia apagar um arquivo
+substituto criado por outro produtor no lugar do destino aberto pela tarefa ZIP.
+Dois testes de troca de destino (compactação/extração) reproduziram exclusão indevida
+na revisão anterior. Um terceiro reproduziu exclusão sem identidade útil de arquivo.
+Vermelho: 24 testes do módulo, 2 erros de arquivo ausente + 1 falha.
+Verde: os mesmos 24 testes aprovados depois da correção, sem dispensas.
+
+Capturamos identidade fstat do arquivo criado exclusivamente. A limpeza só tenta
+remover um caminho regular com dispositivo/inode compatíveis. Se fsdev não fornecer
+identidade útil ou o caminho tiver mudado, preserva o parcial/substituto e informa.
+A falha de preparação do iterador ZIP agora encerra com erro, em vez de ignorar
+silenciosamente o item. Erros de leitura/CRC/finalização permanecem tratados.
+Criação exclusiva, dois painéis e caminhos/credenciais existentes foram preservados.
+
+LIMITES REAIS DA CORREÇÃO
+Host POSIX não comprova comportamento físico libnx/FAT32/exFAT. Ainda existe uma
+janela entre lstat e remoção; não há garantia de atomicidade contra alteração externa
+hostil contínua. Em fsdev com identidade zero, um ZIP parcial pode ficar no SD com
+aviso: não tratá-lo como completo. Não há rollback integral nem retomada automática
+de ZIP. Nenhuma corrida será provocada em arquivos pessoais no console.
+
+TESTES E BUILD
+Local final: python3 tests/run.py — 445 coletados, 442 executados, 3 dispensas
+por ausência dos binários reais, 0 falhas, 0 erros; 202,608 segundos.
+Execução local preliminar de 443 casos não foi usada como gate final: após concluir
+os dez testes do kit, repetimos a suíte final de 445 sobre as fontes congeladas.
+CI host: 445 coletados, 442 executados,
+3 dispensas binárias; nenhuma falha/erro.
+CI no contêiner devkitPro com ambos os NROs disponíveis: 445 executados, zero dispensas/falhas/erros.
+Treze testes novos desde Macro55: três de limpeza ZIP e dez de kit offline.
+A suíte executa Python e C++ no host do runner; os NROs são validados como binários,
+não executados no Nintendo Switch.
+Os testes do kit usam fixtures de formato, explicitamente sem alegar que elas sejam
+NROs executáveis compilados; a validação de build real ocorreu separadamente no CI.
+Sintaxe shell, git diff --check, inventário 241 pontos/159 chamadas e documentação
+(56 Markdown ativos) aprovados. Workflows seguem byte a byte intactos, contents: read,
+sem upload. Não se alegou nova execução de actionlint nesta missão.
+
+CI #100: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297303864
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297379509
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131299563204
+Pré-voo: APROVADO, dois NROs reais, segmentos NRO/ASET, NACP 0.10.21, build
+v0.10.21-7b87862c2817, ícone oficial em ambos, conteúdo/CRC do ZIP, hashes/manifestos,
+update.json inerte e lista de distribuição. Fonte/build não foram alterados pelo preparo.
+Kit privado gerado/verificado no runner depois do pré-voo e dos testes: APROVADO.
+Artifacts da execução: 0 (API relida). Nenhuma retenção de binário.
+
+HASHES SHA-256 REAIS (não são hashes das fixtures)
+fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545  SwitchFileManager.nro
+b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab  SfmUpdateHelper.nro
+55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768  SwitchFileManager-v0.10.21.zip
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Tamanhos NRO: principal 1533656 bytes; auxiliar 501464 bytes.
+ZIP de distribuição: 1083952 bytes.
+
+ENTREGA PRIVADA
+Ferramenta tools/qa/private_homologation.py implementada e chamada pelo ci_build.sh,
+offline, sem rede/upload/instalação. Rejeita corrupção, caminho extra/duplicado,
+symlink, segredo extra em dist, hash externo incorreto e recibo incompatível.
+Confere os dois NROs contra recibo/manifesto/build/NACP/ícone. Limites de leitura e
+criação exclusiva do diretório evitam sobrescrever uma preparação anterior.
+Os oito membros fechados não incluem credenciais nem update.json.
+A proposta exata de entrega privada acompanha este relatório. Ela NÃO foi ativada;
+o checklist exige autorização antes da distribuição efetiva. Após autorização,
+executor faz a nova compilação e entrega, sem transferir tarefas técnicas ao dono.
+
+ARQUIVOS DE IMPLEMENTAÇÃO ALTERADOS (9)
+docs/CHECKLIST_HOMOLOGACAO_MACRO_56.txt
+docs/ZIP.md
+scripts/ci_build.sh
+src/archives/zipx.cpp
+tests/host/archive_faults.cpp
+tests/host/modules.cpp
+tests/test_modules.py
+tests/test_private_homologation.py
+tools/qa/private_homologation.py
+Nenhum workflow, VERSION, logotipo, OAuth, canal de atualização ou protocolo alterado.
+
+PRESERVAÇÃO / BLOQUEIOS
+Sem merge, Release, tag, publicação pública, upload binário, alteração da main ou
+PRs históricos. PR27 atualizado; documentação final em branch privada separada,
+sem PR nem gatilho automático de CI. PR15 permanece fechado/merged por ancestralidade.
+Issue13/proteção main continua bloqueio P0: protected=false, restrições 403 já
+documentadas; não repetimos tentativas administrativas nem mudamos plano/visibilidade.
+Issue14 de histórico continua aberta. Última Release v0.10.7 preservada.
+Docker local sem espaço (~19 MiB), SDK indisponível diretamente: não executamos
+build local que criaria camadas/copias arriscadas; compilação real foi feita no CI.
+Não houve teste físico nesta missão. Cenários físicos anteriores da 0.10.21 aprovados
+não constituem aprovação das mudanças ZIP das Macros55/56.
+Testes físicos antigos #6 e #19 permanecem SUSPENSOS, nunca contados como aprovados.
+
+PRÓXIMO PASSO
+Autorizar especificamente uma entrega privada autenticada por um dia conforme
+PROPOSTA_ENTREGA_PRIVADA_MACRO_56.txt. Após entrega, preencher o roteiro M56-A..G
+no Switch Lite com Funcionou/Não funcionou, comentários/imagens sem dados pessoais.
+Somente depois avaliar pendências de integração, sem supor autorização de merge/Release.

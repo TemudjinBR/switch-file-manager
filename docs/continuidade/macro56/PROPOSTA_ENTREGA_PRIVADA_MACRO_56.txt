@@ -1,0 +1,83 @@
+SWITCH FILE MANAGER — PROPOSTA CONCRETA DE ENTREGA PRIVADA / MACRO 56
+Estado: PREPARADA, NÃO ATIVADA, NÃO AUTORIZA DISTRIBUIÇÃO.
+Referência técnica: 017d0b86fd512d2b41b57e531b7719535440c5a1; árvore a304916d104a76849821cbc055399fc209275cb6; build v0.10.21-7b87862c2817.
+Compilação homologável pelo CI: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497.
+
+O checklist fornecido exige autorização antes de efetivamente distribuir binários.
+Nenhum arquivo NRO/ZIP foi enviado ao GitHub ou a outro serviço nesta missão.
+O ZIP foi produzido e verificado SOMENTE no workspace efêmero do runner. Como os
+workflows atuais não retêm artifacts, esta execução não oferece download binário.
+Será necessária uma nova compilação para a entrega autorizada. Não existe link
+de binário ativo oculto nesta proposta e o plano não está instalado como workflow.
+
+CANAL PROPOSTO PARA UMA ÚNICA ENTREGA, APÓS AUTORIZAÇÃO ESPECÍFICA
+GitHub Actions artifact do próprio repositório PRIVADO, com retenção de um dia.
+O download exige login e acesso ao repositório. Colaboradores com acesso ao repo
+também podem ter acesso ao artifact; não é um canal exclusivo de uma única pessoa.
+Não usar Release, Git binário, Pages, espelho público, links públicos, updater ou token no chat.
+
+ATIVAÇÃO FUTURA REVISÁVEL (NÃO EXECUTADA)
+1. Revalidar repo privado, main/PR27 nas referências registradas e os quatro
+   workflows. Interromper se houver divergência material; não reutilizar aprovação
+   para outro código. Criar uma branch auxiliar a partir do HEAD acima, sem PR.
+2. Somente após autorização, adicionar nessa auxiliar um workflow manual único,
+   workflow_dispatch, sem push/pull_request/schedule, contents: read e actions: read,
+   persist-credentials: false, timeout de 30 minutos, sem ambientes administrativos.
+   Restringir a execução ao proprietário TemudjinBR e exigir confirmação textual.
+   Validar private=true via API usando apenas token efêmero do próprio job, sem logá-lo.
+   Fixar actions por SHA previamente revisado; não aceitar referência livre de entrada.
+3. Fazer checkout EXATAMENTE do commit compilado eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; verificar árvore a304916d104a76849821cbc055399fc209275cb6.
+   Esse é o merge sintético de teste do PR, não um merge realizado na main.
+   Se não for mais alcançável, interromper e preparar nova referência rastreável;
+   não trocar por latest ou por outro SHA silenciosamente.
+4. Usar o mesmo contêiner devkitPro fixado em digest:
+   devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+   Instalar fonts-dejavu-core conforme o CI aprovado e executar bash scripts/ci_build.sh.
+   Isso compila ambos os NROs, executa os 445 testes com zero dispensas, valida
+   NRO/ASET/NACP, ícone, ZIP/CRC/manifestos e prepara o kit offline.
+5. Conferir novamente o pré-voo e verificar a identidade do kit:
+   python3 tools/qa/private_homologation.py verify \
+     build/qa/homologacao-privada/SFM-homologacao-eccdb07eace2.zip \
+     --expected-commit eccdb07eace25331e09a64ba6f43fd1eb8b4ef46 \
+     --expected-sha256 1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb
+   Comparar hashes dos dois NROs com os abaixo. Se qualquer hash mudar, NÃO enviar:
+   investigar reprodutibilidade/ambiente e registrar a divergência antes de prosseguir.
+6. Somente após todos os gates, enviar via action oficial de artifact fixada em SHA:
+   exclusivamente o ZIP privado validado, seu .zip.sha256 e VALIDACAO_PRIVADA.txt.
+   Lista explícita, sem glob de dist/repositório/logs; if-no-files-found: error;
+   include-hidden-files: false; retention-days: 1. Não enviar arquivos pessoais,
+   update.json, credenciais ou caches. Nenhum upload em falha/always.
+7. Reler artifacts reais, registrar ID, tamanho, digest do invólucro do serviço e URL
+   autenticada. Conferir o ZIP interno com o SHA-256 abaixo; o hash do invólucro
+   do GitHub pode ser diferente e não substitui o hash do ZIP interno.
+8. Fornecer link privado e instruções já incluídas no kit. Não instalar no console,
+   não ativar o atualizador e não registrar homologação física como aprovada.
+
+CONTEÚDO DO KIT JÁ IMPLEMENTADO E VALIDADO
+Dois NROs em seus caminhos SD; LEIA-ME.txt; manifest.json; RECIBO_PRIVADO.json;
+INSTALACAO_PRIVADA.txt; CHECKLIST_HOMOLOGACAO_MACRO_56.txt; SHA256SUMS.
+São oito membros exatos; a lista de hashes cobre os outros sete, sem autorreferência.
+Recibo vincula commit, versão, build, tamanhos/hashes, canal experimental e teste físico pendente.
+Não é schema v2 do atualizador, nem ativa min_updater 3 ou atualização automática.
+
+SHA-256 AUTORITATIVOS REGISTRADOS NO CI
+fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545  SwitchFileManager.nro
+b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab  SfmUpdateHelper.nro
+55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768  SwitchFileManager-v0.10.21.zip
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Um SHA-256 entregue junto de um arquivo não comprova sozinho sua origem: conferir
+por estes documentos privados autenticados e pelo run aprovado antes de abrir/copiar.
+
+INSTALAÇÃO SOMENTE DEPOIS DA ENTREGA AUTORIZADA
+Fechar completamente o SFM. Fazer backup SOMENTE dos dois NROs anteriores.
+Copiar a pasta switch do kit para o SD por meio autorizado, inclusive Android.
+Não tentar substituir o NRO ativo pelo FTP do próprio SFM; não iniciar o auxiliar
+diretamente. Não apagar google.json/token.txt, config, favoritos, históricos,
+downloads, logs ou backups. Conferir build e caminho no menu Sobre/diagnósticos.
+Homologar apenas dados fictícios conforme o roteiro. Os testes físicos antigos
+#6 (ordenação por tamanho) e #19 (FTP) continuam SUSPENSOS.
+
+AUTORIZAÇÃO FUTURA NECESSÁRIA
+Entrega única de artifact PRIVADO, autenticado, com retenção de um dia, do kit acima,
+após nova compilação/revalidação integral. Não inclui merge, main, Release, tags,
+publicação pública, proteção administrativa, updater ou alteração dos PRs históricos.
