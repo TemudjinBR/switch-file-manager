@@ -1,5 +1,6 @@
 #include "network/socket_runtime.h"
 #include "updates/update_core.h"
+#include "updates/release_identity.h"
 #include "updates/update_http.h"
 #include "updates/update_service.h"
 #include "wifi_transfer.h"
@@ -16,6 +17,29 @@ int main(int argc, char **argv) {
     if (argc < 2)
         return 2;
     std::string mode = argv[1], error;
+    if (mode == "release-identity") {
+        const std::string source(40, 'a'), mirror(40, 'b');
+        assert(legacyReleaseIdentityMatches(source, source));
+        assert(!legacyReleaseIdentityMatches(source, mirror));
+        assert(!legacyReleaseIdentityMatches("HEAD", "HEAD"));
+        assert(!legacyReleaseIdentityMatches(std::string(40, '0'), std::string(40, '0')));
+        assert(!mirrorReleaseIdentityMatches(source, mirror, mirror,
+                                             "TemudjinBR/sfm-binaries",
+                                             "TemudjinBR/sfm-binaries", false));
+        assert(!mirrorReleaseIdentityMatches(source, mirror, source,
+                                             "TemudjinBR/sfm-binaries",
+                                             "TemudjinBR/sfm-binaries", true));
+        assert(!mirrorReleaseIdentityMatches(source, mirror, mirror,
+                                             "TemudjinBR/other",
+                                             "TemudjinBR/sfm-binaries", true));
+        assert(!mirrorReleaseIdentityMatches(source, source, source,
+                                             "TemudjinBR/sfm-binaries",
+                                             "TemudjinBR/sfm-binaries", true));
+        assert(mirrorReleaseIdentityMatches(source, mirror, mirror,
+                                            "TemudjinBR/sfm-binaries",
+                                            "TemudjinBR/sfm-binaries", true));
+        return 0;
+    }
     if (mode == "summary-policy") {
         for (auto outcome :
              {Outcome::Never, Outcome::Checking, Outcome::Current, Outcome::Available, Outcome::NoRelease,
