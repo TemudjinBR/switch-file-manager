@@ -835,3 +835,50 @@ class FrontendTests(unittest.TestCase):
             self.assertEqual((folder / "entrada/concluido.txt").read_bytes(), b"concluido-intacto")
             self.assertFalse((folder / "entrada/corrompido.txt").exists())
             self.assertEqual(archive.read_bytes(), raw)
+
+
+# Uma execução unittest por combinação: arquivos, subpastas e lista mista, nos
+# quatro critérios e dois sentidos. O harness aciona menu, renderer e navegação reais.
+def _sort57_case(topology, criterion, descending, fsdev=False):
+    def test(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-sort57-data-") as directory:
+            root=Path(directory)/"sdmc:/fixtures/sort57"
+            root.mkdir(parents=True)
+            if topology != "folders":
+                for name,size,modified in [("alpha.zip",9,100),("Beta.bin",1024,300),("zebra.txt",20,200)]:
+                    (root/name).write_bytes(b"x"*size)
+                    os.utime(root/name,(modified,modified))
+            if topology != "files":
+                for name,modified in [("Alpha.zz",300),("mu.aa",100),("Zulu",200)]:
+                    (root/name).mkdir()
+                    (root/name/"filho.txt").write_bytes(b"fixture preservada")
+                    os.utime(root/name,(modified,modified))
+            before={str(p.relative_to(root)):p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            env=os.environ.copy()
+            if fsdev: env["SFM_TEST_DIR_STAT_ZERO"]="1"
+            subprocess.run([str(self.binary),"sort57-matrix",f"{topology}-{criterion}-{int(descending)}"],cwd=directory,env=env,check=True,timeout=30)
+            self.assertEqual(before,{str(p.relative_to(root)):p.read_bytes() for p in root.rglob("*") if p.is_file()})
+    return test
+
+for _topology in ("files","folders","mixed"):
+    for _criterion,_label in enumerate(("name","size","date","type")):
+        for _descending in (False,True):
+            setattr(FrontendTests,f"test_sort57_{_topology}_{_label}_{'desc' if _descending else 'asc'}",_sort57_case(_topology,_criterion,_descending))
+for _topology in ("folders","mixed"):
+    for _descending in (False,True):
+        setattr(FrontendTests,f"test_sort57_fsdev_zero_date_{_topology}_{'desc' if _descending else 'asc'}",_sort57_case(_topology,2,_descending,True))
+
+
+def _sort57_scroll(self):
+    with tempfile.TemporaryDirectory(prefix="sfm-sort57-scroll-") as directory:
+        root=Path(directory)/"sdmc:/fixtures/sort57"; root.mkdir(parents=True)
+        for n in range(26): (root/f"D{n:02d}").mkdir()
+        env=os.environ.copy(); env["SFM_TEST_DIR_STAT_ZERO"]="1"
+        subprocess.run([str(self.binary),"sort57-scroll"],cwd=directory,env=env,check=True,timeout=30)
+
+
+def _sort57_drive_ties(self):
+    self.run_case("sort57-drive-ties")
+
+FrontendTests.test_sort57_many_folders_keep_focus_scroll_and_marks = _sort57_scroll
+FrontendTests.test_sort57_drive_dates_unknown_and_duplicate_names_keep_ids = _sort57_drive_ties

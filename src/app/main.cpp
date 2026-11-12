@@ -248,7 +248,8 @@ struct Pane {
         std::string text = "arquivos=" + std::to_string(files) + " conhecidos=" + std::to_string(known) +
                            " zeros=" + std::to_string(zero) + " desconhecidos=" + std::to_string(unknown) +
                            " divergentes=" + std::to_string(different);
-        text += "\nPastas primeiro por nome; arquivos por bytes. Desconhecidos no fim.";
+        text += "\nPastas primeiro por nome (" + std::string(sortDesc ? "Z-A" : "A-Z") +
+                "), sem total recursivo; arquivos por bytes. Desconhecidos no fim.";
         text += "\nFoco preservado: posição " + std::to_string(cur + 1) + "; início visível " +
                 std::to_string(scroll + 1) + ".";
         if (details)
@@ -276,6 +277,10 @@ struct Pane {
             if (a.dir != b.dir) return a.dir;
             if (sortMode == 1 && !a.dir && a.sizeKnown != b.sizeKnown)
                 return a.sizeKnown;
+            // fsdev_stat não fornece timestamp de diretórios no libnx 4.12.0.
+            // Não ordenar ausência de data como se fosse uma data real de 1970.
+            if (sortMode == 2 && (a.mtime > 0) != (b.mtime > 0))
+                return a.mtime > 0;
             int r = 0;
             switch (sortMode) {
             case 1:
@@ -283,19 +288,28 @@ struct Pane {
                     r = a.size < b.size ? -1 : 1;
                 break;
             case 2:
-                if (a.mtime != b.mtime)
+                if (a.mtime > 0 && b.mtime > 0 && a.mtime != b.mtime)
                     r = a.mtime < b.mtime ? -1 : 1;
                 break;
             case 3: {
-                std::string ea = extOf(a.name), eb = extOf(b.name);
-                if (ea != eb)
-                    r = ea < eb ? -1 : 1;
+                // Um ponto no nome de uma pasta não a transforma em extensão.
+                if (!a.dir) {
+                    std::string ea = extOf(a.name), eb = extOf(b.name);
+                    if (ea != eb)
+                        r = ea < eb ? -1 : 1;
+                }
                 break;
             }
                 default: r = nameCmp(a, b); break;
             }
-            if (sortDesc) r = -r;
-            if (r == 0) r = nameCmp(a, b);
+            if (r != 0) {
+                if (sortDesc) r = -r;
+            } else {
+                r = nameCmp(a, b);
+                // Pastas também obedecem à direção no fallback. Empates de
+                // arquivos continuam A-Z, preservando o contrato já aprovado.
+                if (a.dir && sortDesc) r = -r;
+            }
             if (!r && a.name != b.name)
                 return a.name < b.name;
             if (!r)
@@ -322,6 +336,22 @@ struct Pane {
         for (auto& e : items)
             if (lower(e.name).find(f) != std::string::npos) keep.push_back(e);
         items.swap(keep);
+    }
+    std::string sortPolicy() const {
+        const std::string order = sortDesc ? "Z-A" : "A-Z";
+        std::string text = "Pastas primeiro; arquivos em grupo separado.";
+        if (sortMode == 1)
+            return text + "\nPastas por nome (" + order + "), sem somar conteúdo."
+                          "\nArquivos por bytes; desconhecidos no fim.";
+        if (sortMode == 3)
+            return text + "\nPastas por nome (" + order + "); arquivos por extensão.";
+        if (sortMode == 2) {
+            unsigned missing = 0;
+            for (const auto &entry : items) missing += entry.dir && entry.mtime <= 0;
+            return text + "\nDatas disponíveis primeiro; sem data no fim."
+                   "\nPastas sem data: " + std::to_string(missing) + "; por nome (" + order + ").";
+        }
+        return text + "\nNome (" + order + ") nos dois grupos.";
     }
     std::string sortLabel() const {
         static const char* nm[] = {"Nome", "Tamanho", "Data", "Tipo"};
@@ -1874,7 +1904,7 @@ static void sortMenu() {
             "Ordenar por tipo", "Inverter a ordem",    "Buscar por nome...",
             "Limpar a busca",   "Atualizar as listas", "Detalhes de tamanhos (somente leitura)"};
         int r = modal("Ordenar e buscar",
-                      "Ordem atual: " + p.sortLabel() + (p.filter.empty() ? "" : "\nBusca: " + p.filter) +
+                      "Ordem atual: " + p.sortLabel() + "\n" + p.sortPolicy() + (p.filter.empty() ? "" : "\nBusca: " + p.filter) +
                           (p.sortMode == 1 ? "\n" + p.sizeSummary() : ""),
                       o, level.selection());
         if (r < 0)
@@ -1904,7 +1934,7 @@ static void sortMenu() {
             message("Diagnóstico de tamanhos", p.path + "\n" + p.sortLabel() + "\n" + p.sizeSummary(true));
         }
 
-        g_lastSort = p.sortLabel() + "; itens=" + std::to_string(p.items.size()) +
+        g_lastSort = p.sortLabel() + "\n" + p.sortPolicy() + "; itens=" + std::to_string(p.items.size()) +
                      "; filtro=" + (p.filter.empty() ? "não" : "sim") +
                      (p.sortMode == 1 ? "\n" + p.sizeSummary() : "");
         g_hint = "Organização aplicada: " + p.sortLabel();

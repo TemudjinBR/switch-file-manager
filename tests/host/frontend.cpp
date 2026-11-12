@@ -46,11 +46,116 @@ static void snapshot(const std::string &path) {
     }
     assert(out.good());
 }
+
+// Macro57: callbacks/renderer reais; fixtures locais ou metadados de API fictícios.
+static void sort57Menu(int criterion, bool descending) {
+    host_input::reset();
+    for (int n = 0; n < criterion; ++n) host_input::tap(HidNpadButton_Down);
+    host_input::tap(HidNpadButton_A);
+    if ((criterion == 1 || criterion == 2) != descending) {
+        for (int n = criterion; n < 4; ++n) host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A);
+    }
+    host_input::tap(HidNpadButton_B);
+    sortMenu();
+}
+static std::vector<std::string> sort57Names(const Pane &pane) {
+    std::vector<std::string> names;
+    for (const auto &entry : pane.items) names.push_back(entry.name);
+    return names;
+}
+static void sort57Matrix(const char *spec) {
+    char topology[16]{}; int criterion = -1, direction = -1;
+    assert(sscanf(spec, "%15[^-]-%d-%d", topology, &criterion, &direction) == 3);
+    assert(criterion >= 0 && criterion < 4 && direction >= 0 && direction < 2);
+    auto &pane = panes[0];
+    pane.path = "sdmc:/fixtures/sort57"; assert(pane.reload());
+    const bool directories = std::string(topology) != "files", files = std::string(topology) != "folders";
+    const std::string focus = directories ? "mu.aa" : "Beta.bin";
+    for (size_t n = 0; n < pane.items.size(); ++n) if (pane.items[n].key == focus) pane.cur = int(n);
+    pane.marks = {focus}; pane.contextFocused = true;
+    panes[1] = pane;
+    const auto inactive = sort57Names(panes[1]);
+    sort57Menu(criterion, direction != 0);
+    std::vector<std::string> expected, folderOrder = {"Alpha.zz", "mu.aa", "Zulu"};
+    if (criterion == 2 && !getenv("SFM_TEST_DIR_STAT_ZERO")) folderOrder = {"mu.aa", "Zulu", "Alpha.zz"};
+    const std::vector<std::vector<std::string>> fileOrders = {
+        {"alpha.zip", "Beta.bin", "zebra.txt"}, {"alpha.zip", "zebra.txt", "Beta.bin"},
+        {"alpha.zip", "zebra.txt", "Beta.bin"}, {"Beta.bin", "zebra.txt", "alpha.zip"}};
+    auto fileOrder = fileOrders[criterion];
+    if (direction) { std::reverse(folderOrder.begin(), folderOrder.end()); std::reverse(fileOrder.begin(), fileOrder.end()); }
+    if (directories) expected.insert(expected.end(), folderOrder.begin(), folderOrder.end());
+    if (files) expected.insert(expected.end(), fileOrder.begin(), fileOrder.end());
+    const auto actual = sort57Names(pane);
+    if (actual != expected) {
+        std::cerr << "sort57 " << spec << "\nEsperado: "; for (const auto &v : expected) std::cerr << v << ' ';
+        std::cerr << "\nObtido: "; for (const auto &v : actual) std::cerr << v << ' '; std::cerr << '\n';
+    }
+    assert(actual == expected);
+    assert(pane.sortMode == criterion && pane.sortDesc == bool(direction));
+    assert(pane.items[pane.cur].key == focus && pane.marks == std::set<std::string>{focus});
+    assert(sort57Names(panes[1]) == inactive && panes[1].sortMode == 0 && !panes[1].sortDesc);
+    clearPreviewText(); drawPane(pane, 28, true);
+    std::vector<std::string> rendered;
+    for (const auto &row : previewText()) if (std::find(expected.begin(), expected.end(), row.original) != expected.end()) rendered.push_back(row.original);
+    assert(rendered == expected);
+    pane.filter = "a"; assert(pane.reload());
+    std::vector<std::string> filtered;
+    for (const auto &name : expected) if (lower(name).find('a') != std::string::npos) filtered.push_back(name);
+    assert(sort57Names(pane) == filtered && pane.sortMode == criterion && pane.sortDesc == bool(direction));
+    pane.filter.clear(); assert(pane.reload(directories ? "Alpha.zz" : "Beta.bin"));
+    assert(sort57Names(pane) == expected);
+    if (directories) {
+        const auto path = pane.path;
+        openCur(); assert(pane.path == path + "/Alpha.zz");
+        assert(pane.sortMode == criterion && pane.sortDesc == bool(direction));
+        goUp(); assert(pane.path == path && sort57Names(pane) == expected);
+        assert(pane.items[pane.cur].key == "Alpha.zz");
+    }
+    assert(sort57Names(panes[1]) == inactive && !g_quit);
+}
+static void sort57Scroll() {
+    auto &pane = panes[0]; pane.path = "sdmc:/fixtures/sort57"; assert(pane.reload());
+    for (size_t n=0;n<pane.items.size();++n) if(pane.items[n].key=="D10") pane.cur=int(n);
+    pane.contextFocused=true; pane.marks={"D02"};
+    for (int criterion=0;criterion<4;++criterion) {
+        sort57Menu(criterion,true);
+        std::vector<std::string> expected;
+        for(int n=25;n>=0;--n) { char name[16]; snprintf(name,sizeof name,"D%02d",n); expected.push_back(name); }
+        assert(sort57Names(pane)==expected && pane.items[pane.cur].key=="D10");
+        assert(pane.cur>=pane.scroll && pane.cur<pane.scroll+ROWS && pane.marks==std::set<std::string>{"D02"});
+        clearPreviewText(); drawPane(pane,28,true);
+        std::vector<std::string> visible;
+        for(const auto &row:previewText()) if(std::find(expected.begin(),expected.end(),row.original)!=expected.end()) visible.push_back(row.original);
+        std::vector<std::string> slice(expected.begin()+pane.scroll, expected.begin()+std::min(int(expected.size()),pane.scroll+ROWS+1));
+        assert(visible==slice);
+    }
+}
+static void sort57DriveTies() {
+    Pane pane; pane.drive=true; pane.sortMode=2;
+    auto add=[&](const char *name,const char *key,bool dir,time_t time) { Entry e; e.name=name;e.key=key;e.id=key;e.dir=dir;e.mtime=time;pane.items.push_back(e); };
+    add("Same","folder-b",true,0); add("Same","folder-a",true,0);
+    add("Known","folder-date",true,100); add("Unknown","file-unknown",false,0); add("Known","file-date",false,200);
+    pane.cur=0; pane.marks={"folder-b"};
+    for(bool descending:{false,true}) {
+        pane.sortDesc=descending; pane.resort();
+        std::vector<std::string> keys; for(const auto &entry:pane.items)keys.push_back(entry.key);
+        assert(keys==std::vector<std::string>({"folder-date","folder-a","folder-b","file-date","file-unknown"}));
+        assert(pane.items[pane.cur].key=="folder-b" && pane.marks==std::set<std::string>{"folder-b"});
+    }
+}
+
 int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if (mode == "zip-root-race") {
+    if (mode == "sort57-matrix") {
+        assert(argc==3); sort57Matrix(argv[2]);
+    } else if (mode == "sort57-scroll") {
+        sort57Scroll();
+    } else if (mode == "sort57-drive-ties") {
+        sort57DriveTies();
+    } else if (mode == "zip-root-race") {
         zipRootRace = true;
         host_input::frames.assign(30, 0);
         assert(!doExtractZip("sdmc:/fixtures/entrada.zip", "sdmc:/fixtures"));
@@ -688,10 +793,10 @@ int main(int argc, char **argv) {
         std::vector<std::string> names;
         for (const auto &item : panes[0].items)
             names.push_back(item.name);
-        std::vector<std::string> expected = {"a-folder", "z-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
+        std::vector<std::string> expected = {"z-folder", "a-folder",  "e-2m.bin", "d-1024.bin", "c-10.bin",
                                              "b-9.bin",  "g-tie.bin", "a-1.bin",  "f-zero.bin"};
         if (mode == "size-unknown")
-            expected = {"a-folder",  "z-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
+            expected = {"z-folder",  "a-folder", "d-1024.bin", "c-10.bin", "b-9.bin",
                         "g-tie.bin", "a-1.bin",  "f-zero.bin", "e-2m.bin"};
         assert(names == expected);
         assert(panes[0].items[panes[0].cur].key == "a-1.bin" && panes[0].marks.empty());
