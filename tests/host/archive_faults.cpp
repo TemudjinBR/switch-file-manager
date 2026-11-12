@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 static bool fired = false;
 static bool fault(const char* stage) {
     const char* value = std::getenv("SFM_ARCHIVE_FAULT");
@@ -48,4 +49,14 @@ extern "C" int __wrap_mkdir(const char* path, mode_t mode) {
     // fsdev usa raiz com barra; não tentar criar o nome de dispositivo "sdmc:".
     if (n && path[n - 1] == ':' && fault("fsdev-root")) { errno = EINVAL; return -1; }
     return __real_mkdir(path, mode);
+}
+
+extern "C" int __real_fstat(int, struct stat*);
+extern "C" int __wrap_fstat(int fd, struct stat* st) {
+    int result = __real_fstat(fd, st);
+    const char* mode = std::getenv("SFM_ARCHIVE_FAULT");
+    if (!result && mode && !std::strcmp(mode, "identity-unavailable")) {
+        st->st_ino = 0; st->st_dev = 0;
+    }
+    return result;
 }

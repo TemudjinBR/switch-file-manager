@@ -19,7 +19,7 @@ class ModuleTests(unittest.TestCase):
                    'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-O2', '-pthread', '-I' + str(ROOT / 'include'),
                         '-I' + str(ROOT / 'third_party/miniz'), *[str(ROOT / p) for p in sources],
-                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir', '-o', str(cls.binary)], check=True, capture_output=True)
+                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat', '-o', str(cls.binary)], check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -219,3 +219,29 @@ class ModuleTests(unittest.TestCase):
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'sdmc:/extraido/dado.txt').read_bytes(), b'na-raiz')
+
+
+    def test_zip_cancel_compress_preserves_replaced_destination(self):
+        source = self.root / 'origem.bin'; source.write_bytes(b'x' * 600000)
+        archive = self.root / 'cancelado.zip'
+        self.run_module('swap-compress', source, archive, success=False)
+        self.assertEqual(archive.read_bytes(), b'pessoal-substituto')
+        self.assertEqual(source.read_bytes(), b'x' * 600000)
+
+    def test_zip_cancel_extract_preserves_replaced_destination(self):
+        archive = self.root / 'dados.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('large.bin', b'x' * 600000)
+        dest = self.root / 'extraido'
+        self.run_module('swap-extract', archive, dest, success=False)
+        self.assertEqual((dest / 'large.bin').read_bytes(), b'pessoal-substituto')
+
+    def test_zip_unknown_fsdev_identity_preserves_partial_on_cancel(self):
+        source = self.root / 'origem.bin'; source.write_bytes(b'x' * 600000)
+        archive = self.root / 'parcial.zip'
+        env = os.environ.copy(); env['SFM_ARCHIVE_FAULT'] = 'identity-unavailable'
+        result = subprocess.run([str(self.binary), 'cancel-compress', str(source), str(archive)],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(archive.exists())
+        self.assertIn('preservado', result.stderr.lower())

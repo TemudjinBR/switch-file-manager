@@ -19,6 +19,14 @@ struct Cancel : zx::Progress {
     bool tick(uint64_t, const char*) override { return false; }
 };
 
+struct ReplaceDuringCancel : zx::Progress {
+    std::string target;
+    bool tick(uint64_t, const char*) override {
+        if (std::rename(target.c_str(), (target + ".detached").c_str()) != 0) return false;
+        std::ofstream(target, std::ios::binary) << "pessoal-substituto";
+        return false;
+    }
+};
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     std::string command = argv[1];
@@ -75,6 +83,15 @@ int main(int argc, char** argv) {
         zx::Info info;
         if (!zx::inspect(argv[2], info)) { std::cerr << zx::lastError(); return 1; }
         std::cout << info.files << ' ' << info.dirs << ' ' << info.totalBytes << '\n'; return 0;
+    }
+    if ((command == "swap-extract" || command == "swap-compress" || command == "cancel-compress") && argc == 4) {
+        ReplaceDuringCancel replace; Cancel cancel;
+        replace.target = command == "swap-extract" ? std::string(argv[3]) + "/large.bin" : argv[3];
+        int skipped = 0;
+        bool ok = command == "swap-extract" ? zx::extract(argv[2], argv[3], &replace, skipped) :
+            zx::compress({argv[2]}, argv[3], 6, command == "cancel-compress" ? static_cast<zx::Progress*>(&cancel) : &replace);
+        if (!ok) std::cerr << zx::lastError();
+        return ok ? 0 : 1;
     }
     if ((command == "extract" || command == "cancel-extract") && argc == 4) {
         int skipped = 0; Cancel cancel;

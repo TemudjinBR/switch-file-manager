@@ -47,3 +47,24 @@ a mensagem também registra essa condição.
 Os testes automatizados usam arquivos temporários, colisões de destino, corrupção
 CRC e falhas POSIX injetadas. Eles não comprovam comportamento de FAT32/exFAT ou
 homologação no Switch Lite; o roteiro físico da Macro 55 deve ser preenchido no console.
+
+
+## Revisão Macro 56 — limpeza de parcial e concorrência
+
+Após falha/cancelamento, a biblioteca compara a identidade do arquivo aberto com
+os dados do caminho antes de removê-lo. Se outro produtor substituir esse caminho,
+o substituto é preservado e a mensagem informa que não foi possível comprovar posse.
+Quando `fstat`/fsdev não fornecem dispositivo e inode úteis, o parcial também é
+preservado, em vez de arriscar apagar um arquivo alheio. Não o trate como ZIP completo.
+Isso reduz a janela de risco; não é bloqueio exclusivo contra alterações externas
+simultâneas nem promessa de atomicidade universal em FAT32/exFAT.
+
+A identidade é usada somente para decidir a limpeza de falhas, sem bloquear a
+extração/compactação normal em sistemas que retornem identidade zero. Testes de
+host simulam troca de caminho durante cancelamento e identidade indisponível;
+eles não autorizam provocar essas corridas no SD do proprietário.
+
+O kit privado de homologação pode ser preparado e verificado com a ferramenta
+`tools/qa/private_homologation.py`; ela é offline, não instala nem envia arquivos.
+O CI gera esse kit somente no workspace efêmero, sem artifact/upload. A distribuição
+privada permanece dependente de autorização específica e não ativa o atualizador.

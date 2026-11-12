@@ -13,3 +13,7 @@ SFM_SOURCE_COMMIT="$(git rev-parse HEAD)" python3 scripts/package.py --channel "
 cat dist/SwitchFileManager.nro.sha256 dist/SfmUpdateHelper.nro.sha256 dist/SwitchFileManager-v*.zip.sha256
 python3 scripts/ci_report.py --log build/qa/tests.log --output build/qa/RELATORIO_SFM.txt
 git diff --exit-code
+
+# Preparação offline apenas; sem upload ou autorização de distribuição.
+python3 tools/qa/private_homologation.py prepare --dist dist --output build/qa/homologacao-privada
+git diff --exit-code

@@ -44,6 +44,29 @@ static bool diskError(const std::string& stage, const std::string& path, int cod
     return false;
 }
 
+// Posse só é comprovável quando o sistema fornece identidade de arquivo útil.
+// fsdev pode retornar zeros: nesse caso preservar o parcial é mais seguro que apagar.
+struct OwnedPath {
+    struct stat identity{};
+    bool known = false;
+    explicit OwnedPath(int fd) {
+        known = fstat(fd, &identity) == 0 && identity.st_dev != 0 && identity.st_ino != 0;
+    }
+};
+static void discardOwned(const std::string& path, const OwnedPath& owned) {
+    struct stat current;
+    if (lstat(path.c_str(), &current) != 0) {
+        if (errno != ENOENT) g_err += " Destino preservado; não foi possível conferir: " + path;
+        return;
+    }
+    if (!owned.known || !S_ISREG(current.st_mode) ||
+        current.st_dev != owned.identity.st_dev || current.st_ino != owned.identity.st_ino) {
+        g_err += " Destino preservado; posse não comprovada ou caminho alterado: " + path;
+        return;
+    }
+    if (remove(path.c_str()) != 0) g_err += " Parcial não removido: " + path;
+}
+
 static bool mkdirs(const std::string& p) {
     size_t start = p.find(":/");
     start = start == std::string::npos ? 1 : start + 2;
@@ -125,16 +148,22 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         // Inclui colisões causadas pela sanitização dos nomes do arquivo ZIP.
         int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
         if (fd < 0) { diskError("criar arquivo extraído", path, errno); ok = false; break; }
+        const OwnedPath owned(fd);
         FILE* f = fdopen(fd, "wb");
         if (!f) {
             const int code = errno;
             close(fd);
-            if (remove(path.c_str()) != 0) g_err = "Arquivo parcial preservado: " + path;
-            else diskError("abrir arquivo extraído", path, code);
+            diskError("abrir arquivo extraído", path, code);
+            discardOwned(path, owned);
             ok = false; break;
         }
         mz_zip_reader_extract_iter_state* it = mz_zip_reader_extract_iter_new(&z, i, 0);
-        if (!it) { fclose(f); remove(path.c_str()); skipped++; continue; }
+        if (!it) {
+            fclose(f);
+            g_err = "Falha ao preparar a leitura do item ZIP: " + comps.back();
+            discardOwned(path, owned);
+            ok = false; break;
+        }
         bool fileOk = true;
         for (;;) {
             size_t got = mz_zip_reader_extract_iter_read(it, buf, BS);
@@ -151,7 +180,7 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         if (fclose(f) != 0) { g_err = "Falha ao fechar o arquivo extraído."; fileOk = false; }
         if (fileOk && !crcOk) { g_err = "O arquivo \"" + comps.back() + "\" está corrompido dentro do ZIP."; fileOk = false; }
         if (!fileOk) {
-            if (remove(path.c_str()) != 0) g_err += " Parcial não removido: " + path;
+            discardOwned(path, owned);
             ok = false;
         }
     }
@@ -250,17 +279,18 @@ bool compress(const std::vector<std::string>& paths, const std::string& zipPath,
     // Abrir exclusivamente evita truncar um ZIP que apareceu após uniqueName().
     int fd = open(zipPath.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0) return diskError("criar ZIP novo", zipPath, errno);
+    const OwnedPath owned(fd);
     FILE* output = fdopen(fd, "wb");
     if (!output) {
         const int code = errno; close(fd);
         diskError("abrir ZIP novo", zipPath, code);
-        if (remove(zipPath.c_str()) != 0) g_err += " Parcial não removido: " + zipPath;
+        discardOwned(zipPath, owned);
         return false;
     }
     if (!mz_zip_writer_init_cfile(&z, output, flags)) {
         fclose(output);
         g_err = "Não foi possível preparar o arquivo ZIP.";
-        if (remove(zipPath.c_str()) != 0) g_err += " Parcial não removido: " + zipPath;
+        discardOwned(zipPath, owned);
         return false;
     }
     bool ok = true;
@@ -272,7 +302,7 @@ bool compress(const std::vector<std::string>& paths, const std::string& zipPath,
     // CFILE não fecha o stream: conferir erros tardios de flush/close explicitamente.
     if (fflush(output) != 0) { diskError("descarregar ZIP", zipPath, errno); ok = false; }
     if (fclose(output) != 0) { diskError("fechar ZIP", zipPath, errno); ok = false; }
-    if (!ok && remove(zipPath.c_str()) != 0) g_err += " Parcial não removido: " + zipPath;
+    if (!ok) discardOwned(zipPath, owned);
     return ok;
 }
 
