@@ -1,0 +1,13 @@
+MISSÃO 49 — REFERÊNCIA EXPERIMENTAL SEGURA
+Data: 11/11/2026 (Brasília)
+Modelo Sol recomendado: Médio — consumo moderado.
+
+Objetivo: eliminar a referência fixa à branch histórica no controlador de distribuição experimental, sem publicar qualquer versão.
+
+Alterações:
+1. scripts/github_distribution.py: exige GITHUB_REF_TYPE=branch e GITHUB_REF_NAME explícita, começando por codex/, com caracteres válidos e sem segmentos suspeitos. Consulta a branch por URL codificada e confere o SHA exato.
+2. tests/test_distribution_controller.py: ajusta o ambiente de teste e cobre ausência de referência, main, tag, caminho suspeito e divergência de SHA.
+
+Restrições: nenhum workflow foi ativado; não há merge, Release, tag, upload de binário, exclusão ou alteração da privacidade. A publicação permanece bloqueada por .github/workflows/experimental.yml.
+
+Validação exigida: CI de segurança, testes e build aprovados. Teste físico no Switch Lite e decisão de distribuição permanecem separados.
