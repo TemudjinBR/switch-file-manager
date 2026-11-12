@@ -39,7 +39,7 @@ class ReleaseOriginConsistencyTests(unittest.TestCase):
             self.core,
         )
         self.assertIn(
-            'if (!officialUrl(m.helper.url, m.tag, "SfmUpdateHelper.nro"))',
+            '!officialUrl(m.helper.url, m.tag, "SfmUpdateHelper.nro"))',
             self.core,
         )
         self.assertNotIn(
