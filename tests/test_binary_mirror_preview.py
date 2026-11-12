@@ -88,6 +88,7 @@ class BinaryMirrorPreviewTests(unittest.TestCase):
             result = self.inspect()
         self.assertEqual(result["result"], "BLOQUEADO_PARA_PUBLICACAO")
         self.assertEqual(result["version"], VERSION)
+        self.assertTrue(any("target_commitish" in blocker for blocker in result["blockers"]))
         self.assertEqual(len(result["files_checked"]), 7)
         self.assertEqual(result["proposed_manifest"]["app"]["url"],
                          f"https://github.com/{DESTINATION}/releases/download/{TAG}/{APP}")
