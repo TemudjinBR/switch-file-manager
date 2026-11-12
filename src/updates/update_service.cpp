@@ -1,4 +1,5 @@
 #include "updates/update_service.h"
+#include "updates/release_identity.h"
 #include "cloud/credential_store.h"
 #include "network/socket_runtime.h"
 #include "sfm_diag.h"
@@ -323,7 +324,7 @@ void Service::work(bool download) {
                     } else if (read(manifestUrl, 32768, text) &&
                                parseManifest(text, p.channel, result.available, error) &&
                                result.available.tag == tag &&
-                               chosen.str("target_commitish") == result.available.commit) {
+                               legacyReleaseIdentityMatches(result.available.commit, chosen.str("target_commitish"))) {
                         bool app = false, helper = false;
                         for (const auto &asset : chosen.get("assets").array) {
                             if (asset.str("browser_download_url") == result.available.app.url &&
