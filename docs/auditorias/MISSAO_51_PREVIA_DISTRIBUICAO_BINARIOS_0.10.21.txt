@@ -45,6 +45,10 @@ Pro/Team/Enterprise. Nenhum bypass/relaxamento do gate é autorizado.
 [P0] Falta autorização específica para integrar PRs e publicar Releases.
 [P1] O código do app ainda consulta a origem PRIVADA. Mudar apenas
 update.json criaria links incompatíveis com o validador estrito.
+[P1] O app hoje exige que target_commitish da Release seja igual ao
+commit de origem privada declarado no manifesto. O repositório público
+de binários terá histórico Git próprio, portanto é indispensável um
+contrato autenticado que separe essas identidades SEM afrouxar checks.
 [P1] Um repositório público somente de binários teria que ser criado
 e configurado em etapa distinta, com confirmação de visibilidade e
 permissões, SEM copiar histórico/fonte/segredos.
