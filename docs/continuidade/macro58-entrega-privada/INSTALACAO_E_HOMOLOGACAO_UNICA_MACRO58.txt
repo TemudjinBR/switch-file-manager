@@ -1,0 +1,60 @@
+ENTREGA PRIVADA MACRO58 — RESULTADO CONFIRMADO
+PR29 HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869 preservado em rascunho.
+Fonte compilada 944de581a15ab7965f9669d7865d69d73542d5bc, árvore ff0d311967f56aa90f3c7cb046291ee9ea805482 idêntica ao HEAD.
+Build v0.10.21-4a95746d827b; dois NROs recompilados; 492 testes sem dispensas/falhas.
+NRO/NACP/versão/ícone, ZIP/CRC/manifestos, recibo e hashes conferidos antes e após envio.
+Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43332349468
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43332349468/artifacts/13995766947
+Artifact único 13995766947; SFM-0.10.21-PR29-privado-24h-944de581a15a; 1097422 bytes.
+Criado 2026-11-12T23:57:29Z; expira 13/11/2026 às 20:57:28 (Brasília). Retenção um dia.
+Digest externo: sha256:2ce745b5efc46666fce975a555bfd08277ef10f5451d191209753b5822921542
+Principal SHA-256 302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940
+Auxiliar SHA-256 119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4
+ZIP SHA-256 b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c
+Kit SHA-256 564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1
+Autorização específica consumida: UM artifact privado. Não reenviar sem nova autorização.
+Main, PR29 funcional e históricos preservados; sem merge, Release, tags ou auto-update.
+Teste6 aguarda homologação; FTP19 aprovado. Pendências anteriores continuam abaixo.
+Histórico anterior de zero artifacts descreve a implementação, anterior a esta entrega.
+
+INSTALAÇÃO ANDROID + DBI, SEM RETIRAR MICROSD
+1. Baixe autenticado no GitHub antes do vencimento. Extraia o ZIP externo e depois
+   SFM-homologacao-944de581a15a.zip.
+2. Feche completamente o Switch File Manager. Abra DBI > Run MTP responder.
+3. Conecte Android e Switch com cabo de dados/OTG; use cliente MTP no Android.
+   Abra a unidade SD Card. Não selecione NAND ou instalação de jogos.
+4. Em switch/SwitchFileManager/, copie os dois NROs antigos para backup no telefone.
+   Substitua SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro pelos do kit.
+   Não substitua a pasta inteira. Preserve configurações, credenciais, logs,
+   favoritos, históricos, downloads, backups e diretórios legados.
+5. Aguarde ambas as cópias, encerre MTP e saia do DBI. Abra o SFM pelo hbmenu.
+   Confira v0.10.21-4a95746d827b e sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+   Não abra o helper manualmente, não copie update.json nem ative autoatualização.
+MTP depende de cliente Android compatível/cabo USB host; não foi testado fisicamente
+pelo executor. Nenhuma instalação foi feita no cartão do proprietário.
+
+HOMOLOGAÇÃO ÚNICA — REGISTRAR FUNCIONOU / NÃO FUNCIONOU PARA CADA ITEM
+Use uma pasta de teste separada e apenas arquivos descartáveis; registre build,
+modo applet/memória completa e FAT32/exFAT se conhecidos. Nunca induza corrupção do SD.
+A. Somente arquivos, somente subpastas e mistura: pastas vazias e aninhadas com
+   totais conhecidos de 1/5/20 MiB; ordenar maior/menor, pastas primeiro, empates;
+   conferir igualdade dos bytes em Propriedades e Analisar espaço; Nome/Data/Tipo.
+B. Repetir cálculo para cache quente; criar/copiar/mover/renomear/apagar fixtures;
+   conferir novos totais e ancestrais. Alterar fixture via DBI, retornar ao SFM e
+   usar X > Atualizar lista e tamanhos. Cache é snapshot, sem detecção externa perfeita.
+C. Cancelar cálculo por B e continuar navegando; erro/desconhecido não deve virar
+   zero válido. Conferir tempo de resposta; FPS/latência reais seguem pendentes.
+D. X em pasta vazia, cursor inicial, item focado, um e vários marcados. Validar
+   Nova pasta na pasta ATUAL; Ordenar e buscar (buscar/limpar/inverter);
+   Propriedades da pasta atual; Analisar espaço; Atualizar lista e tamanhos;
+   Selecionar tudo quando houver itens. X > B conserva caminho, cursor e marcas.
+E. Contextuais sobre fixtures: Propriedades, Copiar, Mover local, Renomear um,
+   Desmarcar e Excluir com confirmação. Cancelar exclusão e confirmar preservação;
+   validar rolagem/páginas, painel inativo e foco ao retornar.
+F. ZIP SOMENTE DESCARTÁVEL: compactar fixtures e extrair em pasta separada;
+   conferir conteúdo/tamanho, originais intactos, cache atualizado. Não usar ZIPs
+   pessoais nem testar falha destrutiva. ZIP Macro55/56 só será aprovado após relato.
+G. Drive: confirmar acesso preservado e opções limitadas honestamente; Nova pasta
+   apenas em pasta de teste autorizada; abrir X não inicia varredura remota recursiva.
+Teste6: falhou no build anterior; esta candidata AGUARDA homologação, sem aprovação
+física presumida. Teste19/FTP: APROVADO pelo proprietário; não repetir sem regressão.
