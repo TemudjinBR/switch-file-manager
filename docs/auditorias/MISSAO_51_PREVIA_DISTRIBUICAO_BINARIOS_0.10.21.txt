@@ -1,0 +1,79 @@
+MISSÃO 51 — PRÉVIA SEGURA DE DISTRIBUIÇÃO SEPARADA DE BINÁRIOS
+Switch File Manager 0.10.21 — EXPERIMENTAL
+Data: 12/11/2026 (Brasília)
+Modelo Sol recomendado: MÉDIO; consumo estimado MODERADO.
+Estado: código e testes em branch isolada; SEM PUBLICAÇÃO.
+
+OBJETIVO
+Implementar uma inspeção estritamente local (somente leitura) da candidata
+de distribuição de binários em repositório separado. Conservar o repositório
+TemudjinBR/switch-file-manager PRIVADO. Nenhum novo repositório é criado.
+
+AUDITORIA DE CONTINUIDADE — PRs #20, #21, #22, #23
+- Na consulta em 12/11, os quatro PRs permaneciam OPEN/DRAFT e SEM MERGE.
+- #20 altera README e seu relatório TXT.
+- #21 altera gate de CI e tests/test_distribution_controller.py.
+- #22 altera controlador experimental e tests/test_distribution_controller.py.
+- #23 centraliza origem atual das Releases em cabeçalho e testes.
+- #21 e #22 alteram o MESMO arquivo de teste; precisam de reconciliação
+  e reteste cumulativo antes de qualquer autorização de integração.
+- Não reescrever branches/PRs históricos ou integrar por suposição.
+
+ARQUIVOS DESTA MISSÃO
+1) tools/qa/binary_mirror_preview.py
+   - CLI --dist e --destination-repo, com canal estável/experimental.
+   - Rejeita URLs, caminhos inseguros, destino igual à fonte privada,
+     arquivos extras, links simbólicos e hashes/tamanhos inconsistentes.
+   - Confere conjunto exato de sete assets, SHA-256 de arquivos externos,
+     manifesto update.json, ZIP e seus arquivos internos.
+   - Calcula apenas EM MEMÓRIA os links que seriam usados por um futuro
+     repositório público de NROs. NÃO regrava update.json nem qualquer
+     arquivo do pacote.
+   - Declara resultado BLOQUEADO_PARA_PUBLICACAO, pois a existência/
+     visibilidade do destino, compatibilidade de NRO e aprovações são
+     dependências não verificadas nesta execução.
+2) tests/test_binary_mirror_preview.py
+   - Testes sintéticos de pacote correto, recusa de código extra no ZIP,
+     alteração de NRO/hashes/URLs, versões/canais inconsistentes,
+     symlink, destino inválido, ausência de escrita/rede.
+3) Este relatório TXT.
+
+DEPENDÊNCIAS ANTES DE QUALQUER RELEASE FUTURA
+[P0] A main privada permanece sem proteção clássica confirmada. A
+documentação do GitHub condiciona branch protection privada ao plano
+Pro/Team/Enterprise. Nenhum bypass/relaxamento do gate é autorizado.
+[P0] Falta autorização específica para integrar PRs e publicar Releases.
+[P1] O código do app ainda consulta a origem PRIVADA. Mudar apenas
+update.json criaria links incompatíveis com o validador estrito.
+[P1] Um repositório público somente de binários teria que ser criado
+e configurado em etapa distinta, com confirmação de visibilidade e
+permissões, SEM copiar histórico/fonte/segredos.
+[P1] Exigir CI integrado, identidade e hashes reproduzíveis e
+homologação física; testes físicos antigos 6 e 19 SUSPENSOS.
+
+SEGURANÇA / NÃO EXECUTADO
+- NÃO cria, edita ou remove Releases, tags ou assets.
+- NÃO publica código-fonte, NRO, ZIP ou update.json.
+- NÃO altera permissões, Settings, workflows ou main.
+- NÃO modifica PRs existentes.
+- NÃO faz request HTTP, upload, git push, merge ou token/API de escrita.
+- NÃO troca destino real do atualizador e não promete download funcional.
+- NÃO elimina releases anteriores, especialmente v0.10.7.
+
+CRITÉRIOS DE ACEITE
+[ ] Diff da missão limitado a três arquivos novos.
+[ ] CI security, tests e build aprovado no commit final.
+[ ] Nenhum artifacts/upload/Release/tag criado.
+[ ] PR em DRAFT, sem merge.
+[ ] Resultado do verificador sempre bloqueado para publicação.
+
+REFERÊNCIAS OFICIAIS
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule
+https://docs.github.com/en/rest/releases/releases
+https://docs.github.com/en/rest/releases/assets
+
+CONCLUSÃO
+Foi preparada uma ferramenta de auditoria de integridade, sem realizar
+distribuição. A separação efetiva entre fonte privada e binários públicos
+segue condicionada a mudança coordenada da origem, testes reais e
+autorização de lançamento. Preservar todos os bloqueios atuais.
