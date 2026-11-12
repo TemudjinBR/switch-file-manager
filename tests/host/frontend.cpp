@@ -182,7 +182,7 @@ int main(int argc, char **argv) {
         if(mode=="x58-empty"||mode=="x58-props")panes[0].items.clear();
         host_input::reset();
         if(mode=="x58-create"){host_input::text="nova58";host_input::tap(HidNpadButton_A);}
-        else if(mode=="x58-props") {host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_A);}
+        else if(mode=="x58-props"||mode=="x58-cancel") {host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);if(mode=="x58-cancel")host_input::frames.back()=HidNpadButton_B;host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_A);}
         else if(mode=="x58-refresh"){for(int i=0;i<4;++i)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);}
         else if(mode=="x58-select"){for(int i=0;i<5;++i)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);}
         else if(mode=="x58-sort"){host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),120,0);host_input::tap(HidNpadButton_B);}
@@ -193,6 +193,7 @@ int main(int argc, char **argv) {
         if(mode=="x58-select")assert(panes[0].marks.size()==panes[0].items.size());else assert(panes[0].marks==savedMarks);
         if(mode=="x58-refresh")assert(!g_treeIndex.get(panes[0].path).cached);
         if(mode=="x58-sort")assert(panes[0].sortMode==1);
+        if(mode=="x58-cancel")assert(g_cancel && g_treeIndex.size()==0);
         if(mode=="x58-props"){auto total=g_treeIndex.get(panes[0].path);assert(total.cached&&total.bytes==0&&total.files==0);}
         bool found=false;for(const auto&r:previewText())if(r.original.find("Nova pasta")!=std::string::npos)found=true;
         assert(found);

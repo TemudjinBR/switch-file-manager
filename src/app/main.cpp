@@ -195,6 +195,7 @@ struct Pane {
         return (d == std::string::npos || d == 0) ? std::string() : lower(n.substr(d + 1));
     }
     void refreshSizes() {
+        g_cancel=false;
         if (drive) {
             for(auto &item:items)if(item.dir)item.sizeKnown=false;
             return; // Sem varredura remota; pastas sem bytes conhecidos.
@@ -1297,7 +1298,8 @@ struct TreeInfo {
 };
 
 static sfm::storage::TreeSize indexedSize(const std::string& path) {
-    g_cancel=false;g_pTitle="Indexando tamanhos";g_pTotal=0;g_pDone=0;g_pFilesTotal=0;g_pFilesDone=0;
+    if(g_cancel||g_quit||g_session.menuPending){sfm::storage::TreeSize r;r.state=sfm::storage::TreeState::Cancelled;r.error=ECANCELED;return r;}
+    g_pTitle="Indexando tamanhos";g_pTotal=0;g_pDone=0;g_pFilesTotal=0;g_pFilesDone=0;
     auto result=g_treeIndex.get(path,[](const sfm::storage::TreeSize &r){
         g_pName="Itens lidos: "+std::to_string(r.visited);g_pDone=r.bytes;g_pFilesDone=r.files;
         tickProgress(true);return !g_cancel && !g_quit && !g_session.menuPending;
@@ -1306,7 +1308,7 @@ static sfm::storage::TreeSize indexedSize(const std::string& path) {
 }
 static bool calcTree(const std::string& p, TreeInfo& t, int) {
     auto r=indexedSize(p);
-    if(r.state!=sfm::storage::TreeState::Valid){g_err="Índice não concluído; errno="+std::to_string(r.error);return false;}
+    if(r.state!=sfm::storage::TreeState::Valid){g_err=(r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final. ":r.state==sfm::storage::TreeState::Incomplete?"Cálculo incompleto; limite, link ou overflow. ":"Erro ao ler o índice. ")+std::string("errno=")+std::to_string(r.error);return false;}
     if(r.bytes>UINT64_MAX-t.bytes||r.files>UINT64_MAX-t.files||r.dirs>UINT64_MAX-t.dirs){g_err="Total excede 64 bits";return false;}
     t.bytes+=r.bytes;t.files+=r.files;t.dirs+=r.dirs;t.cached|=r.cached;return true;
 }

@@ -913,3 +913,6 @@ FrontendTests.test_x58_changed_selection_cannot_delete = _changed58
 
 def _refresh58(self):self.run_case("x58-refresh")
 FrontendTests.test_x58_refresh_external_index = _refresh58
+
+def _cancel58(self):self.run_case("x58-cancel")
+FrontendTests.test_x58_cancel_before_first_scan_is_preserved = _cancel58
