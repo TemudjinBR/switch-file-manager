@@ -1,3 +1,15 @@
+ATUALIZAÇÃO PRIORITÁRIA — MACRO 58 AMPLIADA: MENU X DE ACESSO DIRETO
+12/11/2026 (Brasília). NOVOS REQUISITOS DO PROPRIETÁRIO, AINDA NÃO IMPLEMENTADOS.
+Além de corrigir a ordenação por tamanho de subpastas/cache, executar NO MESMO MACROBLOCO melhoria de usabilidade do menu X.
+[X PENDENTE] Abrir o menu X mesmo sem seleção ou pasta vazia.
+[X PENDENTE] No primeiro nível do X: Nova pasta (dentro do diretório ATUAL), Ordenar e buscar (abre sortMenu), Propriedades (do item explicitamente selecionado ou da pasta atual sem seleção). Incluir Analisar espaço desta pasta se possível diretamente.
+[X PENDENTE] Preservar comandos contextuais para seleção real, marcações, confirmações, FTP/Drive/ZIP, paginação e retorno B. Não tomar cursor padrão por seleção explícita nem executar destruição acidental. Conectar propriedades da pasta atual ao índice de tamanhos recursivos da Macro58; Drive não calcular conteúdo remoto sem autorização.
+[X PENDENTE] Testes de regressão completos com e sem seleção no X, SD/Drive, pasta vazia, marcações, B, troca de painel, criar pasta, ordenar, propriedades, menu paginado, ações seguras e compilação real dos dois NROs. Homologação física X junto com teste 6 após kit privado autorizado.
+[INVARIÁVEL] TESTE 6 REPROVADO no build v0.10.21-93063ef519d7; TESTE 19 FTP APROVADO; main e PRs anteriores intocados; sem merge/Release/publicação automática.
+Prioridade de execução: Macro58 deve concluir DOIS OBJETIVOS integrados (tamanho recursivo/cache + menu X simplificado), não gerar uma Macro59 de UI.
+A descrição completa de aceitação está no aditivo à MISSÃO_MACRO58_INDEXACAO_PASTAS.txt, também incluído no PACOTE_UNICO_WORK.
+--- FIM DA ATUALIZAÇÃO PRIORITÁRIA ---
+
 SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE — APÓS HOMOLOGAÇÃO FÍSICA DA MACRO 57
 Atualização: 12/11/2026 (Brasília). Esta seção tem PRIORIDADE sobre resultados anteriores preservados integralmente abaixo.
 Macro 58: PENDENTE DE EXECUÇÃO. Nenhuma correção de cache/indexação implementada nesta atualização.
