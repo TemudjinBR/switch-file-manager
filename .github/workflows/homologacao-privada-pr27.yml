@@ -1,0 +1,180 @@
+name: SFM - Entrega privada unica PR27 autorizada
+
+on:
+  push:
+    branches: [codex/entrega-privada-pr27-20261112]
+    paths: [.github/workflows/homologacao-privada-pr27.yml]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: sfm-entrega-privada-pr27-macro56
+  cancel-in-progress: false
+
+jobs:
+  kit-privado:
+    if: >-
+      github.repository == 'TemudjinBR/switch-file-manager' &&
+      github.actor == 'TemudjinBR' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/codex/entrega-privada-pr27-20261112' &&
+      github.event.before == '017d0b86fd512d2b41b57e531b7719535440c5a1' &&
+      github.event.created == false && github.event.deleted == false &&
+      github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    env:
+      SFM_SOURCE: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46
+      SFM_TREE: a304916d104a76849821cbc055399fc209275cb6
+      SFM_KIT: SFM-homologacao-eccdb07eace2.zip
+      SFM_ARTIFACT: SFM-0.10.21-PR27-privado-24h-eccdb07eace2
+    steps:
+      - name: Confirmar privacidade e referencias antes do checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base = 'https://api.github.com/repos/TemudjinBR/switch-file-manager'
+          def get(path):
+              req = urllib.request.Request(base + path, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          repo = get('')
+          assert repo['private'] is True and repo['visibility'] == 'private'
+          assert repo['full_name'] == 'TemudjinBR/switch-file-manager'
+          pr = get('/pulls/27')
+          assert pr['state'] == 'open' and not pr['merged'] and pr['draft']
+          assert pr['head']['sha'] == '017d0b86fd512d2b41b57e531b7719535440c5a1'
+          assert pr['base']['sha'] == '5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e'
+          assert pr['merge_commit_sha'] == os.environ['SFM_SOURCE']
+          main = get('/branches/main')
+          assert main['commit']['sha'] == '5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e'
+          source = get('/git/commits/' + os.environ['SFM_SOURCE'])
+          assert source['tree']['sha'] == os.environ['SFM_TREE']
+          artifacts = get('/actions/artifacts?name=' + os.environ['SFM_ARTIFACT'])
+          assert artifacts['total_count'] == 0, 'Entrega anterior detectada; nao duplicar'
+          print('GATE_PRIVADO_OK: repo privado; PR27/main/merge/arvore conferidos; nenhuma entrega anterior')
+          PY
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Conferir checkout imutavel e preparar dependencia de testes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$SFM_SOURCE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SFM_TREE"
+          apt-get update
+          apt-get install -y --no-install-recommends fonts-dejavu-core
+
+      - name: Compilar os dois NROs e executar todos os testes
+        env:
+          SFM_CHANNEL: experimental
+        shell: bash
+        run: bash scripts/ci_build.sh
+
+      - name: Validar hashes fixados e integridade antes do unico upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545 dist/SwitchFileManager.nro \
+            b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab dist/SfmUpdateHelper.nro \
+            55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768 dist/SwitchFileManager-v0.10.21.zip \
+            1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb "build/qa/homologacao-privada/$SFM_KIT" \
+            | sha256sum -c -
+          python3 tools/qa/release_preflight.py --dist dist --report build/qa/PREFLIGHT_PRIVADO.txt
+          python3 tools/qa/private_homologation.py verify \
+            "build/qa/homologacao-privada/$SFM_KIT" \
+            --expected-commit "$SFM_SOURCE" \
+            --expected-sha256 1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          log = Path('build/qa/tests.log').read_text()
+          assert re.search(r'^Ran 445 tests in ', log, re.M), 'Contagem de testes divergente'
+          assert re.search(r'^OK\s*$', log, re.M), 'Suite nao aprovada integralmente'
+          assert not re.search(r'^FAILED|^OK \(skipped=', log, re.M), 'Falha ou dispensa detectada'
+          directory = Path('build/qa/homologacao-privada')
+          names = {os.environ['SFM_KIT'], os.environ['SFM_KIT'] + '.sha256', 'VALIDACAO_PRIVADA.txt'}
+          assert {p.name for p in directory.iterdir()} == names
+          assert all(p.is_file() and not p.is_symlink() for p in directory.iterdir())
+          print('GATE_BINARIOS_OK: 445 testes, zero dispensas; dois NROs/ZIP/kit integros; lista fechada')
+          PY
+          git diff --exit-code
+
+      - name: Reconfirmar privacidade imediatamente antes do envio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base = 'https://api.github.com/repos/TemudjinBR/switch-file-manager'
+          def get(path):
+              req = urllib.request.Request(base + path, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          repo = get('')
+          assert repo['private'] is True and repo['visibility'] == 'private'
+          assert repo['full_name'] == 'TemudjinBR/switch-file-manager'
+          pr = get('/pulls/27')
+          assert pr['state'] == 'open' and not pr['merged'] and pr['draft']
+          assert pr['head']['sha'] == '017d0b86fd512d2b41b57e531b7719535440c5a1'
+          assert pr['base']['sha'] == '5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e'
+          assert pr['merge_commit_sha'] == os.environ['SFM_SOURCE']
+          main = get('/branches/main')
+          assert main['commit']['sha'] == '5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e'
+          source = get('/git/commits/' + os.environ['SFM_SOURCE'])
+          assert source['tree']['sha'] == os.environ['SFM_TREE']
+          artifacts = get('/actions/artifacts?name=' + os.environ['SFM_ARTIFACT'])
+          assert artifacts['total_count'] == 0, 'Entrega anterior detectada; nao duplicar'
+          print('GATE_PRIVADO_OK: repo privado; PR27/main/merge/arvore conferidos; nenhuma entrega anterior')
+          PY
+
+
+      - name: Enviar somente o kit privado autorizado por um dia
+        id: artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SFM-0.10.21-PR27-privado-24h-eccdb07eace2
+          path: |
+            build/qa/homologacao-privada/SFM-homologacao-eccdb07eace2.zip
+            build/qa/homologacao-privada/SFM-homologacao-eccdb07eace2.zip.sha256
+            build/qa/homologacao-privada/VALIDACAO_PRIVADA.txt
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+
+      - name: Registrar recibo do servico sem distribuir segredos
+        env:
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'ARTIFACT_ID=%s\nARTIFACT_URL=%s\nARTIFACT_DIGEST=%s\n' "$ARTIFACT_ID" "$ARTIFACT_URL" "$ARTIFACT_DIGEST"
+
+# Autorizacao especifica do proprietario: um artifact privado, retencao de um dia.
+# Sem PR, merge, Release, tag, alteracao da main, escrita no repo ou auto-update.
