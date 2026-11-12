@@ -177,6 +177,7 @@ def inspect(dist: Path, destination: str, expected_version: str, channel: str = 
         "blockers": [
             "A existência e visibilidade pública do destino não foram comprovadas.",
             "O aplicativo deve ser compilado para consultar e validar a origem pública.",
+            "O verificador atual vincula target_commitish ao commit do código privado; o espelho público exige um contrato de identidade separado.",
             "Revisar homologação física, proteção da main e aprovação explícita antes de publicar.",
         ],
     }
