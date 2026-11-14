@@ -1,0 +1,22 @@
+SWITCH FILE MANAGER — INSTALAÇÃO E HOMOLOGAÇÃO CURTA DO PR31 (MENU X)
+Kit privado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43630022973/artifacts/14128285779
+Expira: 15/11/2026, às 16:10:10 (Brasília)
+Build exigido: v0.10.21-b272e0202e2a
+PR31 permanece draft. Não fazer merge/Release/auto-updater.
+
+INSTALAÇÃO PELO ANDROID, SEM RETIRAR MICROSD
+1. Faça download autenticado do artifact no GitHub. Extraia o ZIP externo e depois SFM-homologacao-9775e2aae584.zip.
+2. Feche o SFM. No DBI, acesse a unidade SD Card pelo cliente que funciona no seu Android (Run MTP responder se necessário).
+3. Vá a SD Card > switch/SwitchFileManager/. Faça BACKUP DOS DOIS NROs antigos no Android.
+4. Substitua SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro usando os arquivos novos no caminho switch/SwitchFileManager/ dentro do kit. NÃO copie a pasta inteira, não remova cache/index, configurações, favoritos, tokens, backups ou downloads.
+5. Conclua a transferência, saia do DBI e abra SFM normalmente pelo hbmenu. Confirme exatamente v0.10.21-b272e0202e2a. Não abra SfmUpdateHelper.nro nem ative atualizações.
+
+TESTE FÍSICO SEGURO DO MENU X — APENAS PASTA DE TESTE E ARQUIVOS DESCARTÁVEIS
+A. Pasta vazia/sem seleção: pressione X. Deve mostrar Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos; Estado do índice, se configurado. Sem itens, Selecionar tudo não deve aparecer.
+B. Pasta de teste com arquivos: sem nenhuma seleção explícita, pressione X. Selecionar tudo deve estar na raiz. Não deve haver "Selecionar itens" (Y faz marcação individual).
+C. Marque UM item com Y, pressione X. Devem aparecer Propriedades do item, Copiar, Mover local, Renomear, ZIP conforme tipo, Excluir com confirmação, Desmarcar tudo. NÃO devem aparecer Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, nem Estado do índice.
+D. Marque DOIS OU MAIS itens com Y, pressione X. Mesmas ações contextuais, mas Renomear (uma entrada) não deve ser oferecido. Desmarcar tudo na raiz. Volte com B: nenhuma ação deve ser aplicada.
+E. Em arquivos descartáveis, confirmar que não é possível realizar exclusão sem confirmação e que o alvo das ações corresponde ao(s) item(ns) marcado(s). Não execute exclusão se não desejar.
+F. Somente após menu X funcionar, retomar Teste6 de ordenação por tamanho de pastas vazias, aninhadas e com conteúdo 1/5/20 MiB em pasta isolada, maior/menor, propriedades, carregamento e índice. FTP19 já aprovado no build anterior; não repetir sem regressão.
+Registrar separadamente "Funcionou"/"Não funcionou" para menu sem seleção, 1 item, vários itens, instalação e Teste6. Anotar fotos de falhas, sem tocar em arquivos pessoais.
+Limites de índice: 50 mil registros, 16 MiB, profundidade 64 e caminho 1024 bytes. CI não substitui teste físico do Switch Lite.
