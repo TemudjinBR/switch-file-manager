@@ -63,7 +63,7 @@ class CIReportTests(unittest.TestCase):
             self.assertIn("zero falhas e zero dispensas", text)
             self.assertIn("MACRO 59 — ÍNDICE E INICIALIZAÇÃO", text)
             self.assertIn("6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO", text)
-            self.assertIn("19/FTP: APROVADO pelo proprietário no build base", text)
+            self.assertIn("19/FTP: APROVADO pelo proprietário em build anterior", text)
             self.assertIn(
                 hashlib.sha256(
                     (root / "SwitchFileManager.nro").read_bytes()

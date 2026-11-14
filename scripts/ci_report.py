@@ -61,7 +61,7 @@ def report(log_path, output, dist):
 MACRO 59 — ÍNDICE E INICIALIZAÇÃO DE ARQUIVOS E SUBPASTAS
 Gerado em {stamp} (America/Sao_Paulo).
 
-Base: PR #29, commit {BASE}, build v0.10.21-4a95746d827b. Teste físico 6 reprovado no build base; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
+Base: PR #29, commit {BASE}, build v0.10.21-4a95746d827b. Teste físico 6 reprovado no Macro57; Macro58 aguarda reteste; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
 Commit desta candidata: {commit}
 Build incorporado: {update['build']}
 PR: {pr or 'Não informado pelo evento.'}
@@ -69,7 +69,7 @@ Actions: {run}
 
 CAUSAS E CORREÇÕES
 Índice persistente local com esquema/checksum, recuperação de backup, metadados reais e derivados separados. Reconciliação cooperativa no boot e após operações, sem varredura remota Drive. Persistência com debounce; escrita parcial/fsync/close/renomeação verificadas. Dados carregados ficam pendentes até conferência. Latência/FAT32/exFAT no Lite aguardam homologação.
-Menu X abre sempre, com Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço, Atualizar lista/tamanhos e Selecionar tudo. Contextuais continuam exigindo seleção explícita e validação antes de destruição.
+Menu X abre sempre, com Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista/tamanhos e Selecionar tudo. Contextuais continuam exigindo seleção explícita e validação antes de destruição.
 
 VALIDAÇÃO DESTA ETAPA
 Compilação real principal/auxiliar com devkitPro/libnx, validadores NRO/ASET/NACP/versão/build e ícone, testes e empacotamento concluídos antes de gerar este TXT.
@@ -88,7 +88,7 @@ Preferir o ZIP do par. Com o aplicativo fechado, instalar SwitchFileManager.nro 
 
 CHECKLIST FÍSICO MÍNIMO — MACRO 59
 Usar docs/CHECKLIST_HOMOLOGACAO_MACRO_59.txt, somente após entrega privada autorizada.
-Teste 6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO após correção. Teste físico 19/FTP: APROVADO pelo proprietário no build base v0.10.21-7b87862c2817; não repetido nesta missão.
+Teste 6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO após correção. Teste físico 19/FTP: APROVADO pelo proprietário em build anterior v0.10.21-7b87862c2817; não repetido nesta missão.
 Listas de arquivos, subpastas e mistos: Nome/Tamanho/Data/Tipo e inversão, foco, rolagem, busca, atualização e navegação. Pastas primeiro, bytes recursivos reais; sem total parcial como válido.
 As cinco verificações antigas de inicialização/Drive já foram aprovadas no relato histórico; isso não homologa este novo build. ZIP Macro55/56 continua pendente. Não repetir os 98 testes ou fazer testes destrutivos.
 

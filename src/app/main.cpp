@@ -1325,7 +1325,7 @@ static sfm::storage::TreeSize indexedSize(const std::string& path) {
 static bool calcTree(const std::string& p, TreeInfo& t, int) {
     auto r=indexedSize(p);
     sfm::storage::PersistentIndex::Record meta;if(g_index.lookup(p,meta)){t.indexed=true;t.modified=meta.modified;t.contentModified=std::max(t.contentModified,meta.contentModified);t.checked=meta.checked;}
-    if(r.state!=sfm::storage::TreeState::Valid){g_err=(r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final. ":r.state==sfm::storage::TreeState::Incomplete?"Cálculo incompleto; limite, link ou overflow. ":"Erro ao ler o índice. ")+std::string("errno=")+std::to_string(r.error);return false;}
+    if(r.state!=sfm::storage::TreeState::Valid){g_err=(r.state==sfm::storage::TreeState::Calculating?"Índice atualizando; consulte X > Estado do índice. ":r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final. ":r.state==sfm::storage::TreeState::Incomplete?"Cálculo incompleto; limite, link ou overflow. ":"Erro ao ler o índice. ")+std::string("errno=")+std::to_string(r.error);return false;}
     if(r.bytes>UINT64_MAX-t.bytes||r.files>UINT64_MAX-t.files||r.dirs>UINT64_MAX-t.dirs){g_err="Total excede 64 bits";return false;}
     t.bytes+=r.bytes;t.files+=r.files;t.dirs+=r.dirs;t.cached|=r.cached;return true;
 }
