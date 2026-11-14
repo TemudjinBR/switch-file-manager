@@ -2844,11 +2844,11 @@ static void actionsMenu() {
     const auto originalMarks = pane.marks;
     const int originalCursor = pane.cur;
     const std::string originalKey=pane.items.empty()?"":pane.items[pane.cur].key;
-    std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
+    const bool selectedMenu = state.selected > 0;
+    std::vector<std::string> labels=selectedMenu?std::vector<std::string>{"Propriedades do item / itens marcados"}:std::vector<std::string>{"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
         "Ver o que ocupa espaço", "Atualizar lista e tamanhos"};
-    if(!pane.items.empty())labels.push_back("Selecionar tudo");
-    if(state.selected)labels.push_back("Propriedades do item / itens marcados");
-    const int indexChoice=g_index.configured()?int(labels.size()):-1;
+    if(!selectedMenu&&!pane.items.empty())labels.push_back("Selecionar tudo");
+    const int indexChoice=!selectedMenu&&g_index.configured()?int(labels.size()):-1;
     if(indexChoice>=0)labels.push_back("Estado do índice: pausar / retomar");
     const size_t general=labels.size();
     for (auto command : commands)
@@ -2858,7 +2858,7 @@ static void actionsMenu() {
     if (choice < 0) return;
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
     if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":"Reconciliação terminada")+"\nerrno="+std::to_string(g_index.error()),{"Voltar","Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==1)g_index.pause();if(action==2)g_index.resume();if(action==3)g_index.start();return;}
-    if(choice<5){
+    if(!selectedMenu&&choice<5){
         if(pane.path!=originalPath||pane.drive!=state.cloud)return;
         if(choice==0)doMkdir();
         if(choice==1)sortMenu();
