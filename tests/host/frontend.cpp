@@ -157,6 +157,13 @@ int main(int argc, char **argv) {
         clearPreviewText();drawSplash("Atualizando tamanhos e datas",3,4,20,17);bool percent=false;for(auto&r:previewText())percent|=r.original.find("75%")!=std::string::npos;assert(percent);
         const std::string cache=panes[0].path+"/.index59";assert(!mkdir(cache.c_str(),0700));g_index.configure(panes[0].path,cache);while(g_index.pending())g_index.step(8);
         TreeInfo info;assert(calcTree(panes[0].path,info,0)&&info.indexed&&info.bytes==1020&&info.contentModified>0);Entry folder;folder.name=panes[0].path;folder.dir=true;auto text=propsText({folder},info,panes[0].path);assert(text.find("Última alteração de conteúdo (calculada)")!=std::string::npos&&text.find("Última conferência")!=std::string::npos);
+        g_index.invalidate(panes[0].path);auto observed=g_index.discovered();{OperationScope operation;pump();assert(g_index.discovered()==observed);}pump();assert(g_index.discovered()>observed);
+        while(g_index.pending())g_index.step(8);
+        panes[0].marks={"Beta.bin"};host_input::reset();host_input::frames.assign(200,0);bool protectedCopy=false;
+        host_input::mutation=[&](size_t){if(g_operationDepth){assert(g_index.discovered()==1);protectedCopy=true;}};
+        doCopyMove(false);host_input::mutation={};assert(protectedCopy&&pathExists("sdmc:/Beta.bin")&&pathExists("sdmc:/fixtures/Beta.bin"));
+        while(g_index.pending())g_index.step(8);sfm::storage::PersistentIndex::Record after;assert(g_index.lookup(panes[0].path,after)&&after.size.bytes==1020);
+
     } else if(mode=="cache58-operations") {
         const std::string root="sdmc:/fixtures/cache58",source=root+"/source",destination=root+"/destination";
         assert(mkdir(root.c_str(),0777)==0&&mkdir(source.c_str(),0777)==0&&mkdir(destination.c_str(),0777)==0);
