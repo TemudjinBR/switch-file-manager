@@ -233,8 +233,13 @@ int main(int argc, char **argv) {
         if(mode=="x58-sort")assert(panes[0].sortMode==1);
         if(mode=="x58-cancel")assert(g_cancel && g_treeIndex.size()==0);
         if(mode=="x58-props"){auto total=g_treeIndex.get(panes[0].path);assert(total.cached&&total.bytes==0&&total.files==0);}
-        bool found=false;for(const auto&r:previewText())if(r.original.find("Nova pasta")!=std::string::npos)found=true;
-        assert(found);
+        bool hasFolderAction=false,hasSelectionAction=false;
+        for(const auto&r:previewText()){
+            if(r.original.find("Nova pasta")!=std::string::npos)hasFolderAction=true;
+            if(r.original.find("Propriedades do item / itens marcados")!=std::string::npos)hasSelectionAction=true;
+        }
+        if(mode=="x58-focused"||mode=="x58-marked"||mode=="x58-multi")assert(!hasFolderAction&&hasSelectionAction);
+        else assert(hasFolderAction&&!hasSelectionAction);
         if(mode=="x58-create")assert(isDir("sdmc:/fixtures/nova58")&&!isDir("sdmc:/fixtures/folder space/nova58"));
     } else if (mode == "sort57-matrix") {
         assert(argc==3); sort57Matrix(argv[2]);
