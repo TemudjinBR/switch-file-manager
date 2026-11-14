@@ -205,6 +205,8 @@ struct Pane {
         }
         for(auto &item:items)item.sizeKnown=false;
         for (auto &item : items) {
+            sfm::storage::PersistentIndex::Record indexed;
+            if(!wifi::running()&&g_index.lookup(join(path,item.name),indexed)){item.size=indexed.size.bytes;item.sizeKnown=true;item.mtime=indexed.modified;continue;}
             if (item.dir) {
                 auto result=indexedSize(join(path,item.name));
                 item.sizeKnown=result.state==sfm::storage::TreeState::Valid;
@@ -543,7 +545,7 @@ static void drawMain() {
         fillRound(365, 605, 550, 30, 8, C_PAN2);
         drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
     }
-    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_driveNotice.empty() ? g_driveNotice : !g_indexNotice.empty() ? g_indexNotice : g_updateNotice;
+    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_indexNotice.empty() ? g_indexNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
     if (g_hint.empty() && !notice.empty()) drawText(fS, notice, 330, 609, C_READ, 920);
     drawFooter();
 }
@@ -558,6 +560,11 @@ static void pump() {
     if(!wifi::running()&&!g_operationDepth){g_index.step(8);g_index.save();}
     if(indexing&&!g_index.pending()&&!g_index.error()){for(auto&p:panes)if(!p.drive)p.reload();}
     g_indexNotice=g_index.pending()?(g_index.isPaused()?"Índice pausado — X > Estado do índice":"Indexando microSD: "+std::to_string(g_index.discovered())+" itens — X > Estado do índice"):g_index.error()?"Índice incompleto; errno="+std::to_string(g_index.error()):"";
+    if(g_index.running()){
+        static const char* tips[]={"Y marca um item.","X abre ações rápidas.","X > Selecionar tudo marca os itens visíveis.","X > Ordenar e buscar organiza os itens.","X > Atualizar lista e tamanhos confere alterações externas.","B retorna ao nível anterior."};
+        g_indexNotice="Indexando "+std::to_string(g_index.discovered())+" itens, "+std::to_string(g_index.elapsed())+"s. "+tips[(g_index.elapsed()/4)%6];
+    }
+    static int lastIndexError=0;if(g_index.error()!=lastIndexError){lastIndexError=g_index.error();if(lastIndexError)sfm_diag::event(sfm_diag::Level::Warning,"INDEX","metadados",lastIndexError,"Base local; dados pessoais preservados");}
     sfm_diag::flushDue();
     gd::preparation::finish();
     const auto state = gd::preparation::state();
@@ -2850,7 +2857,7 @@ static void actionsMenu() {
     int choice = modal("Ações — seleção", std::to_string(state.selected) + " item(ns) selecionado(s)", labels);
     if (choice < 0) return;
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
-    if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\n"+(g_index.pending()?"Atualização em andamento":"Reconciliação terminada")+"\nerrno="+std::to_string(g_index.error()),{"Voltar","Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==1)g_index.pause();if(action==2)g_index.resume();if(action==3)g_index.start();return;}
+    if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":"Reconciliação terminada")+"\nerrno="+std::to_string(g_index.error()),{"Voltar","Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==1)g_index.pause();if(action==2)g_index.resume();if(action==3)g_index.start();return;}
     if(choice<5){
         if(pane.path!=originalPath||pane.drive!=state.cloud)return;
         if(choice==0)doMkdir();

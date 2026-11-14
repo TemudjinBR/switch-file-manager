@@ -19,7 +19,7 @@ private:
  std::set<std::string> queued;
  bool active=false,paused=false,dirty=false,failed=false;
  uint64_t visited=0; int code=0;
- std::chrono::steady_clock::time_point changed=std::chrono::steady_clock::now();
+ std::chrono::steady_clock::time_point changed=std::chrono::steady_clock::now(),began=changed;
  static constexpr size_t maximum=50000,maximumBytes=16*1024*1024;
  static uint32_t crc(const std::string&s){uint32_t c=~0u;for(unsigned char b:s){c^=b;for(int n=0;n<8;++n)c=(c>>1)^(0xedb88320u&uint32_t(-int(c&1)));}return ~c;}
  bool within(const std::string&p,const std::string&b)const{return p==b||(p.size()>b.size()&&p.compare(0,b.size(),b)==0&&(b.back()=='/'||p[b.size()]=='/'));}
@@ -64,7 +64,7 @@ public:
  ~PersistentIndex(){closeScan();}
  void cancel(){closeScan();failed=true;code=ECANCELED;}
  void configure(std::string mount,std::string folder){closeScan();root=std::move(mount);excluded=std::move(folder);base=excluded+"/metadata-v1.idx";records.clear();struct stat folderInfo{};if(lstat(excluded.c_str(),&folderInfo)||!S_ISDIR(folderInfo.st_mode)){fail(errno?errno:ELOOP);return;}read(base)||read(base+".bak");start();}
- void startAt(const std::string&p){closeScan();staging.clear();scanRoot=p;visited=0;code=0;failed=false;paused=false;active=true;enter(p);}
+ void startAt(const std::string&p){closeScan();staging.clear();scanRoot=p;began=std::chrono::steady_clock::now();visited=0;code=0;failed=false;paused=false;active=true;enter(p);}
  void start(){queued.clear();startAt(root);}
  void pause(){paused=true;}
  void resume(){if(failed||!active)start();else paused=false;}
@@ -72,6 +72,7 @@ public:
  bool pending()const{return active;}
  bool isPaused()const{return paused;}
  uint64_t discovered()const{return visited;}
+ uint64_t elapsed()const{return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now()-began).count();}
  int error()const{return code;}
  size_t size()const{return records.size();}
  bool configured()const{return !root.empty();}
