@@ -356,7 +356,7 @@ struct Pane {
         std::string text = "Pastas primeiro; arquivos em grupo separado.";
         if (sortMode == 1 && drive)return text+"\nDrive: pastas sem tamanho recursivo; arquivos por metadados.";
         if (sortMode == 1)
-            return text + "\nPastas por bytes recursivos; cache por até 5 s."
+            return text + "\nPastas por bytes recursivos; índice local e estado de conferência."
                           "\nArquivos por bytes; desconhecidos no fim.";
         if (sortMode == 3)
             return text + "\nPastas por nome (" + order + "); arquivos por extensão.";
@@ -1346,7 +1346,7 @@ static std::string propsText(const std::vector<Entry>& sel, const TreeInfo& t, c
         r += "Conteúdo: " + std::to_string((unsigned long long)t.files) + " arquivo(s) e " +
              std::to_string((unsigned long long)(t.dirs >= (u64)selDirs ? t.dirs - selDirs : 0)) + " pasta(s)\n";
     if (sel.size() == 1) r += "Modificado: " + fmtDate(sel[0].mtime) + "\n";
-    r += "Estado: válido; " + std::string(t.cached ? "cache reutilizado (até 5 s)" : "varredura atual") + "\n";
+    r += "Estado: válido; " + std::string(t.indexed ? "índice local conferido nesta execução" : t.cached ? "cache reutilizado (até 5 s)" : "varredura atual") + "\n";
     if(t.indexed){r+="Data própria: "+(t.modified?fmtDate(t.modified):std::string("indisponível"))+"\n";r+="Última alteração de conteúdo (calculada): "+(t.contentModified?fmtDate(t.contentModified):std::string("indisponível"))+"\n";r+="Última conferência: "+fmtDate(t.checked)+"\n";}
     r += "Local: " + where;
     return r;
