@@ -2845,9 +2845,9 @@ static void actionsMenu() {
     const int originalCursor = pane.cur;
     const std::string originalKey=pane.items.empty()?"":pane.items[pane.cur].key;
     const bool selectedMenu = state.selected > 0;
-    std::vector<std::string> labels=selectedMenu?std::vector<std::string>{"Propriedades do item / itens marcados"}:std::vector<std::string>{"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
+    std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
         "Ver o que ocupa espaço", "Atualizar lista e tamanhos"};
-    if(!selectedMenu&&!pane.items.empty())labels.push_back("Selecionar tudo");
+    if(selectedMenu) labels={"Propriedades do item / itens marcados"}; else if(!pane.items.empty()) labels.push_back("Selecionar tudo");
     const int indexChoice=!selectedMenu&&g_index.configured()?int(labels.size()):-1;
     if(indexChoice>=0)labels.push_back("Estado do índice: pausar / retomar");
     const size_t general=labels.size();
