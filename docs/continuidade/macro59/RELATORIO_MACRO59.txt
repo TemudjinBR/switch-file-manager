@@ -1,0 +1,116 @@
+MACRO59 — RESULTADOS EFETIVAMENTE CONFIRMADOS — 14/11/2026 BRT
+Esforço Sol recomendado ALTO; consumo qualitativo ALTO, sem medição de cota.
+PR DRAFT https://github.com/TemudjinBR/switch-file-manager/pull/30
+HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69.
+Base PR29 cd54f838e91cb0e6969c2d613e0754dc61c61869 preservada.
+Main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e preservada.
+CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43616385435; security/tests/build success.
+Checkout compilado 4be1aa41852e2d8026271fb13f8231bee58eec81: merge sintético do CI, não merge na main.
+Árvore compilada conferida como idêntica à árvore do HEAD acima.
+
+IMPLEMENTAÇÃO
+PersistentIndex: metadados locais de arquivos e pastas, bytes agregados recursivos,
+contagens, datas próprias positivas, data máxima dos descendentes separada/rotulada,
+última conferência e estado. Dados importados ficam pendentes até reconciliação.
+cache/index/metadata-v1.idx sob sdmc:/switch/SwitchFileManager/, esquema1,
+CRC32, formato/caminhos/limites verificados, backup e recuperação. O diretório do
+próprio índice é excluído. Não são lidos conteúdos para indexação; arquivos usam
+fstat. Nenhuma credencial/conteúdo entra na base ou em logs de indexação.
+
+Em cada boot, após migração pronta, valida/carrega base e reconcilia metadados de
+todo o microSD acessível dentro dos limites. Não depende do mtime das pastas para
+detectar arquivos criados, alterados ou removidos. Diretórios são enumerados;
+totais de subárvores são agregados, sem varredura remota ou chamada de quota Drive.
+O Drive mantém preparação em segundo plano/OAuth. Não se afirma boot quente mais
+rápido no Lite: a auditoria de metadados continua necessária em todo reinício.
+
+Lotes de oito operações no loop UI; preparação do indexador com orçamento de
+250 ms verificado entre lotes. Ultrapassado o orçamento, UI local abre e continua
+em segundo plano com indicador/tempo/dicas. Não há thread de indexação; FTP não
+acessa o mapa. Durante FTP e callbacks de operações, o scanner fica parado.
+X > Estado do índice oferece pausa/continuação/reconferência. B pausa a fase de
+boot. Após retorno observável de mais de 60 segundos, inicia nova reconciliação.
+Descoberta usa animação/itens/tempo, sem percentual ou ETA inventados. Total só é
+exibido quando conhecido; conclusão permite 100%. Dicas alternam a cada 4 s.
+Ícone oficial preservado. Erro/limite nunca transforma total parcial em zero válido.
+
+Operações internas conservam índice na navegação e invalidam subárvores dos
+painéis envolvidos e ancestrais. Reconciliam subárvores e reagregam ancestrais,
+preservando irmãos. Remoções são normalizadas para ancestral existente. Mutações
+na raiz e notificações FTP sem caminho exigem reconciliação global conservadora.
+DBI externo é conferido no próximo boot/retorno e por Atualizar lista e tamanhos.
+Persistência consolida os lotes numa imagem atômica, com debounce de três segundos
+inclusive entre tentativas falhas: temporário, loop de escrita parcial, fsync e
+close verificados, rotação de principal VALIDADO e restauração em falha. Um
+principal corrompido não pode sobrescrever backup válido. Só a base é reparada.
+Não escreve por frame nem grava em navegação sem alterações do índice.
+
+Ordenação, propriedades e espaço usam a mesma base quando conferida; arquivos
+reaproveitam metadados, pastas usam bytes recursivos. Datas ausentes não viram 1970;
+a data derivada do conteúdo não substitui a data própria. Época POSIX é persistida;
+a conversão UTC do fsdev e exibição local preexistentes foram mantidas. Código
+fsdev consultado indica data via fstat quando is_valid; disponibilidade efetiva
+de datas de diretório na toolchain/SD real exige observação física, sem conclusão
+física por fonte/compilação. Testes incluem diretório com data zero e derivada real.
+
+X: Nova pasta na pasta atual, Ordenar e buscar, Propriedades da pasta atual,
+Ver o que ocupa espaço, Atualizar lista e tamanhos e Selecionar tudo diretos.
+Desmarcar tudo fica na mesma raiz quando marcado; Y continua seleção individual.
+Contextuais, alvo/seleção válidos, confirmação de exclusão, paginação e B mantidos.
+Ajuda/rodapé preexistentes preservados; inventário de menus atualizado.
+
+TESTES
+Final local/CI host: 498 coletados, 495 executados, três dispensas legítimas por
+NRO ausente. CI após build: 498 executados, zero dispensas/falhas/erros,
+225.409 segundos. Python/C++ executados no host do runner; nenhum
+NRO foi executado no console. Suíte mantém FTP/Drive/OAuth/ZIP/filas/updater/UI.
+Cinco testes novos do serviço cobrem primeiro boot, persistência, pausa/retomada,
+CRC/esquema/truncamento, backup corrompido, alteração externa entre execuções,
+20 MIL arquivos, orçamento por lote, irmãos/ancestrais, remoção, profundidade,
+links e I/O; falhas injetadas ENOSPC/escrita parcial/fsync/close/rename/readdir/fstat.
+Um teste novo de interface cobre denominador real (75% com 3/4), ausência de
+percentual sem total, tempo e dica por relógio, propriedades com metadados e
+cópia real mantendo scanner parado durante callback e retomada após a operação.
+Regressões prévias cobrem critérios nome/tamanho/data/tipo, mistos, FTP real em
+loopback, operações e autenticação com dados fictícios; não são homologação Lite.
+Teste de backup revelou regressão durante implementação, corrigida e retestada.
+Testes antigos de boot sem leitura de entrada foram adaptados ao boot cancelável
+com limite de tempo no host; outros invariantes de OAuth/UI/dados mantidos.
+Actionlint e git diff --check passaram. Quatro workflows inalterados, somente leitura.
+Runs intermediários superados; somente o run/HEAD acima fundamenta esta entrega.
+
+BUILD REAL E INTEGRIDADE
+Build v0.10.21-e799ba379bb8; NACP 0.10.21.
+Principal 1992408 bytes; auxiliar 501464 bytes.
+NRO/segmentos/ASET/NACP/versão/build/ícone, ZIP/CRC/manifestos/hashes conferidos.
+Kit Macro59 apenas preparado/verificado no runner efêmero, sem artifact/distribuição.
+020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c  SwitchFileManager.nro
+27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da  SfmUpdateHelper.nro
+3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29  SwitchFileManager-v0.10.21.zip
+e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799  SFM-homologacao-4be1aa41852e.zip
+
+LIMITES REAIS / AINDA DEPENDE DE HARDWARE
+Até 50000 registros, 16 MiB de arquivo, caminhos 1024 bytes, profundidade 64.
+Acima dos limites ou com erro, mantém uso local e estado não confirmado; não é
+indexação ilimitada. Alocação dos mapas e apresentação em applet/Lite não foram
+medidas fisicamente. Chamadas síncronas de driver, agregação/salvamento e carga
+inicial da base podem exceder o orçamento entre lotes; não há tempo máximo de I/O
+ou FPS garantido. Necessária homologação de latência/memória/FAT32/exFAT/energia.
+Somente imagens consolidadas são persistidas; não é journal por registro ou
+checkpoint de cursor parcial em disco. Pausa retoma na execução atual; depois de
+reiniciar faz nova auditoria desde a raiz, preservando a última base íntegra.
+A base é snapshot de metadados, não transação global nem vigilância externa
+instantânea. Conteúdo alterado mantendo tamanho/data não é auditado por checksum
+de arquivo: o checksum protege somente o índice. CRC32 não autentica a origem.
+Erros transitórios pedem Continuação/reconferência; dados pessoais não são apagados.
+Nenhum teste destrutivo foi realizado no SD do proprietário.
+
+CONTINUIDADE
+Teste6 reprovado no Macro57; Macro58 e esta candidata aguardam confirmação física.
+FTP19 aprovado no build anterior, não repetir fisicamente sem regressão comprovada.
+ZIP físico Macro55/56, validação Lite e proteção main/issue13 e histórico issue14
+continuam pendentes. PRs26/27/28/29 preservados. Novo kit privado precisa de NOVA
+autorização específica; entrega Macro58 expirou e sua autorização está consumida.
+Sem merge, Release, tags, publicação pública, main, administração, novo artifact,
+instalação, mudança de canal ou atualização automática. Docker local sem espaço:
+a compilação real foi feita no CI existente; testes locais usaram TMPDIR=/dev/shm.

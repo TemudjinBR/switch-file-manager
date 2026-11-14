@@ -1,0 +1,18 @@
+PRÓXIMO PASSO — HOMOLOGAÇÃO PRIVADA MACRO59 AINDA NÃO AUTORIZADA
+PR30 https://github.com/TemudjinBR/switch-file-manager/pull/30; HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b; fonte de CI 4be1aa41852e2d8026271fb13f8231bee58eec81; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69.
+Build v0.10.21-e799ba379bb8; CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43616385435.
+020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c  SwitchFileManager.nro
+27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da  SfmUpdateHelper.nro
+3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29  SwitchFileManager-v0.10.21.zip
+e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799  SFM-homologacao-4be1aa41852e.zip
+Após autorização específica: revalidar privado/refs, recompilar fonte exata, exigir
+498 testes sem dispensas e hashes idênticos, validar kit, enviar UM artifact
+privado com retenção de um dia, reler expiração e baixar/verificar cópia enviada.
+Nenhum upload foi feito nesta missão. Seguir docs/CHECKLIST_HOMOLOGACAO_MACRO_59.txt.
+Uma sessão física: dois boots, retorno após DBI, pausa/retomada, índices frios/quentes,
+1/5/20 MiB/aninhados/mistos, datas ausentes/derivadas, operações e todos os itens X.
+ZIP apenas descartável. FTP19 aprovado, sem repetição desnecessária.
+Instalação futura Android/DBI MTP: fechar SFM, backup dos dois NROs e substituir
+SOMENTE switch/SwitchFileManager/SwitchFileManager.nro e SfmUpdateHelper.nro.
+Preservar todo o restante; não abrir helper manualmente nem ativar auto-update.
+Sem homologação física presumida. Registrar build/caminho/modo e Funcionou/Não funcionou.
