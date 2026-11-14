@@ -2,6 +2,7 @@
 // Entrada determinística para executar o main.cpp real no host; não emula hardware.
 #include "switch.h"
 #include <chrono>
+#include <functional>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -27,6 +28,7 @@ struct Touch {
 };
 inline std::vector<Touch> touches;
 inline size_t position = 0;
+inline std::function<void(size_t)> mutation;
 inline u64 current = 0, previous = 0;
 inline std::string text;
 inline void reset() {
@@ -41,6 +43,7 @@ inline void tap(u64 key) { frames.insert(frames.end(), {0, key, 0}); }
 inline void padConfigureInput(int, int) {}
 inline void padInitializeDefault(PadState *) {}
 inline void padUpdate(PadState *) {
+    if(host_input::mutation)host_input::mutation(host_input::position);
     host_input::previous = host_input::current;
     host_input::current =
         host_input::position < host_input::frames.size() ? host_input::frames[host_input::position++] : 0;

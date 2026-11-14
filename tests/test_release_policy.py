@@ -53,7 +53,10 @@ class ReleasePolicyTests(unittest.TestCase):
             {
                 "id": 1,
                 "head_sha": self.sha,
-                "name": "Compilar e testar Switch File Manager",
+                "name": "SFM - CI segura 0.10.21",
+                "path": ".github/workflows/build.yml",
+                "event": "pull_request",
+                "status": "completed",
                 "conclusion": "success",
             }
         ]
@@ -134,6 +137,44 @@ class ReleasePolicyTests(unittest.TestCase):
 
     def test_different_comment_author_cannot_approve(self):
         self.comment["user"]["login"] = "fixture-other"
+        with self.assertRaises(ValueError):
+            self.gate()
+
+    def test_ci_visible_name_may_change_but_official_workflow_path_is_required(self):
+        self.runs[0]["name"] = "CI with renamed display title"
+        self.assertEqual(self.gate(), self.record)
+        self.runs[0].pop("path")
+        with self.assertRaises(ValueError):
+            self.gate()
+
+    def test_latest_official_ci_queued_failed_or_cancelled_blocks(self):
+        for status, conclusion in (
+            ("queued", None),
+            ("in_progress", None),
+            ("completed", "failure"),
+            ("completed", "cancelled"),
+            ("completed", "skipped"),
+        ):
+            with self.subTest(status=status, conclusion=conclusion):
+                self.runs.append(dict(self.runs[0], id=2, status=status, conclusion=conclusion))
+                with self.assertRaises(ValueError):
+                    self.gate()
+                self.runs.pop()
+
+    def test_other_workflow_success_cannot_mask_failed_official_run(self):
+        self.runs[0]["conclusion"] = "failure"
+        self.runs.append(
+            dict(self.runs[0], id=99, path=".github/workflows/other.yml", conclusion="success")
+        )
+        with self.assertRaises(ValueError):
+            self.gate()
+
+    def test_workflow_for_other_commit_or_untrusted_event_does_not_count(self):
+        self.runs[0]["head_sha"] = "d" * 40
+        with self.assertRaises(ValueError):
+            self.gate()
+        self.runs[0]["head_sha"] = self.sha
+        self.runs[0]["event"] = "workflow_run"
         with self.assertRaises(ValueError):
             self.gate()
 

@@ -1,4 +1,5 @@
 #include "updates/update_core.h"
+#include "release_origin.h"
 #include "security/sha256.h"
 #include <algorithm>
 #include <array>
@@ -326,7 +327,7 @@ int compareVersions(const std::string &a, const std::string &b) {
     return 0;
 }
 bool officialUrl(const std::string &url, const std::string &tag, const std::string &name) {
-    return url == "https://github.com/TemudjinBR/switch-file-manager/releases/download/" + tag + "/" + name;
+    return url == std::string(kGithubDownloadsBase) + tag + "/" + name;
 }
 bool parseManifest(const std::string &text, const std::string &channel, Manifest &m, std::string &error) {
     Json j;

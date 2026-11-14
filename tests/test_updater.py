@@ -142,6 +142,9 @@ class UpdaterTests(unittest.TestCase):
     def prepare(self):
         return self.run_tool("prepare", self.mpath, self.app, self.helper).stdout
 
+    def test_release_identity_legacy_and_separate_mirror_fail_closed(self):
+        self.run_tool("release-identity")
+
     def test_fresh_current_is_never_inferred_from_empty_cached_failed_or_offline_state(self):
         self.run_tool("summary-policy")
 

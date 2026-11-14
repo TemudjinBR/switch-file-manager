@@ -55,7 +55,7 @@ python3 scripts/package.py
 (cd dist && sha256sum --check SwitchFileManager-v0.10.16.zip.sha256)
 ```
 
-O CI faz checkout do head exato do PR, testa, compila e publica **SwitchFileManager-validado**, sem Release. Build ID identifica fontes; SHA-256 identifica os bytes concretos. Builds local/CI podem ter hashes diferentes por caminhos de compilação. Conferir ambos contra os metadados e o SHA exato registrado no Actions.
+O CI de validação testa o checkout rastreável do PR, compila os dois NROs e valida o pacote **sem upload de binários**. A entrega privada anterior foi uma exceção autorizada e única, sem Release; ela não autoriza novos artifacts. Build ID identifica fontes; SHA-256 identifica os bytes concretos. Builds local/CI podem ter hashes diferentes por caminhos de compilação. Conferir ambos contra os metadados e o SHA exato registrado no Actions.
 
 ## Cobertura da estabilização
 
@@ -102,3 +102,9 @@ Pillow é opcional para converter PPM em PNG, não dependência do CI/teste. Os 
 Usar somente a [lista curta de reteste](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), não repetir os 98 testes nem todos os menus. Não reabrir 5, 83/95 ou confundir 34 com 42. Registrar versão/build/caminho, modo applet/memória completa e FAT32/exFAT quando conhecidos, sem inventá-los. Não provocar falhas destrutivas no cartão pessoal.
 
 Release exige PR revisado, CI do SHA exato, NRO/auxiliar/pacote verificados e homologação física registrada/aceita, além dos gates existentes de promoção. Esta missão não faz merge, não muda main, não publica Release nem ativa atualização. Históricos: [Missão 3.6](MISSAO_3_6.md), [Missão 3](historico/VALIDACAO_MISSAO_3.md) e [simultaneidade 0.10.12](historico/VALIDACAO_MISSAO_3_2_SIMULTANEIDADE.md).
+
+## Regressões de ordenação — Macro 57
+
+Consulte a [causa e matriz de 30 casos](ORDENACAO_MACRO_57.md) e o
+[roteiro físico dirigido](CHECKLIST_HOMOLOGACAO_MACRO_57.txt). Teste 6 aguarda
+nova homologação; teste 19/FTP aprovado pelo proprietário no build base, preservado.

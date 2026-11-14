@@ -1,0 +1,75 @@
+MISSÃO 48 — RECONHECIMENTO SEGURO DO CI DE PROMOÇÃO
+SWITCH FILE MANAGER 0.10.21 — EXPERIMENTAL
+Data-base: 11/11/2026 (Brasília)
+ESTADO: CORREÇÃO ISOLADA PARA REVISÃO; NÃO AUTORIZA LANÇAMENTO
+
+OBJETIVO
+Eliminar a referência obsoleta ao título do workflow dentro do gate
+de promoção estável, sem ativar a promoção nem afrouxar os outros
+controles. O workflow oficial atual é .github/workflows/build.yml,
+com nome de exibição "SFM - CI segura 0.10.21".
+
+ESCOPO EXECUTADO NESTA BRANCH
+1) scripts/release_policy.py
+   - Identifica o CI pelo caminho exato .github/workflows/build.yml
+     em vez do título visível, que pode mudar.
+   - Exige SHA exato da execução e eventos conhecidos:
+     push, pull_request ou workflow_dispatch.
+   - Considera também runs ainda pendentes e com falha:
+     somente o run oficial MAIS RECENTE pode autorizar avanço
+     quando status=completed E conclusion=success.
+   - Mantém obrigatórias a proteção clássica da main para todos,
+     os checks tests/build, PR não draft, aprovação do proprietário,
+     relatório de homologação física e hashes válidos.
+2) tests/test_release_policy.py
+   - Acrescenta casos de título renomeado, caminho ausente,
+     run em fila/execução, falha/cancelamento, workflow diferente,
+     SHA divergente e evento inadequado.
+   - Preserva os demais testes de proteção, aprovação e idempotência.
+3) Este relatório de auditoria em TXT.
+
+RESTRIÇÕES PRESERVADAS
+- Não modificar .github/workflows/build.yml, release.yml ou experimental.yml.
+- Não executar scripts/github_distribution.py publish.
+- Não criar, editar ou excluir tags, Releases, arquivos binários ou assets.
+- Não instalar, atualizar automaticamente ou redistribuir NROs.
+- Não alterar PRs #1 a #20, a main, a visibilidade ou a proteção.
+- Não alterar Google Drive, FTP, ZIP, código C++ ou dados do Switch.
+- Não declarar estabilidade da 0.10.21.
+- Testes físicos antigos 6 (tamanho) e 19 (FTP) permanecem SUSPENSOS.
+- O PR #20 / Missão 47 continua independente e em rascunho.
+
+BLOQUEIOS QUE ESTA MISSÃO NÃO RESOLVE
+P0: main protected=false; contexts=[]; Issue #13 aberta.
+P0: workflows stable/experimental deliberadamente bloqueados,
+    contents:read e sem permissão de publicação.
+P0: falta autorização específica de merge e Release.
+P1: controlador experimental ainda compara SHA à branch histórica
+    codex/reorganizacao-estabilizacao. Exige projeto separado com
+    origem de commit autenticada e autorização de canal.
+P1: repositório privado não oferece downloads públicos como Azahar;
+    falta definir distribuição externa mantendo o código privado.
+P1: faltam homologação física integral e documentação de promoção
+    estável. CI aprovado não substitui testes no console.
+P1: Issue #14 (rastreabilidade dos PRs originais) continua aberta.
+
+VALIDAÇÃO EXIGIDA PARA ESTE PR
+[ ] PR criado em DRAFT com base main, sem conflitos.
+[ ] Diff restrito ao gate, seus testes e este TXT.
+[ ] GitHub Actions: security=success; tests=success; build=success.
+[ ] Nenhum artifact enviado; nenhuma Release/tag criada.
+[ ] Nenhuma alteração à main ou PRs #1 a #20.
+[ ] Conferir que falha/pendência posterior bloqueia aprovação
+    mesmo que uma execução mais antiga tenha passado.
+[ ] Registrar SHA e link da execução CI final.
+[ ] Após aprovação, eventual merge apenas com autorização EXPRESSA.
+
+DECISÃO DE CONTINUIDADE
+Manter esta correção em branch/PR isolados e aguardar validação.
+Depois, tratar separadamente o desenho seguro do canal experimental
+e a distribuição privada, SEM abrir os bloqueios atuais por acidente.
+
+CONCLUSÃO
+Reconhecimento do CI corrigido somente na candidata isolada.
+A promoção continua bloqueada por decisão, proteção, publicação
+desabilitada e homologação não concluída.

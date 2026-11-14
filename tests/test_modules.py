@@ -16,10 +16,10 @@ class ModuleTests(unittest.TestCase):
         subprocess.run(['gcc', '-O2', '-c', str(ROOT / 'third_party/miniz/miniz.c'),
                         '-o', str(Path(cls.build.name) / 'miniz.o')], check=True, capture_output=True)
         sources = ['tests/host/modules.cpp', 'src/core/paths.cpp', 'src/storage/filesystem.cpp',
-                   'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp']
+                   'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-O2', '-pthread', '-I' + str(ROOT / 'include'),
                         '-I' + str(ROOT / 'third_party/miniz'), *[str(ROOT / p) for p in sources],
-                        str(Path(cls.build.name) / 'miniz.o'), '-o', str(cls.binary)], check=True, capture_output=True)
+                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat', '-o', str(cls.binary)], check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -159,3 +159,89 @@ class ModuleTests(unittest.TestCase):
         self.run_module('cancel-copy', source, dest, success=False)
         self.assertFalse(dest.exists())
         self.assertEqual((source / 'grande.bin').stat().st_size, 3000000)
+
+
+    def test_zip_existing_extraction_root_preserves_personal_files(self):
+        archive = self.root / 'dados.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('arquivo.txt', b'novo')
+        dest = self.root / 'existente'
+        dest.mkdir()
+        (dest / 'arquivo.txt').write_bytes(b'pessoal')
+        self.run_module('extract', archive, dest, success=False)
+        self.assertEqual((dest / 'arquivo.txt').read_bytes(), b'pessoal')
+
+    def test_zip_compression_preserves_existing_archive(self):
+        source = self.root / 'origem.txt'; source.write_bytes(b'dados')
+        archive = self.root / 'existente.zip'; archive.write_bytes(b'arquivo-pessoal')
+        self.run_module('compress', source, archive, success=False)
+        self.assertEqual(archive.read_bytes(), b'arquivo-pessoal')
+
+    def test_zip_duplicate_members_do_not_overwrite_completed_entry(self):
+        archive = self.root / 'duplicado.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('arquivo:a.txt', b'primeiro')
+            z.writestr('arquivo?a.txt', b'segundo')
+        dest = self.root / 'extraido'
+        self.run_module('extract', archive, dest, success=False)
+        self.assertEqual((dest / 'arquivo_a.txt').read_bytes(), b'primeiro')
+
+    def test_zip_compression_rejects_readdir_failure(self):
+        self.compression_fault('readdir')
+
+    def test_zip_compression_rejects_closedir_failure(self):
+        self.compression_fault('closedir')
+
+    def test_zip_compression_rejects_flush_failure(self):
+        self.compression_fault('flush')
+
+    def test_zip_compression_rejects_close_failure(self):
+        self.compression_fault('close')
+
+    def compression_fault(self, fault):
+        source = self.root / 'origem'; source.mkdir()
+        (source / 'dados.txt').write_bytes(b'origem-intacta')
+        archive = self.root / 'novo.zip'
+        env = os.environ.copy(); env['SFM_ARCHIVE_FAULT'] = fault
+        result = subprocess.run([str(self.binary), 'compress', str(source), str(archive)],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertFalse(archive.exists())
+        self.assertEqual((source / 'dados.txt').read_bytes(), b'origem-intacta')
+
+
+    def test_zip_extraction_below_sd_root_keeps_device_slash(self):
+        archive = self.root / 'raiz.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('dado.txt', b'na-raiz')
+        env = os.environ.copy(); env['SFM_ARCHIVE_FAULT'] = 'fsdev-root'
+        result = subprocess.run([str(self.binary), 'extract', str(archive), 'sdmc:/extraido'],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / 'sdmc:/extraido/dado.txt').read_bytes(), b'na-raiz')
+
+
+    def test_zip_cancel_compress_preserves_replaced_destination(self):
+        source = self.root / 'origem.bin'; source.write_bytes(b'x' * 600000)
+        archive = self.root / 'cancelado.zip'
+        self.run_module('swap-compress', source, archive, success=False)
+        self.assertEqual(archive.read_bytes(), b'pessoal-substituto')
+        self.assertEqual(source.read_bytes(), b'x' * 600000)
+
+    def test_zip_cancel_extract_preserves_replaced_destination(self):
+        archive = self.root / 'dados.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('large.bin', b'x' * 600000)
+        dest = self.root / 'extraido'
+        self.run_module('swap-extract', archive, dest, success=False)
+        self.assertEqual((dest / 'large.bin').read_bytes(), b'pessoal-substituto')
+
+    def test_zip_unknown_fsdev_identity_preserves_partial_on_cancel(self):
+        source = self.root / 'origem.bin'; source.write_bytes(b'x' * 600000)
+        archive = self.root / 'parcial.zip'
+        env = os.environ.copy(); env['SFM_ARCHIVE_FAULT'] = 'identity-unavailable'
+        result = subprocess.run([str(self.binary), 'cancel-compress', str(source), str(archive)],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(archive.exists())
+        self.assertIn('preservado', result.stderr.lower())

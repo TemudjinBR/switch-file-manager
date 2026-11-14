@@ -149,7 +149,7 @@ def verify(dist: Path, channel: str = "experimental") -> str:
         "instruções, update.json e ausência de arquivos extras em dist.\n"
         "ATENÇÃO: URLs em update.json são apenas referências futuras;\n"
         "não foram consultadas nem publicadas. Nenhum artefato foi enviado.\n"
-        "Os testes físicos antigos 6 e 19 permanecem SUSPENSOS.\n"
+        "Teste físico 6: aguardando nova homologação. FTP/19: aprovado pelo dono no build base.\n"
         "Este relatório NÃO autoriza tag, Release, atualização, merge ou instalação.\n"
     )
     return report

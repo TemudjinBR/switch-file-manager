@@ -1,0 +1,19 @@
+MACRO59 — HOMOLOGAÇÃO FÍSICA PENDENTE; KIT EXIGE NOVA AUTORIZAÇÃO
+1. Conferir build/caminho NRO. Primeiro boot, segundo boot e retorno ao aplicativo:
+   etapas/tempo/dicas, progresso indeterminado sem percentual inventado, uso local
+   após orçamento de 250 ms do indexador; observar FAT32/exFAT e modo de memória.
+2. Dados descartáveis 1/5/20 MiB, vazios, aninhados e misturados: maior/menor,
+   propriedades e espaço com mesmos bytes. Data própria ausente não vira 1970;
+   última alteração do conteúdo deve estar rotulada como calculada.
+3. Pausar, continuar, reconferir pelo Estado do índice no X. Abrir X vazio/sem foco/
+   um/múltiplos marcados; Selecionar tudo e Desmarcar tudo diretos, Nova pasta na
+   pasta atual, buscar/limpar/inverter, Ver o que ocupa espaço, B preserva seleção.
+4. Criar/copiar/mover/renomear/apagar/ZIP somente fixtures, conferir ancestrais e
+   preservação dos demais dados. Excluir exige confirmação. Após DBI externo,
+   reabrir SFM e conferir reconciliação automática; X permite reconferência manual.
+5. Conferir Drive sem reautorizar ou varrer nuvem inteira. FTP19 já aprovado:
+   não repetir fisicamente sem regressão comprovada; automação mantém cobertura.
+6. Não induzir corrupção/falhas destrutivas no SD. Casos de armazenamento cheio,
+   energia, checksum e I/O foram simulados no host; não são teste físico de energia.
+Teste6 reprovado no build Macro57, aguardando nova homologação; FTP19 aprovado.
+ZIP físico Macro55/56 continua pendente até relato; nunca usar arquivos pessoais.

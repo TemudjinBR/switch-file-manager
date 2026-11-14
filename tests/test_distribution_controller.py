@@ -20,6 +20,12 @@ class DistributionControllerTests(unittest.TestCase):
         os.chdir(self.tmp.name)
         self.addCleanup(os.chdir, self.previous)
         self.sha = "a" * 40
+        self.ref_patch = patch.dict(os.environ, {
+            "GITHUB_REF_TYPE": "branch",
+            "GITHUB_REF_NAME": "codex/experimental-validada",
+        })
+        self.ref_patch.start()
+        self.addCleanup(self.ref_patch.stop)
         self.version = "1.2.3"
         self.directory = Path("dist")
         self.directory.mkdir()
@@ -69,6 +75,41 @@ class DistributionControllerTests(unittest.TestCase):
             self.assertIn("--verify-tag", command)
             self.assertNotIn("--clobber", command)
             self.assertFalse(any("merge" in c[0] for c in api.calls))
+
+    def test_experimental_rejects_missing_or_main_branch_without_mutation(self):
+        for ref_type, ref_name in [
+            ("", ""),
+            ("branch", "main"),
+            ("tag", "codex/experimental-validada"),
+            ("branch", "codex/../main"),
+        ]:
+            with self.subTest(ref_type=ref_type, ref_name=ref_name), patch.dict(
+                os.environ,
+                {"GITHUB_REF_TYPE": ref_type, "GITHUB_REF_NAME": ref_name},
+            ), patch.object(
+                controller, "read_version", return_value=self.version
+            ), patch.object(controller.subprocess, "run") as run:
+                api = self.api()
+                with self.assertRaises(ValueError):
+                    controller.publish(api, self.sha, "experimental")
+                run.assert_not_called()
+                self.assertFalse(any(path == "git/refs" for path, _, _ in api.calls))
+
+    def test_experimental_rejects_branch_sha_mismatch_without_mutation(self):
+        api = self.api()
+        original_call = api.call
+
+        def mismatch(path, method="GET", payload=None, missing=False):
+            if path.startswith("branches/"):
+                return {"commit": {"sha": "f" * 40}}
+            return original_call(path, method, payload, missing)
+
+        with patch.object(api, "call", side_effect=mismatch), patch.object(
+            controller, "read_version", return_value=self.version
+        ), patch.object(controller.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "SHA"):
+                controller.publish(api, self.sha, "experimental")
+            run.assert_not_called()
 
     def test_repeat_identical_release_is_read_only_noop(self):
         assets = [
@@ -182,13 +223,19 @@ class DistributionControllerTests(unittest.TestCase):
                             {
                                 "id": 8,
                                 "head_sha": sha,
-                                "name": "Compilar e testar Switch File Manager",
+                                "name": "SFM - CI segura 0.10.21",
+                                "path": ".github/workflows/build.yml",
+                                "event": "pull_request",
+                                "status": "completed",
                                 "conclusion": "success",
                             },
                             {
                                 "id": 9,
                                 "head_sha": sha,
-                                "name": "Compilar e testar Switch File Manager",
+                                "name": "SFM - CI segura 0.10.21",
+                                "path": ".github/workflows/build.yml",
+                                "event": "pull_request",
+                                "status": "in_progress",
                                 "conclusion": None,
                             },
                         ]

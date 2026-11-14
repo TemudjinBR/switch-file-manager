@@ -35,7 +35,7 @@ struct Footer {
 inline constexpr std::array<Footer, 7> footer = {{{"A", "Abrir", Action::Open},
                                                   {"B", "Voltar", Action::Up},
                                                   {"Y", "Marcar", Action::Mark},
-                                                  {"X", "Ações", Action::Context},
+                                                  {"X", "Ações e pasta", Action::Context},
                                                   {"L/R", "Painel", Action::Pane},
                                                   {"+", "Menu", Action::Menu},
                                                   {"−", "Rápido", Action::QuickMenu}}};

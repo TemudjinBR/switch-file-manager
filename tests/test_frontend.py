@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import os
 import json
+import zipfile
 import threading
 from urllib.parse import urlsplit, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -100,7 +101,7 @@ class FrontendTests(unittest.TestCase):
                 ],
                 *[str(ROOT / p) for p in files],
                 str(obj),
-                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat",
+                "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
                 "-o",
                 str(cls.binary),
             ],
@@ -801,3 +802,126 @@ class FrontendTests(unittest.TestCase):
 
     def test_blocked_migration_requires_notice_and_does_not_start_drive(self):
         self.run_case("ux21-startup-blocked")
+
+
+    def test_zip_destination_race_preserves_personal_folder_in_actual_ui(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-zip-ui-") as directory:
+            folder = Path(directory) / "sdmc:/fixtures"
+            folder.mkdir(parents=True)
+            with zipfile.ZipFile(folder / "entrada.zip", "w") as z:
+                z.writestr("novo.txt", b"nao-publicar")
+            subprocess.run([str(self.binary), "zip-root-race"], cwd=directory, check=True, timeout=20)
+            self.assertEqual((folder / "entrada/pessoal.txt").read_text(), "preservar")
+            self.assertFalse((folder / "entrada/novo.txt").exists())
+
+
+    def test_zip_failed_crc_preserves_completed_files_in_actual_ui(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-zip-partial-") as directory:
+            folder = Path(directory) / "sdmc:/fixtures"
+            folder.mkdir(parents=True)
+            archive = folder / "entrada.zip"
+            with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as z:
+                z.writestr("concluido.txt", b"concluido-intacto")
+                z.writestr("corrompido.txt", b"conteudo-corrompido")
+            with zipfile.ZipFile(archive) as z:
+                entry = z.getinfo("corrompido.txt")
+            raw = bytearray(archive.read_bytes())
+            offset = entry.header_offset
+            name_size = int.from_bytes(raw[offset+26:offset+28], "little")
+            extra_size = int.from_bytes(raw[offset+28:offset+30], "little")
+            raw[offset+30+name_size+extra_size] ^= 1
+            archive.write_bytes(raw)
+            subprocess.run([str(self.binary), "zip-partial-preserve"], cwd=directory, check=True, timeout=20)
+            self.assertEqual((folder / "entrada/concluido.txt").read_bytes(), b"concluido-intacto")
+            self.assertFalse((folder / "entrada/corrompido.txt").exists())
+            self.assertEqual(archive.read_bytes(), raw)
+
+
+# Uma execução unittest por combinação: arquivos, subpastas e lista mista, nos
+# quatro critérios e dois sentidos. O harness aciona menu, renderer e navegação reais.
+def _sort57_case(topology, criterion, descending, fsdev=False):
+    def test(self):
+        with tempfile.TemporaryDirectory(prefix="sfm-sort57-data-") as directory:
+            root=Path(directory)/"sdmc:/fixtures/sort57"
+            root.mkdir(parents=True)
+            if topology != "folders":
+                for name,size,modified in [("alpha.zip",9,100),("Beta.bin",1024,300),("zebra.txt",20,200)]:
+                    (root/name).write_bytes(b"x"*size)
+                    os.utime(root/name,(modified,modified))
+            if topology != "files":
+                for name,modified in [("Alpha.zz",300),("mu.aa",100),("Zulu",200)]:
+                    (root/name).mkdir()
+                    (root/name/"filho.txt").write_bytes(b"fixture preservada")
+                    os.utime(root/name,(modified,modified))
+            before={str(p.relative_to(root)):p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            env=os.environ.copy()
+            if fsdev: env["SFM_TEST_DIR_STAT_ZERO"]="1"
+            subprocess.run([str(self.binary),"sort57-matrix",f"{topology}-{criterion}-{int(descending)}"],cwd=directory,env=env,check=True,timeout=30)
+            self.assertEqual(before,{str(p.relative_to(root)):p.read_bytes() for p in root.rglob("*") if p.is_file()})
+    return test
+
+for _topology in ("files","folders","mixed"):
+    for _criterion,_label in enumerate(("name","size","date","type")):
+        for _descending in (False,True):
+            setattr(FrontendTests,f"test_sort57_{_topology}_{_label}_{'desc' if _descending else 'asc'}",_sort57_case(_topology,_criterion,_descending))
+for _topology in ("folders","mixed"):
+    for _descending in (False,True):
+        setattr(FrontendTests,f"test_sort57_fsdev_zero_date_{_topology}_{'desc' if _descending else 'asc'}",_sort57_case(_topology,2,_descending,True))
+
+
+def _sort57_scroll(self):
+    with tempfile.TemporaryDirectory(prefix="sfm-sort57-scroll-") as directory:
+        root=Path(directory)/"sdmc:/fixtures/sort57"; root.mkdir(parents=True)
+        for n in range(26): (root/f"D{n:02d}").mkdir()
+        env=os.environ.copy(); env["SFM_TEST_DIR_STAT_ZERO"]="1"
+        subprocess.run([str(self.binary),"sort57-scroll"],cwd=directory,env=env,check=True,timeout=30)
+
+
+def _sort57_drive_ties(self):
+    self.run_case("sort57-drive-ties")
+
+FrontendTests.test_sort57_many_folders_keep_focus_scroll_and_marks = _sort57_scroll
+FrontendTests.test_sort57_drive_dates_unknown_and_duplicate_names_keep_ids = _sort57_drive_ties
+
+for _mode in ("empty","create","props","back"):
+    def _x58(self,mode=_mode): self.run_case("x58-"+mode)
+    setattr(FrontendTests,"test_x58_"+_mode,_x58)
+
+def _size58_real(self):
+    with tempfile.TemporaryDirectory() as d:
+        r=Path(d)/"sdmc:/fixtures/tree58"
+        for name,n in [("alpha",1),("Zulu",5),("beta",20),("empty",0)]:
+            (r/name).mkdir(parents=True)
+            if n:
+                (r/name/"nested").mkdir()
+                with (r/name/"nested/data").open("wb") as f:f.truncate(n*1024*1024)
+        subprocess.run([str(self.binary),"size58-real"],cwd=d,check=True,timeout=30)
+FrontendTests.test_size58_real_folders_properties_cache_and_create = _size58_real
+
+for _mode in ("focused","marked","multi","drive","select","sort","analyze"):
+    def _more58(self,mode=_mode):self.run_case("x58-"+mode)
+    setattr(FrontendTests,"test_x58_"+_mode,_more58)
+def _empty58(self,mode):
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d)/"sdmc:/fixtures").mkdir(parents=True)
+        subprocess.run([str(self.binary),"x58-"+mode],cwd=d,check=True,timeout=30)
+FrontendTests.test_x58_empty=lambda self:_empty58(self,"empty")
+FrontendTests.test_x58_props=lambda self:_empty58(self,"props")
+
+def _changed58(self):self.run_case("x58-changed")
+FrontendTests.test_x58_changed_selection_cannot_delete = _changed58
+
+def _refresh58(self):self.run_case("x58-refresh")
+FrontendTests.test_x58_refresh_external_index = _refresh58
+
+def _cancel58(self):self.run_case("x58-cancel")
+FrontendTests.test_x58_cancel_before_first_scan_is_preserved = _cancel58
+
+
+def _cache58_operations(self):
+    with tempfile.TemporaryDirectory(prefix="sfm-cache58-operations-") as directory:
+        (Path(directory)/"sdmc:/fixtures").mkdir(parents=True)
+        subprocess.run([str(self.binary),"cache58-operations"],cwd=directory,check=True,timeout=30)
+FrontendTests.test_cache58_copy_move_rename_delete_zip_external_refresh_and_panels = _cache58_operations
+
+FrontendTests.test_index59_splash_real_denominator_elapsed_and_rotating_tips = lambda self:self.run_case("index59-ui")

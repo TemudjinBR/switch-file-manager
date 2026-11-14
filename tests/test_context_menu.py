@@ -73,6 +73,36 @@ class ContextMenuTests(unittest.TestCase):
         self.assertNotIn('"Configurações do atualizador"', text)
         self.assertIn('{"Atualizações", "Versão e diagnósticos"}', text)
 
+    def test_menu_x_uses_distinct_root_options_for_empty_and_selected_contexts(self):
+        text = (ROOT / "src/app/main.cpp").read_text(encoding="utf-8")
+        actions = text.split("static void actionsMenu() {", 1)[1].split(
+            "\nstatic void dispatch(", 1
+        )[0]
+        # Sem seleção: ações da pasta e Selecionar tudo ficam na raiz.
+        self.assertIn("const bool selectedMenu = state.selected > 0;", actions)
+        self.assertIn(
+            'std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar"',
+            actions,
+        )
+        self.assertIn(
+            'if(selectedMenu) labels={"Propriedades do item / itens marcados"};',
+            actions,
+        )
+        self.assertIn(
+            'else if(!pane.items.empty()) labels.push_back("Selecionar tudo");',
+            actions,
+        )
+        # Com seleção: nenhuma ação geral da pasta pode capturar a escolha
+        # inicial, que pertence às Propriedades do item selecionado.
+        self.assertIn("if(!selectedMenu&&choice<5){", actions)
+        self.assertIn(
+            "const int indexChoice=!selectedMenu&&g_index.configured()?",
+            actions,
+        )
+        self.assertIn("if(state.marked &&", actions)
+        self.assertIn("commands.push_back(Cmd::ClearAll)", actions)
+        self.assertIn("case C::Delete: doDelete(); break;", actions)
+
     def test_pix_matrix(self):
         header = (ROOT / "include/ui/pix_qr.h").read_text(encoding="utf-8")
         import re
