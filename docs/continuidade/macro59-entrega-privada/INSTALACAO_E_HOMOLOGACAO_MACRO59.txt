@@ -1,0 +1,66 @@
+ENTREGA PRIVADA MACRO59 — CONFIRMADA
+PR30 preservado em draft. HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b.
+Fonte recompilada 4be1aa41852e2d8026271fb13f8231bee58eec81; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69 idêntica ao HEAD aprovado.
+Build esperado e conferido: v0.10.21-e799ba379bb8; NACP 0.10.21.
+Dois NROs reais devkitPro/libnx; 498 testes sem dispensas/falhas/erros.
+NRO/ASET/NACP/ícone oficial/versão/build, ZIP/CRC/manifestos e hashes aprovados.
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43618368055/artifacts/14123960123
+CI: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43618368055
+Artifact único 14123960123: SFM-0.10.21-PR30-privado-24h-4be1aa41852e; 1271091 bytes.
+Criado 2026-11-14T17:03:46Z; expira 15/11/2026 às 14:03:44 (Brasília); retenção de um dia.
+Digest externo GitHub: sha256:2a69628857b7baeb7fabbc9e99e714d5bc48480b736aebf482d73d5fd00cdc4c
+Cópia baixada após envio e revalidada: digest externo, membros/CRC, recibo,
+manifesto e SHA-256 dos dois NROs e do kit. Sem configurações, tokens ou dados SD.
+Principal SHA-256 020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c
+Auxiliar SHA-256 27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da
+ZIP SHA-256 3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29
+Kit SHA-256 e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799
+Autorização específica consumida: UM artifact privado. Não reenviar sem autorização.
+Main e PRs anteriores preservados; sem merge, Release, tags ou atualização automática
+do aplicativo. A atualização automática a homologar é a do ÍNDICE local.
+Teste19/FTP continua APROVADO no build anterior; não repetir sem regressão.
+Teste6 aguarda homologação nesta candidata (falhou no Macro57); nenhum aceite
+físico Macro58/59 foi presumido. ZIP físico continua pendente.
+
+INSTALAÇÃO ANDROID + DBI — SEM RETIRAR MICROSD
+1. Baixe o artifact autenticado no GitHub antes da expiração. Extraia o ZIP externo
+   e depois SFM-homologacao-4be1aa41852e.zip.
+2. Feche completamente o SFM. Abra DBI > Run MTP responder e conecte Android por
+   cabo de dados/OTG, usando um cliente MTP compatível no telefone.
+3. Abra SD Card > switch/SwitchFileManager/. Faça backup dos dois NROs antigos
+   no telefone e substitua SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro.
+   Não substitua a pasta inteira nem remova o índice/configurações/dados existentes.
+4. Preserve credenciais, google.json, token.txt, favoritos, históricos, downloads,
+   backups e logs. Não copie update.json nem ative atualizações do aplicativo.
+5. Aguarde ambas as cópias, encerre MTP e saia do DBI. Abra SFM pelo hbmenu;
+   confirme v0.10.21-e799ba379bb8 e sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+   Não execute o helper manualmente. O executor não instalou nada no SD pessoal.
+MTP depende de cliente Android/cabo compatíveis; instalação física não foi testada aqui.
+
+HOMOLOGAÇÃO FÍSICA SIMPLES — UMA SESSÃO, SOMENTE DADOS DESCARTÁVEIS
+Registre Funcionou/Não funcionou para cada item, build, caminho e modo de abertura;
+FAT32/exFAT e modo applet/memória completa, se conhecidos. Não induza corrupção do SD.
+A. Primeiro boot: ícone oficial, fase/itens/tempo/dicas e acesso à interface durante
+   indexação extensa. Não exigir porcentagem na descoberta sem total conhecido.
+   Observar congelamentos/tempo; X > Estado do índice: pausar, continuar, reconferir.
+B. Depois de concluir, fechar normalmente e abrir de novo: validar persistência e
+   reconciliação, sem exigir confiança imediata em dados ainda marcados pendentes.
+C. Ordenação/teste6: fixtures 1/5/20 MiB, pastas vazias/aninhadas e mistos, maior e
+   menor, pastas primeiro, empates; Propriedades e Ver o que ocupa espaço devem
+   concordar nos bytes. Data ausente não vira 1970; derivada fica rotulada.
+D. Criar/copiar/mover/renomear/apagar apenas fixtures: conferir atualização automática
+   dos totais/ancestrais. Via DBI, alterar fixture com SFM fechado; reabrir e conferir
+   reconciliação. Durante uso, X > Atualizar lista e tamanhos pede revalidação.
+E. X em pasta vazia, sem foco, item focado, um e vários marcados: Nova pasta no
+   diretório ATUAL, Selecionar tudo, Desmarcar tudo, Ordenar e buscar/limpar/inverter,
+   Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos.
+   B conserva contexto; copiar/mover/renomear/ZIP/excluir mantêm alvo e confirmação.
+F. ZIP somente sobre arquivos DESCARTÁVEIS: compactar/extrair em pasta de teste,
+   conferir conteúdo e novos totais; originais pessoais não devem ser envolvidos.
+G. Desempenho e regressão básica: navegar entre painéis e pastas enquanto indexa,
+   verificar memória/tempo de resposta e acesso Drive já salvo sem novo OAuth.
+FTP19 já aprovado: não repetir sem regressão. Não repetir os 98 testes antigos.
+Limites continuam: 50 mil registros, arquivo de índice 16 MiB, caminhos1024,
+profundidade64. Pausa retoma na mesma execução; após reinício há nova reconciliação
+pela última base íntegra. I/O síncrono pode exceder orçamento entre lotes; o CI
+não prova desempenho ou comportamento FAT32/exFAT no Switch Lite.
