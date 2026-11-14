@@ -1,3 +1,4 @@
+#include "storage/persistent_index.h"
 #include "cloud/credential_store.h"
 #include "cloud/session_preparation.h"
 #include "ui/splash_view.h"
@@ -157,6 +158,8 @@ static void historyAdd(const std::string& path) {
 }
 
 static sfm::storage::TreeIndex g_treeIndex;
+static sfm::storage::PersistentIndex g_index;
+static std::string g_indexNotice;
 static sfm::storage::TreeSize indexedSize(const std::string& path);
 struct Entry {
     std::string name;
@@ -540,7 +543,7 @@ static void drawMain() {
         fillRound(365, 605, 550, 30, 8, C_PAN2);
         drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
     }
-    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
+    const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_driveNotice.empty() ? g_driveNotice : !g_indexNotice.empty() ? g_indexNotice : g_updateNotice;
     if (g_hint.empty() && !notice.empty()) drawText(fS, notice, 330, 609, C_READ, 920);
     drawFooter();
 }
@@ -551,6 +554,10 @@ struct Touch { bool down = false, pressed = false, released = false, moved = fal
 static Touch tp;
 
 static void pump() {
+    const bool indexing=g_index.pending();
+    if(!wifi::running()&&!g_operationDepth){g_index.step(8);g_index.save();}
+    if(indexing&&!g_index.pending()&&!g_index.error()){for(auto&p:panes)if(!p.drive)p.reload();}
+    g_indexNotice=g_index.pending()?(g_index.isPaused()?"Índice pausado — X > Estado do índice":"Indexando microSD: "+std::to_string(g_index.discovered())+" itens — X > Estado do índice"):g_index.error()?"Índice incompleto; errno="+std::to_string(g_index.error()):"";
     sfm_diag::flushDue();
     gd::preparation::finish();
     const auto state = gd::preparation::state();
@@ -953,7 +960,7 @@ static bool askText(const char* guide, const std::string& init, std::string& out
 }
 
 static void reloadBoth() {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     g_progressVisible = false;
     // Recarregar os paineis nao deve apagar o resultado de cancelamento da operacao.
     const bool cancelled = g_cancel;
@@ -1225,7 +1232,7 @@ static void focusOn(const std::string& parent, const std::string& name) {
 }
 
 static bool doExtractZip(const std::string& zipPath, const std::string& destParent) {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     zx::Info info;
     if (!zx::inspect(zipPath, info)) { message("ZIP", wrapText(zx::lastError(), 52)); return false; }
     if (info.encrypted &&
@@ -1256,7 +1263,7 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
 }
 
 static void doCompressZip(int level) {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     Pane& p = panes[active];
     if (p.drive) { message("ZIP", "Compactar só funciona com arquivos do cartão SD.\nBaixe os arquivos primeiro."); return; }
     auto sel = selection(p);
@@ -1295,9 +1302,11 @@ struct TreeInfo {
     u64 files = 0;
     u64 dirs = 0;
     bool cached = false;
+    int64_t modified=0,contentModified=0,checked=0;bool indexed=false;
 };
 
 static sfm::storage::TreeSize indexedSize(const std::string& path) {
+    if(g_index.configured()){sfm::storage::PersistentIndex::Record r;if(!wifi::running()&&g_index.lookup(path,r)){r.size.cached=true;return r.size;}sfm::storage::TreeSize out;out.state=g_index.error()?sfm::storage::TreeState::Error:sfm::storage::TreeState::Calculating;out.error=g_index.error();return out;}
     if(g_cancel||g_quit||g_session.menuPending){sfm::storage::TreeSize r;r.state=sfm::storage::TreeState::Cancelled;r.error=ECANCELED;return r;}
     g_pTitle="Indexando tamanhos";g_pTotal=0;g_pDone=0;g_pFilesTotal=0;g_pFilesDone=0;
     auto result=g_treeIndex.get(path,[](const sfm::storage::TreeSize &r){
@@ -1308,6 +1317,7 @@ static sfm::storage::TreeSize indexedSize(const std::string& path) {
 }
 static bool calcTree(const std::string& p, TreeInfo& t, int) {
     auto r=indexedSize(p);
+    sfm::storage::PersistentIndex::Record meta;if(g_index.lookup(p,meta)){t.indexed=true;t.modified=meta.modified;t.contentModified=std::max(t.contentModified,meta.contentModified);t.checked=meta.checked;}
     if(r.state!=sfm::storage::TreeState::Valid){g_err=(r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final. ":r.state==sfm::storage::TreeState::Incomplete?"Cálculo incompleto; limite, link ou overflow. ":"Erro ao ler o índice. ")+std::string("errno=")+std::to_string(r.error);return false;}
     if(r.bytes>UINT64_MAX-t.bytes||r.files>UINT64_MAX-t.files||r.dirs>UINT64_MAX-t.dirs){g_err="Total excede 64 bits";return false;}
     t.bytes+=r.bytes;t.files+=r.files;t.dirs+=r.dirs;t.cached|=r.cached;return true;
@@ -1337,6 +1347,7 @@ static std::string propsText(const std::vector<Entry>& sel, const TreeInfo& t, c
              std::to_string((unsigned long long)(t.dirs >= (u64)selDirs ? t.dirs - selDirs : 0)) + " pasta(s)\n";
     if (sel.size() == 1) r += "Modificado: " + fmtDate(sel[0].mtime) + "\n";
     r += "Estado: válido; " + std::string(t.cached ? "cache reutilizado (até 5 s)" : "varredura atual") + "\n";
+    if(t.indexed){r+="Data própria: "+(t.modified?fmtDate(t.modified):std::string("indisponível"))+"\n";r+="Última alteração de conteúdo (calculada): "+(t.contentModified?fmtDate(t.contentModified):std::string("indisponível"))+"\n";r+="Última conferência: "+fmtDate(t.checked)+"\n";}
     r += "Local: " + where;
     return r;
 }
@@ -1420,7 +1431,7 @@ static void propsMenu() {
 // ---------------------------------------------------------------- ações
 
 static void doCopyMove(bool move) {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     if ((panes[active].drive || panes[1-active].drive) && !awaitDrivePreparation()) return;
     Pane& s = panes[active];
     Pane& d = panes[1 - active];
@@ -1539,7 +1550,7 @@ static void doCopyMove(bool move) {
 }
 
 static void doDelete() {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     auto sel = selection(p);
@@ -1574,7 +1585,7 @@ static void doDelete() {
 }
 
 static void doRename() {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     const auto chosen = selection(p);
@@ -1599,7 +1610,7 @@ static void doRename() {
 }
 
 static void doMkdir() {
-    g_treeIndex.clear();
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     if ((panes[active].drive) && !awaitDrivePreparation()) return;
     Pane& p = panes[active];
     std::string nn;
@@ -1639,7 +1650,6 @@ static void launchNro(const std::string& path) {
 }
 
 static void openCur() {
-    g_treeIndex.clear();
     Pane& p = panes[active];
     if (p.items.empty()) return;
     Entry e = p.items[p.cur];
@@ -1680,7 +1690,6 @@ static void openCur() {
 }
 
 static void goUp() {
-    g_treeIndex.clear();
     Pane& p = panes[active];
     if (p.drive) {
         if (p.dstack.empty()) {
@@ -2127,8 +2136,8 @@ static void networkDiagnostic() {
     message("Diagnóstico FTP / Drive", wifi::diagnostics() + "\nDrive: " + gd::networkDiagnostics());
 }
 static void wifiMenu() {
-    g_treeIndex.clear();
-    struct IndexAfterFTP { ~IndexAfterFTP(){g_treeIndex.clear();} } indexAfterFTP;
+    g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
+    struct IndexAfterFTP { ~IndexAfterFTP(){g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);} } indexAfterFTP;
     nav::MenuScope level(g_menuStack, "Servidor FTP");
     while (!g_quit && !g_session.menuPending) {
         if (!wifi::running()) {
@@ -2245,6 +2254,7 @@ static void downloadsMenu() {
 }
 static sfm::migration::Result verifyMigration(bool recheck, bool startup = false) {
     uint64_t last = 0;
+    const auto migrationBegan=armTicksToNs(armGetSystemTick())/1000000;
     sfm::migration::Phase latest;
     return sfm::migration::run(
         recheck, [](uint64_t) { return appletMainLoop(); },
@@ -2259,7 +2269,7 @@ static sfm::migration::Result verifyMigration(bool recheck, bool startup = false
                 const auto label = phase.name == "Copiando e conferindo arquivos" ? "Organizando dados do aplicativo" :
                                    phase.name == "Conferindo novamente os originais" ? "Conferindo integridade dos dados" :
                                    phase.name == "Migração concluída" ? "Dados verificados" : "Verificando dados do aplicativo";
-                drawSplash(label, phase.completed, phase.total, now / 80);
+                drawSplash(label, phase.completed, phase.total, now / 80,(now-migrationBegan)/1000);
             } else {
                 OperationPanel panel("Organização dos dados", phase.name,
                                      phase.name == "Migração concluída" ? "Verificação finalizada. Dados preservados."
@@ -2309,7 +2319,20 @@ static void logsMenu() {
             g_migrationState = state;
             sfm::paths::storageReady = state.ready;
             if (state.ready) {
-                g_favs = loadLines("favoritos.txt");
+                if(sfm::paths::storageReady){
+        auto begun=std::chrono::steady_clock::now();
+        drawSplash("Verificando índice");present();
+        const std::string indexDirectory=std::string(sfm::paths::kCacheDir)+"/index";
+        mkdir(indexDirectory.c_str(),0700);
+        g_index.configure("sdmc:/",indexDirectory);
+        while(g_index.running()&&std::chrono::steady_clock::now()-begun<std::chrono::milliseconds(250)){
+            g_index.step(8);auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-begun).count();
+            drawSplash("Localizando itens / atualizando tamanhos e datas: "+std::to_string(g_index.discovered())+" itens",0,0,ms/80,ms/1000);present();
+            padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_B){g_index.pause();break;}
+        }
+        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Índice incompleto; uso local disponível":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
+    }
+    g_favs = loadLines("favoritos.txt");
                 g_hist = loadLines("historico.txt");
                 g_updates.initialize(g_executable, SFM_VERSION, SFM_BUILD_ID);
             }
@@ -2586,7 +2609,7 @@ static void filesAndFoldersMenu() {
     while (!g_quit && !g_session.menuPending) {
         const int choice =
             modal("Arquivos e pastas", "",
-                  {"Nova pasta", "Espaço total e livre do microSD", "Analisar espaço desta pasta",
+                  {"Nova pasta", "Espaço total e livre do microSD", "Ver o que ocupa espaço",
                    "Caminho do painel ativo", "Alternar microSD / Google Drive neste painel"},
                   level.selection());
         if (choice < 0)
@@ -2815,9 +2838,11 @@ static void actionsMenu() {
     const int originalCursor = pane.cur;
     const std::string originalKey=pane.items.empty()?"":pane.items[pane.cur].key;
     std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
-        "Analisar espaço desta pasta", "Atualizar lista e tamanhos"};
+        "Ver o que ocupa espaço", "Atualizar lista e tamanhos"};
     if(!pane.items.empty())labels.push_back("Selecionar tudo");
     if(state.selected)labels.push_back("Propriedades do item / itens marcados");
+    const int indexChoice=g_index.configured()?int(labels.size()):-1;
+    if(indexChoice>=0)labels.push_back("Estado do índice: pausar / retomar");
     const size_t general=labels.size();
     for (auto command : commands)
         labels.push_back(command == sfm::ui::actions::Command::ExtractZip && state.selected > 1
@@ -2825,13 +2850,14 @@ static void actionsMenu() {
     int choice = modal("Ações — seleção", std::to_string(state.selected) + " item(ns) selecionado(s)", labels);
     if (choice < 0) return;
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
+    if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\n"+(g_index.pending()?"Atualização em andamento":"Reconciliação terminada")+"\nerrno="+std::to_string(g_index.error()),{"Voltar","Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==1)g_index.pause();if(action==2)g_index.resume();if(action==3)g_index.start();return;}
     if(choice<5){
         if(pane.path!=originalPath||pane.drive!=state.cloud)return;
         if(choice==0)doMkdir();
         if(choice==1)sortMenu();
         if(choice==2)doProperties(true);
         if(choice==3)doSpaceAnalyzer();
-        if(choice==4){g_treeIndex.clear();pane.reload(originalKey);if(!pane.drive && pane.sortMode!=1)pane.refreshSizes();pane.resort();}
+        if(choice==4){g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);pane.reload(originalKey);if(!pane.drive && pane.sortMode!=1)pane.refreshSizes();pane.resort();}
         return;
     }
     if(size_t(choice)<general){
@@ -2873,7 +2899,7 @@ static void dispatch(nav::Action action) {
         case nav::Action::Up: goUp(); break;
         case nav::Action::Mark: toggleMark(); break;
         case nav::Action::Context: actionsMenu(); break;
-        case nav::Action::Pane: g_treeIndex.clear();active = 1 - active; break;
+        case nav::Action::Pane: active = 1 - active; break;
         case nav::Action::Menu: globalMenu(); break;
         case nav::Action::Exit: requestExit(); break;
         case nav::Action::QuickMenu:
@@ -2987,6 +3013,19 @@ static void initializeLocalUi() {
         if (g_updates.check(true,error)) g_autoAttempt = g_updates.status().attempt;
         else g_updateNotice = updateSimple();
     }
+    if(sfm::paths::storageReady){
+        auto begun=std::chrono::steady_clock::now();
+        drawSplash("Verificando índice");present();
+        const std::string indexDirectory=std::string(sfm::paths::kCacheDir)+"/index";
+        mkdir(indexDirectory.c_str(),0700);
+        g_index.configure("sdmc:/",indexDirectory);
+        while(g_index.running()&&std::chrono::steady_clock::now()-begun<std::chrono::milliseconds(250)){
+            g_index.step(8);auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-begun).count();
+            drawSplash("Localizando itens / atualizando tamanhos e datas: "+std::to_string(g_index.discovered())+" itens",0,0,ms/80,ms/1000);present();
+            padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_B){g_index.pause();break;}
+        }
+        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Índice incompleto; uso local disponível":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
+    }
     g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
     refreshSpace(); panes[0].reload(); panes[1].reload();
     g_startupBusy = false;
@@ -3014,7 +3053,7 @@ int main(int argc, char** argv) {
             padUpdate(&pad);
             updateTouch();
             const auto now = progressNowMs();
-            if (now - lastFrame > 60000) startDrivePreparation();
+            if (now - lastFrame > 60000) {startDrivePreparation();if(g_index.configured())g_index.start();}
             lastFrame = now;
             pump();
             handleInput();
@@ -3023,6 +3062,7 @@ int main(int argc, char** argv) {
             unsigned ftpChanges = wifi::fileChanges();
             if (ftpChanges != lastFtpChanges) {
                 lastFtpChanges = ftpChanges;
+                g_index.invalidate("sdmc:/");
                 for (int pi = 0; pi < 2; ++pi)
                     if (!panes[pi].drive) panes[pi].reload();
                 refreshSpace();
@@ -3033,6 +3073,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    g_index.save(true);g_index.cancel();
     g_updates.stop();
     gd::preparation::stop();
     gd::setNetworkPump({});

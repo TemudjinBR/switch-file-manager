@@ -151,7 +151,13 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
-    if(mode=="cache58-operations") {
+    if(mode=="index59-ui") {
+        clearPreviewText();drawSplash("Localizando itens",7,0,20,9);
+        bool elapsed=false,tip=false;for(auto&r:previewText()){assert(r.original.find('%')==std::string::npos);elapsed|=r.original.find("Tempo decorrido: 0:09")!=std::string::npos;tip|=r.original.find("Selecionar tudo")!=std::string::npos;}assert(elapsed&&tip);
+        clearPreviewText();drawSplash("Atualizando tamanhos e datas",3,4,20,17);bool percent=false;for(auto&r:previewText())percent|=r.original.find("75%")!=std::string::npos;assert(percent);
+        const std::string cache=panes[0].path+"/.index59";assert(!mkdir(cache.c_str(),0700));g_index.configure(panes[0].path,cache);while(g_index.pending())g_index.step(8);
+        TreeInfo info;assert(calcTree(panes[0].path,info,0)&&info.indexed&&info.bytes==1020&&info.contentModified>0);Entry folder;folder.name=panes[0].path;folder.dir=true;auto text=propsText({folder},info,panes[0].path);assert(text.find("Última alteração de conteúdo (calculada)")!=std::string::npos&&text.find("Última conferência")!=std::string::npos);
+    } else if(mode=="cache58-operations") {
         const std::string root="sdmc:/fixtures/cache58",source=root+"/source",destination=root+"/destination";
         assert(mkdir(root.c_str(),0777)==0&&mkdir(source.c_str(),0777)==0&&mkdir(destination.c_str(),0777)==0);
         std::ofstream(source+"/data.bin",std::ios::binary)<<"1234567";
@@ -175,7 +181,7 @@ int main(int argc, char **argv) {
         std::ofstream(destination+"/data.bin",std::ios::binary|std::ios::app)<<"external";
         assert(g_treeIndex.get(root).cached);host_input::reset();for(int n=0;n<4;++n)host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),200,0);actionsMenu();check(22+packed);
         input();host_input::frames[0]=HidNpadButton_B;wifiMenu();check(22+packed);assert(!wifi::running());
-        dispatch(nav::Action::Pane);check(22+packed);
+        dispatch(nav::Action::Pane);assert(g_treeIndex.get(root).cached);
     } else if(mode=="x58-changed") {
         panes[0].contextFocused=true;panes[0].marks={"Beta.bin"};
         host_input::reset();for(int n=0;n<9;++n)host_input::tap(HidNpadButton_Down);
@@ -277,8 +283,8 @@ int main(int argc, char **argv) {
     } else if (mode.rfind("ux21-startup",0)==0 && mode!="ux21-startup-blocked") {
         gd::testDir=CFG_DIR;gd::testPort=atoi(argv[2]);sfm::updates::httpTestPort=gd::testPort;
         host_input::frames.assign(10000,0);clearPreviewText();
-        initializeLocalUi();
-        assert(!g_startupBusy && !g_quit && host_input::position==0);
+        auto bootStarted=std::chrono::steady_clock::now();initializeLocalUi();
+        assert(!g_startupBusy && !g_quit && std::chrono::steady_clock::now()-bootStarted<std::chrono::seconds(2));
         assert(!panes[0].drive && !panes[1].drive && pathExists("sdmc:/fixtures/Beta.bin"));
         for(const auto &row:previewText()) {
             assert(row.original!="Verificação da migração");

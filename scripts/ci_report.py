@@ -11,7 +11,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "179dce47b8fc730047608f3bc0485a7bb8ad3c51"
+BASE = "cd54f838e91cb0e6969c2d613e0754dc61c61869"
 REPO = "https://github.com/TemudjinBR/switch-file-manager"
 
 
@@ -58,17 +58,17 @@ def report(log_path, output, dist):
         rows.append(f"{name}: {len(data)} bytes; SHA-256 {digest}")
     stamp = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M:%S %Z")
     text = f"""SWITCH FILE MANAGER — {update['version']} EXPERIMENTAL
-MACRO 58 — ORDENAÇÃO DE ARQUIVOS E SUBPASTAS
+MACRO 59 — ÍNDICE E INICIALIZAÇÃO DE ARQUIVOS E SUBPASTAS
 Gerado em {stamp} (America/Sao_Paulo).
 
-Base: PR #28, commit {BASE}, build v0.10.21-93063ef519d7. Teste físico 6 reprovado no build base; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
+Base: PR #29, commit {BASE}, build v0.10.21-4a95746d827b. Teste físico 6 reprovado no build base; FTP/19 aprovado pelo proprietário. Sem homologação física desta nova candidata.
 Commit desta candidata: {commit}
 Build incorporado: {update['build']}
 PR: {pr or 'Não informado pelo evento.'}
 Actions: {run}
 
 CAUSAS E CORREÇÕES
-A Macro57 não calculava bytes recursivos para ordenar pastas. Agora ordenação, propriedades e análise compartilham scanner/cache local cooperativo, 64 bits, limites e estados explícitos. Erros, cancelamento, links e limites não produzem total válido. Cache RAM até 128 entradas/5 segundos; invalidação conservadora e recálculo manual após DBI. Não há detecção externa perfeita nem scan do cartão no boot/Drive.
+Índice persistente local com esquema/checksum, recuperação de backup, metadados reais e derivados separados. Reconciliação cooperativa no boot e após operações, sem varredura remota Drive. Persistência com debounce; escrita parcial/fsync/close/renomeação verificadas. Dados carregados ficam pendentes até conferência. Latência/FAT32/exFAT no Lite aguardam homologação.
 Menu X abre sempre, com Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço, Atualizar lista/tamanhos e Selecionar tudo. Contextuais continuam exigindo seleção explícita e validação antes de destruição.
 
 VALIDAÇÃO DESTA ETAPA
@@ -86,8 +86,8 @@ O script prepara ZIP, dois NROs, hashes e relatório no runner; não envia artif
 INSTALAÇÃO MANUAL, QUANDO DESEJADA
 Preferir o ZIP do par. Com o aplicativo fechado, instalar SwitchFileManager.nro e SfmUpdateHelper.nro em sdmc:/switch/SwitchFileManager/, preservando dados, configurações, credenciais e versões anteriores. Se usar leitor SD, desligar o console antes de retirar o cartão. Não substituir NRO ativo pelo FTP do próprio aplicativo. Nada foi instalado no aparelho por esta missão.
 
-CHECKLIST FÍSICO MÍNIMO — MACRO 58
-Usar docs/CHECKLIST_HOMOLOGACAO_MACRO_58.txt, somente após entrega privada autorizada.
+CHECKLIST FÍSICO MÍNIMO — MACRO 59
+Usar docs/CHECKLIST_HOMOLOGACAO_MACRO_59.txt, somente após entrega privada autorizada.
 Teste 6/ordenação: AGUARDANDO NOVA HOMOLOGAÇÃO após correção. Teste físico 19/FTP: APROVADO pelo proprietário no build base v0.10.21-7b87862c2817; não repetido nesta missão.
 Listas de arquivos, subpastas e mistos: Nome/Tamanho/Data/Tipo e inversão, foco, rolagem, busca, atualização e navegação. Pastas primeiro, bytes recursivos reais; sem total parcial como válido.
 As cinco verificações antigas de inicialização/Drive já foram aprovadas no relato histórico; isso não homologa este novo build. ZIP Macro55/56 continua pendente. Não repetir os 98 testes ou fazer testes destrutivos.
@@ -95,7 +95,7 @@ As cinco verificações antigas de inicialização/Drive já foram aprovadas no 
 RESTRIÇÕES E LIMITES
 Sem merge na main, Release, exclusão de versões, reescrita de histórico, instalação ou mudança de canal. PRs anteriores, ícone, nome, dois painéis e funções aprovadas preservados.
 DNS e chamadas síncronas do sistema podem atrasar cancelamento/join na saída; thread não é abandonada com estado compartilhado ativo. Migração essencial continua antecedendo acesso à configuração. SSL/thread no libnx, SD, fonte/display, modo applet/memória completa e suspensão exigem hardware. Fonte oficial disponível apenas 256x256, sem ampliação.
-A Macro58 exige novo reteste físico 6; a aprovação do FTP/19 é a do build base. Não se afirma correção/homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
+A Macro59 exige novo reteste físico 6; a aprovação do FTP/19 é a do build base. Não se afirma correção/homologação no Lite por compilação ou CI. Prévias são do host e não fotografias do console.
 
 ARQUIVOS MODIFICADOS DESDE A BASE
 {files}

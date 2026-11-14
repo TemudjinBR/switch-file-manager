@@ -923,3 +923,5 @@ def _cache58_operations(self):
         (Path(directory)/"sdmc:/fixtures").mkdir(parents=True)
         subprocess.run([str(self.binary),"cache58-operations"],cwd=directory,check=True,timeout=30)
 FrontendTests.test_cache58_copy_move_rename_delete_zip_external_refresh_and_panels = _cache58_operations
+
+FrontendTests.test_index59_splash_real_denominator_elapsed_and_rotating_tips = lambda self:self.run_case("index59-ui")
