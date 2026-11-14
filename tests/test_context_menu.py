@@ -81,12 +81,15 @@ class ContextMenuTests(unittest.TestCase):
         # Sem seleção: ações da pasta e Selecionar tudo ficam na raiz.
         self.assertIn("const bool selectedMenu = state.selected > 0;", actions)
         self.assertIn(
-            'std::vector<std::string>{"Propriedades do item / itens marcados"}'
-            ':std::vector<std::string>{"Nova pasta", "Ordenar e buscar"',
+            'std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar"',
             actions,
         )
         self.assertIn(
-            'if(!selectedMenu&&!pane.items.empty())labels.push_back("Selecionar tudo");',
+            'if(selectedMenu) labels={"Propriedades do item / itens marcados"};',
+            actions,
+        )
+        self.assertIn(
+            'else if(!pane.items.empty()) labels.push_back("Selecionar tudo");',
             actions,
         )
         # Com seleção: nenhuma ação geral da pasta pode capturar a escolha
