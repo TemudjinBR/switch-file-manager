@@ -1,0 +1,1182 @@
+SWITCH FILE MANAGER — CHECKLIST MESTRE INTEGRAL PR31 — ENTREGA PRIVADA CONFIRMADA
+Data: 14/11/2026 (Brasília). ESTA SEÇÃO PREVALECE SOBRE QUAISQUER NOTAS HISTÓRICAS CONFLITANTES.
+[CONCLUÍDA] Um único artifact privado autorizado pelo "Prossiga" do proprietário após explicação de que a próxima etapa seria gerar kit privado. Artifact #14128285779, run #43630022973, nome SFM-0.10.21-PR31-privado-24h-9775e2aae584; link https://github.com/TemudjinBR/switch-file-manager/actions/runs/43630022973/artifacts/14128285779
+Criado 2026-11-14 19:10:11 UTC (16:10:11 BRT). EXPIRA 2026-11-15 19:10:10 UTC = 15/11/2026 às 16:10:10 Brasília (America/Sao_Paulo). Retenção um dia. GitHub verificou private=true/visibility=private antes da compilação e antes do envio.
+[APROVADO / VERIFICADO NOVAMENTE] GitHub Actions https://github.com/TemudjinBR/switch-file-manager/actions/runs/43630022973 COMPLETED/SUCCESS. Job kit-privado totalmente aprovado, 499 testes após recompilar sem falhas, erros ou dispensas. Dois NROs reais devkitPro/libnx recompilados, pacote e NACP/ícone/ZIP/manifestos/sha256 validados. Build v0.10.21-b272e0202e2a.
+[INTEGRIDADE / BAIXADO APÓS UPLOAD] Artifact foi baixado de novo pela conexão GitHub e aberto em cópia de verificação. ZIP externo com CRC íntegro e SHA256 f15050ac030da6c017876d739843469f575646ff6e4aa37780a6eca1b3d51a30 (igual ao digest oficial do artifact).
+ZIP interno SFM-homologacao-9775e2aae584.zip com CRC íntegro e SHA256 67c74a3cf6eb76248889f1f87e66f1bb13c9af36a7f121fbd771baf18461fc49.
+SwitchFileManager.nro: 1992408 bytes; SHA256 da115f1fa3512dc41300db608eab3917af9b16dc8b5e4ffd85c20e4fbf120215.
+SfmUpdateHelper.nro: 501464 bytes; SHA256 f643162aaf88bd1db70f025abf2b4c5f7125fc2113d855bd75f3b99e20d0dcd3.
+ZIP de distribuição SwitchFileManager-v0.10.21.zip SHA256 51db322e35a61e6cb50d63ae404c7190869e058f81daa70201ef31345d53047d (verificado em CI).
+[ORIGEM EXATA] PR #31 DRAFT https://github.com/TemudjinBR/switch-file-manager/pull/31; HEAD atual documental f7171f53bb5e270ebc6b4f3372dd34c30e122bd2; código aprovado HEAD 9208cab3e20ffebf3ab1d032898fb96a41962e0b. Fonte compilada por checkout exato do commit sintético 9775e2aae5844cb061487042a239e856556252c1, árvore idêntica de código 92a3a293e1c7c8fa5f6fc3bf436e79cff51d22c7. Main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e permaneceu SEM ALTERAÇÃO. PR #30 e PRs históricos sem alteração. PR técnico temporário #32 foi fechado sem merge antes desta entrega.
+[CORREÇÃO IMPLEMENTADA NO KIT] Ao abrir menu X com 1 ou vários itens selecionados, OCULTAR ações gerais da pasta atual (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Estado do índice). Manter ações do(s) item(ns), Copiar, Mover local, Renomear somente para 1 item, ZIP local, Excluir com confirmação; Desmarcar tudo direto na raiz quando itens marcados. Sem seleção, ações de pasta e Selecionar tudo na raiz; botão Y individual permanece. Corrigido roteamento de opções que podia acionar Nova pasta por índice indevido. Teste de regressão adicionado e aprovado.
+[ESTADO FÍSICO REAL] O proprietário confirmou INSTALAÇÃO e build da MACRO59 ANTERIOR v0.10.21-e799ba379bb8, mas ainda NÃO confirmou instalação do novo build v0.10.21-b272e0202e2a nem testes de seus menus, do índice/splash ou do Teste 6 no Lite. NÃO marcar homologação como aprovada a partir do CI. Teste 6 de ordenação ainda PENDENTE, anteriormente falhou em Macro57. FTP19 aprovado no build antigo; não retestar sem regressão. ZIP físico pendente; latência/memória/FAT32/exFAT/energia pendentes.
+[RESTRIÇÕES] Autorização específica para UM artifact consumida. NÃO reenviar, republicar ou ampliar distribuição sem outra autorização. Nenhum merge, Release, tag, auto-update do aplicativo, modificação dos PRs anteriores, alterações em dados/credenciais/configurações/índice pessoal ou exclusão de versões antigas. Não ativar updater. O workflow da entrega usa apenas permissions contents:read, actions:read, pull-requests:read e é limitado a um único push esperado; não atualizar workflow nem retransmitir.
+[INSTALAÇÃO SEGURA] Fazer backup dos dois NROs no Android; descompactar ZIP externo, depois SFM-homologacao-9775e2aae584.zip. DBI no Switch: Run MTP responder se o cliente do Android requerer; abrir SD Card/switch/SwitchFileManager/ e substituir SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro. Preservar configs, histórico, Drive, credenciais, logs, cache/index, jogos e demais arquivos. Encerrar MTP/DBI e conferir build no SFM. Nunca executar o auxiliar manualmente. A instalação ainda não ocorreu pelo assistente.
+[PRÓXIMO TESTE FÍSICO] Após confirmação da instalação, homologar menu X sem seleção, com 1 item marcado Y, com várias marcas e B; depois Teste6 das pastas 1/5/20 MiB e índice. Usar somente dados descartáveis, sem processos destrutivos em arquivos pessoais. Solicitar "Funcionou"/"Não funcionou" e registrar observações no Checklist Mestre.
+======== HISTÓRICO MESTRE ANTERIOR, PRESERVADO INTEGRALMENTE ========
+ATUALIZAÇÃO DEFINITIVA PR31 — CI DE CORREÇÃO DO MENU X APROVADO — 14/11/2026
+[APROVADO EM CI, AINDA NÃO INSTALADO] PR31 draft https://github.com/TemudjinBR/switch-file-manager/pull/31, código efetivamente compilado/validado no SHA 9208cab3e20ffebf3ab1d032898fb96a41962e0b (antes desta atualização documental).
+CI definitivo: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43628581240; status COMPLETED/SUCCESS, security=success, tests=success, build=success. Suíte 499 testes executados após compilar os dois NROs reais, sem falhas nem dispensas. Build de código confirmado v0.10.21-b272e0202e2a, NACP 0.10.21; NRO principal 1992408 bytes SHA256 da115f1fa3512dc41300db608eab3917af9b16dc8b5e4ffd85c20e4fbf120215; auxiliar 501464 bytes SHA256 f643162aaf88bd1db70f025abf2b4c5f7125fc2113d855bd75f3b99e20d0dcd3; ZIP SHA256 51db322e35a61e6cb50d63ae404c7190869e058f81daa70201ef31345d53047d. Verificados segmentos, ASET, NACP, ícone, identidade, CRC, manifesto e hashes. Kit somente gerado no runner efêmero, ZERO artifacts distribuídos. Testes host antes do build executaram as partes compatíveis e dispensaram três testes que exigem binários locais; teste de build final passou com 499/499 sem dispensa.
+[PR TEMPORÁRIO FECHADO] PR32 https://github.com/TemudjinBR/switch-file-manager/pull/32 criado draft contra main exclusivamente para acionar workflow pull_request, concluído e FECHADO sem merge. A correção oficial permanece PR31 draft com base em PR30, sem alterações em main ou históricos.
+[BUGS ENCONTRADOS E CORRIGIDOS] Primeira execução CI #43628034981 falhou porque os testes legados x58-focused/marked/multi exigiam 'Nova pasta' mesmo na tela de seleção e o inventário automático deixou de reconhecer a declaração do vetor labels. O código foi organizado mantendo declaração estática para preservar inventário; testes de host agora exigem que com 1 ou vários itens selecionados NÃO apareçam opções da pasta e apareçam Propriedades dos itens. Teste de regressão contextual em tests/test_context_menu.py. CI posterior de commit acima inteiramente verde.
+[PROIBIÇÕES/INSTALAÇÃO] A versão física instalada continua v0.10.21-e799ba379bb8 da Macro59, aprovada apenas quanto à instalação e inicialização. O novo build v0.10.21-b272e0202e2a NÃO foi instalado/distribuído; novo artifact privado requer NOVA autorização. Nenhum merge, Release, tag, upload público, alteração automática, atualização do app ou modificação de dados/credenciais.
+[HOMOLOGAÇÃO] Teste6 ordenação de pastas permanece pendente no novo build; FTP19 continua aprovado de versão anterior; índice/splash/ZIP físico ainda pendentes. Não confundir aprovação CI com homologação real do Switch Lite.
+======== HISTÓRICO MESTRE INTEGRAL ANTERIOR, PRESERVADO ========
+ATUALIZAÇÃO DE HOMOLOGAÇÃO — MENU X CONTEXTUAL — 14/11/2026
+[APROVADO FISICAMENTE PELO USUÁRIO] Kit privado Macro59 instalado e build v0.10.21-e799ba379bb8 confirmado no Switch Lite. Não marcar teste 6 ou demais testes de índice como aprovados; a única confirmação foi instalação/abertura e versão.
+[CORREÇÃO IMPLEMENTADA NO CÓDIGO, AINDA NÃO INSTALADA] PR31 draft https://github.com/TemudjinBR/switch-file-manager/pull/31
+Branch codex/macro59-menu-x-selecao-contextual, base codex/macro59-indice-persistente (PR30), HEAD fb05c76d4db6643729a2f5f3e84e43f72958b610 antes deste documento. PR30, PR29, main e PRs históricos intactos.
+Demanda do usuário: remover do menu X de UM ou VÁRIOS itens selecionados as opções de PASTA ATUAL vistas no screenshot: Nova pasta; Ordenar e buscar; Propriedades da pasta atual; Ver o que ocupa espaço; Atualizar lista e tamanhos. Também remover Estado do índice deste contexto selecionado. Deixar as opções de pasta SOMENTE quando NÃO houver seleção. Selecionar tudo continua na RAIZ sem seleção, Desmarcar tudo na RAIZ com marcações; Y faz seleção individual. Com seleção: Propriedades do(s) item(ns), Copiar, Mover local, Renomear se único, ZIP local, Excluir com confirmação, Desmarcar tudo se marcado. Corrigido também o roteamento antigo por choice<5, que podia chamar Nova pasta em seleção.
+[TESTES] Teste estático de regressão foi adicionado em tests/test_context_menu.py. Ainda NÃO há execução de CI comprovada do novo commit. Exigir Actions security/tests/build green e dois NROs compilados antes de autorizar novo artifact. Não afirmar validação física da nova correção.
+[RESTRIÇÕES] Não substituir automaticamente o NRO instalado, não enviar novos artifacts sem autorização específica, não editar PR30, main, históricos, Release, tags, update automático, dados do cartão. Manter FTP19 aprovado e teste6 pendente.
+======== CHECKLIST MESTRE INTEGRAL ANTERIOR, PRESERVADO ========
+ENTREGA PRIVADA MACRO59 — CONFIRMADA
+PR30 preservado em draft. HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b.
+Fonte recompilada 4be1aa41852e2d8026271fb13f8231bee58eec81; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69 idêntica ao HEAD aprovado.
+Build esperado e conferido: v0.10.21-e799ba379bb8; NACP 0.10.21.
+Dois NROs reais devkitPro/libnx; 498 testes sem dispensas/falhas/erros.
+NRO/ASET/NACP/ícone oficial/versão/build, ZIP/CRC/manifestos e hashes aprovados.
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43618368055/artifacts/14123960123
+CI: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43618368055
+Artifact único 14123960123: SFM-0.10.21-PR30-privado-24h-4be1aa41852e; 1271091 bytes.
+Criado 2026-11-14T17:03:46Z; expira 15/11/2026 às 14:03:44 (Brasília); retenção de um dia.
+Digest externo GitHub: sha256:2a69628857b7baeb7fabbc9e99e714d5bc48480b736aebf482d73d5fd00cdc4c
+Cópia baixada após envio e revalidada: digest externo, membros/CRC, recibo,
+manifesto e SHA-256 dos dois NROs e do kit. Sem configurações, tokens ou dados SD.
+Principal SHA-256 020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c
+Auxiliar SHA-256 27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da
+ZIP SHA-256 3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29
+Kit SHA-256 e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799
+Autorização específica consumida: UM artifact privado. Não reenviar sem autorização.
+Main e PRs anteriores preservados; sem merge, Release, tags ou atualização automática
+do aplicativo. A atualização automática a homologar é a do ÍNDICE local.
+Teste19/FTP continua APROVADO no build anterior; não repetir sem regressão.
+Teste6 aguarda homologação nesta candidata (falhou no Macro57); nenhum aceite
+físico Macro58/59 foi presumido. ZIP físico continua pendente.
+
+INSTALAÇÃO ANDROID + DBI — SEM RETIRAR MICROSD
+1. Baixe o artifact autenticado no GitHub antes da expiração. Extraia o ZIP externo
+   e depois SFM-homologacao-4be1aa41852e.zip.
+2. Feche completamente o SFM. Abra DBI > Run MTP responder e conecte Android por
+   cabo de dados/OTG, usando um cliente MTP compatível no telefone.
+3. Abra SD Card > switch/SwitchFileManager/. Faça backup dos dois NROs antigos
+   no telefone e substitua SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro.
+   Não substitua a pasta inteira nem remova o índice/configurações/dados existentes.
+4. Preserve credenciais, google.json, token.txt, favoritos, históricos, downloads,
+   backups e logs. Não copie update.json nem ative atualizações do aplicativo.
+5. Aguarde ambas as cópias, encerre MTP e saia do DBI. Abra SFM pelo hbmenu;
+   confirme v0.10.21-e799ba379bb8 e sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+   Não execute o helper manualmente. O executor não instalou nada no SD pessoal.
+MTP depende de cliente Android/cabo compatíveis; instalação física não foi testada aqui.
+
+HOMOLOGAÇÃO FÍSICA SIMPLES — UMA SESSÃO, SOMENTE DADOS DESCARTÁVEIS
+Registre Funcionou/Não funcionou para cada item, build, caminho e modo de abertura;
+FAT32/exFAT e modo applet/memória completa, se conhecidos. Não induza corrupção do SD.
+A. Primeiro boot: ícone oficial, fase/itens/tempo/dicas e acesso à interface durante
+   indexação extensa. Não exigir porcentagem na descoberta sem total conhecido.
+   Observar congelamentos/tempo; X > Estado do índice: pausar, continuar, reconferir.
+B. Depois de concluir, fechar normalmente e abrir de novo: validar persistência e
+   reconciliação, sem exigir confiança imediata em dados ainda marcados pendentes.
+C. Ordenação/teste6: fixtures 1/5/20 MiB, pastas vazias/aninhadas e mistos, maior e
+   menor, pastas primeiro, empates; Propriedades e Ver o que ocupa espaço devem
+   concordar nos bytes. Data ausente não vira 1970; derivada fica rotulada.
+D. Criar/copiar/mover/renomear/apagar apenas fixtures: conferir atualização automática
+   dos totais/ancestrais. Via DBI, alterar fixture com SFM fechado; reabrir e conferir
+   reconciliação. Durante uso, X > Atualizar lista e tamanhos pede revalidação.
+E. X em pasta vazia, sem foco, item focado, um e vários marcados: Nova pasta no
+   diretório ATUAL, Selecionar tudo, Desmarcar tudo, Ordenar e buscar/limpar/inverter,
+   Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos.
+   B conserva contexto; copiar/mover/renomear/ZIP/excluir mantêm alvo e confirmação.
+F. ZIP somente sobre arquivos DESCARTÁVEIS: compactar/extrair em pasta de teste,
+   conferir conteúdo e novos totais; originais pessoais não devem ser envolvidos.
+G. Desempenho e regressão básica: navegar entre painéis e pastas enquanto indexa,
+   verificar memória/tempo de resposta e acesso Drive já salvo sem novo OAuth.
+FTP19 já aprovado: não repetir sem regressão. Não repetir os 98 testes antigos.
+Limites continuam: 50 mil registros, arquivo de índice 16 MiB, caminhos1024,
+profundidade64. Pausa retoma na mesma execução; após reinício há nova reconciliação
+pela última base íntegra. I/O síncrono pode exceder orçamento entre lotes; o CI
+não prova desempenho ou comportamento FAT32/exFAT no Switch Lite.
+
+ESTADOS ATUAIS ACIMA SUPERAM ESTADOS HISTÓRICOS DE SEM DISTRIBUIÇÃO OU AUTORIZAÇÃO PENDENTE.
+===== MESTRE ANTERIOR INTEGRAL PRESERVADO =====
+SWITCH FILE MANAGER — CHECKLIST MESTRE INTEGRAL ATUALIZADO MACRO59
+14/11/2026 BRT. Estados atuais abaixo SUPERAM resumos históricos anteriores.
+[IMPLEMENTADO EXPERIMENTAL, NÃO NA MAIN] Índice persistente, reconciliação no boot,
+subárvores após operações, carregamento cooperativo/tempo/dicas e refinamentos X.
+[APROVADO CI] 498 testes após compilação, sem dispensas; dois NROs reais validados.
+[SEM DISTRIBUIÇÃO] Zero artifacts. Entrega privada futura requer nova autorização.
+[AGUARDANDO FÍSICO] Teste6 reprovado no antigo; Macro58/59 ainda sem novo aceite.
+[APROVADO ANTERIORMENTE] FTP19; preservado, não repetir sem regressão.
+[PENDENTE] ZIP físico, Lite/FAT/exFAT/memória/latência/energia, issue13/14 anteriores.
+[RESTRIÇÕES PRESERVADAS] Main/PRs anteriores, credenciais, dados, ícone e README.
+[DESENHO/LIMITES] Snapshot consolidado com debounce; não journal nem checkpoint
+parcial persistido; após reinício há nova reconciliação completa de metadados.
+Limites e riscos reais detalhados abaixo; não declarar performance/produção no Lite.
+
+MACRO59 — RESULTADOS EFETIVAMENTE CONFIRMADOS — 14/11/2026 BRT
+Esforço Sol recomendado ALTO; consumo qualitativo ALTO, sem medição de cota.
+PR DRAFT https://github.com/TemudjinBR/switch-file-manager/pull/30
+HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69.
+Base PR29 cd54f838e91cb0e6969c2d613e0754dc61c61869 preservada.
+Main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e preservada.
+CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43616385435; security/tests/build success.
+Checkout compilado 4be1aa41852e2d8026271fb13f8231bee58eec81: merge sintético do CI, não merge na main.
+Árvore compilada conferida como idêntica à árvore do HEAD acima.
+
+IMPLEMENTAÇÃO
+PersistentIndex: metadados locais de arquivos e pastas, bytes agregados recursivos,
+contagens, datas próprias positivas, data máxima dos descendentes separada/rotulada,
+última conferência e estado. Dados importados ficam pendentes até reconciliação.
+cache/index/metadata-v1.idx sob sdmc:/switch/SwitchFileManager/, esquema1,
+CRC32, formato/caminhos/limites verificados, backup e recuperação. O diretório do
+próprio índice é excluído. Não são lidos conteúdos para indexação; arquivos usam
+fstat. Nenhuma credencial/conteúdo entra na base ou em logs de indexação.
+
+Em cada boot, após migração pronta, valida/carrega base e reconcilia metadados de
+todo o microSD acessível dentro dos limites. Não depende do mtime das pastas para
+detectar arquivos criados, alterados ou removidos. Diretórios são enumerados;
+totais de subárvores são agregados, sem varredura remota ou chamada de quota Drive.
+O Drive mantém preparação em segundo plano/OAuth. Não se afirma boot quente mais
+rápido no Lite: a auditoria de metadados continua necessária em todo reinício.
+
+Lotes de oito operações no loop UI; preparação do indexador com orçamento de
+250 ms verificado entre lotes. Ultrapassado o orçamento, UI local abre e continua
+em segundo plano com indicador/tempo/dicas. Não há thread de indexação; FTP não
+acessa o mapa. Durante FTP e callbacks de operações, o scanner fica parado.
+X > Estado do índice oferece pausa/continuação/reconferência. B pausa a fase de
+boot. Após retorno observável de mais de 60 segundos, inicia nova reconciliação.
+Descoberta usa animação/itens/tempo, sem percentual ou ETA inventados. Total só é
+exibido quando conhecido; conclusão permite 100%. Dicas alternam a cada 4 s.
+Ícone oficial preservado. Erro/limite nunca transforma total parcial em zero válido.
+
+Operações internas conservam índice na navegação e invalidam subárvores dos
+painéis envolvidos e ancestrais. Reconciliam subárvores e reagregam ancestrais,
+preservando irmãos. Remoções são normalizadas para ancestral existente. Mutações
+na raiz e notificações FTP sem caminho exigem reconciliação global conservadora.
+DBI externo é conferido no próximo boot/retorno e por Atualizar lista e tamanhos.
+Persistência consolida os lotes numa imagem atômica, com debounce de três segundos
+inclusive entre tentativas falhas: temporário, loop de escrita parcial, fsync e
+close verificados, rotação de principal VALIDADO e restauração em falha. Um
+principal corrompido não pode sobrescrever backup válido. Só a base é reparada.
+Não escreve por frame nem grava em navegação sem alterações do índice.
+
+Ordenação, propriedades e espaço usam a mesma base quando conferida; arquivos
+reaproveitam metadados, pastas usam bytes recursivos. Datas ausentes não viram 1970;
+a data derivada do conteúdo não substitui a data própria. Época POSIX é persistida;
+a conversão UTC do fsdev e exibição local preexistentes foram mantidas. Código
+fsdev consultado indica data via fstat quando is_valid; disponibilidade efetiva
+de datas de diretório na toolchain/SD real exige observação física, sem conclusão
+física por fonte/compilação. Testes incluem diretório com data zero e derivada real.
+
+X: Nova pasta na pasta atual, Ordenar e buscar, Propriedades da pasta atual,
+Ver o que ocupa espaço, Atualizar lista e tamanhos e Selecionar tudo diretos.
+Desmarcar tudo fica na mesma raiz quando marcado; Y continua seleção individual.
+Contextuais, alvo/seleção válidos, confirmação de exclusão, paginação e B mantidos.
+Ajuda/rodapé preexistentes preservados; inventário de menus atualizado.
+
+TESTES
+Final local/CI host: 498 coletados, 495 executados, três dispensas legítimas por
+NRO ausente. CI após build: 498 executados, zero dispensas/falhas/erros,
+225.409 segundos. Python/C++ executados no host do runner; nenhum
+NRO foi executado no console. Suíte mantém FTP/Drive/OAuth/ZIP/filas/updater/UI.
+Cinco testes novos do serviço cobrem primeiro boot, persistência, pausa/retomada,
+CRC/esquema/truncamento, backup corrompido, alteração externa entre execuções,
+20 MIL arquivos, orçamento por lote, irmãos/ancestrais, remoção, profundidade,
+links e I/O; falhas injetadas ENOSPC/escrita parcial/fsync/close/rename/readdir/fstat.
+Um teste novo de interface cobre denominador real (75% com 3/4), ausência de
+percentual sem total, tempo e dica por relógio, propriedades com metadados e
+cópia real mantendo scanner parado durante callback e retomada após a operação.
+Regressões prévias cobrem critérios nome/tamanho/data/tipo, mistos, FTP real em
+loopback, operações e autenticação com dados fictícios; não são homologação Lite.
+Teste de backup revelou regressão durante implementação, corrigida e retestada.
+Testes antigos de boot sem leitura de entrada foram adaptados ao boot cancelável
+com limite de tempo no host; outros invariantes de OAuth/UI/dados mantidos.
+Actionlint e git diff --check passaram. Quatro workflows inalterados, somente leitura.
+Runs intermediários superados; somente o run/HEAD acima fundamenta esta entrega.
+
+BUILD REAL E INTEGRIDADE
+Build v0.10.21-e799ba379bb8; NACP 0.10.21.
+Principal 1992408 bytes; auxiliar 501464 bytes.
+NRO/segmentos/ASET/NACP/versão/build/ícone, ZIP/CRC/manifestos/hashes conferidos.
+Kit Macro59 apenas preparado/verificado no runner efêmero, sem artifact/distribuição.
+020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c  SwitchFileManager.nro
+27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da  SfmUpdateHelper.nro
+3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29  SwitchFileManager-v0.10.21.zip
+e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799  SFM-homologacao-4be1aa41852e.zip
+
+LIMITES REAIS / AINDA DEPENDE DE HARDWARE
+Até 50000 registros, 16 MiB de arquivo, caminhos 1024 bytes, profundidade 64.
+Acima dos limites ou com erro, mantém uso local e estado não confirmado; não é
+indexação ilimitada. Alocação dos mapas e apresentação em applet/Lite não foram
+medidas fisicamente. Chamadas síncronas de driver, agregação/salvamento e carga
+inicial da base podem exceder o orçamento entre lotes; não há tempo máximo de I/O
+ou FPS garantido. Necessária homologação de latência/memória/FAT32/exFAT/energia.
+Somente imagens consolidadas são persistidas; não é journal por registro ou
+checkpoint de cursor parcial em disco. Pausa retoma na execução atual; depois de
+reiniciar faz nova auditoria desde a raiz, preservando a última base íntegra.
+A base é snapshot de metadados, não transação global nem vigilância externa
+instantânea. Conteúdo alterado mantendo tamanho/data não é auditado por checksum
+de arquivo: o checksum protege somente o índice. CRC32 não autentica a origem.
+Erros transitórios pedem Continuação/reconferência; dados pessoais não são apagados.
+Nenhum teste destrutivo foi realizado no SD do proprietário.
+
+CONTINUIDADE
+Teste6 reprovado no Macro57; Macro58 e esta candidata aguardam confirmação física.
+FTP19 aprovado no build anterior, não repetir fisicamente sem regressão comprovada.
+ZIP físico Macro55/56, validação Lite e proteção main/issue13 e histórico issue14
+continuam pendentes. PRs26/27/28/29 preservados. Novo kit privado precisa de NOVA
+autorização específica; entrega Macro58 expirou e sua autorização está consumida.
+Sem merge, Release, tags, publicação pública, main, administração, novo artifact,
+instalação, mudança de canal ou atualização automática. Docker local sem espaço:
+a compilação real foi feita no CI existente; testes locais usaram TMPDIR=/dev/shm.
+
+PRÓXIMO PASSO — HOMOLOGAÇÃO PRIVADA MACRO59 AINDA NÃO AUTORIZADA
+PR30 https://github.com/TemudjinBR/switch-file-manager/pull/30; HEAD 2a369885bf7422f1c3af6de81bf219bf2e3bb37b; fonte de CI 4be1aa41852e2d8026271fb13f8231bee58eec81; árvore eaa8507fcc93b3b05d4fc6fec3ebb21a45109f69.
+Build v0.10.21-e799ba379bb8; CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43616385435.
+020355029c802f9f1e0ba656f16f45ddf5b377aea49e8f08ae713aefebedf00c  SwitchFileManager.nro
+27d5824bd2333902e5dfc84b60ad15cfe88c09f47c50e38c64e93929549fa3da  SfmUpdateHelper.nro
+3386a65794d78342d57c6a4cb854750eb0ad7148426a05164ee74cd2cf1faa29  SwitchFileManager-v0.10.21.zip
+e54dee7458fe915de42e1ff0ae1c3df857976cf1b3853efb78180b4241c43799  SFM-homologacao-4be1aa41852e.zip
+Após autorização específica: revalidar privado/refs, recompilar fonte exata, exigir
+498 testes sem dispensas e hashes idênticos, validar kit, enviar UM artifact
+privado com retenção de um dia, reler expiração e baixar/verificar cópia enviada.
+Nenhum upload foi feito nesta missão. Seguir docs/CHECKLIST_HOMOLOGACAO_MACRO_59.txt.
+Uma sessão física: dois boots, retorno após DBI, pausa/retomada, índices frios/quentes,
+1/5/20 MiB/aninhados/mistos, datas ausentes/derivadas, operações e todos os itens X.
+ZIP apenas descartável. FTP19 aprovado, sem repetição desnecessária.
+Instalação futura Android/DBI MTP: fechar SFM, backup dos dois NROs e substituir
+SOMENTE switch/SwitchFileManager/SwitchFileManager.nro e SfmUpdateHelper.nro.
+Preservar todo o restante; não abrir helper manualmente nem ativar auto-update.
+Sem homologação física presumida. Registrar build/caminho/modo e Funcionou/Não funcionou.
+
+FONTES OBRIGATÓRIAS LIDAS E PRESERVADAS
+Branch canônica continuidade/macro59-indice-persistente-inicializacao-20261114:
+docs/continuidade/macro59/PACOTE_UNICO_WORK_MACRO59.txt e SFM_CHECKLIST_MESTRE_MACRO59.txt.
+O pacote contém integralmente o mestre; o mestre integral é anexado abaixo sem cortes.
+816dff0a7259dfcb1f159e38329245106a42b67935241ecbb236ce03ace3889e  MESTRE_ANTERIOR.txt
+33c91448bafe0d29b4c02748de94f4bea9d5501dda9a0f09b8701ae23342810c  PACOTE_MACRO59.txt
+122309c5d83453ec9d3263e459a2cf317ad8c57382c1ffd33bd62624ff42f4b2  MISSAO.txt
+
+===== CHECKLIST ANTERIOR INTEGRAL =====
+SWITCH FILE MANAGER — CHECKLIST MESTRE PRIORITÁRIO — SOLICITAÇÃO MACRO59
+Data de referência: 14/11/2026. A seção abaixo SUPERA estados antigos quando divergirem.
+[RECEBIDO; PENDENTE DE IMPLEMENTAÇÃO] NOVA EXIGÊNCIA DO PROPRIETÁRIO — ÍNDICE PERSISTENTE GLOBAL LOCAL
+Ao iniciar o SFM: validar integridade da base local de tamanhos e datas de arquivos e pastas, identificar mudanças externas, reparar/reconstruir APENAS o índice, e iniciar reconciliação completa segura do microSD. Não fazer scan remoto recursivo do Google Drive.
+Guardar entre execuções metadados dos arquivos e pastas (tamanho de arquivo, data real quando disponível, tamanho recursivo de pasta, contagem, data real se disponível e opcional data derivada ROTULADA do conteúdo), qualidade do dado e status. Reutilizar informações nas telas Propriedades, Ordenação e Ver o que ocupa espaço.
+Atualizar automaticamente índice em TODOS os fluxos locais conhecidos de criar/copiar/mover/renomear/excluir/ZIP/download/FTP/transferências e seus ancestrais. Em mudanças via DBI/PC/outro app não garantir notificação imediata: reverificar a cada inicialização e atualizar durante uso por reconciliação segura/atualização manual; não usar mtime de pastas como único detector.
+Carregamento com ícone oficial e barra de progresso real, indicação por fase, percentual apenas quando o denominador é conhecido, tempo DECORRIDO e ETA calculada quando confiável, dicas rotativas de usabilidade em PT-BR. Fase de descoberta exibe itens contados e tempo, sem percentagem inventada. O processo não deve bloquear a abertura indefinidamente: continuar em segundo plano quando exceder orçamento seguro e sinalizar estado parcial; cancelar/retomar com segurança. Sem travar, sem alterar dados do usuário.
+Cache persistido por escrita atômica com cabeçalho versão/checksum/limites, isolamento do SFM, recuperação de falhas, migração de esquema, exclusão do próprio índice da varredura para evitar autoinvalidação. Evitar escanear conteúdos/credenciais; metadados apenas. Tratar FAT32/exFAT, diretórios sem timestamp legível, symlinks, erros/limites/permissões e arquivos mutáveis durante scan; nunca declarar dados incompletos como exatos. Usar índices em ordem tamanho (pastas primeiro) e data quando confiável, sem datas fictícias.
+[REQUISITOS UX DO MENU X] Manter Selecionar tudo na RAIZ do menu X, não em submenu e não 'Selecionar itens'; Y faz seleção individual. Quando houver marcações, Desmarcar tudo na raiz. Preservar Nova pasta, Ordenar e buscar, Propriedades da pasta atual e Ver o que ocupa espaço (novo rótulo para Analisar espaço), Atualizar lista e tamanhos. Os comandos contextuais aparecem por seleção explícita. Sem seleção ou pasta vazia X funciona. Confirmar exclusão e preservar ações antigas.
+[ESTADO ATUAL VERIFICADO] PR #29 draft HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; CI 43326002152 success com 492 testes e dois NROs; build v0.10.21-4a95746d827b. A implementação atual usa cache somente RAM limitado a 128 entradas, validade 5 s, sem persistência nem varredura inicial. Código de navegação limpa cache em alguns fluxos. Não declarar índice persistente implementado.
+[ENTREGA PRIVADA ANTERIOR] Artifact #13995766947 entregue na Macro58, expiração histórica 13/11/2026 20:57:28 BRT, autorização já consumida. Novo artifact requer autorização expressa.
+[TESTES FÍSICOS] #6 REPROVADO em Macro57, Macro58 ainda AGUARDA teste físico confirmado; #19 FTP APROVADO no build anterior. Não marcar como aprovado por CI. ZIP Macro55/56 e validação de X ainda pendentes de confirmação física.
+[PENDÊNCIAS ANTIGAS] Proteção main P0 issue #13 bloqueada por elegibilidade/permissões GitHub; issue #14 PR históricos. Main=5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, protected=false. Não repetir auditorias nem mudar privacidade/plano.
+[PROIBIÇÕES] Não alterar main, PRs históricos #26–#29, Release, tags, binários publicados, auto-updater, OAuth ou proteção, sem autorização específica. Nova execução técnica em draft PR separado; requisito de Work completar código + testes + CI + build real e atualizar TXT mestre integral.
+[REGRA FIXA] Sempre atualizar o mestre ao final de QUALQUER avanço, divulgar esforço Sol qualitativo antes de cada nova missão, entregar TXT e mensagem copiável para Work. Macroblocos amplos, não dezenas de missões fragmentadas.
+[PRÓXIMA ETAPA] Macro59: Implementação integral do índice persistente e splash com barra/tempo/dicas, regressões, CI, draft PR novo, plano de kit privado aguardando autorização. Sol ALTO / consumo ALTO. Este arquivo registra requisitos; não é evidência de código implementado.
+=====
+HISTÓRICO INTEGRAL MACRO58 — NÃO EXCLUIR
+
+ENTREGA PRIVADA MACRO58 — RESULTADO CONFIRMADO
+PR29 HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869 preservado em rascunho.
+Fonte compilada 944de581a15ab7965f9669d7865d69d73542d5bc, árvore ff0d311967f56aa90f3c7cb046291ee9ea805482 idêntica ao HEAD.
+Build v0.10.21-4a95746d827b; dois NROs recompilados; 492 testes sem dispensas/falhas.
+NRO/NACP/versão/ícone, ZIP/CRC/manifestos, recibo e hashes conferidos antes e após envio.
+Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43332349468
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43332349468/artifacts/13995766947
+Artifact único 13995766947; SFM-0.10.21-PR29-privado-24h-944de581a15a; 1097422 bytes.
+Criado 2026-11-12T23:57:29Z; expira 13/11/2026 às 20:57:28 (Brasília). Retenção um dia.
+Digest externo: sha256:2ce745b5efc46666fce975a555bfd08277ef10f5451d191209753b5822921542
+Principal SHA-256 302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940
+Auxiliar SHA-256 119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4
+ZIP SHA-256 b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c
+Kit SHA-256 564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1
+Autorização específica consumida: UM artifact privado. Não reenviar sem nova autorização.
+Main, PR29 funcional e históricos preservados; sem merge, Release, tags ou auto-update.
+Teste6 aguarda homologação; FTP19 aprovado. Pendências anteriores continuam abaixo.
+Histórico anterior de zero artifacts descreve a implementação, anterior a esta entrega.
+
+INSTALAÇÃO ANDROID + DBI, SEM RETIRAR MICROSD
+1. Baixe autenticado no GitHub antes do vencimento. Extraia o ZIP externo e depois
+   SFM-homologacao-944de581a15a.zip.
+2. Feche completamente o Switch File Manager. Abra DBI > Run MTP responder.
+3. Conecte Android e Switch com cabo de dados/OTG; use cliente MTP no Android.
+   Abra a unidade SD Card. Não selecione NAND ou instalação de jogos.
+4. Em switch/SwitchFileManager/, copie os dois NROs antigos para backup no telefone.
+   Substitua SOMENTE SwitchFileManager.nro e SfmUpdateHelper.nro pelos do kit.
+   Não substitua a pasta inteira. Preserve configurações, credenciais, logs,
+   favoritos, históricos, downloads, backups e diretórios legados.
+5. Aguarde ambas as cópias, encerre MTP e saia do DBI. Abra o SFM pelo hbmenu.
+   Confira v0.10.21-4a95746d827b e sdmc:/switch/SwitchFileManager/SwitchFileManager.nro.
+   Não abra o helper manualmente, não copie update.json nem ative autoatualização.
+MTP depende de cliente Android compatível/cabo USB host; não foi testado fisicamente
+pelo executor. Nenhuma instalação foi feita no cartão do proprietário.
+
+HOMOLOGAÇÃO ÚNICA — REGISTRAR FUNCIONOU / NÃO FUNCIONOU PARA CADA ITEM
+Use uma pasta de teste separada e apenas arquivos descartáveis; registre build,
+modo applet/memória completa e FAT32/exFAT se conhecidos. Nunca induza corrupção do SD.
+A. Somente arquivos, somente subpastas e mistura: pastas vazias e aninhadas com
+   totais conhecidos de 1/5/20 MiB; ordenar maior/menor, pastas primeiro, empates;
+   conferir igualdade dos bytes em Propriedades e Analisar espaço; Nome/Data/Tipo.
+B. Repetir cálculo para cache quente; criar/copiar/mover/renomear/apagar fixtures;
+   conferir novos totais e ancestrais. Alterar fixture via DBI, retornar ao SFM e
+   usar X > Atualizar lista e tamanhos. Cache é snapshot, sem detecção externa perfeita.
+C. Cancelar cálculo por B e continuar navegando; erro/desconhecido não deve virar
+   zero válido. Conferir tempo de resposta; FPS/latência reais seguem pendentes.
+D. X em pasta vazia, cursor inicial, item focado, um e vários marcados. Validar
+   Nova pasta na pasta ATUAL; Ordenar e buscar (buscar/limpar/inverter);
+   Propriedades da pasta atual; Analisar espaço; Atualizar lista e tamanhos;
+   Selecionar tudo quando houver itens. X > B conserva caminho, cursor e marcas.
+E. Contextuais sobre fixtures: Propriedades, Copiar, Mover local, Renomear um,
+   Desmarcar e Excluir com confirmação. Cancelar exclusão e confirmar preservação;
+   validar rolagem/páginas, painel inativo e foco ao retornar.
+F. ZIP SOMENTE DESCARTÁVEL: compactar fixtures e extrair em pasta separada;
+   conferir conteúdo/tamanho, originais intactos, cache atualizado. Não usar ZIPs
+   pessoais nem testar falha destrutiva. ZIP Macro55/56 só será aprovado após relato.
+G. Drive: confirmar acesso preservado e opções limitadas honestamente; Nova pasta
+   apenas em pasta de teste autorizada; abrir X não inicia varredura remota recursiva.
+Teste6: falhou no build anterior; esta candidata AGUARDA homologação, sem aprovação
+física presumida. Teste19/FTP: APROVADO pelo proprietário; não repetir sem regressão.
+
+===== MESTRE ANTERIOR INTEGRAL, PRESERVADO =====
+SWITCH FILE MANAGER — CHECKLIST MESTRE INTEGRAL APÓS IMPLEMENTAÇÃO MACRO58
+Atualização: 12/11/2026 (Brasília). Sol ALTO; consumo ALTO.
+[IMPLEMENTADO EM PR, NÃO NA MAIN] https://github.com/TemudjinBR/switch-file-manager/pull/29; HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; árvore ff0d311967f56aa90f3c7cb046291ee9ea805482.
+[APROVADO CI] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152; security/tests/build success; 492 testes com NROs,
+zero dispensas/falhas/erros. Host 492 coletados/489 executados/3 dispensas.
+[COMPILADO REAL] Dois NROs devkitPro/libnx, NACP 0.10.21, build v0.10.21-4a95746d827b.
+Checkout compilado 944de581a15ab7965f9669d7865d69d73542d5bc é merge sintético de teste, não merge na main.
+[IMPLEMENTADO] Tamanhos recursivos reais compartilhados entre ordenação/propriedades/
+análise; uint64; desconhecidos não viram zero válido; scanner cancelável em lotes.
+[IMPLEMENTADO] Cache RAM 128 entradas/5 s por consulta; limites 64 níveis/100000 itens/
+1024 bytes por caminho. Erros/overflow/links/limites rejeitam totais incompletos.
+Invalidação conservadora e de ancestrais; recálculo manual após DBI; sem scan no boot
+nem Drive remoto. Snapshots não são observação contínua ou detecção externa perfeita.
+[IMPLEMENTADO] X sempre abre, inclusive vazio/sem foco. Primeiro nível Nova pasta
+na pasta atual, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço,
+Atualizar lista e tamanhos, Selecionar tudo. Contextuais e confirmações preservados;
+cursor inicial não autoriza apagar/mover; foco por ID, B e paginação preservados.
+[REPROVADO FISICAMENTE] Teste6 no build Macro57 v0.10.21-93063ef519d7. Macro58
+AGUARDA nova homologação física; CI não muda o resultado físico anterior.
+[APROVADO] FTP/teste19 pelo proprietário no build anterior. Preservado, sem repetição.
+[PENDENTE] ZIP Macro55/56; proteção main/P0 Issue13 e histórico Issue14.
+[PRESERVADO] Main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, PRs26/27/28 e demais
+históricos, README, ícone, VERSION, OAuth, filas, FTP, ZIP, Drive e updater.
+[SEM DISTRIBUIÇÃO] Artifacts deste CI: ZERO. Kit validado só no runner; sem download
+binário novo. Nova entrega privada de um dia exige autorização específica.
+[SEM AUTORIZAÇÃO] Merge, Release, tags, publicação pública, main, auto-update,
+visibilidade/plano, administração ou force/rebase. Não repetir auditoria de proteção.
+
+HASHES REAIS
+302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940  SwitchFileManager.nro
+119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4  SfmUpdateHelper.nro
+b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c  SwitchFileManager-v0.10.21.zip
+564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1  SFM-homologacao-944de581a15a.zip
+
+RESULTADOS E LIMITAÇÕES
+SWITCH FILE MANAGER — MACRO58: RESULTADOS REAIS
+12/11/2026, Brasília. Esforço recomendado no anexo: Sol ALTO; consumo qualitativo estimado ALTO.
+PR DRAFT https://github.com/TemudjinBR/switch-file-manager/pull/29; HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; árvore ff0d311967f56aa90f3c7cb046291ee9ea805482.
+Base preservada PR28/179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Main preservada 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Fonte compilada 944de581a15ab7965f9669d7865d69d73542d5bc: merge sintético de teste, não integração na main.
+CI aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152; security/tests/build success. Build v0.10.21-4a95746d827b.
+Segurança: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131558492756
+Testes host: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131558563694
+Build e testes com NROs: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152/job/131561122905
+Árvore do merge sintético conferida como idêntica à árvore do HEAD do PR29.
+
+CORREÇÃO FUNCIONAL
+Tamanho de pastas agora soma bytes de arquivos descendentes usando descritores
+fstat, incluindo níveis aninhados, vazios e zeros. A ordenação compara os bytes recursivos.
+Ordenação, Propriedades e Análise usam o mesmo serviço TreeIndex/TreeSize.
+Pastas continuam primeiro; cada grupo ordena bytes asc/desc, desconhecidos ao fim,
+empates estáveis. Foco/marcas/navegação preservados; refresh do Drive aceita ID.
+Estados calculando/válido/incompleto/erro/cancelado, sem total parcial/erro como zero válido.
+Somente leitura de metadados; nenhum conteúdo de arquivo é lido pelo indexador.
+
+CACHE E LIMITES
+Somente RAM, sem persistência ou dados de usuário escritos. Até 128 entradas,
+caminhos até 1024 bytes, 64 níveis/diretórios abertos e 100000 itens. Limites do
+backend podem ser menores. Overflow de uint64, stat/fstat/open/readdir/closedir,
+links e cancelamento impedem resultado válido e invalidam o caminho/ancestrais.
+Cache reaproveitado até 5 segundos ao consultar, com revalidação de existência e
+identidade quando fornecida. Dispositivo/painel/navegação e mutações internas
+invalidam conservadoramente; criar/copiar/mover/renomear/apagar/ZIP/transferências
+passam pelos pontos de invalidação. Recalcular um caminho invalida ancestrais.
+Entrada e saída do menu FTP invalidam o índice por guarda de ciclo de vida.
+FTP ativo/download em andamento impede reutilizar o cache nas consultas.
+X > Atualizar lista e tamanhos descarta o índice inclusive após DBI.
+Não há detecção externa perfeita nem snapshot transacional de arquivos modificados
+simultaneamente. Linhas são snapshots, não observação contínua. Libnx pode fornecer
+identidade zero; remoção/reinserção sem identidade deve ser seguida de recálculo.
+Sem scan do SD no boot; sem varredura remota Drive nem modificação OAuth/quota.
+Scanner cooperativo cede à UI a cada lote de até 32 entradas. B cancela. Uma chamada
+síncrona de driver pode atrasar o lote. FPS, latência e uso de memória real no Lite
+não foram medidos; não declarar garantia de performance no hardware.
+
+MENU X
+Abre com pasta vazia, cursor inicial e sem seleção. Primeiro nível: Nova pasta na
+pasta ATUAL, Ordenar e buscar, Propriedades da pasta atual, Analisar espaço desta
+pasta, Atualizar lista e tamanhos, Selecionar tudo se houver itens visíveis.
+Com seleção explícita: propriedades dos itens, copiar, mover local, renomear um,
+ZIP local, desmarcar e excluir com confirmação e validação de alvo/seleção.
+Não há autorização destrutiva por cursor inicial. B conserva estado; menus longos
+usam paginação existente. Rodapé/ajuda atualizados, README/ícone preservados.
+Drive conserva criação autorizada; propriedades/análise informam restrições sem
+inventar total remoto. Abrir X não inicia leitura remota recursiva ou OAuth.
+
+TESTES EFETIVOS
+Suíte local final: 492 coletados, 489 executados, 3 dispensas por ausência dos NROs,
+zero falhas/erros; 278,259 s. Rodadas anteriores de 488, 490 e 491 também passaram. Após revisão, 16 fluxos 58
+foram aprovados (pastas reais 1/5/20 MiB e igualdade propriedades/ordenação,
+cache/criação, X vazio/criar/propriedades/B/foco/marcas/múltiplos/Drive/selecionar/
+ordenar/analisar/recalcular e seleção alterada impedindo ação).
+Scanner standalone: árvore de 6 GB lógica em arquivo esparso, zero, aninhamento,
+cache quente com zero callbacks, expiração real após 5,05 s, invalidação ancestral,
+150 entradas para limite de 128, stat/readdir com erro, overflow injetado, links,
+limite de profundidade e cancelamento. Testes usam dados fictícios, não SD pessoal.
+Integração adicional aquece o cache ancestral e executa de fato copiar, renomear,
+mover, apagar com confirmação, compactar e extrair ZIP; após CADA operação exige
+cache frio e o novo número exato de bytes. Simula edição externa de arquivo e
+recálculo pelo X, entrada/saída do menu FTP e troca de painel; totais conferidos.
+Os testes funcionais anteriores de falhas de operações/rede também foram mantidos.
+CI host: 492 coletados/489 executados/3 dispensas; 296,816 s. CI com NROs disponíveis:
+492 executados, ZERO dispensas/falhas/erros; 255.338 s. Python/C++ rodam no host do runner;
+não houve execução dos NROs no console. FTP/Drive/ZIP/updater e rede preservados.
+Actionlint, shell, git diff --check, inventário (244 pontos/162 chamadas) e links
+locais de 58 Markdown ativos aprovados. README, VERSION, ícone e workflows intactos. Critérios prévios de nome/data/tipo
+ascendentes e descendentes continuam cobertos pela suíte existente.
+
+BUILD REAL
+Principal 1554136 bytes; auxiliar 501464 bytes.
+NRO/segmentos/ASET/NACP/versão/build/ícone, ZIP/CRC/manifestos/hashes aprovados.
+Kit offline Macro58 gerado/verificado SOMENTE no runner efêmero. Artifacts deste
+run: ZERO. Nenhum NRO distribuído. Autorização de pacote anterior consumida.
+302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940  SwitchFileManager.nro
+119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4  SfmUpdateHelper.nro
+b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c  SwitchFileManager-v0.10.21.zip
+564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1  SFM-homologacao-944de581a15a.zip
+
+CONTINUIDADE
+Teste6 REPROVADO no build Macro57; candidata Macro58 aguarda nova homologação
+física de tamanhos/cache e X. Teste19/FTP APROVADO pelo proprietário, não repetir
+sem regressão. ZIP Macro55/56 e proteção main/Issue13 e histórico Issue14 pendentes.
+PR29 tem base main para CI seguro e herda PR28; comparação dirigida parte do SHA
+179dce47b8fc730047608f3bc0485a7bb8ad3c51. PRs históricos não foram alterados.
+Foram feitos refinamentos normais de foco por ID e composição do X; os runs de
+HEADs anteriores foram superados pelo CI do HEAD acima. Apenas os 15 arquivos Macro58 abaixo
+foram alterados em relação à base PR28; o diff completo do PR29 também inclui
+o trabalho herdado ainda não integrado de PR28.
+docs/CHECKLIST_HOMOLOGACAO_MACRO_58.txt
+docs/INDEXACAO_MACRO58.md
+docs/INVENTARIO_MENUS.md
+docs/validacao/inventario-menus.json
+include/storage/tree_index.h
+include/ui/help.h
+include/ui/navigation.h
+scripts/ci_report.py
+src/app/main.cpp
+tests/host/frontend.cpp
+tests/stubs/app_input.h
+tests/test_ci_report.py
+tests/test_frontend.py
+tests/test_tree_index.py
+tools/qa/private_homologation.py
+Comparação dirigida: https://github.com/TemudjinBR/switch-file-manager/compare/179dce47b8fc730047608f3bc0485a7bb8ad3c51...cd54f838e91cb0e6969c2d613e0754dc61c61869
+Sem force/rebase.
+SDK local inacessível diretamente e Docker sem espaço: build real via CI existente.
+Uma rodada local foi interrompida preventivamente por usar /tmp; a validação
+completa subsequente usou TMPDIR=/dev/shm e é a considerada no resultado.
+A revisão também preservou B capturado no primeiro frame, antes da primeira leitura;
+um teste dedicado cobre esse cancelamento sem gerar cache ou total falso.
+Não houve merge, tags, Release, publicação pública, auto-update ou alteração administrativa.
+
+
+PRÓXIMO PASSO PREPARADO
+PRÓXIMO PASSO — HOMOLOGAÇÃO PRIVADA MACRO58, NÃO AUTORIZADA NESTA MISSÃO
+PR29 https://github.com/TemudjinBR/switch-file-manager/pull/29; HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; fonte testada 944de581a15ab7965f9669d7865d69d73542d5bc; árvore ff0d311967f56aa90f3c7cb046291ee9ea805482.
+Build v0.10.21-4a95746d827b; run aprovado https://github.com/TemudjinBR/switch-file-manager/actions/runs/43326002152.
+302a209225e02612b5fa73189ac4c31e6abd2d69ad2361681ffbba333e19b940  SwitchFileManager.nro
+119a11fb27854f79cccb9f174544d2a1a33cad524d2868b8cdbc179402a58ad4  SfmUpdateHelper.nro
+b81ff5995cfbe56049a564d7efd0c355e7936da6d4188b5df514843678f69e9c  SwitchFileManager-v0.10.21.zip
+564aef88f7f84ad3e7bb42487bb80dbafe6412c04d1adee1b9113cfd5bf880e1  SFM-homologacao-944de581a15a.zip
+Após NOVA autorização específica: executor revalida repo privado, PR29/main/SHA,
+cria branch auxiliar sem PR, workflow único/pai/caminho restritos, permissões somente
+leitura, SDK/actions fixados, sem Release ou auto-update. Recompila a fonte exata,
+exige 492 testes com zero dispensas e hashes acima idênticos; verifica o kit offline.
+Envia UM artifact privado, retention-days=1, somente kit ZIP/checksum/validação.
+Relê ID/digest/expiração, baixa e verifica externamente CRC/membros/recibo/NROs.
+Se hash ou referência divergirem, não envia; resolve e registra antes de prosseguir.
+A autorização anterior do PR28 não vale para este novo build. Não há NRO novo
+retido para download nesta entrega; será necessária nova compilação para entregar.
+Instalação posterior por Android + DBI Run MTP responder, sem retirar cartão:
+backup e substituição SOMENTE de SwitchFileManager.nro e SfmUpdateHelper.nro em
+switch/SwitchFileManager/. Preservar configs, tokens, logs, favoritos, históricos,
+backups e versões legadas; não executar helper manualmente nem ativar atualizador.
+Homologar dados fictícios: pastas 1/5/20 MiB/vazias/aninhadas/mistos, maior/menor,
+propriedades iguais, cache quente, mutações, DBI seguido de recalcular, B cancelar,
+X vazio/sem foco/focado/marcas e ações diretas/paginação. Registrar Funcionou/Não
+funcionou, build/caminho, modo applet/memória completa e FAT32/exFAT se conhecidos.
+Teste6 permanece reprovado até novo aceite físico. FTP19 aprovado, não repetir sem regressão.
+
+Atualizar e entregar TXT baixável após cada evolução, preservando decisões antigas.
+Fontes integrais abaixo foram lidas: pacote canônico GitHub (inclui o mestre inteiro)
+e missão atualizada anexada. Estados atuais acima prevalecem sobre históricos superados.
+
+FONTES OBRIGATÓRIAS LIDAS INTEGRALMENTE
+Histórico GitHub privado, commit e05aa5d7422088a9e58dcc08c60f2c92640ab676:
+https://github.com/TemudjinBR/switch-file-manager/blob/e05aa5d7422088a9e58dcc08c60f2c92640ab676/docs/continuidade/macro58/PACOTE_UNICO_WORK_MACRO58_MISSAO_E_CHECKLIST.txt
+https://github.com/TemudjinBR/switch-file-manager/blob/e05aa5d7422088a9e58dcc08c60f2c92640ab676/docs/continuidade/macro58/SFM_CHECKLIST_MESTRE_MACRO58_TESTE6_REPROVADO.txt
+Missão atual: anexo SFM_MACRO58_ATUALIZADA_PARA_WORK.txt, cuja instrução atualizada
+foi seguida para indexação/menu X; o histórico integral permanece sem cortes.
+6252b91ea994ca791d86e7f40356e7da942f10c3b0e645d8f7c0d30c062eca0a  PACOTE_UNICO_WORK_MACRO58_MISSAO_E_CHECKLIST.txt
+0ac70152f819ba9e3e324c18880de9ad08347151a0fb78ecbfe65d6ab268b8f2  SFM_CHECKLIST_MESTRE_MACRO58_TESTE6_REPROVADO.txt
+e89ef2c69c1495ac3685144a92e08bc794f7db0d4379148bf507b9c3f7c3e7fb  SFM_MACRO58_ATUALIZADA_PARA_WORK.txt
+
+===== HISTÓRICO CANÔNICO INTEGRAL DO GITHUB =====
+PACOTE ÚNICO PARA O WORK — MACRO 58 AMPLIADA COM MENU X
+Contém 1) missão executiva com aditivo UX e 2) checklist mestre INTEGRAL. Leia ambas as seções antes de alterar código.
+Fonte: branch continuidade/macro58-indexacao-tamanhos-20261112 do repositório privado, 12/11/2026.
+
+========= 1. MISSÃO COMPLETA + ADITIVO MENU X =========
+MISSÃO MACRO 58 — ÍNDICE DE TAMANHOS DE PASTAS E ORDENAÇÃO REAL (Switch File Manager 0.10.21)
+Data: 12/11/2026. SOL: ALTO; consumo ALTO. Material obrigatório: Checklist Mestre atualizado desta branch.
+
+PAPÉIS E PREMISSAS
+Proprietário aprova objetivos e homologação; executor Work/Codex é programador sênior autônomo; ChatGPT é direção técnica. Não pedir decisões triviais nem repartir em várias mini-missões. Repositório PRIVADO: https://github.com/TemudjinBR/switch-file-manager
+Estado de partida: PR draft #28 HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51; main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e. Checklist canônico desta etapa: branch continuidade/macro58-indexacao-tamanhos-20261112, docs/continuidade/macro58/SFM_CHECKLIST_MESTRE_MACRO58_TESTE6_REPROVADO.txt.
+Leia o Checklist Mestre integralmente antes de agir e revalide o estado remoto. Não confundir testes automatizados com homologação física.
+
+DEFEITO REPRODUZIDO NO SWITCH
+Teste físico #6 reprova mesmo no build v0.10.21-93063ef519d7. Ordenação por tamanho coloca pastas pequenas entre grandes; propriedades exibem o tamanho real percorrendo árvore, mas com demora. O usuário quer tamanhos recursivos e INDEXAÇÃO/CACHE para acelerar ordenações e telas. Teste FTP #19 aprovado no build anterior, preservar.
+
+EVIDÊNCIA DO CÓDIGO
+Em src/app/main.cpp, Pane::refreshSizes() pula entradas item.dir; Pane::sortItems() no sortMode 1 só compara bytes se !a.dir; Pane::sortPolicy() diz "Pastas por nome ... sem somar conteúdo". calcTree() calcula recursivamente para Propriedades, mas não compartilha o resultado com ordenação; stat falho/limite de profundidade precisam de tratamento para não apresentar total falso. Essa é a causa principal confirmada, não especulação. Macro57 tratou desempates, mas não tratou esta exigência.
+
+ENTREGA OBRIGATÓRIA — IMPLEMENTAR, TESTAR E COMPILAR
+1. Criar serviço compartilhado de cálculo seguro de tamanho recursivo por pasta do microSD, com contagem de bytes em uint64_t e estados conhecido/pendente/incompleto/erro/cancelado; não inventar tamanho zero em erros ou ao atingir limite de profundidade. Tratar symlinks, loops, permissão, caminho inválido, remoção ou desconexão e overflow. Não tocar conteúdo de arquivos.
+2. Cache indexado por localização/identidade de diretório e escopo de dispositivo, eficiente em memória e opcionalmente persistente em área privada do SFM com gravação atômica; evitar indexação completa do cartão no boot. Avaliar o limite real de memória/armazenamento do Switch Lite. Cache não pode expor dados de credenciais e não deve gerar lixo ilimitado.
+3. Calcular em segundo plano ou em pequenos lotes com progresso legível e cancelamento, sem travar tela, impedir falhas por concorrência e preservar responsividade. Indexar sob demanda no painel/pastas pertinentes e reusar para propriedades/listagens.
+4. Ordenação por tamanho usa tamanhos RECURSIVOS reais nas pastas, inclusive subpastas aninhadas, com menor→maior / maior→menor funcionando. Preservar por padrão "pastas primeiro" e grupo de arquivos separado, como decidido; dentro de cada grupo ordenar por bytes, empate estável por nome, estados desconhecidos claramente indicados e nunca apresentados falsamente como tamanho conhecido. A posição/foco, filtro, marcações e seleção devem persistir.
+5. Revalidar/invalidação de cache após copiar, mover, renomear, excluir, criar pasta, editar, extrair ZIP, transferência FTP iniciada pelo SFM, operações em lote e reentrar/atualizar. Para mudanças EXTERNAS como DBI, não prometer detecção perfeita apenas por mtime (libnx pode não fornecer timestamps de diretórios); incorporar ação de "Recalcular tamanhos/Atualizar índice", expiração e/ou estratégia segura para dados obsoletos. Corrigir atualização de ANCESTRAIS. Informar usuário quando índice é antigo/está atualizando.
+6. Google Drive e outros provedores: não iniciar varredura remota recursiva sem permissão; preservar quotas, autenticação e operação. Não misturar cache local e metadados do Drive. Pode restringir indexação à SD local, documentando isso claramente.
+7. Reusar scanner atual quando seguro, mas eliminar tratamento silencioso de erros; verificar se cálculos das Propriedades e da Ordenação têm a MESMA definição de tamanho e correspondem.
+8. Testes: cenários sem pastas/somente pastas/mistos, árvores aninhadas, tamanhos diferentes/iguais, vazio, zero bytes, limite profundidade, muitos itens, tamanho grande 64-bit, erro stat/dir, cancelamento no meio, remoção e reinserção microSD, cache frio/quente, exclusão/renomeação/transferência/ZIP/FTP, mudança via DBI (via recálculo), filtro/foco/painel inativo e não regressão. Testes antes/depois para reproduzir causa, medidas de desempenho sem inventar métricas.
+9. Executar suíte completa de testes e compilação REAL dos dois NROs no GitHub Actions; validar versão/NACP, hashes SHA-256, ZIP, manifiesto e workflow seguro. Corrigir erros autonomamente e repetir CI até verde.
+10. Entregar UM PR draft novo e um relatório técnico objetivo, sem alterar PRs #26/#27/#28, main ou releases históricos. Incluir somente alterações necessárias e Checklist Mestre atualizado de ponta a ponta. Preferir ações concretas, não relatórios repetitivos.
+
+GUARDAS OBRIGATÓRIAS
+Sem merge, tag, Release, upload público, ativação de updater, alteração de visibilidade, compra de plano, rebase/force push ou alteração histórica sem autorização específica. Nenhum novo artifact de binários distribuído sem autorização separada (a permissão anterior foi consumida). Não apagar arquivos do usuário nem modificar configurações dele. Não publicar credenciais. Não afirmar aprovação física por sucesso do CI. Teste #19 FTP fica aprovado; #6 fica REPROVADO até nova homologação.
+
+FORMATO DA RESPOSTA FINAL
+Entregar: PR + SHA, CI + total de testes e dispensas, prova de compilação de dois NROs, hashes, diferença funcional, limite de cache e invalidação, resultado de testes e fatos pendentes. Atualizar e entregar Checklist Mestre INTEGRAL em TXT acessível, com estado testado, versão e próxima ação. Preparar plano de eventual kit privado de 1 dia para solicitação de autorização separada. Não exigir que o dono rode comandos ou faça manutenção manual de arquivos do projeto.
+
+
+===== ADITIVO OBRIGATÓRIO MACRO 58 — MENU X DIRETO / EXPERIÊNCIA DE USO =====
+SOL ALTO: ESTE ADITIVO É PARTE DA MACRO 58, NÃO UMA MISSÃO SEPARADA.
+
+RELATO DO PROPRIETÁRIO
+Criar pasta está escondido em Menu principal > Arquivos e pastas. Ordenar/buscar está em Menu principal > Organização. Para consultar propriedades/tamanho exige navegação adicional. O usuário quer TODAS essas opções diretamente ao apertar X no painel de arquivos, independentemente de haver arquivo selecionado, pasta selecionada, múltiplos itens marcados ou pasta vazia, sem percorrer submenus de categorias.
+
+FATO CONFIRMADO NO CÓDIGO ATUAL (PR28)
+src/app/main.cpp: actionsMenu() é chamado em nav::Action::Context pelo X, mas se contextualCommands(state) estiver vazio apenas escreve "Selecione um arquivo ou pasta" e retorna, sem abrir menu. filesAndFoldersMenu() oferece "Nova pasta" via doMkdir(); organizationMenu() leva ao sortMenu(); doProperties() obtém selection(p), cujo fallback é o item sob o cursor, mesmo se não explicitamente focado. doSpaceAnalyzer() já percorre a pasta do painel ativo.
+ 
+IMPLEMENTAR NA MESMA MACRO 58
+A. Ao apertar X, SEMPRE abrir o menu de ações no painel ativo: mesmo pasta vazia, nenhuma seleção focada, somente cursor padrão, item explicitamente focado, um item marcado ou vários itens marcados.
+B. Comandos SEMPRE disponíveis DIRETAMENTE no primeiro nível do menu X (não dentro de outro submenu categórico): "Nova pasta", "Ordenar e buscar" e "Propriedades". Incluir também "Analisar espaço desta pasta" diretamente se couber com boa legibilidade/paginação; a prioridade são os três primeiros. "Ordenar e buscar" chama diretamente sortMenu() sem passar por Organization; Nova pasta chama doMkdir() no DIRETÓRIO ATUAL DO PAINEL ATIVO, nunca dentro da pasta destacada.
+C. "Propriedades" tem semântica clara: se houver marcações explícitas, propriedades do(s) marcado(s); senão, se houver item com foco/seleção explícita, propriedades do item; senão, "Propriedades da pasta atual" (somatório recursivo, número de arquivos e subpastas, espaço ocupado; integrado ao cache da Macro58). Em pasta vazia deve mostrar total 0 quando concluído corretamente. Se for tecnicamente mais claro, usar dois comandos visíveis "Propriedades do item/seleção" e "Propriedades da pasta atual", com prioridade da pasta atual sempre acessível. NUNCA tratar cursor inicial como seleção explícita, nem aplicar ação destrutiva a um item sem seleção.
+D. Se houver seleção válida, preservar comandos contextuais atuais: copiar, mover, excluir, renomear, compactar/extrair ZIP, selecionar/desmarcar; não alterar regras de confirmação nem permitir operação destrutiva se seleção mudou enquanto menu aberto. Criar pasta/ordenar/propriedades devem funcionar sem seleção. Não exigir seleção para abrir o menu.
+E. Mantém navegação B retornando ao painel/menu anterior, sem sair do app ou apagar marcações/foco inadvertidamente. Menu X legível e paginado/rolável se a lista ficar longa; sem itens escondidos no fim. Atualizar ajuda/rodapé e documentação/README caso descrevam X ou comandos. Manter Menu principal como acesso secundário se útil, mas não exigir navegação por ele. Manter atalhos de outras teclas, FTP e Google Drive.
+F. No painel Drive, Nova pasta continua usando API oficial e permissões atuais; não exibir cálculo recursivo local como se valesse para pastas no Drive. Propriedades sem seleção no Drive devem ter feedback honesto de limitações/metadados. Não alterar OAuth nem cotas. Não iniciar listagens remotas custosas ao apenas abrir X.
+G. Reutilizar doMkdir(), sortMenu(), doProperties(), doSpaceAnalyzer() e componentes de contexto quando possível; evitar duplicação e facilitar manutenção. Preservar estados ao entrar/sair e ao trocar painéis.
+H. REGRESSÕES OBRIGATÓRIAS: menu X em pasta vazia, sem foco, cursor inicial, foco em arquivo/pasta, um/múltiplos marcados, SD/Drive, pasta destino distinta, menu curto/longo/paginação, X→B, X→Nova pasta, X→Ordenar e buscar, X→Propriedades do item, X→Propriedades da pasta atual, X→Analisar espaço, troca de painel, seleção alterada durante diálogo, nenhuma exclusão/movimentação acidental; iconografia/ajuda e FPS. Teste no host antes/depois; compilação REAL dois NROs no CI. Homologação física de X e ordenação/cache juntas no kit privado, somente após autorização específica.
+
+CRITÉRIOS DE ACEITE UX
+No Switch Lite, estando em pasta vazia e apertando X: aparecem Nova pasta, Ordenar e buscar e Propriedades; Nova pasta funciona na pasta atual. Em diretório com itens mas sem seleção explícita, X funciona e Propriedades da pasta atual exibe o total recursivo quando indexado. Com pasta ou arquivo explicitamente selecionado, X exibe também as ações específicas e propriedades pertinentes. Ao escolher Ordenar por tamanho, tamanhos recursivos de subpastas do microSD determinam a ordenação real em ambos sentidos. Nenhuma funcionalidade anterior desaparece.
+
+IMPORTANTE: Nenhum código foi alterado por este aditivo; Work deve IMPLEMENTAR a funcionalidade, não só descrevê-la. Atualizar o Checklist Mestre integral ao concluir e indicar no resultado os testes UX executados.
+===== FIM DO ADITIVO =====
+
+
+========= 2. CHECKLIST MESTRE INTEGRAL ATUALIZADO =========
+ATUALIZAÇÃO PRIORITÁRIA — MACRO 58 AMPLIADA: MENU X DE ACESSO DIRETO
+12/11/2026 (Brasília). NOVOS REQUISITOS DO PROPRIETÁRIO, AINDA NÃO IMPLEMENTADOS.
+Além de corrigir a ordenação por tamanho de subpastas/cache, executar NO MESMO MACROBLOCO melhoria de usabilidade do menu X.
+[X PENDENTE] Abrir o menu X mesmo sem seleção ou pasta vazia.
+[X PENDENTE] No primeiro nível do X: Nova pasta (dentro do diretório ATUAL), Ordenar e buscar (abre sortMenu), Propriedades (do item explicitamente selecionado ou da pasta atual sem seleção). Incluir Analisar espaço desta pasta se possível diretamente.
+[X PENDENTE] Preservar comandos contextuais para seleção real, marcações, confirmações, FTP/Drive/ZIP, paginação e retorno B. Não tomar cursor padrão por seleção explícita nem executar destruição acidental. Conectar propriedades da pasta atual ao índice de tamanhos recursivos da Macro58; Drive não calcular conteúdo remoto sem autorização.
+[X PENDENTE] Testes de regressão completos com e sem seleção no X, SD/Drive, pasta vazia, marcações, B, troca de painel, criar pasta, ordenar, propriedades, menu paginado, ações seguras e compilação real dos dois NROs. Homologação física X junto com teste 6 após kit privado autorizado.
+[INVARIÁVEL] TESTE 6 REPROVADO no build v0.10.21-93063ef519d7; TESTE 19 FTP APROVADO; main e PRs anteriores intocados; sem merge/Release/publicação automática.
+Prioridade de execução: Macro58 deve concluir DOIS OBJETIVOS integrados (tamanho recursivo/cache + menu X simplificado), não gerar uma Macro59 de UI.
+A descrição completa de aceitação está no aditivo à MISSÃO_MACRO58_INDEXACAO_PASTAS.txt, também incluído no PACOTE_UNICO_WORK.
+--- FIM DA ATUALIZAÇÃO PRIORITÁRIA ---
+
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE — APÓS HOMOLOGAÇÃO FÍSICA DA MACRO 57
+Atualização: 12/11/2026 (Brasília). Esta seção tem PRIORIDADE sobre resultados anteriores preservados integralmente abaixo.
+Macro 58: PENDENTE DE EXECUÇÃO. Nenhuma correção de cache/indexação implementada nesta atualização.
+
+[REPROVADO NO SWITCH LITE — TESTE 6] Build v0.10.21-93063ef519d7
+O proprietário confirmou novamente que a ordenação por tamanho NÃO classifica corretamente as subpastas pelos bytes totais. Pastas pequenas aparecem entre grandes na ordem maior→menor e menor→maior. Tela de propriedades mostra o tamanho recursivo correto, mas exige uma varredura perceptível. Solicitação: aproveitar cálculo para criar índice/cache, acelerar visualização e ordenação e atualizar quando houver mudança, sem números obsoletos.
+
+[CAUSA EXATA CONFERIDA NO CÓDIGO DO PR28]
+src/app/main.cpp — Pane::refreshSizes() ignora explicitamente item.dir; Pane::sortItems() no sortMode == 1 compara tamanho apenas quando !a.dir; Pane::sortPolicy() informa "Pastas por nome ... sem somar conteúdo"; há função calcTree(path, TreeInfo, depth) que calcula recursivamente para a tela de Propriedades, atualmente sem índice comum. Logo, Macro57 corrigiu alguns desempates, mas NÃO implementou ordenação de pastas pelo tamanho de conteúdo. É mudança funcional deliberadamente necessária; não alegar que PR28 já a resolveu.
+IMPORTANTE: calcTree tem limitação de profundidade >64 e stat falho pode resultar em sucesso/total incompleto; avaliar e não reutilizar sem corrigir política de erro. Não ler nem indexar automaticamente todo o microSD na inicialização.
+
+[APROVADO FISICAMENTE — TESTE 19] FTP enviou arquivo com sucesso no build anterior v0.10.21-7b87862c2817. Preservar esse resultado; não exigir repetição sem regressão.
+
+[CONCLUÍDA — IMPLEMENTAÇÃO MACRO57, MAS NÃO HOMOLOGADA] PR #28 draft: https://github.com/TemudjinBR/switch-file-manager/pull/28 ; HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51. Correções de desempates/tipo/datas, 475 testes aprovados no CI #101 https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401 ; dois NROs reais. Entrega privada única foi feita no run https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890 ; expira 13/11/2026 18:01:35 Brasília. Instalação e novo teste físico: defeito permanece. Autorização de entrega de binários já consumida; para futuro kit requer nova autorização específica.
+
+[PRESERVADO] Main=5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, sem proteção; PRs #26/#27/#28 draft e históricos não alterados; sem merge/Release/publicação automática; Issue #13 proteção main bloqueada. Não repetir auditorias do mesmo bloqueio.
+
+[PRÓXIMA EXECUÇÃO — MACRO58, SOL ALTO, consumo ALTO]
+Implementar somatório recursivo de pastas e cache de tamanhos seguro/limitado, com invalidação/atualização, desempenho e visualização sem travamento; usar tamanho real para ordenação ascendente/descendente (pastas primeiro preservado), cobrir integração entre propriedades e ordenação; testes completos, build real dois NROs, CI, pré-voo; PR draft separado se necessário. NÃO afirmar que detectar alterações externas é automático/perfeito: DBI e outros programas podem modificar microSD fora do SFM; disponibilizar revalidação manual e política conservadora de expiração/varredura. Sem scan global no boot ou Drive remoto. Corrigir scan que silenciosamente aceita erro/limite de profundidade e prevenir loops, corrupção e totais falsos. Preservar FTP e ZIP e decisões anteriores.
+Aceitação física: somente depois de kit privado autorizado, verificar pastas fictícias de 1, 5 e 20 MiB em árvore, mistos, ordenação maior/menor e repetição rápida/cache; alterações internas/externas devem atualizar após mecanismo previsto. Teste 6 permanece REPROVADO até validar no Switch.
+
+[REGRA FIXA] A cada avanço, atualizar checklist TXT COMPLETO e entregá-lo acessível com o texto pronto para Work e nível Sol qualitativo; agrupar macroblocos, evitar missões fragmentadas; usuário não deve executar tarefas técnicas. Nenhuma autorização atual para merge, publicação, Release, alterar main ou PRs históricos.
+---
+HISTÓRICO INTEGRAL DO CHECKLIST RECEBIDO APÓS A ENTREGA PRIVADA MACRO57
+
+SWITCH FILE MANAGER — MESTRE APÓS ENTREGA PRIVADA MACRO57
+12/11/2026, Brasília. Esforço ALTO; consumo qualitativo ALTO.
+[CONFIRMADO] Um artifact privado autorizado criado e baixado/reverificado.
+Download: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890/artifacts/13983408138
+Expiração: 13/11/2026 às 18:01:35 (Brasília). ID 13983408138; 1088453 bytes.
+Run: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43305379890; workflow b36b83d0c01315e3bb5d211af65dc505756530d1.
+[CONFIRMADO] Dois NROs recompilados; 475 testes sem dispensas/falhas/erros;
+versão/build v0.10.21-93063ef519d7 e quatro hashes iguais ao CI #101.
+[CONFIRMADO] Digest externo, oito membros do kit, CRC, recibo, NRO/NACP/ícones e
+hashes verificados novamente após download. Sem credenciais/tokens/dados pessoais.
+[CONFIRMADO] Entrega privada autorizada do PR28 HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Fonte compilada 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, árvore idêntica ao HEAD.
+[AGUARDANDO] Nova homologação física do teste 6: arquivos/subpastas/mistos, quatro
+critérios e inversão, foco/rolagem/filtro/reload/navegação. Sem aprovação por CI.
+[APROVADO] FTP/19 pelo proprietário no build base; não repetir desnecessariamente.
+[PRESERVADO] Main, PR28 e históricos; sem merge, Release, tags, publicação pública,
+auto-update ou dados removidos. A única autorização de artifact foi consumida.
+[REGISTRADO] Primeiro run auxiliar inválido/falho sem artifact; corrigido sem force.
+
+HASHES REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+
+INSTALAÇÃO: usar DBI Run MTP responder e cliente MTP no Android; não retirar SD.
+Backup e substituição SOMENTE dos dois NROs em switch/SwitchFileManager/.
+Preservar pasta inteira, config, tokens, favoritos, históricos, downloads e logs.
+Roteiro completo/recibo em ENTREGA_PRIVADA_MACRO57_DBI.txt, que prevalece sobre
+instruções Android anteriores que removiam o cartão. Não executar helper diretamente.
+
+PRÓXIMO PASSO: proprietário instala pelo DBI e preenche o roteiro físico 6.
+Registrar resultados reais neste TXT. FTP19 aprovado; ZIP Macro55/56 ainda pendente.
+Proteção main/P0 Issue13 e histórico Issue14 não foram alterados; sem nova auditoria.
+Não presumir aprovação de produção/merge/Release. Não renovar ou criar outro artifact
+sem autorização específica. Atualizar/entregar TXT após cada evolução.
+
+===== MESTRE ANTERIOR INTEGRAL — ANTES DESTA AUTORIZAÇÃO/ENTREGA =====
+As pendências de entrega abaixo foram resolvidas somente para o artifact acima.
+Demais decisões/limites preservados; instrução DBI atual prevalece para instalação.
+SWITCH FILE MANAGER — CHECKLIST MESTRE APÓS MISSÃO MACRO 57
+Atualizado em 12/11/2026 (Brasília). Esforço Sol ALTO; consumo qualitativo ALTO.
+Estado: implementação, regressões, dois NROs e CI aprovados; SEM distribuição nova.
+
+RECONCILIAÇÃO OBRIGATÓRIA
+Lido integralmente o TXT HOMOLOGACAO_6_19 anexado e o mestre Macro56 do GitHub
+no commit 9e8bdcaa194cbbc08c5ee3e429f04ee5c183064e antes de alterar código.
+O adendo físico é prioritário: teste 6 falhou com pastas/mistos; FTP/19 aprovado.
+As antigas marcações SUSPENSO para 6/19 nos anexos históricos não são o estado atual.
+
+[AGUARDANDO NOVA HOMOLOGAÇÃO FÍSICA] TESTE 6 — ORDENAÇÃO
+Defeitos reproduzidos corrigidos no código novo. Não marcar como aprovado no Lite.
+30 regressões novas: dez falhas antes, todas passaram depois. Nome já passou antes
+no host; falha física generalizada não foi integralmente reproduzida.
+Pastas primeiro, grupos separados. Direção também no desempate das pastas; Tipo
+não interpreta ponto no nome de pasta; Data ausente fica ao fim do grupo.
+Tamanho de subpastas continua por nome, sem soma recursiva; sem data usa nome
+no sentido indicado. Menu explica a política, sem bytes/datas fictícios.
+Reteste mínimo: arquivos-only/subpastas-only/mistos x Nome/Tamanho/Data/Tipo e
+inversão; filtro/limpeza/reload, foco/marcas/rolagem, entrar/voltar e painel inativo.
+Roteiro: docs/CHECKLIST_HOMOLOGACAO_MACRO_57.txt no novo PR, dados fictícios apenas.
+
+[APROVADO PELO PROPRIETÁRIO] TESTE 19 — FTP
+Funcionou perfeitamente no Switch Lite no build v0.10.21-7b87862c2817, conforme
+relato/fotografia da instalação. Preservado; não pedir repetição física desnecessária.
+Código FTP/rede não alterado. Regressões automatizadas FTP/concorrência passaram
+na suíte completa. Aprovação física anterior não é uma execução física do build novo.
+
+[CONCLUÍDO, NÃO NA MAIN] PR draft separado https://github.com/TemudjinBR/switch-file-manager/pull/28
+Branch codex/macro57-ordenacao-subpastas; HEAD 179dce47b8fc730047608f3bc0485a7bb8ad3c51.
+Pai 017d0b86fd512d2b41b57e531b7719535440c5a1; PR27 preservado nesse SHA, ainda draft/open.
+Árvore f6471108500c7ca344e9b51f866650fd6f586dd3; base main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e, sem mudanças/proteção nova.
+O PR herda trabalhos não integrados do PR27; Macro57 isolada é um commit/13 arquivos.
+PR26 e todos os históricos preservados. Não houve merge, rebase/force, tag ou Release.
+
+[CONCLUÍDO] CI #101 https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475760665
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131475838152
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43302129401/job/131477476677
+CI host 475 coletados/472 executados/3 dispensas binárias; zero falhas/erros.
+CI com dois NROs reais: 475 executados, zero dispensas/falhas/erros.
+Compilação real devkitPro/libnx; NRO/ASET/NACP/ícone/ZIP/CRC/manifestos/hashes
+aprovados. Python/C++ executam no host do runner; NROs não foram executados no console.
+Local: 475 coletados/472 executados/3 dispensas; 16 testes direcionados de metadados
+novamente aprovados após ajustar o relatório. Inventário/documentação/sintaxe aprovados.
+Checkout de CI 11c755eec53e3bc7f9f3ddd98523b2b2c79f8f66, merge sintético de teste, mesma árvore do HEAD;
+isso NÃO é merge na main. Versão 0.10.21; build v0.10.21-93063ef519d7.
+
+SHA-256 DOS BINÁRIOS/PACOTES REAIS
+be2f11f0848e7056b2332648dbde88c8fbfb9923e39006ed9524651ebadacadc  SwitchFileManager.nro
+47485a7320b568f8aec5de1e27f7e4fc665afd8c5d1a627f7518ca8495ae04c9  SfmUpdateHelper.nro
+321519856289edf258e87dae453a71fb105b67f79a4b46e8e26b8eb26e9fca3a  SwitchFileManager-v0.10.21.zip
+143a3ce955444baf803d69e2c12b2266d20eeca8806955bb15f9ca02e545692a  SFM-homologacao-11c755eec53e.zip
+Principal 1537752 bytes; auxiliar 501464 bytes; ZIP 1084781 bytes.
+Não confundir ZIP base, kit privado e invólucro de artifact do GitHub.
+
+[PREPARADO, NÃO DISTRIBUÍDO] NOVO KIT DE HOMOLOGAÇÃO
+Kit offline validado no runner, com roteiro Macro57 e recibo do SHA/build.
+ZERO artifacts do run desta missão. Nenhum novo NRO hospedado para download.
+A autorização anterior de UM artifact do PR27 já foi consumida; não vale para
+este PR28/build. Artifact antigo 13961398224 é do build base 7b87862c2817 e expira
+13/11/2026 13:12:23 Brasília; não foi alterado/renovado e não contém esta correção.
+Nova entrega exige autorização específica. Plano exato no TXT de próxima homologação.
+Não solicitar credenciais/tokens. Após autorizar, executor executa toda a rotina,
+sem depender de computador local ou repassar comandos técnicos ao proprietário.
+
+[PRESERVADO] FTP, ZIP, Drive/OAuth, persistência de login, dois painéis, controles,
+ícone oficial, VERSION e protocolo/canais do atualizador. Sem auto-update ou schema
+novo. Os quatro workflows continuam byte a byte intactos, contents: read, sem upload.
+Relatório CI e checklist do kit atualizados para esta missão/status físico real.
+[PENDENTE] ZIP Macro55/56 ainda exige homologação física.
+[BLOQUEADO P0] Proteção da main/Issue13 permanece pendente, protected=false.
+403 administrativos anteriores preservados como histórico; não repetir auditorias,
+comprar plano, mudar visibilidade ou administrar permissões sem autorização.
+[PENDENTE] Issue14 de histórico; PR15 continua fechado/merged por ancestralidade.
+[AMBIENTE] SDK local indisponível diretamente; Docker sem espaço (~17 MiB).
+Build real pelo CI, sem apagar caches/camadas ou dados existentes.
+
+PRÓXIMO PASSO
+1. Nova autorização para UMA entrega privada autenticada por um dia do build novo.
+2. Executor revalida PR28/main/SHA, recompila com 475 testes sem dispensas, confere
+   quatro hashes, cria artifact único e confirma expiração/conteúdo via download.
+3. Proprietário instala pelo Android preservando dados e homologa o teste 6 com o
+   roteiro mínimo. FTP/19 permanece aprovado, sem repetição desnecessária.
+4. Registrar resultados reais neste TXT. CI verde não autoriza merge, produção ou Release.
+Manter restrições: main/PRs históricos intactos; sem merge, Release, publicação
+pública, auto-update, exclusão de versões, visibilidade/plano, rebase/force-push.
+Atualizar/entregar TXT baixável após toda evolução, anunciar esforço/cota e preservar
+decisões. Próximo bloco de entrega/validação: esforço ALTO, consumo ALTO.
+
+DOCUMENTOS
+RELATORIO_MACRO57_ORDENACAO_0.10.21.txt — causas, evidências, limites e arquivos.
+PROXIMA_HOMOLOGACAO_PRIVADA_MACRO57.txt — plano concreto ainda não ativado.
+INDICE_MACRO57.txt / SHA256SUMS.txt — índice e integridade documental.
+O TXT será disponibilizado em branch documental privada separada sem PR/CI adicional.
+
+===== CHECKLIST HOMOLOGACAO_6_19 RECEBIDO — INTEGRAL, ESTADO ANTERIOR =====
+Os estados atuais no topo substituem apenas os itens superados; decisões preservadas.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+Atualização: 12/11/2026 — após Macro 55
+
+REGRA FIXA: atualizar este TXT após TODA evolução; entregar TXT baixável; antes de missão informar esforço Sol e cota qualitativa; agrupar implementação, testes, build e correções em macroblocos; não repetir auditoria de proteção sem mudança material.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager (PRIVADO)
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — SEM ALTERAÇÃO, SEM PROTEÇÃO.
+PR #26: draft, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d; consolida #20–#25, sem merge.
+PR #27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft, open, mergeable; HEAD a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc; derivado de #26, não integrado.
+
+[CONCLUÍDO — EM PR #27, NÃO NA MAIN] Macro 55: ZIP seguro com criação exclusiva, proteção contra colisão/sobrescrita, erros de leitura/finalização, preservação de parciais; interface informa pasta parcial. Dez testes novos. Workflows, OAuth, updater, VERSION e ícone não alterados.
+[CONCLUÍDO — CI] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43243761199: security/tests/build success, 432 testes executados com NROs, 0 falhas, 0 dispensas; host 429 executados + 3 dispensas; dois NROs compilados; ZIP/manifesto/hashes pré-voo aprovado; zero artifacts publicados.
+[PENDENTE] Disponibilizar pacote de teste por canal PRIVADO autorizado, verificando hashes e sem Release pública. Binários compilados no runner não foram retidos para download; será necessária nova compilação com mecanismo privado de entrega seguro e autorizado.
+[PENDENTE] Homologação física no Switch Lite, sem alegar que CI a substitui.
+[SUSPENSOS] Testes físicos antigos #6 ordenação por tamanho e #19 FTP; não declarar aprovados.
+[BLOQUEADO] Proteção main: protected=false; integração GitHub 403; rulesets repo privado 403 por elegibilidade. Issue #13 aberta; não repetir auditorias, não mudar plano/visibilidade.
+[PENDENTE] Issue #14 histórico de PRs, preservar históricos.
+[SEM ALTERAÇÃO] Release pública v0.10.7; nenhuma nova publicação; sem updater automático ou schema v2 ativo.
+
+SEGURANÇA E AUTORIZAÇÕES
+NÃO fazer merge, Release, tag, upload público, atualização automática, exclusão de versões antigas, mudança de visibilidade, compra de plano, rebase/force-push, nem alterar PRs históricos sem autorização explícita específica. PR #27 ainda draft. Não pedir credenciais/tokens no chat.
+
+PRÓXIMO MACROBLOCO SUGERIDO — 56
+Revisar PR #27 com foco nas operações ZIP, detectar e corrigir regressões reais, verificar ancestralidade com PR #26, manter todos os gates de segurança. Preparar método de entrega privada do pacote de homologação que não publique artifacts nem faça Release, respeitando necessidade de autorização antes de efetivamente distribuir binários. Se não houver canal seguro autorizado, entregar plano exato e aguardar autorização. Testes físicos apenas após arquivo disponível. Evitar auditoria documental redundante.
+Sol recomendado: ALTO para alterações de build/distribuição e validação end-to-end; consumo ALTO. Para mera leitura do resultado, MÉDIO (consumo moderado).
+
+REGRA DE RETOMADA: anexar este TXT ao Work no início; ao final Work deve fornecer TXT atualizado como arquivo baixável, não apenas link /workspace/output/... inacessível fora de sua sessão. Registrar SHA, CI, PR, arquivos produzidos, bloqueios e próximo passo.
+
+FONTE DA MACRO 55: relatório trazido pelo usuário e descrição do PR #27 verificada via conector GitHub nesta conversa. Os TXT originais do Work em /workspace/output/macro55 não foram anexados a esta conversa; conteúdo interno não foi relido aqui.
+
+
+===============================================================
+ATUALIZAÇÃO PRIORITÁRIA — HOMOLOGAÇÃO FÍSICA 12/11/2026
+===============================================================
+Fonte: relato direto do proprietário após instalar e abrir no Switch Lite.
+Build confirmado por fotografia: v0.10.21-7b87862c2817.
+
+[REPROVADO — DEFEITO CONFIRMADO] TESTE 6 — ORDENAÇÃO
+- Em pasta que contém SOMENTE ARQUIVOS: todas as opções de ordenação funcionam.
+- Em pasta com PASTAS E ARQUIVOS misturados: nenhuma opção de ordenação funciona.
+- Em pasta que contém SOMENTE PASTAS: nenhuma opção de ordenação funciona.
+- Hipótese a investigar, NÃO conclusão: lógica de ordenação agrupa ou ignora diretórios, ou interface não aplica comparador às pastas. Inspecionar código antes de decidir.
+- Critério de aceite: ordenar corretamente arquivos, pastas e listas mistas, conforme regra de pastas primeiro/separadas que o produto já utiliza; validar todas as modalidades de ordenação, direção, atualização visual e persistência de navegação.
+- Não marcar como resolvido por teste automatizado: exigir nova homologação física após correção.
+
+[APROVADO — TESTE FÍSICO] TESTE 19 — ENVIO FTP
+- Usuário informou que funcionou perfeitamente no build instalado.
+- Não repetir desnecessariamente; manter como aprovado salvo regressão demonstrada.
+
+[CONFIRMADO] Instalação e abertura do build v0.10.21-7b87862c2817 no Switch Lite, tela Sobre exibida.
+[RELATADO PELO WORK] Macro 56: 445 testes CI sem dispensas, dois NROs compilados; artifact privado entregue, expiração 13/11/2026 13:12:23 Brasília; sem merge, Release, tag ou publicação pública.
+[AINDA PENDENTE] Homologação física de ZIP Macro 55/56 e correção do Teste 6.
+
+PRÓXIMO MACROBLOCO — 57 (NÃO EXECUTADO)
+Sol recomendado: ALTO, custo ALTO para diagnóstico de código, correção, testes e compilação; MEDIO apenas para simples atualização documental.
+Em uma só missão: localizar causa real do defeito de ordenação envolvendo diretórios; corrigir sem regredir ordenação de arquivos; adicionar testes de pastas-only, arquivos-only e mistos para cada modo; compilar dois NROs; CI completo; produzir pacote privado apenas mediante autorização aplicável; fornecer roteiro físico mínimo; atualizar ESTE checklist e registrar PR/SHA/CI. Preservar PRs históricos e main; sem merge/Release/publicação/atualizador automático.
+
+ATENÇÃO: Este arquivo consolida o checklist local anterior com atualização física mais recente. A versão completa da Macro 56 permanece no GitHub:
+https://github.com/TemudjinBR/switch-file-manager/raw/9e8bdcaa194cbbc08c5ee3e429f04ee5c183064e/docs/continuidade/macro56/SFM_CHECKLIST_MESTRE_CONTINUIDADE_2026-11-12_ATUALIZADO_MACRO56.txt
+Ao executar a próxima missão, reconciliar este adendo com a versão Macro 56 do GitHub antes de modificar código.
+
+===== MESTRE MACRO56 DO GITHUB — INTEGRAL, REGISTRO HISTÓRICO =====
+SWITCH FILE MANAGER — CHECKLIST MESTRE ATUALIZADO APÓS ENTREGA PRIVADA
+12/11/2026 — autorização efetivamente executada. Esforço Sol ALTO; consumo ALTO.
+
+[CONFIRMADO] UM artifact PRIVADO criado no GitHub Actions, retenção de 1 dia.
+Download autenticado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892/artifacts/13961398224
+Run aprovado: https://github.com/TemudjinBR/switch-file-manager/actions/runs/43255132892
+Artifact ID 13961398224; 1087363 bytes.
+Expira: 13/11/2026 às 16:12:23 UTC / 13/11/2026 às 13:12:23 (Brasília).
+Nome: SFM-0.10.21-PR27-privado-24h-eccdb07eace2.
+Digest do invólucro: sha256:97e6d81cd3ec31fe9aeeb23e8decef6e8dae8081386d94537f6f37b6a914c0d0.
+[CONFIRMADO] Repo privado antes e após upload; um único artifact, não expirado.
+[CONFIRMADO] Dois NROs recompilados; 445 testes com NROs disponíveis, zero dispensas,
+falhas ou erros; pré-voo/kit e os quatro hashes fixados iguais aos do CI #100.
+[CONFIRMADO] Download autenticado e reinspecionado: digest externo, CRC externo/interno, oito membros, recibo, hashes dos dois NROs, NRO/NACP/build e ícone oficial aprovados no executor.
+[CONFIRMADO] Conteúdo fechado: três arquivos externos; oito membros no kit; sem
+credenciais, dados pessoais ou update.json. Sem ativação do atualizador.
+[PRESERVADO] PR27 HEAD 017d0b86fd512d2b41b57e531b7719535440c5a1, draft/open; main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e.
+Source compilado eccdb07eace25331e09a64ba6f43fd1eb8b4ef46; árvore a304916d104a76849821cbc055399fc209275cb6; build v0.10.21-7b87862c2817.
+Workflow auxiliar f80dfadc8ce37b91a80fee98bfa32d586da5062a; um push restrito, sem PR, read-only e bloqueio de repetição.
+Código, main e PRs históricos intactos nesta entrega. Sem merge, Release, tags
+ou publicação pública. Branch documental atualizada por avanço normal, sem CI.
+
+SHA-256 DO KIT INTERNO
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Principal: fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545
+Auxiliar: b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab
+ZIP base: 55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768
+
+INSTALAÇÃO ANDROID — RESUMO
+Baixar autenticado antes do vencimento. Extrair ZIP externo e ZIP interno no telefone.
+Sair do SFM, desligar completamente o Switch e conectar microSD ao Android por leitor OTG.
+Fazer backup dos NROs anteriores e substituir SOMENTE os dois arquivos em
+switch/SwitchFileManager/. Não substituir a pasta inteira, não formatar, não apagar
+config, tokens, favoritos, históricos, logs, downloads, backups ou diretórios legados.
+Ejetar pelo Android, recolocar com Switch desligado, ligar e conferir build/caminho
+no Sobre. Roteiro completo e recibo em ENTREGA_PRIVADA_PR27_2026-11-12.txt.
+
+PENDÊNCIAS REAIS / PRÓXIMO PASSO
+O proprietário deve baixar dentro do prazo e homologar M56-A..G no Switch Lite,
+com dados fictícios e registro Funcionou/Não funcionou, comentários/imagens sem segredos.
+Testes antigos #6 e #19 continuam SUSPENSOS. Nenhum teste físico executado nesta missão.
+A proteção da main/P0 Issue13 e histórico Issue14 continuam pendentes; sem nova
+auditoria administrativa, compra de plano ou alteração de visibilidade.
+A autorização de UM artifact foi consumida: não autoriza segunda criação,
+renovação automática ou execução posterior de upload. Após expirar, este link
+não terá mais binário disponível. Não usar relatórios antigos como aprovação nova.
+Manter PR27 draft e todas as restrições de merge/Release/publicação pública/auto-update.
+Atualizar e entregar este TXT após cada evolução, preservando decisões anteriores.
+
+===== REGISTRO ANTERIOR DA MACRO56 — INTEGRAL, ANTES DA AUTORIZAÇÃO/UPLOAD =====
+As pendências antigas de autorização e disponibilização abaixo foram resolvidas
+APENAS pela entrega única confirmada acima; limites técnicos/físicos permanecem.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+ATUALIZADO APÓS MACRO 56 — 12/11/2026
+Estado real: código em PR27; testes/build aprovados; pacote preparado sem distribuição.
+Esforço informado: Sol ALTO; consumo qualitativo ALTO (sem medidor numérico de cota).
+Preservar as regras e decisões do registro histórico integral ao final deste TXT.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager — PRIVADO.
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — INTACTA, SEM PROTEÇÃO (P0 continua).
+PR26: draft/open, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d — intacto.
+PR27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft/open, mergeable, não merged.
+HEAD: 017d0b86fd512d2b41b57e531b7719535440c5a1; branch codex/macro55-zip-seguro.
+Árvore: a304916d104a76849821cbc055399fc209275cb6. Pai: a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc.
+Checkout compilado de CI: eccdb07eace25331e09a64ba6f43fd1eb8b4ef46 (merge sintético de teste; mesma árvore, não merge na main).
+Versão NACP: 0.10.21. Build: v0.10.21-7b87862c2817. VERSION e ícone oficial intactos.
+
+[CONCLUÍDO EM PR27, NÃO NA MAIN] Revisão Macro56: corrigida limpeza de ZIP cancelado
+que podia excluir substituto de outro produtor; parcial preservado se identidade do
+arquivo for desconhecida. Falha de iterador agora é erro. Três regressões reproduzidas
+antes e aprovadas depois. Janela lstat/remove residual e fsdev físico ainda pendentes.
+[CONCLUÍDO] Ferramenta offline de kit privado com recibo commit/build, oito membros,
+SHA-256 interno/externo, validação NRO/NACP/ícone e guia físico. Dez testes de integridade.
+[CONCLUÍDO] Local final: 445 coletados, 442 executados, 3 dispensas binárias, zero falhas.
+[CONCLUÍDO CI #100] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497
+security/tests/build success. Host: 445 coletados/442 executados/3 dispensas.
+CI com NROs: 445 executados, zero dispensas/falhas/erros. Dois NROs compilados de verdade.
+ZIP, NRO/NACP, ícones, manifesto e pré-voo aprovados. Kit privado verificado no runner.
+Artifacts: ZERO. Nenhum binário foi distribuído, retido ou tornado público.
+[CONCLUÍDO] Nove arquivos alterados na Macro56; workflows byte a byte preservados.
+[CONCLUÍDO] Entrega deste TXT/relatório/proposta em branch documental PRIVADA separada,
+sem PR nem alteração funcional adicional, para download autenticado fora do executor.
+[PENDENTE DE AUTORIZAÇÃO] Executar a entrega privada binária conforme a proposta
+concreta. A geração efêmera do runner não oferece link de download. Será necessário
+recompilar e validar novamente, antes do único upload privado autorizado por um dia.
+[PENDENTE FÍSICO] Homologar o build exato no Switch Lite com roteiro M56-A..G do kit.
+Validar inicialização, Drive/sessão/B na raiz, ZIP fictício/CRC/cancelamento, parciais,
+cópia/fila e build/caminho. Registrar Funcionou/Não funcionou e comentários/imagens.
+[SUSPENSOS] Testes antigos #6 ordenação por tamanho e #19 FTP. Não reativados.
+[BLOQUEADO P0] Issue13: main protected=false; 403 da integração/elegibilidade já
+documentados. Não repetir auditoria/alterar plano, visibilidade ou administração.
+[PENDENTE] Issue14 histórica; PR15 é CLOSED/MERGED por ancestralidade, não está aberto.
+[PRESERVADO] PR26 e históricos; main; Release v0.10.7; OAuth/credenciais; logotipo;
+dois painéis; canais/atualizador. Sem updater automático, schema v2 ou min_updater 3.
+[AMBIENTE] SDK local inacessível e Docker sem espaço (~19 MiB livres); CI utilizado
+para build real. Nenhum cache/camada/dado de terceiros apagado para abrir espaço.
+
+SHA-256 DOS ARQUIVOS REAIS DO CI
+fd255700eab0946e5e60ab4b9977864720381e104cff9c5f7f72a52c76cca545  SwitchFileManager.nro
+b13a6aad7331886ad29722a521f0d1bc5146641da865e26b35716eb14271dcab  SfmUpdateHelper.nro
+55e2b6ebccc31acdc2f37bfcf31038063ac9bf3a9b173d186a356f388a852768  SwitchFileManager-v0.10.21.zip
+1a41252307476a0aa59463a4b2234cc463d1d1e6fb646ad022cb2593eabe4deb  SFM-homologacao-eccdb07eace2.zip
+Principal 1533656 bytes; auxiliar 501464 bytes.
+Não confundir ZIP de distribuição com kit privado; hashes distintos e ambos verificados.
+Origem exige conferir o run/documentação autenticados; checksum sozinho não autentica.
+
+REGRAS FIXAS / AUTORIZAÇÃO
+Atualizar e entregar este TXT baixável após toda evolução; anunciar esforço Sol e cota
+qualitativa; agrupar implementação/testes/build/correção; não repetir auditorias sem
+mudança material. Não pedir credenciais/tokens no chat. Não fazer merge, Release, tag,
+upload público, auto-update, exclusão de versões, alteração de main/PRs históricos,
+visibilidade/plano, rebase ou force-push sem autorização específica.
+Distribuição binária privada exige a autorização adicional expressa no checklist recebido.
+O próximo executor deverá fazer todas as tarefas rotineiras, sem exigir comandos do dono.
+
+PRÓXIMO MACROBLOCO CONCRETO
+1. Obter autorização específica para UMA entrega privada via GitHub Actions artifact,
+   retenção de um dia e acesso autenticado do repo privado, conforme proposta anexa.
+2. Executor revalida as referências, compila o SHA fixado, executa os 445 testes sem
+   dispensas, confere todos os hashes e só então entrega o kit. Interrompe em divergência.
+3. Proprietário homologa no console com dados fictícios. Testes #6/#19 suspensos.
+4. Registrar resultados reais neste TXT; resolver regressões antes de discutir integração.
+Não presumir aprovação física ou autorização de merge/Release por sucesso do CI.
+Sol sugerido: ALTO para ativação/validação da entrega; consumo ALTO. Leitura: MÉDIO.
+
+DOCUMENTOS DESTA ENTREGA
+RELATORIO_MACRO_56_0.10.21.txt — causas, limites, arquivos, evidência dos jobs e hashes.
+PROPOSTA_ENTREGA_PRIVADA_MACRO_56.txt — procedimento exato ainda não ativado.
+INDICE_MACRO56.txt e SHA256SUMS.txt — índice e integridade documental.
+URLs permanentes dos jobs:
+security: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297303864
+tests: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131297379509
+build: success — https://github.com/TemudjinBR/switch-file-manager/actions/runs/43251248497/job/131299563204
+
+===== REGISTRO HISTÓRICO RECEBIDO — MACRO55 (INTEGRAL, ESTADO DAQUELA DATA) =====
+Os itens acima atualizam o estado; o texto abaixo mantém as decisões e a rastreabilidade.
+SWITCH FILE MANAGER — CHECKLIST MESTRE DE CONTINUIDADE
+Atualização: 12/11/2026 — após Macro 55
+
+REGRA FIXA: atualizar este TXT após TODA evolução; entregar TXT baixável; antes de missão informar esforço Sol e cota qualitativa; agrupar implementação, testes, build e correções em macroblocos; não repetir auditoria de proteção sem mudança material.
+
+REPOSITÓRIO: https://github.com/TemudjinBR/switch-file-manager (PRIVADO)
+MAIN: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e — SEM ALTERAÇÃO, SEM PROTEÇÃO.
+PR #26: draft, HEAD d16d7f27256a679e0f90883cd1047d370114ec8d; consolida #20–#25, sem merge.
+PR #27: https://github.com/TemudjinBR/switch-file-manager/pull/27 — draft, open, mergeable; HEAD a7f7a250114d4e5c79c4aaba2ab265542cc5a2dc; derivado de #26, não integrado.
+
+[CONCLUÍDO — EM PR #27, NÃO NA MAIN] Macro 55: ZIP seguro com criação exclusiva, proteção contra colisão/sobrescrita, erros de leitura/finalização, preservação de parciais; interface informa pasta parcial. Dez testes novos. Workflows, OAuth, updater, VERSION e ícone não alterados.
+[CONCLUÍDO — CI] https://github.com/TemudjinBR/switch-file-manager/actions/runs/43243761199: security/tests/build success, 432 testes executados com NROs, 0 falhas, 0 dispensas; host 429 executados + 3 dispensas; dois NROs compilados; ZIP/manifesto/hashes pré-voo aprovado; zero artifacts publicados.
+[PENDENTE] Disponibilizar pacote de teste por canal PRIVADO autorizado, verificando hashes e sem Release pública. Binários compilados no runner não foram retidos para download; será necessária nova compilação com mecanismo privado de entrega seguro e autorizado.
+[PENDENTE] Homologação física no Switch Lite, sem alegar que CI a substitui.
+[SUSPENSOS] Testes físicos antigos #6 ordenação por tamanho e #19 FTP; não declarar aprovados.
+[BLOQUEADO] Proteção main: protected=false; integração GitHub 403; rulesets repo privado 403 por elegibilidade. Issue #13 aberta; não repetir auditorias, não mudar plano/visibilidade.
+[PENDENTE] Issue #14 histórico de PRs, preservar históricos.
+[SEM ALTERAÇÃO] Release pública v0.10.7; nenhuma nova publicação; sem updater automático ou schema v2 ativo.
+
+SEGURANÇA E AUTORIZAÇÕES
+NÃO fazer merge, Release, tag, upload público, atualização automática, exclusão de versões antigas, mudança de visibilidade, compra de plano, rebase/force-push, nem alterar PRs históricos sem autorização explícita específica. PR #27 ainda draft. Não pedir credenciais/tokens no chat.
+
+PRÓXIMO MACROBLOCO SUGERIDO — 56
+Revisar PR #27 com foco nas operações ZIP, detectar e corrigir regressões reais, verificar ancestralidade com PR #26, manter todos os gates de segurança. Preparar método de entrega privada do pacote de homologação que não publique artifacts nem faça Release, respeitando necessidade de autorização antes de efetivamente distribuir binários. Se não houver canal seguro autorizado, entregar plano exato e aguardar autorização. Testes físicos apenas após arquivo disponível. Evitar auditoria documental redundante.
+Sol recomendado: ALTO para alterações de build/distribuição e validação end-to-end; consumo ALTO. Para mera leitura do resultado, MÉDIO (consumo moderado).
+
+REGRA DE RETOMADA: anexar este TXT ao Work no início; ao final Work deve fornecer TXT atualizado como arquivo baixável, não apenas link /workspace/output/... inacessível fora de sua sessão. Registrar SHA, CI, PR, arquivos produzidos, bloqueios e próximo passo.
+
+FONTE DA MACRO 55: relatório trazido pelo usuário e descrição do PR #27 verificada via conector GitHub nesta conversa. Os TXT originais do Work em /workspace/output/macro55 não foram anexados a esta conversa; conteúdo interno não foi relido aqui.
+
+
+===== MISSÃO ATUALIZADA RECEBIDA — INTEGRAL =====
+SWITCH FILE MANAGER — PACOTE ÚNICO PARA O WORK
+MISSÃO MACRO 58 — INDEXAÇÃO DE TAMANHOS + MENU X ACESSÍVEL
+Atualização: 12/11/2026 | Idioma: Português (Brasil)
+Esforço Sol recomendado: ALTO (consumo qualitativo alto)
+
+IMPORTANTE
+Este TXT pode ser anexado diretamente ao Work. Ele reúne a missão executiva,
+requisitos de aceitação e um checklist de continuidade atualizado. O histórico
+integral de todas as missões anteriores está preservado no Checklist Mestre do
+repositório privado, indicado abaixo; leia-o também pelo conector do GitHub
+antes de alterar código. Se a leitura do histórico integral estiver indisponível,
+não presuma decisões e não altere partes históricas do projeto.
+
+REPOSITÓRIO E REFERÊNCIAS
+Privado: https://github.com/TemudjinBR/switch-file-manager
+PR #28 (rascunho, implementação Macro57): https://github.com/TemudjinBR/switch-file-manager/pull/28
+HEAD confirmado da Macro57: 179dce47b8fc730047608f3bc0485a7bb8ad3c51
+main confirmada: 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e
+Checklist Mestre da Macro58 atualizado no GitHub:
+https://github.com/TemudjinBR/switch-file-manager/blob/continuidade/macro58-indexacao-tamanhos-20261112/docs/continuidade/macro58/SFM_CHECKLIST_MESTRE_MACRO58_TESTE6_REPROVADO.txt
+Pacote canônico Macro58, missão e histórico integral:
+https://github.com/TemudjinBR/switch-file-manager/blob/continuidade/macro58-indexacao-tamanhos-20261112/docs/continuidade/macro58/PACOTE_UNICO_WORK_MACRO58_MISSAO_E_CHECKLIST.txt
+
+CHECKLIST DE ESTADO CONFIRMADO PELO USUÁRIO
+[CONCLUÍDO] Build v0.10.21-93063ef519d7 instalado e testado no Switch Lite.
+[REPROVADO] Teste 6 — ordenar pastas por tamanho REAL não funciona corretamente.
+O aplicativo organiza pastas pequenas entre grandes, sem considerar os bytes
+recursivos totais. A tela Propriedades consegue somar o conteúdo, mas demora.
+[APROVADO] Teste 19 — envio FTP funcionou no console, não repetir sem regressão.
+[CONCLUÍDO EM PR, NÃO NA MAIN] Macro57 corrigiu alguns desempates, pontos nos
+nomes de pastas e datas indisponíveis; 475 testes aprovados e 2 NROs compilados,
+mas o defeito funcional do tamanho recursivo permaneceu após teste físico.
+[PENDENTE] Indexação/cache de tamanho real das pastas.
+[PENDENTE] Reformulação do menu X com acesso direto às funções fundamentais.
+[PENDENTE] Novo CI e compilação real; novo kit privado exige autorização separada.
+[BLOQUEADO] Proteção administrativa da main, Issue #13 (403/limitação do plano).
+[PRESERVADO] PRs #26, #27 e #28 em rascunho, sem merge; main e releases preservados.
+
+CAUSA VERIFICADA NO CÓDIGO DA MACRO57
+- src/app/main.cpp: Pane::refreshSizes() ignora itens item.dir.
+- Pane::sortItems() no modo Tamanho só compara bytes quando !a.dir; as pastas
+  caem no desempate alfabético. A política mostra “Pastas por nome, sem somar conteúdo”.
+- calcTree() soma recursivamente arquivos para Propriedades e Análise de espaço,
+  mas não disponibiliza índice compartilhado para a ordenação.
+- calcTree() também precisa de tratamento adequado para erros/limites de
+  profundidade, evitando declarar um total incompleto como correto.
+- actionsMenu() só abre X quando existe seleção contextual; caso contrário,
+  avisa que é necessário selecionar item. Nova pasta está em Arquivos e pastas,
+  ordenação no submenu Organização e propriedades exigem navegação adicional.
+
+OBJETIVO 1 — TAMANHOS RECURSIVOS REAIS, CACHE E VELOCIDADE
+1. Criar serviço seguro de leitura recursiva para as pastas do microSD. Tamanhos
+   calculados em bytes de arquivos descendentes (subpastas incluídas), usando
+   inteiros de 64 bits e estados: calculando, válido, incompleto, erro e cancelado.
+   Não apresentar zero nem total parcial como resultado confiável.
+2. Criar cache/indexador reaproveitável pela ordenação, Propriedades e análise
+   de espaço; limitar memória/armazenamento e não indexar o microSD inteiro
+   automaticamente na inicialização. Se persistente, usar gravação atômica e
+   mecanismo de versão/integridade.
+3. Fazer trabalho em lotes ou segundo plano cooperativo, com progresso, resposta
+   de interface e possibilidade de cancelar, sem corromper dados nem travar.
+4. Ordenar pastas pelo tamanho recursivo real, maior→menor e menor→maior,
+   preservando a preferência já estabelecida “pastas primeiro” e arquivos em
+   grupo separado. Empates estáveis e valores desconhecidos honestamente exibidos.
+5. Atualizar/invalidate cache e ancestrais após operações internas: criar,
+   copiar, mover, renomear, apagar, extrair ZIP, transferir, etc. Para alterações
+   EXTERNAS por DBI, lembrar que metadados de pasta no Switch podem não bastar;
+   oferecer ação manual de “Recalcular tamanhos / Atualizar índice” e política
+   conservadora de expiração; NÃO prometer detecção externa perfeita.
+6. Evitar loops por links, caminhos perigosos, overflow, erro de stat/readdir,
+   profundidade excessiva e cache obsoleto; revalidar em falha e ao trocar
+   dispositivo/painel. Propriedades e ordenação usam a MESMA definição de bytes.
+7. Não disparar leitura remota recursiva no Google Drive; preservar autenticação,
+   quotas e separação entre metadados Drive e cache local.
+
+OBJETIVO 2 — MENU X DE ACESSO DIRETO (MESMA MACRO58)
+Ao pressionar X no painel ativo, o menu deve SEMPRE abrir: pasta vazia, cursor
+inicial sem seleção, item com foco explícito, um item marcado ou vários marcados.
+No PRIMEIRO nível do menu X, exibir diretamente (sem submenu de categorias):
+  1) Nova pasta — cria NA PASTA ATUAL do painel, nunca automaticamente dentro
+     da subpasta destacada; reutilizar doMkdir(), validações existentes.
+  2) Ordenar e buscar — abre o sortMenu diretamente; Nome, Tamanho REAL das
+     pastas, Data, Tipo, inverter, buscar, limpar busca.
+  3) Propriedades da pasta atual — tamanho recursivo, número total de arquivos
+     e subpastas, local e estado do cálculo/cache, mesmo sem item selecionado.
+  4) Analisar espaço desta pasta — maiores itens e espaço ocupado.
+  5) Atualizar lista e tamanhos — ação explícita para recalcular índice,
+     inclusive após mudanças externas via DBI.
+  6) Selecionar tudo — quando houver itens visíveis selecionáveis.
+Quando houver seleção explícita, acrescentar contextuais APROPRIADOS:
+  - Propriedades do item / itens marcados;
+  - Copiar;
+  - Mover (somente quando a operação é suportada);
+  - Renomear (apenas um item selecionado);
+  - Compactar em ZIP ou Extrair ZIP (somente quando permitido);
+  - Desmarcar tudo;
+  - Excluir (sempre exigindo confirmação e alvo válido).
+Nunca tomar o cursor inicial automático como autorização para apagar ou mover.
+Preservar todas as ações que já existiam, as marcações e as confirmações.
+Pasta vazia: X abre opções gerais, e Propriedades da pasta atual funciona.
+Drive: opções locais indisponíveis não devem fingir que funcionam; Nova pasta
+segue API/autorização atual; tamanho recursivo remoto não é simulado.
+B volta ao painel sem sair do aplicativo ou apagar marcações. Com muitas ações,
+fornecer paginação/rolagem legível. Atualizar rodapé/ajuda/documentação.
+
+TESTES DE ACEITAÇÃO OBRIGATÓRIOS
+- Árvores apenas de arquivos; apenas subpastas; conteúdos misturados.
+- Pastas de tamanhos fictícios distintos; vazias; níveis aninhados;
+  arquivos 0 bytes; grandes totais 64 bits; empates; inversão maior/menor.
+- Propriedades e ordenação conferem os mesmos bytes para as mesmas pastas.
+- Cache frio/quente, invalidação após criação/cópia/movimento/exclusão/ZIP,
+  mudanças externas via DBI seguidas de “Recalcular tamanhos”.
+- Queda, erro de acesso, cancelamento, profundidade, symlinks e dados parciais;
+  nenhum total incorreto declarado como completo.
+- X com pasta vazia, sem foco, cursor inicial, arquivo/pasta focado, 1/vários
+  marcados; X→B; criar pasta na pasta atual; organizar e propriedades diretamente;
+  analisar espaço; atualização do índice; navegar/foco/rolagem/painel inativo.
+- Confirmar que comandos destrutivos continuam protegidos contra seleção alterada.
+- Regressões dos recursos existentes, especialmente FTP/19, ZIP e Google Drive.
+- Suite completa, CI seguro, compilação REAL dos dois NROs e validação dos
+  hashes SHA-256, identidade, NACP, ZIP e manifesto, sem dispensas indevidas.
+
+EXECUÇÃO / ENTREGA PELO WORK
+- Faça em UM bloco amplo: inspeção, implementação, testes, correção automática,
+  testes novamente e compilação final, não entregue apenas planos/auditorias.
+- Abra um PR DRAFT novo, se necessário, sem alterar o PR28 ou históricos.
+- Informe PR e SHA reais, execução do CI, quantitativo de testes, hashes dos
+  NROs, limitações demonstradas e o que falta testar fisicamente.
+- Ao final, ATUALIZE o Checklist Mestre INTEGRAL em TXT; anexe um TXT BAIXÁVEL
+  acessível em nova conversa, não somente um caminho /workspace/output/...;
+  mantenha os resultados de testes 6 e 19 corretos.
+- Não distribua binários até autorização expressa para um artifact privado novo.
+- Não faça merge, Release, tags, publicação, alteração da main, updater automático,
+  mudança de visibilidade/plano, rebase/force-push ou edição de PRs históricos.
+- Não peça ao proprietário para programar ou executar comandos técnicos.
+- Preserve ícone original, README, controle de navegação, OAuth, filas e recursos.
+
+INSTRUÇÃO CURTA A ENVIAR COM ESTE ANEXO
+Execute integralmente a MISSÃO MACRO 58 ATUALIZADA do TXT anexado, incluindo
+CÁLCULO RECURSIVO E CACHE de tamanhos de pastas e MENU X com acesso direto a
+Nova pasta, Ordenar e buscar, Propriedades, Analisar espaço, Atualizar tamanhos
+e Selecionar tudo, mesmo sem seleção. Leia o Checklist Mestre e histórico do
+GitHub, implemente tudo num bloco, crie testes, compile dois NROs, valide CI,
+preserve FTP/19 e atualize o Checklist Mestre integral. Sem merge ou Release;
+sem distribuição binária sem autorização adicional.
+
+FIM DO PACOTE MACRO 58 ATUALIZADO
+
+===== MISSÃO DETALHADA MACRO59 INTEGRAL =====
+MISSÃO ÚNICA MACRO59 — ÍNDICE PERSISTENTE DE TAMANHOS/DATAS + INICIALIZAÇÃO COM PROGRESSO + MENU X
+SOL ALTO; consumo qualitativo ALTO (complexidade: persistência, concorrência, integridade, UI e regressões).
+Projeto PRIVADO: TemudjinBR/switch-file-manager.
+Estado confirmado antes de executar: main 5c701ff0f9ae1f60f6dd82cbb3c0d76af1c97d2e; PR29 draft HEAD cd54f838e91cb0e6969c2d613e0754dc61c61869; CI #43326002152 verde. Esta missão está na branch documental continuidade/macro59-indice-persistente-inicializacao-20261114. Leia o checklist mestre integral ali antes de qualquer mudança. NÃO edite PR29/PR28 ou main. Inicie uma branch de CÓDIGO separada baseada no SHA exato de PR29; PR draft novo quando houver mudanças reais. Não enviar PR só documental.
+OBJETIVO: o SFM deve conhecer rapidamente os tamanhos e datas de todos os itens locais do microSD, ordenar e exibir sem redescobrir tudo a cada acesso, validar alterações externas desde o último uso e manter índice coerente durante operações internas.
+
+1. ÍNDICE NO SD, PERSISTÊNCIA SEGURA
+Substituir/estender o TreeIndex atual (include/storage/tree_index.h), hoje apenas RAM: 128 entradas, TTL 5 s. Esquema versionado, escrita atômica via arquivo temporário+flush/close+renomeação segura e fallback, checksum/CRC, limites de espaço e RAM, limpeza de entradas obsoletas, salvamento periódico com debounce (não escrever a cada frame), migração/fallback quando índice for inválido ou instalação antiga. Armazenar somente metadados essenciais: caminho/ID estável possível, tipo, tamanho de arquivo, data de modificação real quando disponível, tamanho acumulado de pasta, contagem de itens, data da própria pasta quando fornecida ou 'indisponível', opcional data MAIS RECENTE DOS DESCENDENTES rotulada de forma distinta, status de verificação/erros, fingerprint conservador. Não salvar conteúdo de arquivo, senhas, tokens, credenciais, dados Drive ou cache na raiz do cartão. Usar diretório próprio da árvore já existente do SFM, prevenir índice autoindexar seus próprios arquivos/temporários, trilha de logs sem dados sensíveis.
+2. BOOT E CONSISTÊNCIA EM CADA INICIALIZAÇÃO
+No initializeLocalUi após migração/armazenamento pronto: carregar e validar o índice persistente (cabeçalho, versão, checksum, caminhos, integridade estrutural); se corrompido, reconstruir somente o índice sem apagar arquivos pessoais nem impedir acesso ao gerenciador. Sempre fazer reconciliação de metadados do microSD a cada abertura, inclusive operações externas via DBI enquanto aplicativo estava fechado: identificar criados, alterados, movidos, removidos e recalcular ancestrais afetados; para mudança sem mtime confiável de pasta verificar entradas/diretórios, não pressupor detecção por timestamp. Não reler bytes de cada arquivo, somente metadados. Garantir que não há 'verificado' falso por scan parcial. Implementar varredura incremental/resumível e gestão de memória mesmo com dezenas de milhares de itens. Operar com FAT32 e exFAT e recursos limitados do applet. Escopo LOCAL; Google Drive fica no fluxo atual, sem varredura recursiva remota/custo de API.
+3. REATIVIDADE E ATUALIZAÇÕES AUTOMÁTICAS
+Instrumentar criação de pasta, cópia, movimentação, renomeação, exclusão, ZIP, filas, downloads Drive->SD e FTP embutido, caminhos de destino/origem e seus ancestrais; atualizar ou invalidar imediatamente índices afetados e refletir UI sem recomputar toda a árvore. Concorrência segura entre indexador, interface e FTP; não introduzir data race nem operações destrutivas. Modificações via DBI/outros apps não garantem eventos ao vivo: revalidar no próximo boot, ao voltar ao app quando observável e pela opção X > Atualizar lista e tamanhos. Uma verificação periódica leve durante uso pode ser adicionada se não impactar bateria/latência, mas documentar limites. O índice é um snapshot confiável de dados VERIFICADOS, não observação instantânea garantida do mundo externo.
+4. BOOT VISUAL, CLARO E HONESTO
+Preservar ícone oficial e splash profissional. Mostrar fase: 'Verificando índice', 'Localizando mudanças', 'Atualizando tamanhos e datas', 'Pronto'; progresso visível; se a fase tiver TOTAL conhecido, mostrar porcentagem real 0–100 e X/N. Durante descoberta, se total desconhecido, usar animação indeterminada, itens encontrados e 'Tempo decorrido 00:00' SEM percentagem/ETA inventada. Depois de descobrir denominador, percentual por itens/processamento; tempo decorrido sempre e tempo restante apenas estimado de forma transparente se confiável. Exibir dicas ROTATIVAS PT-BR relevantes e corretas: 'Y marca um item'; 'X abre ações rápidas'; 'X > Selecionar tudo'; 'X > Ordenar e buscar'; 'X > Atualizar lista e tamanhos'; 'B volta sem sair'. Rotacionar em intervalos, sem piscada/travamento, com alto contraste/fonte legível.
+A inicialização não pode prender usuário indefinidamente em SD grande ou com falha. Estabelecer orçamento temporal verificável; fase longa pode continuar em segundo plano com indicador discreto 'Indexando...' e botão de detalhes/pausa/retomada; itens ainda não auditados devem aparecer explicitamente pendentes, jamais com números falsos. O processo deve ser cancelável/retomável, compatível com os outros carregamentos/migração/login híbrido Drive em segundo plano e manter mesma identidade visual. Em caso de falha, permitir uso local seguro e mostrar status de índices não verificados.
+5. MENU X, INTEGRADO À NOVA ESTRUTURA
+Na RAIZ do X, mesmo sem foco: Nova pasta (no diretório atual), Selecionar tudo (quando pasta não vazia), Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço (renomear 'Analisar espaço'), Atualizar lista e tamanhos. Quando existem itens marcados, Desmarcar tudo fica na raiz. Não usar 'Selecionar itens': botão Y já marca/desmarca individualmente. Com seleção explícita manter Copiar, Mover, Renomear, ZIP, Propriedades do item, Excluir com confirmação e proteção de contexto; X deve funcionar com pasta vazia. Evitar duplicação/navegação desnecessária, menu acessível com rolagem, B volta ao painel. Mostrar data/tamanho indexados junto a Propriedades e ordenação, com estado 'atualizando/desconhecido' se necessário.
+6. DATAS: POLÍTICA SEM DADOS FICTÍCIOS
+Testar disponibilidade REAL de data no fsdev/libnx utilizado pela toolchain. Diretórios podem não fornecer timestamp em stat; usar sinalizado 'Data da pasta indisponível' e, se aplicável, 'Última alteração de conteúdo (calculada)' com significado explícito; nunca trocar uma pela outra sem identificação. Em FAT/exFAT e fuso horário tratar data UTC/local consistentemente, sem converter zero em 1970 falsamente. Data ordenada por informação existente, com valores ausentes ao final e critério estável documentado. Não usar data como prova absoluta de integridade.
+7. QUALIDADE, SEGURANÇA, TESTES
+Casos: boot sem índice, índice válido, corrupto/truncado/CRC inválido, versão antiga, queda de energia durante gravação simulada, SD cheio/sem acesso, parcial e retomar, árvore vazia/1/5/20MiB/aninhada, 64-bit, dezenas de milhares de itens, caminhos extensos, links/loops/erros de I/O, indexação cancelada, scanner + cópia simultânea, operação FTP e ZIP, mutações e atualização de ancestrais, alternar SD/Drive, mudança externa via DBI simulada entre dois boots, datas ausentes e conversão fuso, primeira abertura lenta vs subsequente cache quente. Testes de UI para percentagem honesta, tempo decorrido, dicas rotativas, progressão de fases, não travar app, menu X raízes/seleções, propriedades e datas. Provar não-corrompimento de conteúdo do SD e não regredir FTP/19, ZIP e Google Drive. Não simular NRO físico como executado.
+Rodar testes host completos, teste negativo vermelho→verde, Actions security/tests/build verdes, compilar REAL 2 NROs, validar NACP/ícone/version/build, hash SHA256, pacote, ZIP/manifesto; corrigir falhas automaticamente. Benchmark sem inventar desempenho no Switch Lite; colher latência real somente em homologação futura.
+8. ENTREGA
+Executar tudo EM UM BLOCO, não dividir em micro missões nem finalizar apenas com auditorias. Criar UM PR novo DRAFT de código/QA, preservando PR29, PR28, main, releases e históricos. Não fazer merge, tag, Release, publicação pública, ativar atualizador, alterar proteção, mudar privacidade/plano nem distribuir novos binários sem nova autorização explícita. Atualizar checklist mestre INTEGRAL em TXT com SHA, PR, CI, testes, bugs e limites; registrar teste6 aguardando reteste no novo build (reprovado no antigo), FTP/19 aprovado, ZIP físico pendente. Fornecer TXT acessível baixável, links reais e proposta de UMA entrega privada futura, sem executá-la até autorização. Não pedir tarefas técnicas nem comandos ao proprietário.
+NOTA DE ESCOPO: Indexação de 'tudo' refere-se ao microSD local acessível ao SFM. Não indexar secretamente Drive remoto nem áreas não montadas. Nenhum cache detecta instantaneamente alterações externas enquanto outro app controla o microSD; a reconciliação no boot é obrigatória.
