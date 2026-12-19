@@ -8,6 +8,8 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
+#include <vector>
 namespace sfm::storage {
 using sfm::paths::join;
 using sfm::paths::baseName;
@@ -15,7 +17,11 @@ static bool cancelled(Progress* progress) { return progress && progress->cancell
 static void update(Progress* progress, const std::string& name, uint64_t bytes = 0, bool completed = false) {
     if (progress) progress->update(name, bytes, completed);
 }
-static bool copyFile(const std::string& s, const std::string& d, Progress* progress, std::string& error, bool& created) {
+// Caminhos criados por esta operação (arquivo=false, pasta=true), em ordem
+// de criação. A limpeza em falha só remove estes: conteúdo que outro
+// produtor (ex.: FTP) publicou dentro do destino durante a cópia é dele.
+using CreatedPaths = std::vector<std::pair<std::string, bool>>;
+static bool copyFile(const std::string& s, const std::string& d, Progress* progress, std::string& error, CreatedPaths& createdPaths) {
     FILE* in = fopen(s.c_str(), "rb");
     if (!in) { error = "Não foi possível abrir: " + baseName(s); return false; }
     const size_t BS = 1 << 20;
@@ -27,7 +33,9 @@ static bool copyFile(const std::string& s, const std::string& d, Progress* progr
     }
     int fd = open(d.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0) { free(buf); fclose(in); error = "Não foi possível criar: " + baseName(d); return false; }
-    created = true;
+    createdPaths.emplace_back(d, false);
+    struct stat identity {};
+    const bool identityKnown = fstat(fd, &identity) == 0 && identity.st_dev != 0 && identity.st_ino != 0;
     FILE* out = fdopen(fd, "wb");
     if (!out) { close(fd); remove(d.c_str()); free(buf); fclose(in); error = "Falha ao abrir destino da cópia."; return false; }
     bool ok = true;
@@ -49,13 +57,19 @@ static bool copyFile(const std::string& s, const std::string& d, Progress* progr
     if (!ok) {
         // Se não for possível limpar, avisar: nunca declarar que o destino está íntegro.
         const std::string cause = error;
-        if (remove(d.c_str()) != 0)
+        struct stat current {};
+        const bool replaced = identityKnown && (lstat(d.c_str(), &current) != 0 ||
+            !S_ISREG(current.st_mode) || current.st_dev != identity.st_dev ||
+            current.st_ino != identity.st_ino);
+        if (replaced)
+            error = cause + " Destino preservado; caminho alterado durante a cópia: " + d;
+        else if (remove(d.c_str()) != 0 && errno != ENOENT)
             error = cause + " Arquivo parcial permaneceu em: " + d;
     } else update(progress, baseName(s), 0, true);
     return ok;
 }
 
-static bool copyTreeImpl(const std::string& s, const std::string& d, Progress* progress, std::string& error, bool& created) {
+static bool copyTreeImpl(const std::string& s, const std::string& d, Progress* progress, std::string& error, CreatedPaths& createdPaths) {
     if (cancelled(progress)) return false;
     update(progress, baseName(s));
     if (isDir(s)) {
@@ -63,14 +77,14 @@ static bool copyTreeImpl(const std::string& s, const std::string& d, Progress* p
             error = "Não foi possível criar a pasta: " + baseName(d);
             return false;
         }
-        created = true;
+        createdPaths.emplace_back(d, true);
         std::vector<std::string> names;
         if (!readDirectory(s, names, error)) return false;
         for (auto& n : names)
-            if (!copyTreeImpl(join(s, n), join(d, n), progress, error, created)) return false;
+            if (!copyTreeImpl(join(s, n), join(d, n), progress, error, createdPaths)) return false;
         return true;
     }
-    return copyFile(s, d, progress, error, created);
+    return copyFile(s, d, progress, error, createdPaths);
 }
 
 // Verificação byte a byte, com memória limitada, antes de remover a origem.
@@ -149,11 +163,19 @@ bool removeTree(const std::string& p, Progress* progress, std::string& error) {
 }
 
 bool copyTree(const std::string& source, const std::string& target, Progress* progress, std::string& error) {
-    bool created = false;
-    bool ok = copyTreeImpl(source, target, progress, error, created);
-    if (!ok && created && pathExists(target)) {
-        std::string cleanup;
-        if (!removeTree(target, nullptr, cleanup)) error += " ATENÇÃO: restos da cópia podem permanecer em " + target;
+    CreatedPaths createdPaths;
+    bool ok = copyTreeImpl(source, target, progress, error, createdPaths);
+    if (!ok) {
+        // Limpeza restrita ao que esta cópia criou, do mais profundo ao raso.
+        // Pasta só sai com rmdir: se outro produtor (FTP) publicou algo
+        // dentro dela durante a cópia, ela e o conteúdo dele permanecem.
+        bool leftovers = false;
+        for (auto it = createdPaths.rbegin(); it != createdPaths.rend(); ++it) {
+            const int rc = it->second ? rmdir(it->first.c_str()) : remove(it->first.c_str());
+            if (rc != 0 && errno != ENOENT) leftovers = true;
+        }
+        if (leftovers)
+            error += " ATENÇÃO: restos da cópia ou conteúdo de outra operação podem permanecer em " + target;
     }
     return ok;
 }

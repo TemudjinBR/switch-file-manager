@@ -88,9 +88,14 @@ public:
     bool end() {
         if ((!out_&&!dirActive_)||wrote_!=expected_) return false;
         if (out_) {
-            int rc=std::fclose(out_);
+            // Sincronizar com o cartão antes de publicar o diretório: fclose
+            // sozinho não garante que os dados saíram do cache; sem fsync,
+            // uma queda de energia pode publicar arquivo truncado.
+            bool ok = std::fflush(out_) == 0;
+            if (ok && ::fsync(::fileno(out_)) != 0) ok = false;
+            if (std::fclose(out_) != 0) ok = false;
             out_=nullptr;
-            if (rc != 0) return false;
+            if (!ok) return false;
         }
         dirActive_=false;
         return tracker_.endEntry();

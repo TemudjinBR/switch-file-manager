@@ -60,3 +60,9 @@ extern "C" int __wrap_fstat(int fd, struct stat* st) {
     }
     return result;
 }
+
+extern "C" int __real_fsync(int);
+extern "C" int __wrap_fsync(int fd) {
+    if (fd > 2 && fault("fsync")) { errno = EIO; return -1; }
+    return __real_fsync(fd);
+}

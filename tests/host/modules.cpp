@@ -4,6 +4,7 @@
 #include "security/paths.h"
 #include "sfm_diag.h"
 #include "zipx.h"
+#include "archives/rar_staging.h"
 #include <iostream>
 #include <fstream>
 #include <thread>
@@ -14,6 +15,18 @@ struct LocalCancel : sfm::storage::Progress {
     bool stop = false;
     bool cancelled() const override { return stop; }
     void update(const std::string&, uint64_t bytes, bool) override { if (bytes) stop = true; }
+};
+struct ForeignDuringCopy : sfm::storage::Progress {
+    std::string dest;
+    bool stop = false;
+    bool cancelled() const override { return stop; }
+    void update(const std::string&, uint64_t bytes, bool) override {
+        if (bytes && !stop) {
+            // Outro produtor (FTP) publica dentro do destino durante a cópia.
+            std::ofstream(dest + "/do-ftp.txt", std::ios::binary) << "conteudo-ftp";
+            stop = true;
+        }
+    }
 };
 struct Cancel : zx::Progress {
     bool tick(uint64_t, const char*) override { return false; }
@@ -54,6 +67,20 @@ int main(int argc, char** argv) {
             sfm::storage::copyTree(argv[2], argv[3], command == "cancel-copy" ? &cancel : nullptr, error);
         if (!ok) std::cerr << error;
         return ok ? 0 : 1;
+    }
+    if (command == "foreign-copy" && argc == 4) {
+        std::string error; ForeignDuringCopy progress; progress.dest = argv[3];
+        bool ok = sfm::storage::copyTree(argv[2], argv[3], &progress, error);
+        if (!ok) std::cerr << error;
+        return ok ? 0 : 1;
+    }
+    if (command == "rar-stage" && argc == 3) {
+        auto tick = []() -> uint64_t { static uint64_t t = 0; return ++t * 500; };
+        sfm::restore::Stage stage(argv[2], 1, tick, nullptr, nullptr);
+        if (!stage.ready() || !stage.begin("a.txt", 1, false) || !stage.write("A", 1))
+            return 1;
+        if (!stage.end()) return 3; // falha de flush/fsync/close: não publica
+        return stage.commit("Saida") == sfm::restore::Result::Ok ? 0 : 1;
     }
     if (command == "remove" && argc == 3) {
         std::string error;

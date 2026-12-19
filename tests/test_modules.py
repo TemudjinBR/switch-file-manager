@@ -19,7 +19,7 @@ class ModuleTests(unittest.TestCase):
                    'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-O2', '-pthread', '-I' + str(ROOT / 'include'),
                         '-I' + str(ROOT / 'third_party/miniz'), *[str(ROOT / p) for p in sources],
-                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat', '-o', str(cls.binary)], check=True, capture_output=True)
+                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat,--wrap=fsync', '-o', str(cls.binary)], check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -160,6 +160,26 @@ class ModuleTests(unittest.TestCase):
         self.assertFalse(dest.exists())
         self.assertEqual((source / 'grande.bin').stat().st_size, 3000000)
 
+
+    def test_local_copy_cleanup_preserves_foreign_content(self):
+        source = self.root / 'original'
+        source.mkdir()
+        (source / 'grande.bin').write_bytes(b'x' * 3000000)
+        dest = self.root / 'destino'
+        self.run_module('foreign-copy', source, dest, success=False)
+        # O que o FTP publicou durante a cópia não é apagado pela limpeza;
+        # o parcial da própria cópia, sim.
+        self.assertEqual((dest / 'do-ftp.txt').read_bytes(), b'conteudo-ftp')
+        self.assertFalse((dest / 'grande.bin').exists())
+
+    def test_rar_stage_fsync_failure_does_not_publish(self):
+        env = os.environ.copy(); env['SFM_ARCHIVE_FAULT'] = 'fsync'
+        result = subprocess.run([str(self.binary), 'rar-stage', str(self.root)],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertFalse((self.root / 'Saida').exists())
+        self.run_module('rar-stage', self.root)
+        self.assertEqual((self.root / 'Saida/a.txt').read_bytes(), b'A')
 
     def test_zip_existing_extraction_root_preserves_personal_files(self):
         archive = self.root / 'dados.zip'
