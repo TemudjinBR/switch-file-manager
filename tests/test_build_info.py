@@ -106,6 +106,24 @@ class BuildInfoTests(unittest.TestCase):
         self.assertIn('SFM_UNRAR_DIR=$SFM_UNRAR_DIR" >> "$GITHUB_ENV"',
                       ci_build)
 
+    def test_official_build_requires_announced_features(self):
+        ci_build = (ROOT / 'scripts/ci_build.sh').read_text(encoding='utf-8')
+        self.assertIn('SFM_REQUIRE_FEATURES', ci_build)
+        for workflow_name in ('build.yml', 'validate.yml'):
+            workflow = (ROOT / '.github/workflows' / workflow_name).read_text(
+                encoding='utf-8')
+            self.assertIn('SFM_REQUIRE_FEATURES: "1"', workflow)
+        # Sem as credenciais, o build oficial falha cedo e com erro claro;
+        # nao chega a compilar binario sem modo simples/Picker.
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith('SFM_DRIVE_')}
+        env['SFM_REQUIRE_FEATURES'] = '1'
+        result = subprocess.run(['bash', 'scripts/ci_build.sh'], cwd=ROOT,
+                                env=env, capture_output=True, text=True,
+                                timeout=30)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('build oficial exige', result.stderr)
+
     def test_build_id_changes_for_sources_and_ignores_documentation(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);(root/'VERSION').write_text('1.2.3')

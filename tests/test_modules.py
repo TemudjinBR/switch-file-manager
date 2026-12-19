@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -180,6 +181,29 @@ class ModuleTests(unittest.TestCase):
         self.assertFalse((self.root / 'Saida').exists())
         self.run_module('rar-stage', self.root)
         self.assertEqual((self.root / 'Saida/a.txt').read_bytes(), b'A')
+
+    def test_zip_item_over_fat32_limit_rejected_before_writing(self):
+        archive = self.root / 'grande.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('grande.bin', b'pequeno')
+        data = bytearray(archive.read_bytes())
+        central = data.find(b'PK\x01\x02')
+        self.assertGreaterEqual(central, 0)
+        # Tamanho descompactado no diretorio central: 5 GiB declarados.
+        struct.pack_into('<I', data, central + 24, 0xFFFFFFFF)
+        extra = struct.pack('<HHQQ', 0x0001, 16, 5 * 1024 ** 3, 7)
+        name_len, extra_len, comment_len = struct.unpack_from('<HHH', data, central + 28)
+        insert_at = central + 46 + name_len + extra_len
+        data[insert_at:insert_at] = extra
+        struct.pack_into('<H', data, central + 30, extra_len + len(extra))
+        end = data.rfind(b'PK\x05\x06')
+        cd_size, = struct.unpack_from('<I', data, end + 12)
+        struct.pack_into('<I', data, end + 12, cd_size + len(extra))
+        archive.write_bytes(bytes(data))
+        dest = self.root / 'extraido'
+        result = self.run_module('extract', archive, dest, success=False)
+        self.assertIn('FAT32', result.stderr)
+        self.assertFalse((dest / 'grande.bin').exists())
 
     def test_zip_existing_extraction_root_preserves_personal_files(self):
         archive = self.root / 'dados.zip'

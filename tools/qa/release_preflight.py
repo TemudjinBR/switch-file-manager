@@ -21,7 +21,8 @@ from validate_nro import validate  # noqa: E402
 from version import read_version  # noqa: E402
 
 EXPECTED_ZIP = frozenset({
-    SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "manifest.json", "SHA256SUMS"
+    SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "LICENSE", "THIRD_PARTY_LICENSES.md",
+    "manifest.json", "SHA256SUMS"
 })
 
 

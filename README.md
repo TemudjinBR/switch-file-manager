@@ -27,11 +27,15 @@
 Requisitos: Nintendo Switch desbloqueado com Atmosphère e um launcher de
 homebrew (Homebrew Menu, Sphaira ou equivalente).
 
-1. Baixe `SwitchFileManager.nro` na página de
+1. Baixe o ZIP de distribuição na página de
    [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
-   e confira o SHA-256 publicado junto ao arquivo.
-2. Copie o `.nro` para `sdmc:/switch/SwitchFileManager/` no microSD
-   (ou extraia o ZIP de distribuição na raiz do cartão, se houver).
+   e confira o SHA-256 publicado junto ao arquivo. O ZIP já traz os dois
+   executáveis e as licenças (`LICENSE` e `THIRD_PARTY_LICENSES.md`).
+2. Extraia o ZIP na raiz do microSD: ficam
+   `sdmc:/switch/SwitchFileManager/SwitchFileManager.nro` e, na mesma
+   pasta, `SfmUpdateHelper.nro` (auxiliar da atualização pelo próprio
+   app — não abra ele direto, quem chama é o aplicativo). Se preferir
+   baixar os `.nro` avulsos, copie os **dois** para essa mesma pasta.
 3. Abra o **Switch File Manager** pelo seu launcher de homebrew.
 
 Configurações, favoritos, logs e downloads ficam em

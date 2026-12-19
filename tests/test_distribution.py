@@ -77,13 +77,16 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(package(nro, directory).read_bytes(), first)
         digest = hashlib.sha256(Path(nro).read_bytes()).hexdigest()
         with zipfile.ZipFile(archive) as z:
-            self.assertEqual(set(z.namelist()), {SD_PATH, 'switch/SwitchFileManager/SfmUpdateHelper.nro', 'LEIA-ME.txt', 'manifest.json', 'SHA256SUMS'})
+            self.assertEqual(set(z.namelist()), {SD_PATH, 'switch/SwitchFileManager/SfmUpdateHelper.nro', 'LEIA-ME.txt', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'manifest.json', 'SHA256SUMS'})
             self.assertEqual(z.read(SD_PATH), Path(nro).read_bytes())
             self.assertEqual(z.read('switch/SwitchFileManager/SfmUpdateHelper.nro'), helper.read_bytes())
             manifest = json.loads(z.read('manifest.json'))
             self.assertEqual(manifest['versao'], read_version())
             self.assertEqual(manifest['caminho_instalacao'], SD_PATH)
             instructions = z.read('LEIA-ME.txt').decode()
+            self.assertEqual(z.read('LICENSE'), (ROOT / 'LICENSE').read_bytes())
+            self.assertEqual(z.read('THIRD_PARTY_LICENSES.md'),
+                             (ROOT / 'THIRD_PARTY_LICENSES.md').read_bytes())
             self.assertIn(SD_PATH, instructions)
             self.assertIn(read_version(), instructions)
             self.assertIn(digest, instructions)

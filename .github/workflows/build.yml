@@ -81,6 +81,7 @@ jobs:
       - name: Compilar e validar os dois NROs e todos os testes nativos
         env:
           SFM_CHANNEL: experimental
+          SFM_REQUIRE_FEATURES: "1"
           SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
           SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}
           SFM_DRIVE_PICKER_CLIENT_ID: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_ID }}

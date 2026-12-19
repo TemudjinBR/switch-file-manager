@@ -22,7 +22,7 @@ from release_policy import asset_names  # noqa: E402
 
 SOURCE_REPOSITORY = "TemudjinBR/switch-file-manager"
 HELPER_NAME = "SfmUpdateHelper.nro"
-EXPECTED_ZIP = {SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "manifest.json", "SHA256SUMS"}
+EXPECTED_ZIP = {SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "LICENSE", "THIRD_PARTY_LICENSES.md", "manifest.json", "SHA256SUMS"}
 VERSION_RE = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 HASH_RE = re.compile(r"[0-9a-f]{64}")
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")

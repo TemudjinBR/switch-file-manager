@@ -3,6 +3,17 @@
 set -euo pipefail
 export DEVKITPRO=/opt/devkitpro DEVKITA64=/opt/devkitpro/devkitA64
 export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
+# Build oficial (homologacao/release): SFM_REQUIRE_FEATURES=1 faz faltar
+# recurso anunciado (RAR, modo simples/Picker) falhar o build, em vez de
+# publicar binario capado em silencio. Build local sem secrets segue livre.
+if [ "${SFM_REQUIRE_FEATURES:-}" = "1" ]; then
+  for var in SFM_DRIVE_CLIENT_ID SFM_DRIVE_CLIENT_SECRET SFM_DRIVE_PICKER_CLIENT_ID SFM_DRIVE_PICKER_CLIENT_SECRET; do
+    if [ -z "${!var:-}" ]; then
+      echo "ERRO: $var ausente; build oficial exige a credencial do modo simples/Picker" >&2
+      exit 1
+    fi
+  done
+fi
 # RAR nativo: UnRAR 7.3.3 oficial (SHA-256 conferido pelo script de build).
 # Sem rede ou sem a biblioteca, o build segue sem RAR (SFM_WITH_RAR desligado).
 if curl -fsSL --retry 3 -o /tmp/unrarsrc-7.3.3.tar.gz https://www.rarlab.com/rar/unrarsrc-7.3.3.tar.gz; then
@@ -15,9 +26,17 @@ if curl -fsSL --retry 3 -o /tmp/unrarsrc-7.3.3.tar.gz https://www.rarlab.com/rar
     fi
     echo "RAR nativo habilitado: $SFM_UNRAR_DIR"
   else
+    if [ "${SFM_REQUIRE_FEATURES:-}" = "1" ]; then
+      echo "ERRO: build da UnRAR falhou; build oficial exige RAR nativo" >&2
+      exit 1
+    fi
     echo "AVISO: build da UnRAR falhou; compilando sem RAR" >&2
   fi
 else
+  if [ "${SFM_REQUIRE_FEATURES:-}" = "1" ]; then
+    echo "ERRO: download da UnRAR falhou; build oficial exige RAR nativo" >&2
+    exit 1
+  fi
   echo "AVISO: download da UnRAR falhou; compilando sem RAR" >&2
 fi
 make clean

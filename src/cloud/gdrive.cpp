@@ -1727,6 +1727,11 @@ struct DriveDownloadTransport : downloads::Transport {
         }
         errno = 0; auto count = strtoull(size.c_str(), nullptr, 10);
         if (errno == ERANGE) { error = {downloads::Kind::Protocol, "metadados-tamanho", EOVERFLOW, "Tamanho invalido"}; return false; }
+        if (count > 0xFFFFFFFFull) {
+            error = {downloads::Kind::Storage, "limite-fat32", EFBIG,
+                     "Arquivo com 4 GB ou mais nao cabe no formato FAT32 do cartao; download nao iniciado"};
+            return false;
+        }
         remote.id = id; remote.size = count;
         remote.version = version + "|" + value.str("md5Checksum") + "|" + value.str("modifiedTime");
         return true;
@@ -1801,6 +1806,11 @@ struct PendingCache {
 static PendingCache pendingCache;
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress) {
     pendingCache.until = {};
+    if (it.size > 0xFFFFFFFFull) {
+        setErr("Arquivo com 4 GB ou mais não cabe no formato FAT32 do cartão; download não iniciado.",
+               ErrorSource::Storage);
+        return false;
+    }
     if (!ensureToken()) return false;
     DriveDownloadTransport transport;
     if (g_account.mode == "simple" && isPickedId(it.id)) {

@@ -41,6 +41,8 @@ class BinaryMirrorPreviewTests(unittest.TestCase):
             out.writestr(APP_SD, self.app)
             out.writestr(HELPER_SD, self.helper)
             out.writestr("LEIA-ME.txt", "Pacote apenas de binários")
+            out.writestr("LICENSE", "MIT")
+            out.writestr("THIRD_PARTY_LICENSES.md", "avisos")
             out.writestr("manifest.json", json.dumps({
                 "versao": VERSION,
                 "build": self.build,
@@ -158,6 +160,8 @@ class BinaryMirrorPreviewTests(unittest.TestCase):
             out.writestr(APP_SD, self.helper)
             out.writestr(HELPER_SD, self.app)
             out.writestr("LEIA-ME.txt", "Teste")
+            out.writestr("LICENSE", "MIT")
+            out.writestr("THIRD_PARTY_LICENSES.md", "avisos")
             out.writestr("manifest.json", "{}")
             out.writestr("SHA256SUMS", "invalid")
         self.write(ZIP + ".sha256", (

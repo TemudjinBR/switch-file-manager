@@ -142,6 +142,12 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
 
         if (st.m_is_directory) { ok = mkdirs(path); continue; }
         if (st.m_is_encrypted || !st.m_is_supported || (st.m_method != 0 && st.m_method != MZ_DEFLATED)) { skipped++; continue; }
+        // FAT32 nao grava arquivo de 4 GiB ou mais: avisar antes de gravar,
+        // em vez de falhar no meio da extracao (mesma protecao do RAR).
+        if (st.m_uncomp_size > 0xFFFFFFFFull) {
+            g_err = "O item \"" + comps.back() + "\" tem 4 GB ou mais e nao cabe no formato FAT32 do cartao. Extracao nao iniciada para esse item.";
+            ok = false; break;
+        }
 
         std::string parent = path.substr(0, path.find_last_of('/'));
         if (!mkdirs(parent)) { ok = false; break; }

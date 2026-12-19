@@ -364,6 +364,14 @@ class NetworkTests(unittest.TestCase):
             result = self.drive(port, config, 'upload', source, success=False)
         self.assertIn('não confirmou', result.stderr)
 
+    def test_drive_download_over_fat32_limit_rejected_before_writing(self):
+        config = self.config(); dest = self.root / 'grande.bin'
+        with self.mock_drive() as (port, state):
+            result = self.drive(port, config, 'download', dest,
+                                5 * 1024 ** 3, success=False)
+        self.assertIn('FAT32', result.stderr)
+        self.assertFalse(dest.exists())
+
     def test_drive_api_error(self):
         with self.mock_drive('api-error') as (port, state):
             result = self.drive(port, self.config(), 'list', success=False)
