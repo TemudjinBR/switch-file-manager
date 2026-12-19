@@ -115,6 +115,14 @@ class BuildInfoTests(unittest.TestCase):
         upload = workflow.split('Guardar artefato de homologacao', 1)[1]
         self.assertIn('overwrite: true', upload)
         self.assertIn('retention-days: 14', upload)
+        # E o build regenera dist/kit do zero: residuo de execucao anterior
+        # (workspace reusado ou artefato expirado) nao e entregue nem trava
+        # a preparacao do kit, que recusa destino preexistente.
+        ci_build = (ROOT / 'scripts/ci_build.sh').read_text(encoding='utf-8')
+        cleanup = ci_build.index('rm -rf dist build/qa/homologacao-privada')
+        self.assertLess(cleanup, ci_build.index('scripts/package.py'))
+        self.assertLess(cleanup,
+                        ci_build.index('tools/qa/private_homologation.py'))
 
     def test_official_build_requires_announced_features(self):
         ci_build = (ROOT / 'scripts/ci_build.sh').read_text(encoding='utf-8')

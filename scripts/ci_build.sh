@@ -45,6 +45,12 @@ python3 scripts/validate_nro.py SwitchFileManager.nro
 python3 scripts/validate_nro.py SfmUpdateHelper.nro --title 'Atualizador do Switch File Manager'
 mkdir -p build/qa
 python3 tests/run.py --nro SwitchFileManager.nro 2>&1 | tee build/qa/tests.log
+# Artefato de homologacao e sempre regenerado do zero nesta execucao:
+# nunca reaproveitar dist/kit de uma execucao anterior (workspace reusado
+# ou reexecucao apos a retencao curta expirar), para nao entregar binario
+# velho nem falhar por residuo. O kit recusa destino preexistente, entao
+# a limpeza aqui e o que garante a regeneracao.
+rm -rf dist build/qa/homologacao-privada
 SFM_SOURCE_COMMIT="$(git rev-parse HEAD)" python3 scripts/package.py --channel "${SFM_CHANNEL:-experimental}"
 cat dist/SwitchFileManager.nro.sha256 dist/SfmUpdateHelper.nro.sha256 dist/SwitchFileManager-v*.zip.sha256
 python3 scripts/ci_report.py --log build/qa/tests.log --output build/qa/RELATORIO_SFM.txt
