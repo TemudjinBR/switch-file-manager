@@ -174,6 +174,12 @@ contribuição voluntária via Pix ajuda a manter o projeto ativo:
   Beneficiário: Flavio Hessnauer Filho · confira os dados antes de confirmar no seu banco.
 </p>
 
+## Privacidade
+
+O aplicativo roda localmente no console, sem servidor do autor, sem
+coleta de dados e sem analytics. Detalhes em
+[PRIVACY.md](PRIVACY.md).
+
 ## Licença e créditos
 
 Código próprio sob licença [MIT](LICENSE) © 2026 Flávio (TemudjinBR).
