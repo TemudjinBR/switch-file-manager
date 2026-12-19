@@ -38,6 +38,9 @@ static bool copyFile(const std::string& s, const std::string& d, Progress* progr
         if (cancelled(progress)) { ok = false; error = "Cópia interrompida pelo usuário."; break; }
     }
     if (ok && fflush(out) != 0) { ok = false; error = "Falha ao descarregar dados no destino."; }
+    // Sincronizar com o cartão antes de declarar a cópia concluída: sem isso,
+    // uma queda de energia logo após o fechamento pode deixar o destino truncado.
+    if (ok && fsync(fileno(out)) != 0) { ok = false; error = "Falha ao sincronizar a cópia no cartão."; }
     if (ferror(in)) { ok = false; error = "Falha ao ler: " + baseName(s); }
     free(buf);
     if (fclose(in) != 0) { ok = false; error = "Falha ao fechar arquivo de origem: " + baseName(s); }

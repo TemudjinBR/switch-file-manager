@@ -126,7 +126,7 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         return diskError("criar destino novo", destDir, code);
     }
     if (createdDestination) *createdDestination = true;
-    const size_t BS = 256 * 1024;
+    const size_t BS = 1024 * 1024;
     char* buf = (char*)malloc(BS);
     if (!buf) { mz_zip_reader_end(&z); g_err = "Memória insuficiente."; return false; }
 
@@ -177,6 +177,7 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         }
         bool crcOk = mz_zip_reader_extract_iter_free(it);   // confere o CRC ao terminar
         if (fflush(f) != 0) { g_err = "Falha ao descarregar os dados extraídos no cartão."; fileOk = false; }
+        if (fileOk && fsync(fileno(f)) != 0) { g_err = "Falha ao sincronizar o arquivo extraído no cartão."; fileOk = false; }
         if (fclose(f) != 0) { g_err = "Falha ao fechar o arquivo extraído."; fileOk = false; }
         if (fileOk && !crcOk) { g_err = "O arquivo \"" + comps.back() + "\" está corrompido dentro do ZIP."; fileOk = false; }
         if (!fileOk) {

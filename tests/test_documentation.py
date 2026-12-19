@@ -48,8 +48,9 @@ class DocumentationTests(unittest.TestCase):
         readme = (ROOT / 'README.md').read_text()
         header = readme.split('## ', 1)[0]
         self.assertRegex(header, r'<img\s+src="assets/icon.jpg"\s+width="192"\s+height="192"\s+alt="[^"]+"')
-        self.assertIn(read_version() + ' experimental', header)
-        self.assertIn('https://github.com/TemudjinBR/switch-file-manager/pull/1', header)
+        self.assertIn(read_version(), header)
+        self.assertIn('https://github.com/TemudjinBR/switch-file-manager/releases', header)
+        self.assertIn('LICENSE', header)
 
     def test_menu_inventory_covers_implemented_options(self):
         code = (ROOT / 'src/app/main.cpp').read_text()

@@ -523,8 +523,18 @@ static void drawMain() {
     }
 
     std::string selectionSummary;
-    if (!panes[active].marks.empty())
-        selectionSummary = std::to_string(selection(panes[active]).size()) + " marcado(s)";
+    if (!panes[active].marks.empty()) {
+        const auto marked = selection(panes[active]);
+        u64 markedBytes = 0;
+        bool markedSizeKnown = true;
+        for (const auto& e : marked) {
+            if (!e.sizeKnown) { markedSizeKnown = false; break; }
+            markedBytes += e.size;
+        }
+        selectionSummary = std::to_string(marked.size()) + " marcado(s)";
+        if (markedSizeKnown && markedBytes > 0)
+            selectionSummary += " · " + fmtSize(markedBytes);
+    }
     if (!panes[active].filter.empty())
         selectionSummary +=
             (selectionSummary.empty() ? "" : " | ") + std::string("Busca: ") + panes[active].filter;
@@ -1242,8 +1252,14 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     zx::Info info;
     if (!zx::inspect(zipPath, info)) { message("ZIP", wrapText(zx::lastError(), 52)); return false; }
+    refreshSpace();
+    if (g_total > 0 && info.totalBytes > g_free) {
+        message("Espaço insuficiente", wrapText("A extração precisa de " + fmtSize(info.totalBytes) +
+            ", mas há " + fmtSize(g_free) + " livres no cartão.\nLibere espaço e tente novamente.", 52));
+        return false;
+    }
     if (info.encrypted &&
-        modal("ZIP com senha", "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente.", {"Cancelar", "Continuar"}, 1) != 1)
+        modal("ZIP com senha", "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente.", {"Cancelar", "Continuar"}, 0) != 1)
         return false;
     std::string dest = uniqueName(join(destParent, safeName(stemOf(baseName(zipPath)))));
     g_cancel = false;
@@ -1563,6 +1579,20 @@ static void doDelete() {
     auto sel = selection(p);
     if (sel.empty()) return;
     std::string what = sel.size() == 1 ? "\"" + sel[0].name + "\"" : std::to_string(sel.size()) + " itens";
+    if (sel.size() > 1) {
+        // Listar o que será apagado (até 6 nomes) e o tamanho total conhecido,
+        // para a confirmação não depender só da contagem.
+        u64 totalBytes = 0;
+        bool sizeKnown = true;
+        what += ":";
+        for (size_t i = 0; i < sel.size(); i++) {
+            if (!sel[i].sizeKnown) sizeKnown = false;
+            else totalBytes += sel[i].size;
+            if (i < 6) what += "\n• " + sel[i].name;
+        }
+        if (sel.size() > 6) what += "\n• e mais " + std::to_string(sel.size() - 6) + " item(ns)";
+        if (sizeKnown && totalBytes > 0) what += "\nTotal: " + fmtSize(totalBytes);
+    }
     if (p.drive) {
         if (modal("Apagar", "Mover " + what + " para a lixeira do Google Drive?\nVocê pode restaurar depois pelo próprio Drive.", {"Cancelar", "Apagar (lixeira)"}, 0) != 1) return;
         showBusy({"Exclusão", "Excluindo os itens selecionados", "Aguarde a conclusão da operação..."});
