@@ -281,7 +281,32 @@ class NetworkTests(unittest.TestCase):
                     self.respond(200, {'files': [{'id': 'file', 'name': 'arquivo.bin', 'mimeType': 'application/octet-stream', 'size': '12', 'modifiedTime':'2025-01-01T00:00:00.000Z'}]})
                 else: self.respond(200, {'nextPageToken': 'pagina-2', 'files': [{'id': 'folder', 'name': 'Pasta', 'mimeType': 'application/vnd.google-apps.folder', 'modifiedTime':'2024-01-01T00:00:00Z'}]})
             def do_PUT(self):
-                state['upload'] = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                if mode == 'upload-no-confirm':
+                    self.respond(308, b''); return
+                if mode == 'upload-partial':
+                    match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', self.headers.get('Content-Range', ''))
+                    if not match:
+                        # consulta de status: confirma tudo e conclui
+                        self.respond(200, {'id': 'uploaded'}); return
+                    first, last, total = map(int, match.groups())
+                    received = state.setdefault('received', bytearray())
+                    state.setdefault('put_ranges', []).append((first, last))
+                    if first == 0 and not state.get('partial_done'):
+                        state['partial_done'] = True
+                        keep = len(body) // 2
+                        received.extend(body[:keep])
+                        self.respond(308, b'', {'Range': f'bytes=0-{keep - 1}'}); return
+                    if first != len(received):
+                        self.respond(308, b'', {'Range': f'bytes=0-{len(received) - 1}'}); return
+                    received.extend(body)
+                    if last + 1 == total:
+                        state['upload'] = bytes(received)
+                        self.respond(200, {'id': 'uploaded'})
+                    else:
+                        self.respond(308, b'', {'Range': f'bytes=0-{last}'})
+                    return
+                state['upload'] = body
                 self.respond(200, {'id': 'uploaded'})
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         worker = threading.Thread(target=server.serve_forever, daemon=True); worker.start()
@@ -321,6 +346,23 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(download.read_bytes(), state['data'])
             self.drive(port, config, 'upload', download)
             self.assertEqual(state['upload'], download.read_bytes())
+
+    def test_drive_upload_resumes_from_confirmed_range(self):
+        config = self.config(); source = self.root / 'envio.bin'
+        data = bytes(range(256)) * 4000
+        source.write_bytes(data)
+        with self.mock_drive('upload-partial') as (port, state):
+            self.drive(port, config, 'upload', source)
+        self.assertEqual(state['upload'], data)
+        # Segunda parte comeca exatamente no offset confirmado pelo 308.
+        self.assertEqual(state['put_ranges'][1][0], len(data) // 2)
+
+    def test_drive_upload_without_confirmation_fails(self):
+        config = self.config(); source = self.root / 'envio.bin'
+        source.write_bytes(b'x' * 100000)
+        with self.mock_drive('upload-no-confirm') as (port, state):
+            result = self.drive(port, config, 'upload', source, success=False)
+        self.assertIn('não confirmou', result.stderr)
 
     def test_drive_api_error(self):
         with self.mock_drive('api-error') as (port, state):

@@ -733,6 +733,9 @@ struct Creds {
 };
 static Creds g_creds;
 static std::string g_access, g_refresh;
+// Token do cliente Picker (modo simples): vive e morre com a sessao.
+static std::string g_pickerAccess;
+static time_t g_pickerExpiry = 0;
 static time_t g_expiry = 0;
 static bool g_loginConfirmed = false;
 struct Account {
@@ -1035,6 +1038,7 @@ SessionStatus sessionStatus() {
 
 static void clearSession() {
     g_access.clear(); g_refresh.clear(); g_expiry = 0;
+    g_pickerAccess.clear(); g_pickerExpiry = 0;
     g_loginConfirmed = false; g_pendingLogin = {};
 }
 bool logout() {
@@ -1122,6 +1126,10 @@ bool forgetAccount() {
 static bool persistPendingLogin() {
     if (!g_pendingLogin.valid) { setErr("Não há autorização pendente para salvar."); return false; }
     if (!ensureConfigDir() || !storeAccount(g_pendingLogin.account)) return false;
+    const bool sameAccount = !g_account.permission.empty() &&
+        g_account.permission == g_pendingLogin.account.permission &&
+        g_pendingLogin.account.mode == "simple";
+    if (!sameAccount) { g_pickerAccess.clear(); g_pickerExpiry = 0; }
     g_account = g_pendingLogin.account;
     g_access = g_pendingLogin.access; g_refresh = g_account.refresh; g_expiry = g_pendingLogin.expiry;
     g_loginConfirmed = true; g_pendingLogin = {}; g_changing = false; g_previous = {};
@@ -1222,7 +1230,14 @@ static bool finishTokenResponse(const std::string& body, bool renewing) {
                 }
             }
         }
-        clearError(); // identificação é opcional; não altera resultado OAuth/persistência
+        if (g_creds.mode == "simple" && candidate.account.permission.empty()) {
+            // Sem identidade confirmada nao ha como conferir depois que os
+            // arquivos do Picker sao da mesma conta: nao concluir o login.
+            setErr("Google: não foi possível confirmar a identidade da conta. "
+                   "Confira a conexão e tente entrar de novo.", ErrorSource::Google);
+            return false;
+        }
+        clearError(); // no modo completo a identificação segue opcional
     }
     candidate.valid = true;
     g_pendingLogin = std::move(candidate);
@@ -1431,6 +1446,7 @@ std::string driveRootReference() {
 
 // ----------------------------------------------------------------- chamadas à API
 
+static bool ensurePickerToken();
 static bool apiCall(const std::string& method, const std::string& host, const std::string& path, const std::vector<std::string>& extra,
                     const BodySrc* body, Progress* wp, Resp& r, Sink& sink, bool allowRetry = true,
                     const std::string& bearer = "") {
@@ -1444,6 +1460,13 @@ static bool apiCall(const std::string& method, const std::string& host, const st
     if (r.status == 401 && allowRetry && bearer.empty()) {
         g_expiry = 0;
         return apiCall(method, host, path, extra, body, wp, r, sink, false);
+    }
+    if (r.status == 401 && allowRetry && !bearer.empty() && bearer == g_pickerAccess) {
+        // Token do Picker vencido/revogado: invalida, renova do refresh
+        // guardado e repete uma unica vez com o token novo.
+        g_pickerAccess.clear(); g_pickerExpiry = 0;
+        if (!ensurePickerToken()) return false;
+        return apiCall(method, host, path, extra, body, wp, r, sink, false, g_pickerAccess);
     }
     return true;
 }
@@ -1498,9 +1521,6 @@ bool resolveFolderIdentity(const std::string& reference, Item& out) {
 // mesmo projeto — diferente do cliente Limited Input do login por código.
 // A concessão é por arquivo e fica ligada a esse cliente: o token dele é
 // guardado à parte no cartão e usado só nos arquivos concedidos.
-static std::string g_pickerAccess;
-static time_t g_pickerExpiry = 0;
-
 static bool isPickedId(const std::string& id) {
     for (const Item& it : g_account.picked) if (it.id == id) return true;
     return false;
@@ -1528,6 +1548,11 @@ bool removePickedItem(const std::string& id) {
 
 // Renova (se preciso) o token do cliente Picker guardado no cartão.
 static bool ensurePickerToken() {
+    if (!isLoggedIn() || g_account.mode != "simple") {
+        g_pickerAccess.clear(); g_pickerExpiry = 0;
+        setErr("Entre no modo simples para usar os arquivos adicionados.");
+        return false;
+    }
     if (!g_pickerAccess.empty() && time(nullptr) < g_pickerExpiry - 90) return true;
     if (!loadAccount()) return false;
     auto picker = pickerCreds();
@@ -1945,34 +1970,75 @@ bool uploadFile(const std::string& srcPath, const std::string& parentId, const s
     if (loc.empty() || ps == std::string::npos) { fclose(f); setErr("O Drive não abriu a sessão de envio."); return false; }
     std::string sessionPath = loc.substr(ps);
 
-    // 2) envia por partes (múltiplos de 256 KB)
+    // 2) envia por partes (múltiplos de 256 KB). So avanca pelo que o
+    // servidor confirmar: 308 traz Range: bytes=0-N com o ultimo byte
+    // recebido; 200/201 e a confirmacao de conclusao do arquivo inteiro.
     const size_t CH = 1u << 20;
     std::vector<uint8_t> chunk(CH);
     uint64_t pos = 0;
     bool ok = true;
-    while (ok && pos < total) {
+    bool complete = false;
+    int stalls = 0;
+    while (ok && !complete && pos <= total) {
+        // pos == total sem 200/201: consulta de status da sessao (bytes */total).
         size_t n = (size_t)std::min<uint64_t>(CH, total - pos);
-        fseeko(f, (off_t)pos, SEEK_SET);
-        if (fread(chunk.data(), 1, n, f) != n) { setErr("Falha ao ler o arquivo: " + name); ok = false; break; }
-        std::vector<std::string> ch = {"Content-Range: bytes " + std::to_string(pos) + "-" + std::to_string(pos + n - 1) + "/" + std::to_string(total)};
+        if (n) {
+            fseeko(f, (off_t)pos, SEEK_SET);
+            if (fread(chunk.data(), 1, n, f) != n) { setErr("Falha ao ler o arquivo: " + name); ok = false; break; }
+        }
+        std::vector<std::string> ch = {n ? "Content-Range: bytes " + std::to_string(pos) + "-" + std::to_string(pos + n - 1) + "/" + std::to_string(total)
+                                         : "Content-Range: bytes */" + std::to_string(total)};
         BodySrc cb;
         cb.data = chunk.data();
         cb.len = n;
-        bool sent = false;
-        for (int attempt = 0; attempt < 3 && !sent; attempt++) {
+        bool advanced = false;
+        for (int attempt = 0; attempt < 3 && !advanced && !complete; attempt++) {
             Resp cr;
             StrSink csk;
-            Progress* wp = attempt == 0 ? pr : nullptr;  // só reporta o progresso na primeira tentativa
+            Progress* wp = attempt == 0 && stalls == 0 ? pr : nullptr;  // progresso so na primeira tentativa
             if (!apiCall("PUT", API_HOST, sessionPath, ch, &cb, wp, cr, csk)) {
                 if (g_err == "Cancelado.") { ok = false; break; }
                 continue;
             }
-            if (cr.status == 308 || cr.status == 200 || cr.status == 201) sent = true;
-            else if (cr.status >= 500 || cr.status == 429) continue;
+            if (cr.status == 200 || cr.status == 201) {
+                complete = true; // servidor confirmou o arquivo concluido
+            } else if (cr.status == 308) {
+                uint64_t confirmed = 0; // sem Range = nenhum byte confirmado
+                auto range = cr.h.find("range");
+                if (range != cr.h.end()) {
+                    unsigned long long first = 0, last = 0;
+                    int used = 0;
+                    if (sscanf(range->second.c_str(), "bytes=%llu-%llu%n", &first, &last, &used) != 2 ||
+                        size_t(used) != range->second.size() || first != 0 || last >= total) {
+                        setErr("O Drive confirmou um intervalo inválido do envio. Tente de novo.");
+                        ok = false; break;
+                    }
+                    confirmed = last + 1;
+                }
+                if (confirmed > pos + n) {
+                    setErr("O Drive confirmou mais bytes do que foram enviados. Tente de novo.");
+                    ok = false; break;
+                }
+                if (confirmed > pos) {
+                    pos = confirmed; // continua do offset confirmado
+                    advanced = true;
+                    stalls = 0;
+                }
+                // confirmed <= pos: nada avancou; tenta de novo (limitado)
+            } else if (cr.status >= 500 || cr.status == 429) continue;
             else { setErr(apiErrorText(csk.s, cr.status)); ok = false; break; }
         }
-        if (ok && !sent) { if (g_err.empty()) setErr("Falha ao enviar o arquivo."); ok = false; }
-        pos += n;
+        if (ok && !advanced && !complete) {
+            if (++stalls > 3) {
+                if (g_err.empty()) setErr("Falha ao enviar o arquivo: o Drive não confirmou o recebimento.");
+                ok = false;
+            }
+        }
+    }
+    if (ok && !complete) {
+        // Enviou todos os bytes mas nunca veio 200/201: nao declarar sucesso.
+        setErr("O Drive não confirmou a conclusão do envio. Confira o arquivo no Drive e tente de novo.");
+        ok = false;
     }
     fclose(f);
     return ok;
@@ -2261,18 +2327,27 @@ static bool grantPickedFiles(const std::string& code, const std::string& pickedI
                ErrorSource::Google);
         return false;
     }
-    // Mesma conta? Sem isso, arquivos de outra conta entrariam na lista.
-    if (!g_account.permission.empty()) {
+    // Mesma conta? Sem identidade confirmada dos dois lados, arquivos de
+    // outra conta poderiam entrar na lista: nao conceder.
+    {
         JV profile;
-        if (apiJson("GET", "/drive/v3/about?fields=user(permissionId)", "", profile, access)) {
-            const JV* user = profile.get("user");
-            std::string permission = user && user->t == JV::Obj ? user->str("permissionId") : "";
-            if (!permission.empty() && permission != g_account.permission) {
-                setErr("Você escolheu arquivos de outra conta Google. "
-                       "Use a mesma conta conectada no Switch.", ErrorSource::Google);
-                return false;
-            }
-        } else clearError(); // identificação é conferência extra, não bloqueia sozinha
+        const JV* user = nullptr;
+        std::string permission;
+        if (!g_account.permission.empty() &&
+            apiJson("GET", "/drive/v3/about?fields=user(permissionId)", "", profile, access) &&
+            (user = profile.get("user")) && user->t == JV::Obj)
+            permission = user->str("permissionId");
+        if (permission.empty()) {
+            setErr("Não foi possível confirmar que os arquivos são da mesma "
+                   "conta conectada no Switch. Confira a conexão e tente de novo.",
+                   ErrorSource::Google);
+            return false;
+        }
+        if (permission != g_account.permission) {
+            setErr("Você escolheu arquivos de outra conta Google. "
+                   "Use a mesma conta conectada no Switch.", ErrorSource::Google);
+            return false;
+        }
     }
     Account next = g_account;
     next.pickerClient = picker.first;

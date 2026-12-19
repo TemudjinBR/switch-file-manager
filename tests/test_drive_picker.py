@@ -44,6 +44,8 @@ class DrivePickerTests(unittest.TestCase):
         self.config.mkdir()
         self.requests = []
         self.permission = 'perm-1'
+        self.about_fail_picker = False
+        self.picker_401_once = False
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -98,6 +100,8 @@ class DrivePickerTests(unittest.TestCase):
                 outer.requests.append(('GET', parsed.path, query,
                                        self.headers.get('Authorization')))
                 if parsed.path == '/drive/v3/about':
+                    if outer.about_fail_picker and self.headers.get('Authorization') == 'Bearer picker-access':
+                        return self.reply(503, {'error': {'message': 'indisponivel'}})
                     return self.reply(200, {'user': {'displayName': 'Pessoa Teste',
                                                      'permissionId': outer.permission}})
                 if parsed.path == '/drive/v3/files':
@@ -108,6 +112,9 @@ class DrivePickerTests(unittest.TestCase):
                         {'id': 'file-1', 'name': 'enviado.zip',
                          'mimeType': 'application/zip', 'size': '123',
                          'modifiedTime': '2026-01-02T00:00:00Z'}]})
+                if outer.picker_401_once and self.headers.get('Authorization') == 'Bearer picker-access':
+                    outer.picker_401_once = False
+                    return self.reply(401, {'error': {'message': 'expirado'}})
                 if parsed.path.startswith('/drive/v3/files/'):
                     file_id = parsed.path.rsplit('/', 1)[-1]
                     if query.get('alt') == 'media':
@@ -260,6 +267,33 @@ class DrivePickerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.account()['picked'], [])
         self.assertFalse([r for r in self.requests if r[0] in ('DELETE', 'PATCH')])
+
+    def test_picker_identity_query_failure_blocks_grant(self):
+        self.login_simple()
+        self.about_fail_picker = True
+        line, html = self.picker_round(
+            'picked_file_ids=picked-1&code=auth-code&state={state}')
+        self.assertIn('picker=-1', line)
+        self.assertIn('mesma', html)
+        self.assertEqual(self.account()['picked'], [])
+
+    def test_picker_401_renews_token_and_retries(self):
+        self.login_simple()
+        line, _ = self.picker_round(
+            'picked_file_ids=picked-1&code=auth-code&state={state}')
+        self.assertIn('picker=1 added=1', line)
+        self.requests.clear()
+        self.picker_401_once = True
+        destination = Path(self.tmp.name) / 'baixado.zip'
+        result = self.run_drive('download-picked', str(destination),
+                                'picked-1', str(len(DATA)), EMBEDDED, PICKER)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(destination.read_bytes(), DATA)
+        refreshes = [r for r in self.requests
+                     if r[0] == 'POST' and r[1] == '/token'
+                     and r[2].get('grant_type') == 'refresh_token'
+                     and r[2].get('client_id') == 'picker-client-id']
+        self.assertTrue(refreshes)
 
     def test_picked_appear_in_app_folder_listing(self):
         self.login_simple()
