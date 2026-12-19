@@ -5,7 +5,8 @@
 - Consolida a linha 0.10.21 + PR #31 (menu X contextual, índice persistente de tamanhos, ordenação de subpastas) como base única de fechamento.
 - Confirmação de apagar lista itens e tamanho total; barra de seleção mostra quantidade e tamanho; extração ZIP pré-checa espaço livre e o aviso de senha abre com foco em Cancelar.
 - Cópia e extração ZIP sincronizam com o cartão (`fsync` checado) antes de declarar sucesso; buffer de extração de 1 MiB.
-- Licença MIT adotada, `THIRD_PARTY_LICENSES.md` criado e README reescrito (estado honesto por recurso; RAR/7z não suportados; instalação de jogos fora de escopo).
+- Licença MIT adotada, `THIRD_PARTY_LICENSES.md` criado e README reescrito (estado honesto por recurso; instalação de jogos fora de escopo).
+- Integra o fonte 0.10.26 de bancada (recuperado do ChatGPT): progresso de extração, instalação de homebrew `.nro` para o Sphaira e RAR local com senha via UnRAR 7.3.3 condicional (`SFM_WITH_RAR`, habilitado no CI); 7z e aviso pré-download do Drive não integrados.
 - Homologação do binário final no Switch Lite pendente; sem Release pública nesta etapa.
 
 ## 0.10.21 — 2026-11-10 (experimental)

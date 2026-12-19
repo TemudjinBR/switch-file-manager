@@ -11,7 +11,7 @@ TARGET := SwitchFileManager
 BUILD := build
 SOURCES := src/app src/core src/ui src/storage src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz
 DATA := data
-INCLUDES := include third_party/miniz third_party/stb
+INCLUDES := include include/archives third_party/miniz third_party/stb
 
 APP_TITLE := Switch File Manager
 APP_AUTHOR := TemudjinBR
@@ -27,6 +27,13 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 LIBS := -lnx
+export SFM_UNRAR_DIR
+ifneq ($(strip $(SFM_UNRAR_DIR)),)
+RAR_ARCHIVE := $(SFM_UNRAR_DIR)/libunrar.a
+CFLAGS += -DSFM_WITH_RAR
+INCLUDES += $(SFM_UNRAR_DIR)
+LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lnx
+endif
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
@@ -36,6 +43,9 @@ export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
 export DEPSDIR := $(CURDIR)/$(BUILD)
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+ifeq ($(strip $(SFM_UNRAR_DIR)),)
+CPPFILES := $(filter-out rar_preflight.cpp rar_extract.cpp,$(CPPFILES))
+endif
 ifneq ($(words $(CPPFILES) $(CFILES)),$(words $(sort $(CPPFILES) $(CFILES))))
 $(error Nomes de fontes duplicados entre módulos; use nomes únicos.)
 endif
@@ -46,7 +56,7 @@ else
 export LD := $(CXX)
 endif
 export OFILES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
-export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+export INCLUDE := $(foreach dir,$(INCLUDES),-I$(abspath $(dir))) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
                   -I$(CURDIR)/$(BUILD)/generated
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
@@ -69,7 +79,7 @@ else
 DEPENDS := $(OFILES:.o=.d)
 all: $(OUTPUT).nro
 $(OUTPUT).nro: $(OUTPUT).elf $(OUTPUT).nacp
-$(OUTPUT).elf: $(OFILES)
+$(OUTPUT).elf: $(OFILES) $(RAR_ARCHIVE)
 .PHONY: FORCE_NACP
 # Conferir o conteúdo em todo build também cobre arquivos copiados com timestamps antigos.
 $(OUTPUT).nacp: FORCE_NACP $(TOPDIR)/VERSION $(TOPDIR)/scripts/version.py

@@ -107,7 +107,7 @@ void OperationPanel::draw(uint64_t frame) const {
         fillRound(r.x + 32, box.indicatorY, r.w - 64, 8, 4, C_PAN2);
         if (ratio > 0)
             fillRound(r.x + 32, box.indicatorY, std::max(8, int((r.w - 64) * ratio)), 8, 4, C_GRN);
-        drawText(fS, std::to_string(int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
+        drawText(fS, std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
                  1);
     } else if (active) {
         for (unsigned i = 0; i < 4; ++i)

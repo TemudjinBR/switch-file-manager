@@ -1,0 +1,112 @@
+--- a/os.hpp
++++ b/os.hpp
+@@ -155,7 +155,9 @@
+ #include <signal.h>
+ #include <utime.h>
+ #include <locale.h>
++#if !defined(__SWITCH__)
+ #include <termios.h> // For password input.
++#endif
+ 
+ #ifdef __GNUC__
+   #if defined(__i386__) || defined(__x86_64__)
+--- a/file.cpp
++++ b/file.cpp
+@@ -180,6 +180,10 @@
+ 
+ bool File::Create(const std::wstring &Name,uint Mode)
+ {
++#if defined(__SWITCH__)
++  (void)Name; (void)Mode;
++  return false; // Read-only library. Output belongs to the app staging writer.
++#else
+   // 2025.09.03: Likely outdated info, see https://www.illumos.org/issues/2000
+   // OpenIndiana based NAS and CIFS shares fail to set the file time if file
+   // was created in read+write mode and some data was written and not flushed
+@@ -225,6 +229,7 @@
+   SkipClose=false;
+   FileName=Name;
+   return hFile!=FILE_BAD_HANDLE;
++#endif
+ }
+ 
+ 
+@@ -655,11 +660,15 @@
+ 
+ bool File::Truncate()
+ {
++#if defined(__SWITCH__)
++  return false; // Read-only library. Output belongs to the app staging writer.
++#else
+ #ifdef _WIN_ALL
+   return SetEndOfFile(hFile)!=FALSE;
+ #else
+   return ftruncate(GetFD(),(off_t)Tell())==0;
+ #endif
++#endif
+ }
+ 
+ 
+--- a/makefile
++++ b/makefile
+@@ -62,7 +62,7 @@
+ lib:	CXXFLAGS+=$(LIBFLAGS)
+ lib:	$(OBJECTS) $(LIB_OBJ)
+ 	@rm -f libunrar.*
+-	$(LINK) -shared -o libunrar.so $(LDFLAGS) $(OBJECTS) $(LIB_OBJ)
++	@true
+ 	$(AR) rcs libunrar.a $(OBJECTS) $(LIB_OBJ)
+ 
+ install-unrar:
+--- a/extinfo.cpp
++++ b/extinfo.cpp
+@@ -9,7 +9,9 @@
+ #endif
+ 
+ #ifdef _UNIX
++#ifndef __SWITCH__
+ #include "uowners.cpp"
++#endif
+ #include "ulinks.cpp"
+ #endif
+ 
+@@ -40,7 +42,7 @@
+ // RAR3 and RAR5 service header extra records.
+ void SetExtraInfo(CommandData *Cmd,Archive &Arc,const std::wstring &Name)
+ {
+-#ifdef _UNIX
++#if defined(_UNIX) && !defined(__SWITCH__)
+   if (!Cmd->Test && Cmd->ProcessOwners && Arc.Format==RARFMT15 &&
+       Arc.SubHead.CmpName(SUBHEAD_TYPE_UOWNER))
+     ExtractUnixOwner30(Arc,Name.c_str());
+@@ -57,7 +59,7 @@
+ // Extra data stored directly in file header.
+ void SetFileHeaderExtra(CommandData *Cmd,Archive &Arc,const std::wstring &Name)
+ {
+-#ifdef _UNIX
++#if defined(_UNIX) && !defined(__SWITCH__)
+    if (Cmd->ProcessOwners && Arc.Format==RARFMT50 && Arc.FileHead.UnixOwnerSet)
+      SetUnixOwner(Arc,Name);
+ #endif
+--- a/extract.cpp
++++ b/extract.cpp
+@@ -1170,7 +1170,9 @@
+             FileAttr&=~FILE_ATTRIBUTE_ARCHIVE;
+ #endif
+ #ifdef _UNIX
++#ifndef __SWITCH__
+           if (geteuid()!=0) // Unless root.
++#endif
+             FileAttr &= ~(S_ISUID|S_ISGID); // Strip SUID and SGID for standard users.
+ #endif
+           if (!SetFileAttr(DestFileName,FileAttr))
+@@ -1534,7 +1536,9 @@
+ 
+   auto FileAttr=Arc.FileHead.FileAttr;
+ #ifdef _UNIX
++#ifndef __SWITCH__
+   if (geteuid()!=0) // Unless root.
++#endif
+     FileAttr &= ~S_ISUID; // Strip SUID and keep SGID for standard users.
+ #endif
+ 

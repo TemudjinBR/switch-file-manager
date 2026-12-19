@@ -34,8 +34,11 @@
 | FTP na rede local (porta 2121, anônimo, sem TLS) | Funcional; use só em rede confiável |
 | Compactar e extrair ZIP, com inspeção prévia (itens, tamanho, senha) | Funcional; itens com senha são ignorados, sem extração com senha |
 | Abrir outros homebrew `.nro` pelo gerenciador | Funcional, quando o launcher oferece o mecanismo |
+| Instalar homebrew `.nro` do microSD para o Sphaira (`/switch/<nome>/`) | Funcional, sem sobrescrever; cópia verificada byte a byte |
+| Extrair RAR local (inclusive com senha ASCII) | Funcional nos builds com UnRAR (CI oficial); sem multipartes/links |
+| Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado, em homologação |
-| RAR, 7z e outros formatos compactados | **Não suportados** nesta versão |
+| 7z e outros formatos compactados | **Não suportados** nesta versão |
 | Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
 
 ## Instalação
@@ -92,7 +95,11 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 - Cartões FAT32 limitam cada arquivo a menos de 4 GiB; exFAT e ZIP64 não
   foram homologados.
 - ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
-  não há extração com senha. RAR/7z não são suportados.
+  não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
+  sem multipartes/links/redirecionamentos); 7z não é suportado.
+- O aviso de senha **antes de baixar** do Google Drive ainda não foi
+  integrado (existe prova isolada de bancada para RAR5); a proteção é
+  detectada ao abrir o arquivo já no cartão.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.
 - A fila de transferências é só em memória e some ao fechar o aplicativo.
 - Homologação física completa da 0.11.0 no Switch Lite está em andamento;

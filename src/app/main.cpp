@@ -4,7 +4,9 @@
 #include "ui/splash_view.h"
 #include "ui/guide.h"
 #include "ui/operation_panel.h"
+#include "ui/extraction_progress.h"
 #include "storage/migration.h"
+#include "storage/nro_install.h"
 #include "updates/update_service.h"
 // Switch File Manager - interface Commander, dois paineis e operacoes seguras
 // C++ / libnx (renderização por software, sem bibliotecas externas) + Google Drive
@@ -50,6 +52,10 @@ using namespace sfm::security;
 using namespace sfm::ui;
 #include "gdrive.h"
 #include "zipx.h"
+#ifdef SFM_WITH_RAR
+#include "rar_preflight.h"
+#include "rar_extract.h"
+#endif
 #include "wifi_transfer.h"
 
 static PadState pad;
@@ -754,6 +760,8 @@ static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
 static bool g_pCountFiles = false;
 static bool g_dlActive = false, g_dlPaused = false;
 static bool g_progressVisible = false;
+static bool g_extractionProgressVisible = false;
+static ExtractionProgress g_extractionProgress;
 static int g_operationPage = 0;
 struct WaitText { std::string title, primary, secondary; };
 static WaitText g_waitText;
@@ -761,6 +769,15 @@ static PanelControls g_operationControls;
 static gd::downloads::Status g_dlStatus;
 static u64 g_dlBase = 0, g_dlOtherTotal = 0;
 static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+struct ExtractionProgressScope {
+    explicit ExtractionProgressScope(u64 total) {
+        g_extractionProgressVisible = true;
+        g_extractionProgress.start(total, progressNowMs());
+        g_operationPage = 0;
+        g_lastUI = 0;
+    }
+    ~ExtractionProgressScope() { g_extractionProgressVisible = false; }
+};
 static std::string formatDuration(u64 seconds) {
     char b[32];
     if (seconds >= 3600) snprintf(b, sizeof b, "%lluh %02llum", (unsigned long long)(seconds / 3600), (unsigned long long)((seconds / 60) % 60));
@@ -786,10 +803,24 @@ static void countLocalFiles(const std::string& path) {
 
 static void drawProgressOverlay() {
     std::string body = g_pName;
-    if (g_pTotal) body += "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal);
-    if (g_pCountFiles && g_pFilesTotal)
+    ExtractionStatus extraction;
+    if (g_extractionProgressVisible) {
+        extraction = g_extractionProgress.update(g_pDone, progressNowMs());
+        body = "Extraído: " + fmtSize(extraction.bytes);
+        if (extraction.total) body += " / " + fmtSize(extraction.total);
+        if (extraction.verifying)
+            body += "\nVerificando integridade...";
+        else if (extraction.hasEstimate)
+            body += "\nTempo restante estimado: " + formatDuration(extraction.remainingSeconds);
+        else if (extraction.percent < 100)
+            body += extraction.total ? "\nTempo restante: calculando..." : "\nTotal e tempo restante indisponíveis";
+        if (!g_pName.empty()) body += "\n" + g_pName;
+    } else if (g_pTotal) {
+        body += "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal);
+    }
+    if (!g_extractionProgressVisible && g_pCountFiles && g_pFilesTotal)
         body += "\nArquivos: " + std::to_string(g_pFilesDone) + " / " + std::to_string(g_pFilesTotal);
-    if (g_pStartMs && progressNowMs() - g_pStartMs >= 1000) {
+    if (!g_extractionProgressVisible && g_pStartMs && progressNowMs() - g_pStartMs >= 1000) {
         const u64 bytes = g_dlActive ? g_dlStatus.networkBytes : g_pDone;
         const bool moving = !g_dlActive || g_dlStatus.state == gd::downloads::State::Downloading;
         const auto speed = moving ? u64(double(bytes) * 1000 / double(progressNowMs() - g_pStartMs)) : 0;
@@ -806,7 +837,14 @@ static void drawProgressOverlay() {
     OperationPanel panel(g_pTitle, body);
     panel.cancellable = true; panel.quick = true;
     panel.download = g_dlActive; panel.paused = g_dlPaused;
-    panel.done = g_pDone; panel.total = g_pTotal;
+    if (g_extractionProgressVisible) {
+        panel.done = extraction.percent >= 0 ? u64(extraction.percent) : 0;
+        panel.total = extraction.percent >= 0 ? 100 : 0;
+        panel.percentOverride = extraction.percent;
+    } else {
+        panel.done = g_pDone;
+        panel.total = g_pTotal;
+    }
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
     g_operationControls = panel.layout().controls;
     panel.draw(progressNowMs() / 120);
@@ -1267,11 +1305,17 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     g_pDone = 0;
     g_pTotal = info.totalBytes;
     g_pName = baseName(zipPath);
+    ExtractionProgressScope extractionProgress(g_pTotal);
     tickProgress(true);
     int skipped = 0;
     bool destinationCreated = false;
     bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped, &destinationCreated);
     std::string err = zx::lastError();
+    if (ok && !g_cancel && skipped == 0 && g_pTotal > 0 && g_pDone == g_pTotal) {
+        g_extractionProgress.verified(g_pDone);
+        drawProgressOverlay();
+        present();
+    }
     if (!ok && destinationCreated) {
         // Não apagar recursivamente: pode haver itens concluídos ou dados de outro produtor.
         // rmdir só remove a raiz se estiver vazia; arquivos nunca são apagados aqui.
@@ -1317,6 +1361,106 @@ static void showZipInfo(const std::string& zipPath) {
                                   "\nTamanho descompactado: " + fmtSize(info.totalBytes) + (info.encrypted ? "\nContém itens com senha." : ""));
 }
 
+
+#ifdef SFM_WITH_RAR
+static bool endsWithRar(const std::string& n) {
+    return n.size() > 4 && lower(n.substr(n.size() - 4)) == ".rar";
+}
+static bool readRarPassword(char (&buffer)[256]) {
+    SwkbdConfig keyboard;
+    if (R_FAILED(swkbdCreate(&keyboard, 0))) return false;
+    swkbdConfigMakePresetPassword(&keyboard);
+    swkbdConfigSetGuideText(&keyboard, "Senha do arquivo RAR");
+    swkbdConfigSetStringLenMax(&keyboard, 127);
+    const auto rc = swkbdShow(&keyboard, buffer, sizeof buffer);
+    swkbdClose(&keyboard);
+    return R_SUCCEEDED(rc) && buffer[0] != 0;
+}
+struct RarPassword {
+    char buffer[256]{};
+    ~RarPassword() {
+        for (size_t i = 0; i < sizeof buffer; ++i) static_cast<volatile char*>(buffer)[i] = 0;
+    }
+};
+static void openLocalRar(const std::string& source, const std::string& current) {
+    if (source.compare(0, 6, "sdmc:/") != 0 || current.compare(0, 6, "sdmc:/") != 0) return;
+    namespace rar = sfm::rar;
+    const std::string file = baseName(source);
+    g_cancel = false;
+    g_pTitle = "Verificando arquivo RAR...";
+    g_pName = file;
+    g_pTotal = g_pDone = 0;
+    g_pCountFiles = false;
+    tickProgress(true);
+    const auto info = rar::inspect(source, +[](void*) {
+        tickProgress();
+        return !g_cancel && !g_quit && !g_session.menuPending;
+    });
+    if (g_quit || g_session.menuPending || info.status == rar::Status::Cancelled) return;
+    const bool hidden = info.status == rar::Status::PasswordRequired;
+    if (!hidden && info.status != rar::Status::Ok) {
+        message("RAR", info.status == rar::Status::Unsupported ?
+            "Esta variante do RAR não é compatível com esta compilação." :
+            "Não foi possível ler o índice do RAR. A proteção por senha não foi confirmada.");
+        return;
+    }
+    const std::string details = hidden ? "Índice protegido por senha." :
+        (info.encrypted ? "Conteúdo protegido por senha.\n" : "Proteção por senha não detectada no índice.\n") +
+        std::string("Tamanho extraído: ") + fmtSize(info.bytes) + "\nArquivos: " + std::to_string(info.files);
+    const int action = modal("Arquivo RAR", file + "\n" + details,
+                             {"Cancelar", "Extrair aqui", "Extrair no outro painel"}, 0);
+    if (action < 1 || action > 2 || g_quit || g_session.menuPending) return;
+    const auto& other = panes[1 - active];
+    if (action == 2 && (other.drive || other.path.compare(0, 6, "sdmc:/") != 0)) {
+        message("RAR", "Escolha uma pasta do cartão SD no outro painel.");
+        return;
+    }
+    const std::string destParent = action == 1 ? current : other.path;
+    const std::string destName = baseName(uniqueName(join(destParent, safeName(stemOf(file)))));
+    RarPassword password;
+    const bool needsPassword = hidden || info.encrypted;
+    if (needsPassword && !readRarPassword(password.buffer)) return;
+    if (g_quit || g_session.menuPending) return;
+    sfm::restore::Result result;
+    {
+        ExtractionProgressScope progress(info.bytes);
+        g_cancel = false;
+        g_pTitle = "Extraindo...";
+        g_pName = file;
+        g_pTotal = info.bytes;
+        g_pDone = 0;
+        result = restoreRar(source, destParent, destName, needsPassword ? password.buffer : nullptr,
+            info.bytes, progressNowMs, +[](sfm::ui::ExtractionStatus status, void*) {
+                g_pDone = status.bytes;
+                if (status.percent == 100) {
+                    g_extractionProgress.verified(status.bytes);
+                    drawProgressOverlay();
+                    present();
+                } else tickProgress();
+                return !g_cancel && !g_quit && !g_session.menuPending;
+            }, nullptr);
+    }
+    if (g_quit || g_session.menuPending) return;
+    reloadBoth();
+    switch (result) {
+        case sfm::restore::Result::Ok:
+            focusOn(destParent, destName);
+            message("Extração concluída", destName); break;
+        case sfm::restore::Result::Cancelled:
+            message("Cancelado", "Nenhuma pasta final foi publicada."); break;
+        case sfm::restore::Result::Password:
+            message("Senha não aceita", "Confira a senha e tente extrair novamente."); break;
+        case sfm::restore::Result::Unsupported:
+            message("RAR não compatível", "Confira a variante, os volumes, o tamanho e o tipo de senha."); break;
+        case sfm::restore::Result::Busy:
+            message("Destino já existe", "Nenhuma pasta existente foi substituída."); break;
+        case sfm::restore::Result::Io:
+            message("Erro ao gravar", "Confira o espaço livre e o cartão SD."); break;
+        default:
+            message("Erro ao extrair", "Confira a integridade do arquivo RAR."); break;
+    }
+}
+#endif
 
 // ---------------------------------------------------------------- propriedades e espaço
 
@@ -1686,6 +1830,72 @@ static void launchNro(const std::string& path) {
     g_quit = true;
 }
 
+static void installNroFromSd(const std::string& source, const std::string& filename) {
+    namespace install = sfm::nro_install;
+    if (source.compare(0, 6, "sdmc:/") != 0) return;
+    std::string name;
+    auto suggestion = stemOf(filename);
+    if (!install::validStem(suggestion)) suggestion = "MeuHomebrew";
+    if (!askText("Nome da pasta e do homebrew", suggestion, name) || g_quit || g_session.menuPending) return;
+    if (!install::validStem(name)) {
+        message("Nome inválido", "Use até 64 letras sem acento, números, hífen ou sublinhado.");
+        return;
+    }
+    const std::string destination = "sdmc:/switch/" + name;
+    if (modal("Instalar homebrew para o Sphaira",
+              filename + "\nDestino: " + destination + "/" + name +
+              ".nro\nNada será executado nem sobrescrito.", {"Cancelar", "Instalar"}, 0) != 1 ||
+        g_quit || g_session.menuPending) return;
+
+    g_cancel = false;
+    beginTransferProgress();
+    g_pTitle = "Instalando homebrew...";
+    g_pName = filename;
+    g_pCountFiles = false;
+    const auto progress = +[](void* state, install::Phase phase, uint64_t done, uint64_t total) {
+        const auto& file = *static_cast<const std::string*>(state);
+        g_pName = phase == install::Phase::Verify ? "Verificando: " + file : file;
+        g_pTotal = 2 * total;
+        g_pDone = phase == install::Phase::Verify ? total + done : done;
+        if (g_pDone == g_pTotal && g_pTotal) --g_pDone;
+        // Keep a rounded percent strictly below 100 until folder publication succeeds.
+        if (g_pTotal && g_pDone > g_pTotal - (g_pTotal + 99) / 100)
+            g_pDone = g_pTotal - (g_pTotal + 99) / 100;
+        tickProgress();
+        return !g_cancel && !g_quit && !g_session.menuPending;
+    };
+    auto operationFilename = filename;
+    const auto result = install::installNew(source, "sdmc:/switch", name, progress, &operationFilename);
+    if (result == install::Result::Ok) {
+        g_pDone = g_pTotal;
+        drawProgressOverlay();
+        present();
+    }
+    g_progressVisible = false;
+    if (g_quit || g_session.menuPending) return;
+    if (result == install::Result::Ok) {
+        g_treeIndex.clear();
+        g_index.invalidate("sdmc:/switch");
+        refreshSpace();
+        focusOn("sdmc:/switch", name);
+        message("Homebrew instalado", destination + "/" + name + ".nro\nAbra pelo Sphaira quando quiser.");
+        return;
+    }
+    switch (result) {
+        case install::Result::Cancel:
+            message("Instalação cancelada", "O arquivo de origem foi preservado."); break;
+        case install::Result::Exists:
+            message("Nome em uso", "Nada foi sobrescrito. Escolha outro nome."); break;
+        case install::Result::Unsupported:
+            message("NRO inválido", "Selecione um homebrew .nro válido de até 512 MiB."); break;
+        case install::Result::Source:
+        case install::Result::Read:
+            message("Falha de leitura", "Confira o arquivo e o microSD."); break;
+        default:
+            message("Não foi possível instalar", "Confira o espaço livre e a pasta /switch do microSD."); break;
+    }
+}
+
 static void openCur() {
     Pane& p = panes[active];
     if (p.items.empty()) return;
@@ -1716,9 +1926,17 @@ static void openCur() {
             if (panes[1 - active].drive) message("ZIP", "O outro painel precisa ser uma pasta do cartão SD.");
             else doExtractZip(zp, panes[1 - active].path);
         } else if (r == 3) showZipInfo(zp);
+#ifdef SFM_WITH_RAR
+    } else if (!p.drive && endsWithRar(e.name)) {
+        openLocalRar(join(p.path, e.name), p.path);
+#endif
     } else if (!p.drive && endsWithNro(e.name)) {
-        if (modal("Abrir programa", "Abrir \"" + e.name + "\" agora?\nO Switch File Manager será fechado.", {"Cancelar", "Abrir"}, 1) == 1)
-            launchNro(join(p.path, e.name));
+        const std::string source = join(p.path, e.name);
+        const int action = modal("Homebrew (.nro)", e.name + "\nAbrir fecha o Switch File Manager.",
+                                 {"Cancelar", "Abrir agora", "Instalar para o Sphaira"}, 0);
+        if (g_quit || g_session.menuPending) return;
+        if (action == 1) launchNro(source);
+        if (action == 2) installNroFromSd(source, e.name);
     } else if (e.gdoc) {
         message(e.name, "Arquivo nativo do Google (Docs/Planilhas/Slides).\nEle não pode ser baixado por aqui.");
     } else {
