@@ -40,6 +40,24 @@ class FechamentoTests(unittest.TestCase):
         self.assertNotIn('0.10.16 experimental', readme)
         self.assertNotIn('instalação de pacotes de jogos,', readme)
 
+    def test_menus_without_duplicated_commands(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        # Conta do Drive: um rótulo por ação, sem itens repetidos na tela.
+        self.assertEqual(main.count('"Reconectar conta salva"'), 1)
+        self.assertEqual(main.count('"Abrir o Google Drive neste painel"'), 1)
+        # Sem itens "Voltar" duplicando o B em menus de navegação.
+        self.assertNotIn('"Manter ativo / Voltar"', main)
+        self.assertNotIn('"Atividades e direções"', main)
+        self.assertNotIn('propsMenu', main)
+        # Rótulos únicos para a mesma tela.
+        self.assertNotIn('Ordenar e pesquisar', main)
+        self.assertNotIn('Seleção avançada', main)
+        self.assertNotIn('Atualizar as listas', main)
+        # Confirmação destrutiva força Cancelar; diálogo de escolha respeita
+        # o foco pedido (extrair/compactar começam na ação, não em Cancelar).
+        help_h = (ROOT / 'include/ui/help.h').read_text()
+        self.assertIn('options.size() == 2 && options.front() == "Cancelar"', help_h)
+
 
 if __name__ == '__main__':
     unittest.main()

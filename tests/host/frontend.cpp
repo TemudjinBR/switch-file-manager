@@ -191,9 +191,9 @@ int main(int argc, char **argv) {
         dispatch(nav::Action::Pane);assert(g_treeIndex.get(root).cached);
     } else if(mode=="x58-changed") {
         panes[0].contextFocused=true;panes[0].marks={"Beta.bin"};
-        host_input::reset();for(int n=0;n<9;++n)host_input::tap(HidNpadButton_Down);
+        host_input::reset();for(int n=0;n<6;++n)host_input::tap(HidNpadButton_Down); // Excluir, último das ações do item
         host_input::tap(HidNpadButton_A);host_input::frames.insert(host_input::frames.end(),60,0);host_input::tap(HidNpadButton_A);
-        host_input::mutation=[](size_t frame){if(frame==28)panes[0].marks={"zebra.txt"};};
+        host_input::mutation=[](size_t frame){if(frame==3)panes[0].marks={"zebra.txt"};};
         clearPreviewText();actionsMenu();host_input::mutation={};
         assert(pathExists("sdmc:/fixtures/Beta.bin")&&pathExists("sdmc:/fixtures/zebra.txt"));
         bool noticed=false;for(const auto&r:previewText())if(r.original=="Seleção alterada")noticed=true;assert(noticed);
@@ -238,7 +238,9 @@ int main(int argc, char **argv) {
             if(r.original.find("Nova pasta")!=std::string::npos)hasFolderAction=true;
             if(r.original.find("Propriedades do item / itens marcados")!=std::string::npos)hasSelectionAction=true;
         }
-        if(mode=="x58-focused"||mode=="x58-marked"||mode=="x58-multi")assert(!hasFolderAction&&hasSelectionAction);
+        // Menu X único: com seleção, a 1ª página é do item (a pasta vem
+        // depois, paginada); sem seleção, só ações da pasta.
+        if(mode=="x58-focused"||mode=="x58-marked"||mode=="x58-multi")assert(hasSelectionAction);
         else assert(hasFolderAction&&!hasSelectionAction);
         if(mode=="x58-create")assert(isDir("sdmc:/fixtures/nova58")&&!isDir("sdmc:/fixtures/folder space/nova58"));
     } else if (mode == "sort57-matrix") {
@@ -598,15 +600,13 @@ int main(int argc, char **argv) {
     } else if (mode == "ux-ftp-stop") {
         std::string error;
         assert(wifi::start(error));
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
-        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A); // Parar servidor FTP (primeiro item)
+        host_input::tap(HidNpadButton_A); // Cancelar na confirmação
         host_input::tap(HidNpadButton_B);
         wifiMenu();
         assert(wifi::running());
         host_input::reset();
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
+        host_input::tap(HidNpadButton_A); // Parar servidor FTP
         for (int i = 0; i < 5; ++i)
             host_input::tap(HidNpadButton_ZR);
         host_input::tap(HidNpadButton_Down);
@@ -955,6 +955,7 @@ int main(int argc, char **argv) {
         assert(mkdir(path.c_str(), 0777) == 0);
         panes[0].path = path;
         panes[0].reload();
+        host_input::tap(HidNpadButton_Down);host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A); // adicionar favorito no menu real
         host_input::tap(HidNpadButton_A); // fechar confirmação
         host_input::tap(HidNpadButton_B);

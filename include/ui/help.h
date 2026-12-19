@@ -3,14 +3,38 @@
 #include <utility>
 #include <vector>
 namespace sfm::ui::help {
+// Confirmação destrutiva: duas opções com Cancelar primeiro (foco forçado em
+// Cancelar). Diálogos de escolha com 3+ opções e Cancelar primeiro (extrair
+// ZIP/RAR, compactar) respeitam o foco pedido pelo chamador.
 inline bool confirmation(const std::vector<std::string> &options) {
-    return !options.empty() &&
-           (options.front() == "Cancelar" || options.front() == "Continuar no aplicativo" ||
-            options.front() == "Preservar e voltar" || options.front() == "Manter atual");
+    if (options.empty())
+        return false;
+    if (options.front() == "Continuar no aplicativo" ||
+        options.front() == "Preservar e voltar" || options.front() == "Manter atual")
+        return true;
+    return options.size() == 2 && options.front() == "Cancelar";
 }
 inline std::string description(const std::string &title, const std::string &option) {
     if (title == "Tarefas pendentes")
         return "Confira origem, destino e estado desta tarefa local. Voltar não executa a fila.";
+    if (title == "Instalar homebrew para o Sphaira" || option == "Instalar para o Sphaira")
+        return "Instala este homebrew (.nro) para aparecer no Sphaira. Não instala jogos.";
+    if (title == "Índice do microSD" && option == "Pausar")
+        return "Pausa a indexação de tamanhos do microSD. Retome quando quiser pelo mesmo menu.";
+    if (option == "Voltar este painel ao cartão SD")
+        return "Troca este painel do Google Drive de volta para o cartão SD. O outro painel não muda.";
+    if (option == "Ver o que ocupa espaço")
+        return "Mostra os maiores itens desta pasta do microSD, sem excluir nada.";
+    if (option == "Estado do índice: pausar / retomar")
+        return "Mostra o andamento da indexação de tamanhos e permite pausar, retomar ou reconferir.";
+    if (option == "Reconferir todo o microSD")
+        return "Recomeça a conferência de tamanhos de todo o cartão. Não altera arquivos.";
+    if (option == "Limpar a busca")
+        return "Remove somente o filtro e volta a mostrar a lista completa.";
+    if (option == "Limpar todas as marcações")
+        return "Retira todas as marcas do painel ativo. Não altera arquivos.";
+    if (title == "Maiores itens")
+        return "Toque para ir até este item. A porcentagem é a parte dele no total da pasta.";
     if (title == "Download do Google Drive" && option == "Cancelar tarefa")
         return "Cancela somente esta tarefa do Drive. O parcial e seus arquivos pessoais são preservados; "
                "não cancela outras transferências.";
@@ -29,13 +53,12 @@ inline std::string description(const std::string &title, const std::string &opti
          "Abre o item ou programa indicado. Leia o aviso sobre encerrar o aplicativo antes de confirmar."},
         {"Adicionar movimentação",
          "Prepara movimento local entre os painéis. A origem só será retirada ao executar a tarefa."},
-        {"Analisar espaço", "Calcula os maiores itens locais, sem excluir arquivos. O cálculo pode demorar."},
         {"Atualizar as listas", "Relê as pastas dos painéis e limpa marcações. Não exclui arquivos."},
         {"Autorizar outra conta",
          "Inicia a autorização de outra conta após confirmação. Uma falha preserva a autorização anterior."},
         {"Buscar por nome", "Filtra os itens pelo nome escolhido. Não apaga o que fica oculto pelo filtro."},
         {"Caminho do painel", "Mostra o caminho completo do painel ativo, sem alterar a pasta."},
-        {"Conferir copias",
+        {"Conferir cópias no SD",
          "Busca NROs conhecidos por leitura. Não exclui automaticamente as cópias encontradas."},
         {"Detalhes de tamanhos",
          "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
@@ -44,7 +67,6 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
         {"Inverter marcação", "Inverte a seleção visível sem alterar os arquivos."},
-        {"Manter ativo", "Volta à tela anterior mantendo o servidor FTP e seus clientes conectados."},
         {"Marcar somente arquivos",
          "Seleciona os arquivos visíveis e deixa as pastas desmarcadas. Nenhuma operação é executada."},
         {"Marcar somente pastas",
@@ -74,23 +96,16 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
         {"Sistema", "Consulte atualizações, versão, sessão e diagnósticos do aplicativo."},
         {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
-        {"Ajuda e atalhos", "Abre o guia dentro do aplicativo, com exemplos e botões realmente disponíveis."},
         {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
                  "recuperáveis são preservados."},
         {"Google Drive",
          "Acesse arquivos na nuvem e gerencie sua conta. Exige internet; a integração é experimental."},
         {"Servidor FTP", "Compartilha arquivos do microSD na rede Wi-Fi. Confira o endereço e use somente "
                          "uma rede confiável."},
-        {"FTP",
-         "Abra o servidor, veja sua atividade ou pare o serviço. O destino é escolhido pelo cliente FTP."},
         {"Downloads do Google Drive", "Veja somente downloads recuperáveis do Drive: continuar, cancelar ou "
                                       "examinar registros. Não reúne FTP ou uploads."},
-        {"Atividades e direções",
-         "Explica origem, destino e estado de cada serviço. Não cria uma fila unificada."},
         {"Fila local", "Prepara cópias e movimentos entre os painéis do microSD. É separada do Drive e não "
                        "persiste ao sair."},
-        {"Cópias e movimentos",
-         "Prepara cópias e movimentos entre pastas do microSD. Nada é transferido até executar a fila."},
         {"Verificar atualizações",
          "Consulta o canal escolhido pela internet. Apenas verifica: não instala nem muda de canal."},
         {"Canal de atualização",
@@ -104,8 +119,6 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Informações técnicas",
          "Mostra rede, HTTP, bytes e detalhes para diagnóstico. Nenhuma configuração é alterada."},
         {"Detalhes técnicos", "Mostra os códigos e caminhos completos desta operação para diagnóstico."},
-        {"Dados da sessão",
-         "Mostra versão, build, início, hora atual, fuso conhecido e identificador desta execução."},
         {"Verificar migração", "Confere a organização dos dados e tenta concluir uma migração pendente. "
                                "Originais e backups são preservados."},
         {"Migração e logs",
@@ -124,8 +137,6 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Manter atual", "Mantém o canal configurado e volta sem mudar a preferência."},
         {"Limpar favoritos",
          "Apaga somente a lista de referências, após confirmação. Nunca exclui arquivos ou pastas reais."},
-        {"Limpar o histórico",
-         "Apaga somente a lista de pastas recentes, após confirmação. Não exclui as pastas."},
         {"Limpar fila", "Descarta apenas as tarefas pendentes, após confirmação. Não apaga os arquivos de "
                         "origem ou destino."},
         {"Limpar",
@@ -147,7 +158,6 @@ inline std::string description(const std::string &title, const std::string &opti
                    "não ser recuperáveis."},
         {"Renomear",
          "Muda somente o nome do item selecionado. Um nome já existente não é substituído automaticamente."},
-        {"Criar pasta", "Cria uma pasta no painel ativo. Escolha um nome que ainda não exista nesse local."},
         {"Compactar", "Reúne os arquivos selecionados em um ZIP local. Os originais são preservados."},
         {"Extrair",
          "Abre o ZIP e grava seu conteúdo na pasta escolhida. Confira destino e eventuais conflitos."},
@@ -156,32 +166,18 @@ inline std::string description(const std::string &title, const std::string &opti
          "Mostra tamanho e dados da seleção. O cálculo de pastas pode demorar e pode ser cancelado."},
         {"Espaço ocupado",
          "Analisa arquivos e pastas locais para mostrar os maiores itens. Não exclui nada."},
-        {"Espaço do microSD",
-         "Mostra espaço livre e capacidade informados pelo cartão, sem alterar arquivos."},
-        {"Pasta atual", "Mostra o caminho completo do painel ativo, sem alterar a pasta."},
         {"Selecionar tudo",
          "Marca todos os itens visíveis do painel ativo. Ainda não copia, move nem apaga nada."},
         {"Desmarcar tudo", "Retira as marcas da seleção. Não altera arquivos."},
-        {"Seleção avançada",
+        {"Seleção múltipla",
          "Escolha grupos ou padrões de nomes. A seleção prepara ações, mas não altera arquivos por si só."},
-        {"Inverter seleção",
-         "Marca o que estava desmarcado e desmarca o que estava marcado, sem alterar arquivos."},
-        {"Por nome", "Organiza a lista pelo nome. Não renomeia arquivos."},
-        {"Por tamanho", "Organiza pelos tamanhos conhecidos. Itens sem tamanho confiável permanecem "
-                        "identificados como desconhecidos."},
-        {"Por data", "Organiza a lista pela data disponível. Não modifica datas dos arquivos."},
-        {"Inverter ordem", "Troca crescente e decrescente na lista. Não altera arquivos."},
-        {"Pesquisar", "Filtra a lista pelo nome. Os itens ocultos pelo filtro não são apagados."},
-        {"Limpar busca", "Remove somente o filtro e volta a mostrar a lista completa."},
-        {"Ordenar e",
+        {"Ordenar e buscar",
          "Escolha ordem e busca por nome para o painel ativo. Não altera o conteúdo dos arquivos."},
         {"Atualizar painéis", "Relê as duas pastas e limpa as marcações. Não cancela os serviços de rede."},
         {"Favoritos e histórico",
          "Gerencie referências de pastas favoritas e recentes. Não são cópias dos arquivos."},
         {"Alternar microSD",
          "Troca a origem do painel ativo entre microSD e Drive, mantendo o outro painel."},
-        {"Conectar",
-         "Abre a conexão do Google Drive. Pode exigir autorização no navegador, sem apagar arquivos."},
         {"Reconectar", "Tenta usar a autorização já salva. Erros transitórios não apagam sua conta."},
         {"Manter conectado",
          "Altera a preferência de reconexão do Drive ao abrir. A autorização existente é preservada."},
@@ -212,15 +208,10 @@ inline std::string description(const std::string &title, const std::string &opti
          "Inicia as tarefas locais na ordem mostrada. Confira origem e destino antes de executar."},
         {"Ver tarefas",
          "Mostra origem, destino, direção e tipo das tarefas locais. A fila permanece separada da rede."},
-        {"Tarefas pendentes", "Veja as cópias e movimentos locais preparados, sem executá-los."},
         {"Adicionar cópia", "Prepara uma cópia local para executar depois. Não altera os arquivos agora."},
-        {"Adicionar movimento",
-         "Prepara um movimento local. A origem só será retirada quando a tarefa for executada."},
         {"Voltar", "Retorna apenas ao nível anterior, mantendo o aplicativo aberto."},
-        {"OK", "Fecha esta informação e retorna à tela anterior."},
-        {"Caminho em", "Mostra o caminho real informado pelo carregador para este NRO."},
-        {"Conferir cópias", "Busca cópias do aplicativo no microSD somente por leitura. Não apaga arquivos."},
-        {"Versão e", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
+        {"Caminho do NRO em execução", "Mostra o caminho real informado pelo carregador para este NRO."},
+        {"Versão e diagnósticos", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
         {"Atualizações",
          "Verifique versões disponíveis e configure consultas. Instalação sempre depende de confirmação."},
     };
@@ -237,9 +228,7 @@ inline std::string description(const std::string &title, const std::string &opti
     if (title == "Downloads do Drive" || title == "Downloads do Google Drive")
         return "Abra os detalhes deste download do Drive. O progresso salvo será conferido antes de "
                "continuar.";
-    if (title == "Tarefas pendentes")
-        return "Confira origem e destino desta tarefa local. Voltar não executa a fila.";
-    if (title == "Copias do aplicativo")
+    if (title == "Cópias do aplicativo")
         return "Examina esta cópia por leitura e mostra versão, build e hash. Nenhum NRO é excluído.";
     if (title == "Ajuda e atalhos")
         return "Leia este capítulo do guia. B retorna à lista de assuntos; não modifica seus arquivos.";
@@ -257,7 +246,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
-         "Seleção avançada; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
+         "Seleção múltipla; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
          "atualização dos painéis e favoritos. Um filtro apenas esconde itens da lista; não os apaga. "
          "Atualizar painéis limpa as marcas.\nFavoritos e histórico guardam referências a pastas. Limpar "
          "essas listas nunca exclui as pastas reais."},
@@ -267,12 +256,14 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "local; movimento envolvendo Drive permanece bloqueado. Confira os caminhos mostrados.\nExcluir "
          "pede confirmação com Cancelar selecionado. No microSD a exclusão pode ser irreversível; no Drive "
          "os itens vão à lixeira. B solicita cancelamento somente nas operações que oferecem esse controle."},
-        {"ZIP: compactar e extrair",
+        {"ZIP e RAR: compactar e extrair",
          "Para compactar, selecione arquivos locais e escolha X > Compactar em ZIP. Os originais são "
          "preservados. ZIP não opera diretamente em arquivos do Drive.\nPara extrair, abra um ZIP com A ou "
          "use Extrair ZIP no menu. Escolha a pasta local de destino. Confira os avisos de nomes "
-         "existentes.\nArquivos com senha e formatos não suportados podem ser ignorados com diagnóstico. Não "
-         "é anunciada edição de ZIP nem suporte a senhas."},
+         "existentes. O progresso mostra bytes, porcentagem e tempo restante.\nRAR abre com A e aceita "
+         "senha (ASCII) quando o arquivo pede. ZIP com senha é detectado e os itens protegidos são "
+         "ignorados com aviso; 7z não é suportado.\nUm homebrew (.nro) aberto com A pode ser aberto na "
+         "hora ou instalado para aparecer no Sphaira."},
         {"FTP pelo Wi-Fi",
          "Abra Transferências > Servidor FTP ou use o menu rápido (−). Após autorizar, copie o endereço "
          "exibido para o cliente FTP do Android ou computador. Porta: 2121.\nO cliente FTP escolhe a pasta "
@@ -297,7 +288,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
          "contextuais. L/R: alternar painel.\n+: menu principal. −: menu rápido (Drive, FTP, Sair). ZL+Y: "
-         "seleção avançada. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
+         "seleção múltipla. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
          "confirmação."},

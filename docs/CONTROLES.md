@@ -1,4 +1,4 @@
-# Controles e navegação — 0.10.20 experimental
+# Controles e navegação — 0.11.0 (homologação)
 
 B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
@@ -9,18 +9,18 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 | Entrada | Ação |
 | --- | --- |
 | + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Sair do aplicativo. Não altera seleção. |
-| X | Somente ações contextuais. Sem foco/marcações, orientação “Selecione um arquivo ou pasta”. |
+| X | Menu único de ações: do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, Excluir por último) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes. |
 | − | Menu rápido: Drive, FTP e Sair. A saída pede confirmação; abrir/voltar não cancela a operação. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
 | Y | Marcar/desmarcar item e avançar foco, quando possível. |
-| ZL + Y | Seleção avançada: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Seleção avançada. |
+| ZL + Y | Seleção múltipla: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Seleção múltipla. |
 | ZL + X | Propriedades detalhadas do item ou da seleção. |
 | L ou R | Alternar painel ativo, preservando o contexto próprio de cada painel. |
 | ← / → | Ativar painel esquerdo / direito. |
 | ↑/↓ ou qualquer analógico vertical | Mover foco; manter pressionado repete após atraso. |
 | ZL / ZR isolados | Página acima / abaixo. |
 
-Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, L/R Painel, + Menu, − Rápido**. Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Arquivos e pastas → Alternar microSD / Google Drive neste painel**. Transferências → Google Drive e conta também oferece essa alternância.
+Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, L/R Painel, + Menu, − Rápido**. Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Arquivos e pastas → Alternar microSD / Google Drive neste painel** (primeiro item) ou **− → Google Drive**. B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
 
 ## Menus, Sobre e toque
 

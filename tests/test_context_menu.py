@@ -18,30 +18,31 @@ int main() {
 
     auto file = contextualCommands({true, 1, 0, false, false});
     assert(file.size() == 6);
+    // Ordem por frequência; Excluir (destrutivo) sempre por último.
     assert(file[0] == Command::Copy && file[1] == Command::Move);
-    assert(file[2] == Command::SelectAll && file[3] == Command::Delete);
-    assert(file[4] == Command::Rename && file[5] == Command::CompressZip);
+    assert(file[2] == Command::Rename && file[3] == Command::CompressZip);
+    assert(file[4] == Command::SelectAll && file[5] == Command::Delete);
 
     auto folder = contextualCommands({true, 1, 0, false, false});
-    assert(folder.back() == Command::CompressZip);
+    assert(folder[3] == Command::CompressZip && folder.back() == Command::Delete);
 
     auto oneZip = contextualCommands({true, 1, 0, true, false});
-    assert(oneZip.size() == 6 && oneZip.back() == Command::ExtractZip);
+    assert(oneZip.size() == 6 && oneZip[3] == Command::ExtractZip && oneZip.back() == Command::Delete);
 
     auto several = contextualCommands({true, 3, 3, false, false});
-    assert(several.size() == 5 && several[2] == Command::ClearAll);
-    assert(several[4] == Command::CompressZip);
-    assert(several[3] == Command::Delete);
+    assert(several.size() == 5 && several[3] == Command::ClearAll);
+    assert(several[2] == Command::CompressZip);
+    assert(several[4] == Command::Delete);
 
     auto zips = contextualCommands({true, 4, 4, true, false});
-    assert(zips.size() == 5 && zips.back() == Command::ExtractZip);
+    assert(zips.size() == 5 && zips[2] == Command::ExtractZip && zips.back() == Command::Delete);
 
     auto drive = contextualCommands({true, 1, 0, true, true});
-    assert(drive.size() == 4 && drive.back() == Command::Rename);
+    assert(drive.size() == 4 && drive[1] == Command::Rename && drive.back() == Command::Delete);
 
     auto markedWithCursor = contextualCommands({false, 2, 2, false, false});
     assert(markedWithCursor.size() == 5);
-    assert(markedWithCursor[2] == Command::ClearAll);
+    assert(markedWithCursor[3] == Command::ClearAll);
 }
 """
 
@@ -71,37 +72,25 @@ class ContextMenuTests(unittest.TestCase):
         self.assertIn("blitRgb24(112, 438", about)
         self.assertNotIn('"Ferramentas"', text)
         self.assertNotIn('"Configurações do atualizador"', text)
-        self.assertIn('{"Atualizações", "Versão e diagnósticos"}', text)
+        self.assertIn('{"Atualizações", "Versão e diagnósticos", "Migração e logs"}', text)
 
-    def test_menu_x_uses_distinct_root_options_for_empty_and_selected_contexts(self):
+    def test_menu_x_is_unified_item_and_folder_actions(self):
         text = (ROOT / "src/app/main.cpp").read_text(encoding="utf-8")
         actions = text.split("static void actionsMenu() {", 1)[1].split(
             "\nstatic void dispatch(", 1
         )[0]
-        # Sem seleção: ações da pasta e Selecionar tudo ficam na raiz.
+        # Menu único: ações do item (se houver seleção) + ações da pasta,
+        # sempre presentes — sem modo oculto que esconda Nova pasta/Ordenar.
         self.assertIn("const bool selectedMenu = state.selected > 0;", actions)
-        self.assertIn(
-            'std::vector<std::string> labels={"Nova pasta", "Ordenar e buscar"',
-            actions,
-        )
-        self.assertIn(
-            'if(selectedMenu) labels={"Propriedades do item / itens marcados"};',
-            actions,
-        )
-        self.assertIn(
-            'else if(!pane.items.empty()) labels.push_back("Selecionar tudo");',
-            actions,
-        )
-        # Com seleção: nenhuma ação geral da pasta pode capturar a escolha
-        # inicial, que pertence às Propriedades do item selecionado.
-        self.assertIn("if(!selectedMenu&&choice<5){", actions)
-        self.assertIn(
-            "const int indexChoice=!selectedMenu&&g_index.configured()?",
-            actions,
-        )
-        self.assertIn("if(state.marked &&", actions)
-        self.assertIn("commands.push_back(Cmd::ClearAll)", actions)
+        self.assertIn('"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual"',
+                      actions)
+        self.assertIn('"Propriedades do item / itens marcados"', actions)
+        self.assertIn('labels.push_back("Selecionar tudo")', actions)
+        self.assertIn("const size_t folderBase = labels.size();", actions)
+        self.assertIn("commands.insert(commands.end()-1, Cmd::ClearAll)", actions)
         self.assertIn("case C::Delete: doDelete(); break;", actions)
+        # propsMenu morto foi removido; nenhuma duplicidade com o menu global.
+        self.assertNotIn("propsMenu", text)
 
     def test_pix_matrix(self):
         header = (ROOT / "include/ui/pix_qr.h").read_text(encoding="utf-8")

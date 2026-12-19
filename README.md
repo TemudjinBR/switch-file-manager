@@ -62,10 +62,11 @@ Configurações, favoritos, logs e downloads ficam em
 | --- | --- |
 | A / B | Abrir item / voltar uma pasta (ou cancelar) |
 | Y | Marcar/desmarcar item |
-| X | Ações contextuais do item ou da seleção |
+| X | Ações do item/seleção e da pasta (um menu só) |
+| ZL + Y / ZL + X | Seleção múltipla / propriedades |
 | L / R | Alternar o painel ativo |
 | ZL / ZR | Página acima / abaixo |
-| + | Menu global (Arquivos, Transferências, Organização, Sistema, Sobre) |
+| + | Menu global (Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Sair) |
 | − | Menu rápido (Google Drive, FTP, Sair) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 

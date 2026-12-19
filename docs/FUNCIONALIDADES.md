@@ -48,9 +48,9 @@ As funções da aplicação mencionadas estão em [src/app/main.cpp](../src/app/
 
 **+** abre sempre Arquivos e pastas → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** confirma saída segura. [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
 
-Com um item local: Copiar → Mover → Selecionar tudo → Excluir → Renomear → Compactar em ZIP ou Extrair ZIP. Com vários: Desmarcar tudo e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Seleção avançada e propriedades permanecem em ZL+Y e ZL+X.
+Menu X único: ações do item/seleção seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo). Com um item local: Copiar → Mover → Renomear → Compactar em ZIP ou Extrair ZIP → Propriedades → Excluir (por último). Com vários: Desmarcar tudo antes de Excluir e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Seleção múltipla e propriedades permanecem em ZL+Y e ZL+X.
 
-Sistema mantém Atualizações e Versão e diagnósticos. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
+Sistema mantém Atualizações, Versão e diagnósticos e Migração e logs. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
 
 A alternância de armazenamento está em Arquivos e pastas e na conta Drive. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
 
@@ -93,7 +93,6 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 - Inverter a ordem.
 - Buscar por nome...
 - Limpar a busca.
-- Atualizar as listas.
 
 ### Fila de transferências
 
