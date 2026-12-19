@@ -63,7 +63,8 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Detalhes de tamanhos",
          "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
         {"Entrar com Google",
-         "Inicia a autorização da conta pelo navegador. Não compartilhe códigos ou credenciais em logs."},
+         "Modo simples: autorize pelo celular com o código/QR exibido. Modo completo: envie sua credencial "
+         "client_secret...json pela página local e cole de volta o endereço localhost. Senha só no Google."},
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
         {"Inverter marcação", "Inverte a seleção visível sem alterar os arquivos."},

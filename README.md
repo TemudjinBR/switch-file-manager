@@ -75,13 +75,39 @@ interno do aplicativo ("Ajuda e atalhos" na tela inicial).
 
 ## Google Drive
 
-O acesso ao Drive usa **credenciais OAuth do próprio usuário**: você cria um
-projeto no Google Cloud, baixa o arquivo `client_secret...json` e o envia ao
-console pela página local que o aplicativo abre no celular. Nenhuma credencial
-vem embutida no programa. O escopo solicitado é o acesso ao Drive
-(`auth/drive`), necessário para listar, baixar, enviar, renomear e mover para
-a lixeira; o token fica guardado apenas no seu cartão, em
-`switch/SwitchFileManager/config/`. Detalhes e limites em
+Dois modos de acesso:
+
+- **Modo simples** *(em implementação, ainda não nesta build)*: sem
+  criar projeto no Google Cloud — você autoriza pelo celular com o
+  código/QR exibido no Switch e o aplicativo acessa só a **pasta
+  própria dele** no seu Drive (escopo `drive.file`).
+- **Modo completo (avançado)** *(disponível agora)*: acessa todo o seu
+  Drive usando **a sua própria credencial OAuth** — nenhuma credencial
+  sua vem embutida nem passa pelo autor. Configuração única, de uns
+  10 minutos:
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie um
+   projeto, ative a **Google Drive API** e configure a tela de
+   permissão OAuth (tipo Externo), adicionando **o seu e-mail como
+   usuário de teste**.
+2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
+   **Aplicativo para computador** e baixe o arquivo
+   `client_secret...json`.
+3. No Switch, abra **− → Google Drive → Entrar com Google** e, no
+   celular no mesmo Wi-Fi, acesse o endereço local exibido
+   (`http://192.168.x.x:8080`) para enviar esse JSON ao console.
+4. Toque em **Entrar com o Google**, autorize no site oficial do Google
+   (senha só lá; "app não verificado" é esperado no seu projeto:
+   **Avançado → Acessar**) e, na página de erro `localhost` que aparece
+   depois — isso é normal —, copie o endereço completo e cole de volta
+   na página local.
+
+No modo completo a permissão pedida é o acesso ao Drive (`auth/drive`),
+necessária para listar, baixar, enviar, renomear e mover para a
+lixeira; a autorização fica guardada apenas no seu cartão, em
+`switch/SwitchFileManager/config/`. **Nunca compartilhe** o
+`client_secret...json` nem a URL de retorno. Comparação dos modos,
+passo a passo detalhado, segurança e solução de erros em
 [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
 
 ## FTP
