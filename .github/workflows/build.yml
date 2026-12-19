@@ -1,4 +1,4 @@
-name: SFM - CI segura 0.10.21
+name: SFM - CI segura
 
 on:
   push:
@@ -89,6 +89,17 @@ jobs:
           set -euo pipefail
           python3 tools/qa/release_preflight.py \
             --dist dist \
-            --report build/qa/PREFLIGHT_RELEASE_0.10.21.txt
+            --report "build/qa/PREFLIGHT_RELEASE_$(cat VERSION).txt"
+      - name: Guardar artefato de homologacao (repo privado, retencao curta)
+        uses: actions/upload-artifact@v7
+        with:
+          name: SFM-homologacao-${{ github.sha }}
+          path: |
+            dist/
+            build/qa/homologacao-privada/
+            build/qa/PREFLIGHT_RELEASE_*.txt
+            build/qa/RELATORIO_SFM.txt
+          if-no-files-found: error
+          retention-days: 14
 
-# Sem upload, Release, tag, merge ou push automatico.
+# Artefato apenas para homologacao do proprietario; sem Release, tag, merge ou push automatico.
