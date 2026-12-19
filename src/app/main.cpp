@@ -15,6 +15,7 @@
 #include "sfm_diag.h" // SFM_DIAG_0107
 #include "version.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1149,6 +1150,74 @@ static bool ensureDriveLogin(bool newAccount = false) {
     return ok;
 }
 
+
+// Login do modo simples: código de dispositivo confirmado no celular.
+static bool ensureDriveLoginSimple() {
+    if (!awaitDrivePreparation()) return false;
+    OperationScope operation;
+    g_cancel = false;
+    if (!gd::netInit()) {
+        message("Sem rede", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    if (gd::isLoggedIn() && gd::accountMode() == "simple") return true;
+    if (!gd::simpleModeAvailable()) {
+        message("Modo simples",
+                wrapText("O modo simples ainda aguarda a credencial do projeto nesta versão. "
+                         "Use o modo completo (credencial própria) por enquanto.", 48));
+        return false;
+    }
+    gd::DeviceLoginInfo info;
+    showBusy({"Google Drive", "Modo simples", "Gerando o código de entrada..."});
+    if (!gd::deviceLoginStart(info)) {
+        message("Modo simples", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    bool ok = false;
+    std::string lastErr;
+    const auto started = std::chrono::steady_clock::now();
+    for (;;) {
+        if (g_quit || g_session.menuPending) break;
+        if (!appletMainLoop()) { g_quit = true; break; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        const u64 keys = padGetButtonsDown(&pad);
+        if (keys & HidNpadButton_B) break;
+        int bw = 900, bh = 500, bx = (W - bw) / 2, by = (H - bh) / 2;
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
+        int r = gd::deviceLoginPoll();
+        if (r == 1) { ok = true; break; }
+        if (r == -1) { lastErr = gd::lastError(); break; }
+        const long elapsed = (long)std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - started).count();
+        const long remaining = std::max(0L, (long)info.expiresIn - elapsed);
+        drawMain();
+        fillRect(0, 0, W, H, Col{0, 0, 0, 190});
+        fillRound(bx, by, bw, bh, 20, C_PANEL);
+        drawText(fL, "Entrar no Google Drive (modo simples)", bx + 36, by + 26, C_TXT);
+        drawText(fM, "1. No celular, abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
+        fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
+        drawText(fL, info.verificationUrl, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
+        drawText(fM, "2. Digite este código e autorize com a sua conta Google:", bx + 36, by + 222, C_DIM, bw - 72);
+        fillRound(bx + 36, by + 260, bw - 72, 92, 14, C_PAN2);
+        drawText(fL, info.userCode, bx + bw / 2, by + 282, C_TXT, bw - 100, 2);
+        drawText(fS, "O aplicativo acessa só a pasta \"Switch File Manager\" do seu Drive. "
+                      "Senha só no site do Google, nunca aqui.",
+                 bx + 36, by + 368, C_DIM, bw - 72);
+        drawText(fS, "O código vale por " + std::to_string(remaining / 60) + " min " +
+                      std::to_string(remaining % 60) + " s. Aguardando confirmação...",
+                 bx + 36, by + 396, C_DIM, bw - 72);
+        fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
+        drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
+        present();
+    }
+    gd::deviceLoginStop();
+    if (!ok && !lastErr.empty())
+        message("Modo simples", wrapText(lastErr, 52));
+    return ok;
+}
+
 static void toggleDrive() {
     Pane& p = panes[active];
     p.filter.clear();
@@ -1163,7 +1232,15 @@ static void toggleDrive() {
     }
     if (!ensureDriveLogin()) return;
     Pane next = p;
-    next.drive = true; next.dstack.clear(); next.driveRootReference = "root";
+    next.drive = true; next.dstack.clear();
+    {
+        std::string rootRef;
+        if (!gd::ensureAppFolder(rootRef)) {
+            message("Google Drive", wrapText(gd::lastError(), 52));
+            return;
+        }
+        next.driveRootReference = rootRef;
+    }
     next.driveRootResolved = false; next.driveRootId.clear(); next.rootBoundaryLogged = false;
     next.setDrivePath(); next.cur = 0; next.scroll = 0;
     g_cancel = false;
@@ -1978,7 +2055,11 @@ static void resetDrivePanels() {
         p.path = "sdmc:/"; p.cur = 0; p.scroll = 0; p.reload();
     }
 }
-static void openFreshDrivePanel(const std::string& rootReference = "root") {
+static void openFreshDrivePanel(std::string rootReference = "") {
+    if (rootReference.empty() && !gd::ensureAppFolder(rootReference)) {
+        message("Google Drive", wrapText(gd::lastError(), 52));
+        return;
+    }
     Pane next = panes[active];
     next.drive = true; next.dstack.clear(); next.marks.clear(); next.items.clear(); next.filter.clear();
     next.driveRootReference = rootReference; next.driveRootResolved = false; next.driveRootId.clear();
@@ -2013,37 +2094,51 @@ static void cloudMenu() {
     if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
     restoreDriveForMenu();
+    enum class Act { Primary, Simple, Complete, BackToSd, Keep, Disconnect, Switch, Forget };
     for (;;) {
         const auto session = gd::sessionStatus();
-        // Uma ação por item, sem repetir rótulos: a ação principal muda com o
-        // estado da conta; itens de conta só aparecem se há conta salva.
-        std::vector<std::string> options = {
-            !session.readable ? "Verificar erro de armazenamento"
-                              : session.connected ? "Abrir o Google Drive neste painel"
-                              : session.saved ? "Reconectar conta salva"
-                                              : "Entrar com Google"};
+        const bool simple = gd::accountMode() == "simple";
+        // Uma ação por item, sem repetir rótulos. Sem conta, o modo simples
+        // vem primeiro (recomendado) e o completo fica como avançado.
+        std::vector<std::string> options;
+        std::vector<Act> actions;
+        auto add = [&](const std::string& label, Act act) {
+            options.push_back(label); actions.push_back(act);
+        };
+        if (!session.readable) {
+            add("Verificar erro de armazenamento", Act::Primary);
+        } else if (session.connected) {
+            add("Abrir o Google Drive neste painel", Act::Primary);
+        } else if (session.saved) {
+            add("Reconectar conta salva", Act::Primary);
+        } else {
+            add("Entrar (modo simples)", Act::Simple);
+            add("Modo completo (credencial própria)", Act::Complete);
+        }
         if (panes[active].drive)
-            options.push_back("Voltar este painel ao cartão SD");
-        options.push_back(std::string("Manter conectado: ") +
-                          (gd::keepConnected() ? "ativado" : "desativado"));
-        const int accountBase = int(options.size());
+            add("Voltar este painel ao cartão SD", Act::BackToSd);
+        add(std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
+            Act::Keep);
         if (session.saved || session.connected) {
-            options.push_back("Desconectar conta");
-            options.push_back("Trocar de conta");
-            options.push_back("Esquecer esta conta");
+            add("Desconectar conta", Act::Disconnect);
+            if (!simple) add("Entrar (modo simples)", Act::Simple);
+            add("Trocar de conta", Act::Switch);
+            add("Esquecer esta conta", Act::Forget);
         }
         std::string state = gd::connectionLabel();
+        if ((session.saved || session.connected))
+            state += simple ? " — modo simples (só a pasta do aplicativo)"
+                            : " — modo completo";
         if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
         int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
         if (r >= 0)
             level.selection(r);
-        if (r < 0) return;
-        if (r == 0) {
+        if (r < 0 || r >= (int)actions.size()) return;
+        switch (actions[r]) {
+        case Act::Primary:
             if (!session.readable) {
                 message("Conta preservada", "Não foi possível ler a conta no SD. Nenhuma nova autorização foi iniciada.\n" + gd::lastError());
-                continue;
-            }
-            if (session.connected) {
+            } else if (session.connected) {
                 if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
                 else openFreshDrivePanel();
                 return;
@@ -2052,21 +2147,41 @@ static void cloudMenu() {
                 showBusy({"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."});
                 if (gd::netInit() && gd::reconnectSavedLogin()) { openFreshDrivePanel(); return; }
                 message("Google Drive", gd::lastError());
-            } else if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
-        } else if (panes[active].drive && r == 1) { toggleDrive(); return; }
-        else if (r == accountBase - 1) {
+            }
+            break;
+        case Act::Simple:
+            if ((session.saved || session.connected) &&
+                modal("Entrar (modo simples)",
+                      wrapText("O modo simples acessa só a pasta \"Switch File Manager\" do seu "
+                               "Drive, sem criar projeto no Google Cloud. Ele substitui a conta "
+                               "atual neste aplicativo; cancelar mantém tudo como está.", 44),
+                      {"Cancelar", "Continuar"}) != 1)
+                break;
+            if (ensureDriveLoginSimple()) { resetDrivePanels(); openFreshDrivePanel(); return; }
+            break;
+        case Act::Complete:
+            if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
+            break;
+        case Act::BackToSd:
+            toggleDrive();
+            return;
+        case Act::Keep:
             if (!gd::setKeepConnected(!gd::keepConnected())) message("Google Drive", wrapText(gd::lastError(), 52));
-        } else if (r == accountBase) {
+            break;
+        case Act::Disconnect:
             if (modal("Desconectar conta", wrapText("Encerra a sessão e impede reconexão automática. Arquivos e autorização local são preservados.", 44), {"Cancelar", "Desconectar"}) == 1) logoutAll();
-        } else if (r == accountBase + 1) {
+            break;
+        case Act::Switch:
             if (modal("Trocar de conta", wrapText("As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.", 44), {"Cancelar", "Autorizar outra conta"}) == 1 && ensureDriveLogin(true)) {
                 resetDrivePanels(); openFreshDrivePanel(); return;
             }
-        } else if (r == accountBase + 2) {
+            break;
+        case Act::Forget:
             if (modal("Esquecer esta conta", wrapText("Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada.", 44), {"Cancelar", "Esquecer esta conta"}) == 1) {
                 bool ok = gd::forgetAccount(); resetDrivePanels();
                 message("Google Drive", ok ? "Conta esquecida neste aplicativo. Nenhuma revogação remota foi realizada." : wrapText(gd::lastError(), 52));
             }
+            break;
         }
     }
 }

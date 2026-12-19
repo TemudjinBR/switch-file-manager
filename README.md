@@ -77,11 +77,13 @@ interno do aplicativo ("Ajuda e atalhos" na tela inicial).
 
 Dois modos de acesso:
 
-- **Modo simples** *(em implementação, ainda não nesta build)*: sem
-  criar projeto no Google Cloud — você autoriza pelo celular com o
-  código/QR exibido no Switch e o aplicativo acessa só a **pasta
-  própria dele** no seu Drive (escopo `drive.file`).
-- **Modo completo (avançado)** *(disponível agora)*: acessa todo o seu
+- **Modo simples** *(recomendado)*: sem criar projeto no Google
+  Cloud — você autoriza pelo celular com o código exibido no Switch e
+  o aplicativo acessa só a **pasta própria dele** ("Switch File
+  Manager") no seu Drive (escopo `drive.file`). Atenção: só aparecem
+  os arquivos que o próprio aplicativo enviou; arquivos colocados
+  nessa pasta pelo site do Drive não ficam visíveis para ele.
+- **Modo completo (avançado)**: acessa todo o seu
   Drive usando **a sua própria credencial OAuth** — nenhuma credencial
   sua vem embutida nem passa pelo autor. Configuração única, de uns
   10 minutos:
@@ -93,7 +95,7 @@ Dois modos de acesso:
 2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
    **Aplicativo para computador** e baixe o arquivo
    `client_secret...json`.
-3. No Switch, abra **− → Google Drive → Entrar com Google** e, no
+3. No Switch, abra **− → Google Drive → Modo completo (credencial própria)** e, no
    celular no mesmo Wi-Fi, acesse o endereço local exibido
    (`http://192.168.x.x:8080`) para enviar esse JSON ao console.
 4. Toque em **Entrar com o Google**, autorize no site oficial do Google

@@ -12,6 +12,17 @@
 #include "network/socket_runtime.h"
 #include "security/oauth.h"
 #include "sfm_diag.h"
+#if defined(__has_include)
+#  if __has_include("drive_embedded.h")
+#    include "drive_embedded.h"
+#  endif
+#endif
+#ifndef SFM_DRIVE_EMBEDDED_ID
+#  define SFM_DRIVE_EMBEDDED_ID ""
+#endif
+#ifndef SFM_DRIVE_EMBEDDED_SECRET
+#  define SFM_DRIVE_EMBEDDED_SECRET ""
+#endif
 #include <set>
 #include <cctype>
 
@@ -41,6 +52,7 @@ namespace gd {
 int testPort = 0;
 std::string testDir = "/tmp/gdtest";
 int testLoginPort = 8080;
+std::string testEmbeddedId, testEmbeddedSecret;
 #endif
 
 static std::string g_err;
@@ -709,6 +721,7 @@ static const char* API_HOST = "www.googleapis.com";
 
 struct Creds {
     std::string id, secret, redirect;
+    std::string mode = "full"; // "full" (credencial do usuário) ou "simple" (embutida)
     bool ok = false;
 };
 static Creds g_creds;
@@ -717,6 +730,8 @@ static time_t g_expiry = 0;
 static bool g_loginConfirmed = false;
 struct Account {
     std::string key, client, refresh, legacyToken, name, permission;
+    std::string mode = "full"; // "simple" = drive.file + pasta do app
+    std::string folder;        // id da pasta do app (modo simples)
     std::set<std::string> purgeHashes;
     bool keep = true, enabled = false, forgotten = false;
 };
@@ -733,6 +748,7 @@ static PendingLogin g_pendingLogin;
 static bool g_changing = false;
 struct PreviousSession {
     Account account;
+    Creds creds;
     std::string access, refresh;
     time_t expiry = 0;
     bool confirmed = false;
@@ -740,8 +756,7 @@ struct PreviousSession {
 static PreviousSession g_previous;
 static std::string g_oauthState, g_codeVerifier;
 
-static bool loadCreds() {
-    if (g_creds.ok) return true;
+static bool loadFullCreds(Creds& out) {
     std::string txt;
     if (!readFile(persist::File::Credentials, txt)) return false;
     JV j;
@@ -753,15 +768,57 @@ static bool loadCreds() {
     }
     const JV* id = in->get("client_id");
     const JV* secret = in->get("client_secret");
-    g_creds.id = id && id->t == JV::Str ? id->s : "";
-    g_creds.secret = secret && secret->t == JV::Str ? secret->s : "";
-    g_creds.redirect = "http://localhost"; // compatibilidade com a credencial individual existente
-    g_creds.ok = !g_creds.id.empty() && !g_creds.secret.empty();
-    if (!g_creds.ok) {
+    out = Creds();
+    out.id = id && id->t == JV::Str ? id->s : "";
+    out.secret = secret && secret->t == JV::Str ? secret->s : "";
+    out.redirect = "http://localhost"; // compatibilidade com a credencial individual existente
+    out.mode = "full";
+    out.ok = !out.id.empty() && !out.secret.empty();
+    if (!out.ok) {
         persist::Error invalid; invalid.stage = "validar-credencial"; invalid.code = EINVAL;
         storageError("Credencial local incompleta; arquivo preservado", invalid);
     }
-    return g_creds.ok;
+    return out.ok;
+}
+
+static std::pair<std::string, std::string> embeddedCreds() {
+#ifdef HOST_TEST
+    if (!testEmbeddedId.empty() || !testEmbeddedSecret.empty())
+        return {testEmbeddedId, testEmbeddedSecret};
+#endif
+    return {SFM_DRIVE_EMBEDDED_ID, SFM_DRIVE_EMBEDDED_SECRET};
+}
+bool simpleModeAvailable() {
+    auto embedded = embeddedCreds();
+    return !embedded.first.empty() && !embedded.second.empty();
+}
+
+// Carrega a credencial do modo pedido em g_creds, invalidando o cache ao trocar.
+static bool loadCredsFor(const std::string& mode) {
+    if (g_creds.ok && g_creds.mode == mode) return true;
+    if (mode == "simple") {
+        auto embedded = embeddedCreds();
+        if (embedded.first.empty() || embedded.second.empty()) {
+            setErr("O modo simples ainda aguarda a credencial do projeto nesta versão. "
+                   "Use o modo completo (credencial própria) por enquanto.");
+            return false;
+        }
+        g_creds = Creds();
+        g_creds.id = embedded.first;
+        g_creds.secret = embedded.second;
+        g_creds.mode = "simple";
+        g_creds.ok = true;
+        return true;
+    }
+    Creds full;
+    if (!loadFullCreds(full)) return false;
+    g_creds = std::move(full);
+    return true;
+}
+static bool loadAccount(); // definido abaixo; o modo mora no registro da conta
+static bool loadCreds() {
+    if (!loadAccount()) return false;
+    return loadCredsFor(g_account.mode);
 }
 
 static std::string accountJson(const Account& value) {
@@ -771,6 +828,7 @@ static std::string accountJson(const Account& value) {
     return "{\"schema\":1,\"key\":\"" + jescape(value.key) + "\",\"client\":\"" + jescape(value.client) +
         "\",\"refresh\":\"" + jescape(value.refresh) + "\",\"legacy\":\"" + jescape(value.legacyToken) +
         "\",\"name\":\"" + jescape(value.name) + "\",\"permission\":\"" + jescape(value.permission) +
+        "\",\"mode\":\"" + jescape(value.mode) + "\",\"folder\":\"" + jescape(value.folder) +
         "\",\"keep\":" + (value.keep ? "true" : "false") + ",\"enabled\":" + (value.enabled ? "true" : "false") +
         ",\"forgotten\":" + (value.forgotten ? "true" : "false") + ",\"cleanup\":" + hashes + "}";
 }
@@ -785,6 +843,16 @@ static bool parseAccount(const std::string& text, Account& value) {
     }
     value.key = j.str("key"); value.client = j.str("client"); value.refresh = j.str("refresh");
     value.legacyToken = j.str("legacy"); value.name = j.str("name"); value.permission = j.str("permission");
+    value.mode = "full"; value.folder.clear();
+    if (const JV* mode = j.get("mode")) {
+        if (mode->t != JV::Str || (mode->s != "full" && mode->s != "simple")) return false;
+        value.mode = mode->s;
+    }
+    if (const JV* folder = j.get("folder")) {
+        if (folder->t != JV::Str || folder->s.size() > 512) return false;
+        for (unsigned char c : folder->s) if (!std::isalnum(c) && c != '-' && c != '_') return false;
+        value.folder = folder->s;
+    }
     value.purgeHashes.clear();
     if (const JV* hashes = j.get("cleanup")) {
         if (hashes->t != JV::Arr) return false;
@@ -811,7 +879,16 @@ static bool loadAccount() {
     if (error.code != ENOENT) { storageError("Falha ao ler estado da conta", error); return false; }
     Account legacy;
     if (!sfm::oauth::randomToken(legacy.key)) { setErr("Não foi possível gerar identificador seguro da sessão."); return false; }
-    legacy.client = g_creds.id;
+    // Sem registro de conta, o modo é o completo: validar a credencial
+    // existente antes do token legado preserva o diagnóstico histórico.
+    {
+        std::string credText;
+        if (readFile(persist::File::Credentials, credText)) {
+            Creds full;
+            if (!loadFullCreds(full)) return false;
+            legacy.client = full.id;
+        }
+    }
     std::string disabled;
     if (persist::load(configDir(), persist::File::LoginState, disabled, error)) {
         if (disabled != "0" && disabled != "1") return accountError("validar-estado-login", "Estado de conexão inválido");
@@ -847,7 +924,12 @@ static bool storeAccount(const Account& value) {
     return true;
 }
 
-bool hasCredentials() { return loadCreds(); }
+bool hasCredentials() {
+    if (g_creds.ok && g_creds.mode == "full") return true;
+    Creds full;
+    return loadFullCreds(full);
+}
+std::string accountMode() { return loadAccount() ? g_account.mode : std::string("full"); }
 bool isLoggedIn() { return !g_changing && g_loginConfirmed && !g_access.empty() && !g_refresh.empty(); }
 ConnectionState connectionState() { return g_connectionState; }
 std::string connectionLabel() {
@@ -871,7 +953,11 @@ bool setKeepConnected(bool keep) {
     g_account = std::move(next); return true;
 }
 bool autoLoginAvailable() {
-    if (!loadCreds() || !loadAccount()) return false;
+    if (!loadAccount()) return false;
+    if (!loadCredsFor(g_account.mode)) {
+        if (!isLoggedIn()) g_connectionState = ConnectionState::AuthorizationRequired;
+        return false;
+    }
     bool available = g_account.keep && g_account.enabled && !g_account.forgotten && !g_account.refresh.empty();
     if (!available && !isLoggedIn()) g_connectionState = !g_account.refresh.empty() && !g_account.forgotten ? ConnectionState::Disconnected : ConnectionState::AuthorizationRequired;
     return available;
@@ -908,6 +994,7 @@ bool forgetAccount() {
     if (!target.legacyToken.empty()) tokens.insert(target.legacyToken);
     Account forgotten = target;
     forgotten.refresh.clear(); forgotten.legacyToken.clear(); forgotten.enabled = false;
+    forgotten.folder.clear();
     forgotten.forgotten = true; forgotten.name.clear();
     // Primeiro bloquear restauração, inclusive do legado, antes de apagar qualquer cópia.
     if (!storeAccount(forgotten)) return false;
@@ -992,6 +1079,7 @@ static std::string apiErrorText(const std::string& body, int status) {
     return "Erro do servidor (HTTP " + std::to_string(status) + ").";
 }
 
+static bool finishTokenResponse(const std::string& body, bool renewing);
 static bool tokenRequest(const std::string& form, bool renewing) {
     clearError();
     if (!g_changing) g_loginConfirmed = false;
@@ -1018,7 +1106,14 @@ static bool tokenRequest(const std::string& form, bool renewing) {
         sfm_diag::write("DRIVE_AUTH", "etapa=resposta-google http=" + std::to_string(r.status));
         return false;
     }
-    if (!jparse(sk.s, j)) { setErr("Google: resposta de autorização inválida.", ErrorSource::Protocol); return false; }
+    return finishTokenResponse(sk.s, renewing);
+}
+
+// Resposta 200 do endpoint de token (código, refresh ou device code):
+// monta o candidato e só confirma após gravar e reler no cartão.
+static bool finishTokenResponse(const std::string& body, bool renewing) {
+    JV j;
+    if (!jparse(body, j)) { setErr("Google: resposta de autorização inválida.", ErrorSource::Protocol); return false; }
     PendingLogin candidate;
     const JV* access = j.get("access_token");
     const JV* refresh = j.get("refresh_token");
@@ -1029,6 +1124,8 @@ static bool tokenRequest(const std::string& form, bool renewing) {
     candidate.account = renewing ? g_account : Account{};
     candidate.account.keep = g_account.keep;
     candidate.account.client = g_creds.id;
+    candidate.account.mode = g_creds.mode;
+    if (!renewing) candidate.account.folder.clear();
     candidate.account.enabled = true;
     candidate.account.forgotten = false;
     if (candidate.account.key.empty() && !sfm::oauth::randomToken(candidate.account.key)) {
@@ -1067,7 +1164,7 @@ static bool tokenRequest(const std::string& form, bool renewing) {
 static bool refreshToken() {
     if (g_pendingLogin.valid) return persistPendingLogin();
     if (g_refresh.empty()) { setErr("Você não está conectado ao Google Drive."); return false; }
-    if (!loadCreds()) {
+    if (!loadAccount() || !loadCredsFor(g_account.mode)) {
         if (g_errorSource != ErrorSource::Storage) setErr("Credencial Google não configurada.");
         return false;
     }
@@ -1082,7 +1179,7 @@ static bool restoreLogin(bool explicitRequest) {
     if (g_pendingLogin.valid) return persistPendingLogin();
     if (g_changing) { setErr("Finalize ou cancele a troca de conta."); return false; }
     g_loginConfirmed = false;
-    if (!loadCreds() || !loadAccount()) return false;
+    if (!loadAccount() || !loadCredsFor(g_account.mode)) return false;
     if (g_account.forgotten || g_account.refresh.empty()) {
         g_connectionState = ConnectionState::AuthorizationRequired;
         setErr("Autorização necessária. Use Entrar com Google."); return false;
@@ -1111,7 +1208,7 @@ static bool ensureToken() {
 bool validateSavedSession() { return ensureToken(); }
 
 static bool exchangeCode(const std::string& code) {
-    if (!loadCreds()) {
+    if (!loadCredsFor("full")) {
         if (g_errorSource != ErrorSource::Storage) setErr("Credencial Google não configurada.");
         return false;
     }
@@ -1120,6 +1217,148 @@ static bool exchangeCode(const std::string& code) {
     if (!tokenRequest(f, false)) return false;
     if (g_refresh.empty()) { setErr("O Google não devolveu a permissão de acesso contínuo. Tente de novo."); return false; }
     return true;
+}
+
+
+// ----------------------------------------------------------------- modo simples (device code)
+// Fluxo oficial para aparelhos sem navegador: o Google aceita o escopo
+// drive.file (não sensível) neste fluxo. A credencial é a do projeto,
+// embutida na build; cada usuário autoriza a própria conta no celular.
+struct DeviceLogin {
+    std::string deviceCode; // nunca exibir nem registrar
+    int interval = 5;
+    std::chrono::steady_clock::time_point deadline{};
+    std::chrono::steady_clock::time_point nextPoll{};
+    bool active = false;
+};
+static DeviceLogin g_device;
+
+static bool postForm(const char* host, const std::string& path, const std::string& form,
+                     Resp& r, std::string& body) {
+    std::vector<std::string> h = {"Content-Type: application/x-www-form-urlencoded"};
+    BodySrc b;
+    b.data = (const uint8_t*)form.data(); b.len = form.size();
+    StrSink sk;
+    if (!httpRequest(apiTarget(host), host, "POST", path, h, &b, nullptr, r, sk)) return false;
+    body = sk.s;
+    return true;
+}
+
+bool deviceLoginStart(DeviceLoginInfo& info) {
+    clearError();
+    if (!simpleModeAvailable()) {
+        setErr("O modo simples ainda aguarda a credencial do projeto nesta versão. "
+               "Use o modo completo (credencial própria) por enquanto.");
+        return false;
+    }
+    if (!ensureConfigDir() || !loadAccount()) return false;
+    g_previous = {g_account, g_creds, g_access, g_refresh, g_expiry, g_loginConfirmed};
+    if (!loadCredsFor("simple")) return false;
+    std::string form = "client_id=" + urlEncode(g_creds.id) +
+                       "&scope=" + urlEncode("https://www.googleapis.com/auth/drive.file");
+    Resp r; std::string body;
+    if (!postForm(TOKEN_HOST, "/device/code", form, r, body)) {
+        setErr("Rede: " + g_err, ErrorSource::Network);
+        g_creds = g_previous.creds;
+        return false;
+    }
+    JV j;
+    if (r.status != 200 || !jparse(body, j) || j.str("device_code").empty() ||
+        j.str("user_code").empty() || j.str("verification_url").empty()) {
+        setErr("Google: não foi possível gerar o código de entrada (HTTP " +
+               std::to_string(r.status) + "). Tente de novo em instantes.", ErrorSource::Google);
+        g_creds = g_previous.creds;
+        return false;
+    }
+    g_device = DeviceLogin();
+    g_device.deviceCode = j.str("device_code");
+    g_device.interval = std::max(1, atoi(j.str("interval").c_str()));
+    int expires = atoi(j.str("expires_in").c_str());
+    if (expires <= 0) expires = 1800;
+    const auto now = std::chrono::steady_clock::now();
+    g_device.deadline = now + std::chrono::seconds(expires);
+    g_device.nextPoll = now + std::chrono::seconds(g_device.interval);
+    g_device.active = true;
+    g_changing = true; g_pendingLogin = {};
+    g_connectionState = ConnectionState::AuthorizationRequired;
+    info.userCode = j.str("user_code");
+    info.verificationUrl = j.str("verification_url");
+    info.expiresIn = expires;
+    info.interval = g_device.interval;
+    sfm_diag::write("DRIVE_AUTH", "etapa=device-code-gerado");
+    return true;
+}
+
+int deviceLoginPoll() {
+    if (!g_device.active) return -1;
+    if (g_pendingLogin.valid) return persistPendingLogin() ? 1 : -1;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= g_device.deadline) {
+        setErr("O código expirou. Toque em Entrar (modo simples) para gerar outro.",
+               ErrorSource::Google);
+        return -1;
+    }
+    if (now < g_device.nextPoll) return 0;
+    std::string form = "client_id=" + urlEncode(g_creds.id) +
+                       "&client_secret=" + urlEncode(g_creds.secret) +
+                       "&device_code=" + urlEncode(g_device.deviceCode) +
+                       "&grant_type=" + urlEncode("urn:ietf:params:oauth:grant-type:device_code");
+    Resp r; std::string body;
+    if (!postForm(TOKEN_HOST, "/token", form, r, body)) {
+        // Falha de rede transitória: tenta de novo no próximo intervalo.
+        g_device.nextPoll = now + std::chrono::seconds(g_device.interval);
+        clearError();
+        return 0;
+    }
+    if (r.status == 200) {
+        if (!finishTokenResponse(body, false)) return -1;
+        g_device = DeviceLogin();
+        sfm_diag::write("DRIVE_AUTH", "etapa=device-login-confirmado");
+        return 1;
+    }
+    JV j;
+    std::string code = jparse(body, j) ? j.str("error") : std::string();
+    if (code == "authorization_pending") {
+        g_device.nextPoll = now + std::chrono::seconds(g_device.interval);
+        clearError();
+        return 0;
+    }
+    if (code == "slow_down") {
+        g_device.interval += 5;
+        g_device.nextPoll = now + std::chrono::seconds(g_device.interval);
+        clearError();
+        return 0;
+    }
+    if (code == "access_denied")
+        setErr("Você recusou o acesso no celular. Nada foi alterado.", ErrorSource::Google);
+    else if (code == "expired_token")
+        setErr("O código expirou. Toque em Entrar (modo simples) para gerar outro.",
+               ErrorSource::Google);
+    else if (code == "invalid_client")
+        setErr("Google: a credencial do projeto foi recusada. Use o modo completo "
+               "(credencial própria) e avise o autor.", ErrorSource::Google);
+    else
+        setErr("Google: autorização não concluída (HTTP " + std::to_string(r.status) +
+               "). Dados salvos preservados.", ErrorSource::Google);
+    sfm_diag::write("DRIVE_AUTH", "etapa=device-login-falha http=" + std::to_string(r.status));
+    return -1;
+}
+
+void deviceLoginStop() {
+    const bool wasActive = g_device.active;
+    g_device = DeviceLogin();
+    if (wasActive && g_changing) {
+        g_account = g_previous.account; g_creds = g_previous.creds;
+        g_access = g_previous.access; g_refresh = g_previous.refresh;
+        g_expiry = g_previous.expiry; g_loginConfirmed = g_previous.confirmed;
+        if (g_loginConfirmed) { clearError(); g_connectionState = ConnectionState::Connected; }
+        g_pendingLogin = {}; g_previous = {}; g_changing = false;
+    }
+}
+
+std::string driveRootReference() {
+    if (accountMode() == "simple" && !g_account.folder.empty()) return g_account.folder;
+    return "root";
 }
 
 // ----------------------------------------------------------------- chamadas à API
@@ -1235,7 +1474,8 @@ std::string downloadArea() {
 #endif
 }
 std::string downloadOwner() {
-    return sfm::oauth::challenge(g_creds.id + "\n" + (g_account.permission.empty() ? g_account.key : g_account.permission));
+    const std::string client = !g_creds.id.empty() ? g_creds.id : g_account.client;
+    return sfm::oauth::challenge(client + "\n" + (g_account.permission.empty() ? g_account.key : g_account.permission));
 }
 void downloadError(const downloads::Error& error) {
     std::string message = "etapa=" + error.stage + "; codigo=" + std::to_string(error.code) + ". " + error.message;
@@ -1365,7 +1605,8 @@ bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress
 }
 bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,
                       std::vector<downloads::Issue> *issues) {
-    if (!loadCreds() || !loadAccount()) return false;
+    if (!loadAccount()) return false;
+    if (!loadCredsFor(g_account.mode) && g_creds.id.empty()) g_creds.id = g_account.client;
     const auto now = std::chrono::steady_clock::now();
     const std::string owner = downloadOwner() + "|" + downloadArea();
     if (pendingCache.owner == owner && now < pendingCache.until) {
@@ -1411,6 +1652,54 @@ bool createFolder(const std::string& parentId, const std::string& name, std::str
     if (!apiJson("POST", "/drive/v3/files?fields=id&supportsAllDrives=true", body, j)) return false;
     newId = j.str("id");
     if (newId.empty()) { setErr("Resposta inválida ao criar a pasta."); return false; }
+    return true;
+}
+
+bool ensureAppFolder(std::string& folderId) {
+    if (!loadAccount()) return false;
+    if (g_account.mode != "simple") { folderId = "root"; return true; }
+    if (!ensureToken()) return false;
+    // Pasta já conhecida: valida; se sumiu/foi para a lixeira, redescobre abaixo.
+    if (!g_account.folder.empty()) {
+        Item known;
+        if (resolveFolderIdentity(g_account.folder, known)) { folderId = known.id; return true; }
+        clearError();
+    }
+    // Redescobre a pasta criada pelo app (sob drive.file só ela é visível).
+    std::string q = "name='Switch File Manager' and "
+                    "mimeType='application/vnd.google-apps.folder' and trashed=false";
+    std::string path = "/drive/v3/files?q=" + urlEncode(q) +
+                       "&fields=" + urlEncode("files(id,name,mimeType,createdTime)") +
+                       "&orderBy=createdTime&pageSize=100";
+    JV j;
+    std::string found;
+    if (apiJson("GET", path, "", j)) {
+        const JV* files = j.get("files");
+        if (files && files->t == JV::Arr) {
+            for (const auto& f : files->a) {
+                if (f.t == JV::Obj && validFolderId(f.str("id")) &&
+                    f.str("mimeType") == "application/vnd.google-apps.folder") {
+                    found = f.str("id");
+                    break; // mais antiga primeiro (orderBy=createdTime)
+                }
+            }
+        }
+    } else {
+        return false;
+    }
+    if (found.empty() && !createFolder("root", "Switch File Manager", found)) return false;
+    if (g_account.folder != found) {
+        Account next = g_account;
+        next.folder = found;
+        if (storeAccount(next)) g_account = std::move(next);
+        else {
+            // Login não é desfeito por falha ao guardar a pasta; tenta de novo depois.
+            g_account.folder = found;
+            sfm_diag::write("DRIVE_AUTH", "etapa=pasta-app-nao-persistida");
+            clearError();
+        }
+    }
+    folderId = found;
     return true;
 }
 
@@ -1569,8 +1858,10 @@ bool loginServerStart(std::string& urlForUser) {
     ); return true; }
     clearError();
     if (!ensureConfigDir()) return false;
-    loadCreds();
     if (!loadAccount()) return false;
+    g_previous = {g_account, g_creds, g_access, g_refresh, g_expiry, g_loginConfirmed};
+    loadCredsFor("full"); // pode faltar: a página pede o JSON da credencial
+    if (!g_creds.ok || g_creds.mode != "full") g_creds = Creds();
     if (!sfm::oauth::randomToken(g_oauthState) || !sfm::oauth::randomToken(g_codeVerifier)) {
         setErr("Não foi possível preparar autorização segura."); return false;
     }
@@ -1606,7 +1897,6 @@ bool loginServerStart(std::string& urlForUser) {
 #endif
     g_ipText = inet_ntoa(ia);
     urlForUser = "http://" + g_ipText + ":" + std::to_string(port);
-    g_previous = {g_account, g_access, g_refresh, g_expiry, g_loginConfirmed};
     g_changing = true; g_pendingLogin = {};
     g_connectionState = ConnectionState::AuthorizationRequired;
     return true;
@@ -1615,7 +1905,8 @@ bool loginServerStart(std::string& urlForUser) {
 void loginServerStop() {
     if (g_srv >= 0) { close(g_srv); g_srv = -1; }
     if (g_changing) {
-        g_account = g_previous.account; g_access = g_previous.access; g_refresh = g_previous.refresh;
+        g_account = g_previous.account; g_creds = g_previous.creds;
+        g_access = g_previous.access; g_refresh = g_previous.refresh;
         g_expiry = g_previous.expiry; g_loginConfirmed = g_previous.confirmed;
         if (g_loginConfirmed) { clearError(); g_connectionState = ConnectionState::Connected; }
         g_pendingLogin = {}; g_previous = {}; g_changing = false;
@@ -1728,7 +2019,7 @@ int loginServerPoll() {
             } else {
                 g_creds = Creds();
                 g_pendingLogin = {};
-                if (loadCreds()) sendHtml(c, 200, pageMain("Credencial salva! Agora faça o passo 1 e o passo 2."));
+                if (loadCredsFor("full")) sendHtml(c, 200, pageMain("Credencial salva! Agora faça o passo 1 e o passo 2."));
                 else { sendHtml(c, 400, pageMain("SD: a credencial gravada não passou na releitura.")); result = -1; }
             }
         }

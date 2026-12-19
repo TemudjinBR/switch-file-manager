@@ -57,6 +57,29 @@ bool autoLoginAvailable();
 bool forgetAccount(); // somente após confirmação explícita na UI; não revoga no Google
 bool logout();           // bloqueia login automático, preservando token/credencial
 
+// ---- modo simples (drive.file, credencial do projeto embutida, código de dispositivo)
+// true quando a build traz a credencial embutida do projeto.
+bool simpleModeAvailable();
+// "simple" ou "full" para a conta salva/atual (ausente = "full").
+std::string accountMode();
+struct DeviceLoginInfo {
+    std::string userCode;        // código curto para digitar no celular
+    std::string verificationUrl; // endereço para abrir no celular
+    int expiresIn = 0;           // segundos até o código expirar
+    int interval = 5;            // segundos mínimos entre consultas
+};
+// Inicia o login simples; false com lastError() acionável (ex.: credencial embutida vazia).
+bool deviceLoginStart(DeviceLoginInfo& info);
+// 0 = aguardando confirmação, 1 = login concluído, -1 = erro final (lastError()).
+// Respeita internamente o intervalo pedido pelo Google; pode ser chamado a cada frame.
+int deviceLoginPoll();
+void deviceLoginStop();
+// Referência da raiz do painel: "root" no modo completo; pasta do app no simples.
+std::string driveRootReference();
+// Garante (localiza ou cria) a pasta "Switch File Manager" no modo simples e
+// devolve seu id. No modo completo devolve "root".
+bool ensureAppFolder(std::string& folderId);
+
 // Servidor local (porta 8080) onde o usuário cola os dados pelo navegador do celular.
 bool loginServerStart(std::string& urlForUser);
 // 0 = aguardando, 1 = login concluído, -1 = erro (veja lastError(); o servidor continua ativo)
@@ -80,6 +103,7 @@ bool trashItem(const std::string& id);
 extern int testPort;           // porta do servidor de teste
 extern std::string testDir;    // pasta que substitui sdmc:/switch/switch-manager
 extern int testLoginPort;
+extern std::string testEmbeddedId, testEmbeddedSecret; // credencial embutida fictícia
 #endif
 
 }  // namespace gd

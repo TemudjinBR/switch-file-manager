@@ -24,6 +24,39 @@ int main(int argc, char** argv) {
         }
     }
     gd::persist::testFaults(std::move(faults));
+    for (int i = 4; i < argc; ++i) {
+        std::string value = argv[i];
+        if (value.compare(0, 11, "--embedded=") == 0) {
+            value = value.substr(11);
+            auto colon = value.find(':');
+            gd::testEmbeddedId = value.substr(0, colon);
+            gd::testEmbeddedSecret = colon == std::string::npos ? "" : value.substr(colon + 1);
+        }
+    }
+    if (command == "simple-available") {
+        std::cout << "available=" << gd::simpleModeAvailable() << " mode=" << gd::accountMode() << '\n';
+        return 0;
+    }
+    if (command == "device") {
+        gd::DeviceLoginInfo info;
+        if (!gd::deviceLoginStart(info)) {
+            std::cerr << gd::lastError();
+            std::cout << "device=0\n";
+            return 1;
+        }
+        std::cout << "user_code=" << info.userCode << " url=" << info.verificationUrl
+                  << " interval=" << info.interval << " expires=" << info.expiresIn << '\n';
+        int result = 0;
+        for (int i = 0; i < 3000 && result == 0; ++i) {
+            result = gd::deviceLoginPoll();
+            if (result == 0) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        std::cout << "device=" << result << " logged=" << gd::isLoggedIn()
+                  << " mode=" << gd::accountMode() << '\n';
+        if (result != 1) std::cerr << gd::lastError();
+        gd::deviceLoginStop();
+        return result == 1 ? 0 : 1;
+    }
     if (command == "logout" || command == "forget" || command == "keep-on" || command == "keep-off") {
         bool ok = command == "logout" ? gd::logout() : command == "forget" ? gd::forgetAccount() : gd::setKeepConnected(command == "keep-on");
         if (!ok) std::cerr << gd::lastError();
@@ -73,6 +106,20 @@ int main(int argc, char** argv) {
         ok = gd::downloadFile(item, argv[4], nullptr);
     } else if (command == "upload" && argc >= 5) {
         ok = gd::uploadFile(argv[4], "root", "upload.bin", nullptr);
+    } else if (command == "app-folder") {
+        std::string folder;
+        ok = gd::ensureAppFolder(folder);
+        std::cout << "folder=" << folder << " mode=" << gd::accountMode() << '\n';
+        if (ok) {
+            std::vector<gd::Item> items;
+            ok = gd::listFolder(folder, items);
+            for (const auto &item : items)
+                std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+        }
+    } else if (command == "upload-app" && argc >= 5) {
+        std::string folder;
+        ok = gd::ensureAppFolder(folder) && gd::uploadFile(argv[4], folder, "upload.bin", nullptr);
+        std::cout << "folder=" << folder << '\n';
     }
     if (!ok) {
         std::cerr << gd::lastError();

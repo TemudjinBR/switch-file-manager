@@ -62,8 +62,15 @@ inline std::string description(const std::string &title, const std::string &opti
          "Busca NROs conhecidos por leitura. Não exclui automaticamente as cópias encontradas."},
         {"Detalhes de tamanhos",
          "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
+        {"Entrar (modo simples)",
+         "Autoriza pelo celular com o código exibido no Switch, sem criar projeto no Google "
+         "Cloud. Acessa só a pasta do aplicativo no seu Drive; arquivos colocados nela pelo "
+         "site do Drive não aparecem aqui."},
+        {"Modo completo (credencial própria)",
+         "Acessa todo o seu Drive usando a sua própria credencial OAuth, criada no Google "
+         "Cloud. É o caminho avançado; o passo a passo está na documentação do projeto."},
         {"Entrar com Google",
-         "Modo simples: autorize pelo celular com o código/QR exibido. Modo completo: envie sua credencial "
+         "Modo simples: autorize pelo celular com o código exibido. Modo completo: envie sua credencial "
          "client_secret...json pela página local e cole de volta o endereço localhost. Senha só no Google."},
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},

@@ -127,7 +127,8 @@ Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e I
 
 ### Google Drive e conta
 
-- Entrar com Google: autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo.
+- Entrar (modo simples): código de dispositivo confirmado no celular, escopo `drive.file`, só a pasta "Switch File Manager" criada pelo aplicativo; sem projeto no Google Cloud para o usuário.
+- Modo completo (credencial própria): autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo; acessa todo o Drive.
 - Reconectar conta salva: usa refresh token local, inclusive após desconectar ou desativar restauração automática.
 - Manter conectado: ativado/desativado, persistido; controla restauração na próxima abertura.
 - Abrir o Google Drive neste painel **ou** Voltar este painel ao cartão SD, conforme estado.

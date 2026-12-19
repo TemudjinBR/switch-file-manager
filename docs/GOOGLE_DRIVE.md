@@ -7,33 +7,40 @@ Existem **dois modos** de acesso ao Google Drive:
 | Para quem | Maioria das pessoas | Quem quer o Drive inteiro no console |
 | O que acessa | Só a pasta própria do aplicativo no seu Drive (escopo `drive.file`) | Todo o seu Drive (escopo `auth/drive`) |
 | Precisa criar projeto no Google Cloud? | Não — usa a credencial do projeto do aplicativo | Sim — usa a sua própria credencial |
-| Como autoriza | Código/QR exibido no Switch, confirmado no celular | Página local no celular + retorno manual da URL |
+| Como autoriza | Código exibido no Switch, confirmado no celular | Página local no celular + retorno manual da URL |
 
-> **Estado atual:** o **modo completo** é o que está implementado e
-> homologado nesta versão. O **modo simples está em implementação** e
-> ainda não está disponível nesta build — a seção dele abaixo descreve
-> como vai funcionar, para você já saber o que esperar. Não tente
-> segui-la até ela aparecer no menu do aplicativo.
+> **Estado atual:** os dois modos estão implementados. O modo simples
+> depende da credencial do projeto embutida na build; se ela não
+> estiver presente, o aplicativo avisa na tela e o modo completo
+> continua funcionando normalmente.
 
-## Modo simples (em implementação)
+## Modo simples (recomendado)
 
-Quando estiver disponível, conectar vai ser assim:
-
-1. No Switch, abra **− → Google Drive → Entrar com Google (modo
-   simples)**.
-2. O aplicativo mostra um **código e um QR**. Aponte a câmera do celular
-   para o QR (ou abra o endereço exibido e digite o código).
-3. No celular, entre na sua conta Google e permita o acesso. A senha é
-   digitada somente no site oficial do Google.
-4. Pronto: o Switch abre a **pasta própria do aplicativo** no seu Drive.
-   Coloque nela, pelo celular ou computador, os arquivos que quer baixar
-   no console; o que o aplicativo enviar também fica nessa pasta. Ele
-   não enxerga o resto do seu Drive — é de propósito, para a permissão
-   ser a menor possível.
+1. No Switch, abra **− → Google Drive → Entrar (modo simples)**.
+2. O aplicativo mostra um **endereço e um código**. No celular, abra o
+   endereço (ex.: `google.com/device`) e digite o código exibido.
+3. Entre na sua conta Google (gratuita serve) e permita o acesso. A
+   senha é digitada somente no site oficial do Google, nunca no
+   aplicativo.
+4. Pronto: o Switch abre a **pasta própria do aplicativo**
+   ("Switch File Manager") no seu Drive. O que você enviar do console
+   fica nessa pasta e pode ser baixado de volta depois, inclusive em
+   outro aparelho com o mesmo aplicativo.
 
 Sem criar projeto, sem baixar JSON, sem colar URL de retorno.
 
-## Modo completo (avançado) — disponível agora
+**Limite importante, por desenho do Google:** a permissão do modo
+simples (`drive.file`, a menor possível) só enxerga arquivos criados
+pelo próprio aplicativo. Arquivos que você colocar manualmente nessa
+pasta pelo site ou aplicativo do Drive **não aparecem** no Switch, e o
+aplicativo não navega o resto do seu Drive. Para baixar arquivos que
+já estão no seu Drive, use o modo completo abaixo (ou o FTP).
+
+Trocar de modo substitui a conta conectada neste aplicativo; cancelar
+no meio do caminho mantém a conta anterior. Downloads pendentes de um
+modo não aparecem no outro.
+
+## Modo completo (avançado)
 
 O modo completo usa a **sua própria conta** e a **sua própria
 credencial OAuth**, criada de graça no Google Cloud, e acessa todo o
@@ -85,7 +92,7 @@ Faça no celular ou no computador, com a conta Google que você vai usar:
 ## Modo completo, parte 2 — Conectar no Switch
 
 1. No Switch, abra **− → Google Drive** (ou **+ Menu → Transferências →
-   Google Drive**) e escolha **Entrar com Google**.
+   Google Drive**) e escolha **Modo completo (credencial própria)**.
 2. O aplicativo mostra um endereço local, no formato
    `http://192.168.x.x:8080`. No celular, conectado ao **mesmo Wi-Fi**,
    abra esse endereço no navegador.
@@ -138,8 +145,8 @@ enviou. Nada é enviado para o autor do aplicativo nem para terceiros.
 | "Acesso bloqueado" / erro 403 ao autorizar | Você não se adicionou como **usuário de teste** (parte 1, passo 5) ou entrou com outra conta. Adicione o e-mail certo e tente de novo. |
 | "App não verificado" | Esperado em projeto pessoal. **Avançado → Acessar** (parte 2, passo 4). |
 | Página de erro `localhost` após permitir | Normal. Copie o endereço completo e cole no Passo 2 da página local. |
-| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Entrar com Google** e autorize de novo, colando a URL da tentativa atual. |
-| Autorização expirada / `invalid_grant` | O Google invalidou a autorização (troca de senha, revogação, muito tempo sem uso, projeto em teste por mais de 7 dias sem uso). Use **Reconectar conta salva**; se não resolver, **Entrar com Google** de novo. Seus arquivos e downloads parciais são preservados. |
+| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Modo completo (credencial própria)** e autorize de novo, colando a URL da tentativa atual. |
+| Autorização expirada / `invalid_grant` | O Google invalidou a autorização (troca de senha, revogação, muito tempo sem uso, projeto em teste por mais de 7 dias sem uso). Use **Reconectar conta salva**; se não resolver, entre de novo pelo modo que você usa. Seus arquivos e downloads parciais são preservados. |
 | "Esse arquivo não parece ser a credencial" | Você selecionou o JSON errado. Use o `client_secret...json` da credencial tipo **Aplicativo para computador**. |
 | A página local não abre no celular | Confira se Switch e celular estão no mesmo Wi-Fi, se o endereço foi digitado completo (com `:8080`) e se o aplicativo continua na tela de login. Redes de visitante/hotel costumam isolar os aparelhos. |
 | "A porta 8080 já está em uso" | Feche e reabra o aplicativo; se persistir, reinicie o console. |
@@ -173,3 +180,40 @@ enviou. Nada é enviado para o autor do aplicativo nem para terceiros.
 - Histórico e contratos internos: [DOWNLOADS_DRIVE.md](DOWNLOADS_DRIVE.md),
   [GOOGLE_DRIVE_PERSISTENCIA.md](GOOGLE_DRIVE_PERSISTENCIA.md) e
   [PROBLEMAS_CONHECIDOS.md](PROBLEMAS_CONHECIDOS.md).
+
+## Para o mantenedor: credencial embutida do modo simples
+
+O modo simples usa um cliente OAuth do projeto, do tipo **TVs and
+Limited Input devices** (fluxo de código de dispositivo; é o único
+tipo aceito nesse fluxo, e ele aceita o escopo `drive.file`). Passo a
+passo único, feito pelo autor:
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie
+   um projeto do Switch File Manager (separado de qualquer projeto
+   pessoal) e ative a **Google Drive API**.
+2. Configure a tela de consentimento OAuth (tipo **Externo**): nome do
+   aplicativo, e-mail de suporte e, em **Acesso a dados**, declare
+   apenas o escopo `https://www.googleapis.com/auth/drive.file`.
+3. **Publique o aplicativo em produção** (status "Em produção"). Em
+   status de teste, só usuários de teste entram e a autorização expira
+   em 7 dias. Como `drive.file` é um escopo não sensível, publicar não
+   exige a verificação pesada nem impõe teto de 100 usuários; sem a
+   verificação de marca, a tela de consentimento apenas não mostra
+   nome/logo do aplicativo.
+4. Em **Credenciais → Criar credenciais → ID do cliente OAuth**,
+   escolha o tipo **TVs and Limited Input devices** e guarde o
+   `client_id` e o `client_secret` gerados.
+5. Injete os valores **somente na build**, por variáveis de ambiente
+   (secrets do CI): `SFM_DRIVE_CLIENT_ID` e `SFM_DRIVE_CLIENT_SECRET`.
+   `scripts/prepare.py` gera `build/generated/drive_embedded.h` a
+   partir delas; sem as variáveis, a build compila igual e o modo
+   simples apenas fica indisponível. Nunca versione os valores no
+   repositório.
+
+Como em todo aplicativo distribuído para aparelhos, o segredo embutido
+é extraível do binário e deve ser tratado como identificador público:
+ele não dá acesso à conta de ninguém (cada usuário autoriza a própria
+conta, só na pasta do aplicativo), mas pode ser abusado para
+impersonar a tela de consentimento ou consumir a quota do projeto.
+Monitore a quota; se o cliente for revogado, o modo completo continua
+funcionando para todos.
