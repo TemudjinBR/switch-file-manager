@@ -8,6 +8,11 @@ export PATH="$PATH:$DEVKITA64/bin:$DEVKITPRO/tools/bin"
 if curl -fsSL --retry 3 -o /tmp/unrarsrc-7.3.3.tar.gz https://www.rarlab.com/rar/unrarsrc-7.3.3.tar.gz; then
   if SFM_UNRAR_DIR="$(bash scripts/build_switch_unrar.sh /tmp/unrarsrc-7.3.3.tar.gz /tmp/sfm-unrar | sed -n 's/^SFM_UNRAR_DIR=//p')" && [ -n "$SFM_UNRAR_DIR" ]; then
     export SFM_UNRAR_DIR
+    # A identidade do build inclui o resumo da libunrar; propagar o caminho
+    # para os passos seguintes (pré-voo) recalcularem o mesmo esperado.
+    if [ -n "${GITHUB_ENV:-}" ]; then
+      echo "SFM_UNRAR_DIR=$SFM_UNRAR_DIR" >> "$GITHUB_ENV"
+    fi
     echo "RAR nativo habilitado: $SFM_UNRAR_DIR"
   else
     echo "AVISO: build da UnRAR falhou; compilando sem RAR" >&2

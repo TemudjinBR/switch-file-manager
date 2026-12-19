@@ -88,6 +88,14 @@ jobs:
         shell: bash
         run: bash scripts/ci_build.sh
       - name: Conferir pacote ZIP, dois NROs e manifesto sem publicar
+        # Mesmas variáveis da compilação: a identidade do build inclui o
+        # resumo da credencial embutida, então o pré-voo precisa recebê-las
+        # para calcular o esperado (os valores não são impressos).
+        env:
+          SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
+          SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}
+          SFM_DRIVE_PICKER_CLIENT_ID: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_ID }}
+          SFM_DRIVE_PICKER_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail

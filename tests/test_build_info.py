@@ -5,6 +5,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -58,6 +59,52 @@ class BuildInfoTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'test.nro';path.write_bytes(minimal_nro())
             with self.assertRaises(ValueError):validate(path,expected_build='v0.10.0-000000000000')
+
+    def test_embedded_credential_digest_must_match_validator_environment(self):
+        # Regressão CI 50521319943: compilação com os secrets SFM_DRIVE_*
+        # embute o resumo da credencial na identidade; o pré-voo, sem as
+        # variáveis, calculava outro esperado e rejeitava o próprio build.
+        fake = {
+            'SFM_DRIVE_CLIENT_ID': 'cliente-ficticio',
+            'SFM_DRIVE_CLIENT_SECRET': 'segredo-ficticio',
+            'SFM_DRIVE_PICKER_CLIENT_ID': 'picker-ficticio',
+            'SFM_DRIVE_PICKER_CLIENT_SECRET': 'picker-segredo-ficticio',
+        }
+        empty = {name: '' for name in fake}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.nro'
+            with mock.patch.dict(os.environ, fake):
+                os.environ.pop('SFM_UNRAR_DIR', None)
+                path.write_bytes(minimal_nro())
+                with_credential = build_identity()
+                self.assertEqual(
+                    validate(path, expected_build=with_credential)['build'],
+                    with_credential)
+            with mock.patch.dict(os.environ, empty):
+                os.environ.pop('SFM_UNRAR_DIR', None)
+                without_credential = build_identity()
+                # Sem secrets o comportamento é o de antes, e um build com
+                # credencial continua sendo rejeitado nesse ambiente.
+                self.assertNotEqual(without_credential, with_credential)
+                with self.assertRaises(ValueError):
+                    validate(path, expected_build=without_credential)
+                path.write_bytes(minimal_nro())
+                self.assertEqual(
+                    validate(path, expected_build=without_credential)['build'],
+                    without_credential)
+
+    def test_preflight_step_receives_same_secrets_as_build(self):
+        workflow = (ROOT / '.github/workflows/build.yml').read_text(
+            encoding='utf-8')
+        preflight = workflow.split(
+            'Conferir pacote ZIP, dois NROs e manifesto sem publicar', 1)[1]
+        for name in ('SFM_DRIVE_CLIENT_ID', 'SFM_DRIVE_CLIENT_SECRET',
+                     'SFM_DRIVE_PICKER_CLIENT_ID',
+                     'SFM_DRIVE_PICKER_CLIENT_SECRET'):
+            self.assertIn(f'{name}: ${{{{ secrets.{name} }}}}', preflight)
+        ci_build = (ROOT / 'scripts/ci_build.sh').read_text(encoding='utf-8')
+        self.assertIn('SFM_UNRAR_DIR=$SFM_UNRAR_DIR" >> "$GITHUB_ENV"',
+                      ci_build)
 
     def test_build_id_changes_for_sources_and_ignores_documentation(self):
         with tempfile.TemporaryDirectory() as directory:
