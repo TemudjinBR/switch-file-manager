@@ -30,7 +30,23 @@ enxerga:
 
 O aplicativo **não** navega pelo restante do seu Drive nesse modo. O
 login é confirmado por você no celular, na tela oficial do Google — a sua
-senha nunca é digitada no aplicativo nem passa pelo autor. Os tokens de
+senha nunca é digitada no aplicativo nem passa pelo autor.
+
+**Como funciona o Google Picker, passo a passo:** ao tocar em
+“Adicionar arquivos do meu Drive”, o próprio Switch sobe uma **página
+local** (servida pelo console, na sua rede) e mostra o endereço dela na
+tela. Você abre esse endereço no navegador do celular, **na mesma rede
+Wi-Fi**, e toca no botão que leva à **tela oficial do Google**, onde
+escolhe os arquivos. Depois da escolha, o Google redireciona para um
+endereço `localhost` que mostra erro no celular — isso é esperado: você
+copia esse endereço de retorno e **cola de volta manualmente** na página
+local. Em nenhum momento existe servidor do autor no caminho: a página
+local é servida pelo seu Switch, a escolha acontece no site do Google e
+os dados trafegam **diretamente entre o seu Switch e o Google**. O
+endereço de retorno colado contém um código de autorização de uso único;
+não o compartilhe com ninguém.
+
+Os tokens de
 acesso ficam guardados apenas no microSD, em
 `switch/SwitchFileManager/config/`, e são usados somente para falar
 diretamente com a API do Google Drive a partir do seu console.
@@ -108,9 +124,14 @@ ads**.
 - **Google Drive, simple mode:** the app requests only the
   `https://www.googleapis.com/auth/drive.file` scope. It can access only
   its own “Switch File Manager” folder (files it creates/uploads) and
-  files you explicitly pick through the official Google Picker. Sign-in
-  is confirmed by you on Google's own page; your password never enters
-  the app. Tokens are stored only on your microSD card.
+  files you explicitly pick through the official Google Picker. The
+  Picker flow runs through a local page served by your own Switch and
+  opened on your phone on the same Wi-Fi network; you pick files on
+  Google's official screen and paste the return address back manually.
+  There is no developer server involved — data flows directly between
+  your Switch and Google. Sign-in is confirmed by you on Google's own
+  page; your password never enters the app. Tokens are stored only on
+  your microSD card.
 - **Google Drive, full mode (advanced):** you use **your own OAuth
   credential** from your own Google Cloud project with the
   `https://www.googleapis.com/auth/drive` scope to browse your Drive.

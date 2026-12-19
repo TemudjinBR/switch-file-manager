@@ -22,7 +22,26 @@
 > apagar, mover e sobrescrever são reais. O projeto é homebrew, sem qualquer
 > vínculo com a Nintendo.
 
+## Instalação
+
+Requisitos: Nintendo Switch desbloqueado com Atmosphère e um launcher de
+homebrew (Homebrew Menu, Sphaira ou equivalente).
+
+1. Baixe `SwitchFileManager.nro` na página de
+   [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
+   e confira o SHA-256 publicado junto ao arquivo.
+2. Copie o `.nro` para `sdmc:/switch/SwitchFileManager/` no microSD
+   (ou extraia o ZIP de distribuição na raiz do cartão, se houver).
+3. Abra o **Switch File Manager** pelo seu launcher de homebrew.
+
+Configurações, favoritos, logs e downloads ficam em
+`sdmc:/switch/SwitchFileManager/` e são preservados entre atualizações.
+
 ## Funcionalidades
+
+**Resumo honesto:** ✅ ZIP sem senha (compactar e extrair) · ✅ RAR com e
+sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
+❌ instalação de jogos `.nsp`/`.xci`/`.nsz` (fora de escopo).
 
 | Recurso | Estado |
 | --- | --- |
@@ -40,21 +59,6 @@
 | Atualização pelo próprio app (canais estável/experimental) | Implementado, em homologação |
 | 7z e outros formatos compactados | **Não suportados** nesta versão |
 | Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
-
-## Instalação
-
-Requisitos: Nintendo Switch desbloqueado com Atmosphère e um launcher de
-homebrew (Homebrew Menu, Sphaira ou equivalente).
-
-1. Baixe `SwitchFileManager.nro` na página de
-   [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
-   e confira o SHA-256 publicado junto ao arquivo.
-2. Copie o `.nro` para `sdmc:/switch/SwitchFileManager/` no microSD
-   (ou extraia o ZIP de distribuição na raiz do cartão, se houver).
-3. Abra o **Switch File Manager** pelo seu launcher de homebrew.
-
-Configurações, favoritos, logs e downloads ficam em
-`sdmc:/switch/SwitchFileManager/` e são preservados entre atualizações.
 
 ## Controles
 
@@ -90,6 +94,27 @@ Dois modos de acesso:
   Drive usando **a sua própria credencial OAuth** — nenhuma credencial
   sua vem embutida nem passa pelo autor. Configuração única, de uns
   10 minutos:
+
+| | Modo simples | Modo completo |
+| --- | --- | --- |
+| Criar projeto no Google Cloud | Não | Sim (uma vez, ~10 min) |
+| Credencial usada | Do projeto, embutida no aplicativo | A sua própria |
+| O que enxerga no Drive | Pasta do aplicativo + arquivos escolhidos no Picker | Todo o seu Drive |
+| Permissão pedida | `drive.file` (não sensível) | `auth/drive` |
+| Login | Código exibido no Switch, confirmado no celular | Página local + retorno colado manualmente |
+| Indicado para | Maioria das pessoas | Quem quer navegar o Drive inteiro |
+
+> **Transparência sobre a credencial embutida:** o modo simples usa uma
+> credencial OAuth do projeto, embutida no binário publicado. Como em
+> qualquer aplicativo distribuído para aparelhos, essa credencial pode
+> ser extraída do binário e deve ser tratada como identificador público;
+> ela **não** dá acesso à conta de ninguém — cada pessoa autoriza a
+> própria conta, e o token fica só no cartão dela. O uso de todos os
+> usuários do modo simples conta para a **cota da API do projeto do
+> autor**: se a cota estourar ou a credencial for revogada pelo Google, o
+> modo simples pode parar de funcionar temporariamente ou de vez. Nesse
+> caso, o **modo completo continua funcionando**, porque usa a sua
+> própria credencial e a sua própria cota.
 
 1. No [Google Cloud Console](https://console.cloud.google.com/), crie um
    projeto, ative a **Google Drive API** e configure a tela de
@@ -133,6 +158,9 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
   integrado (existe prova isolada de bancada para RAR5); a proteção é
   detectada ao abrir o arquivo já no cartão.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.
+- **Retomada de download interrompido de arquivos grandes (acima de
+  2 GiB) não é garantida** nesta versão: se a conexão cair no meio de um
+  arquivo desse tamanho, pode ser necessário baixar do zero.
 - A fila de transferências é só em memória e some ao fechar o aplicativo.
 - Homologação física completa da 0.11.0 no Switch Lite está em andamento;
   testes automatizados não substituem o uso no console.
