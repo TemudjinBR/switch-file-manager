@@ -113,6 +113,9 @@ jobs:
             build/qa/PREFLIGHT_RELEASE_*.txt
             build/qa/RELATORIO_SFM.txt
           if-no-files-found: error
+          # Reexecucao do mesmo commit regenera o artefato em vez de
+          # falhar/conflitar com o anterior (que pode ter expirado).
+          overwrite: true
           retention-days: 14
 
 # Artefato apenas para homologacao do proprietario; sem Release, tag, merge ou push automatico.

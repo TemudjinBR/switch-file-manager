@@ -106,6 +106,16 @@ class BuildInfoTests(unittest.TestCase):
         self.assertIn('SFM_UNRAR_DIR=$SFM_UNRAR_DIR" >> "$GITHUB_ENV"',
                       ci_build)
 
+    def test_homologation_artifact_regenerates_on_rerun(self):
+        # Artefato de homologacao tem retencao curta (14 dias); reexecutar
+        # o mesmo commit deve regenera-lo (overwrite), nao falhar porque
+        # o anterior expirou/conflita.
+        workflow = (ROOT / '.github/workflows/build.yml').read_text(
+            encoding='utf-8')
+        upload = workflow.split('Guardar artefato de homologacao', 1)[1]
+        self.assertIn('overwrite: true', upload)
+        self.assertIn('retention-days: 14', upload)
+
     def test_official_build_requires_announced_features(self):
         ci_build = (ROOT / 'scripts/ci_build.sh').read_text(encoding='utf-8')
         self.assertIn('SFM_REQUIRE_FEATURES', ci_build)
