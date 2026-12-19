@@ -23,6 +23,12 @@
 #ifndef SFM_DRIVE_EMBEDDED_SECRET
 #  define SFM_DRIVE_EMBEDDED_SECRET ""
 #endif
+#ifndef SFM_DRIVE_PICKER_ID
+#  define SFM_DRIVE_PICKER_ID ""
+#endif
+#ifndef SFM_DRIVE_PICKER_SECRET
+#  define SFM_DRIVE_PICKER_SECRET ""
+#endif
 #include <set>
 #include <cctype>
 
@@ -53,6 +59,7 @@ int testPort = 0;
 std::string testDir = "/tmp/gdtest";
 int testLoginPort = 8080;
 std::string testEmbeddedId, testEmbeddedSecret;
+std::string testPickerId, testPickerSecret;
 #endif
 
 static std::string g_err;
@@ -732,6 +739,10 @@ struct Account {
     std::string key, client, refresh, legacyToken, name, permission;
     std::string mode = "full"; // "simple" = drive.file + pasta do app
     std::string folder;        // id da pasta do app (modo simples)
+    // Google Picker (modo simples): cliente Desktop do mesmo projeto e
+    // arquivos pré-existentes concedidos um a um (só ids/metadados).
+    std::string pickerClient, pickerRefresh;
+    std::vector<Item> picked;
     std::set<std::string> purgeHashes;
     bool keep = true, enabled = false, forgotten = false;
 };
@@ -792,6 +803,22 @@ bool simpleModeAvailable() {
     auto embedded = embeddedCreds();
     return !embedded.first.empty() && !embedded.second.empty();
 }
+static std::pair<std::string, std::string> pickerCreds() {
+#ifdef HOST_TEST
+    if (!testPickerId.empty() || !testPickerSecret.empty())
+        return {testPickerId, testPickerSecret};
+#endif
+    return {SFM_DRIVE_PICKER_ID, SFM_DRIVE_PICKER_SECRET};
+}
+bool pickerAvailable() {
+    auto picker = pickerCreds();
+    return !picker.first.empty() && !picker.second.empty();
+}
+static bool validDriveId(const std::string& id) {
+    if (id.empty() || id.size() > 512) return false;
+    for (unsigned char c : id) if (!std::isalnum(c) && c != '-' && c != '_') return false;
+    return true;
+}
 
 // Carrega a credencial do modo pedido em g_creds, invalidando o cache ao trocar.
 static bool loadCredsFor(const std::string& mode) {
@@ -822,6 +849,15 @@ static bool loadCreds() {
 }
 
 static std::string accountJson(const Account& value) {
+    std::string picked = "[";
+    for (size_t i = 0; i < value.picked.size(); ++i) {
+        const Item& it = value.picked[i];
+        if (i) picked += ",";
+        picked += "{\"id\":\"" + jescape(it.id) + "\",\"name\":\"" + jescape(it.name) +
+                  "\",\"mime\":\"" + jescape(it.mime) + "\",\"size\":" + std::to_string(it.size) +
+                  ",\"modified\":" + std::to_string(it.modified) + "}";
+    }
+    picked += "]";
     std::string hashes = "[";
     for (const auto& hash : value.purgeHashes) { if (hashes.size() > 1) hashes += ","; hashes += "\"" + jescape(hash) + "\""; }
     hashes += "]";
@@ -829,7 +865,10 @@ static std::string accountJson(const Account& value) {
         "\",\"refresh\":\"" + jescape(value.refresh) + "\",\"legacy\":\"" + jescape(value.legacyToken) +
         "\",\"name\":\"" + jescape(value.name) + "\",\"permission\":\"" + jescape(value.permission) +
         "\",\"mode\":\"" + jescape(value.mode) + "\",\"folder\":\"" + jescape(value.folder) +
-        "\",\"keep\":" + (value.keep ? "true" : "false") + ",\"enabled\":" + (value.enabled ? "true" : "false") +
+        "\",\"pickerClient\":\"" + jescape(value.pickerClient) +
+        "\",\"pickerRefresh\":\"" + jescape(value.pickerRefresh) +
+        "\",\"picked\":" + picked +
+        ",\"keep\":" + (value.keep ? "true" : "false") + ",\"enabled\":" + (value.enabled ? "true" : "false") +
         ",\"forgotten\":" + (value.forgotten ? "true" : "false") + ",\"cleanup\":" + hashes + "}";
 }
 static bool parseAccount(const std::string& text, Account& value) {
@@ -844,6 +883,7 @@ static bool parseAccount(const std::string& text, Account& value) {
     value.key = j.str("key"); value.client = j.str("client"); value.refresh = j.str("refresh");
     value.legacyToken = j.str("legacy"); value.name = j.str("name"); value.permission = j.str("permission");
     value.mode = "full"; value.folder.clear();
+    value.pickerClient.clear(); value.pickerRefresh.clear(); value.picked.clear();
     if (const JV* mode = j.get("mode")) {
         if (mode->t != JV::Str || (mode->s != "full" && mode->s != "simple")) return false;
         value.mode = mode->s;
@@ -852,6 +892,31 @@ static bool parseAccount(const std::string& text, Account& value) {
         if (folder->t != JV::Str || folder->s.size() > 512) return false;
         for (unsigned char c : folder->s) if (!std::isalnum(c) && c != '-' && c != '_') return false;
         value.folder = folder->s;
+    }
+    for (auto field : {"pickerClient", "pickerRefresh"}) {
+        if (const JV* v = j.get(field)) {
+            if (v->t != JV::Str) return false;
+            (field[6] == 'C' ? value.pickerClient : value.pickerRefresh) = v->s;
+        }
+    }
+    if (const JV* picked = j.get("picked")) {
+        if (picked->t != JV::Arr || picked->a.size() > 2000) return false;
+        std::set<std::string> seen;
+        for (const JV& f : picked->a) {
+            if (f.t != JV::Obj) return false;
+            Item it;
+            it.id = f.str("id"); it.name = f.str("name"); it.mime = f.str("mime");
+            if (!validDriveId(it.id) || it.name.empty() || it.name.size() > 1024 ||
+                it.mime.empty() || it.mime.size() > 256 || !seen.insert(it.id).second)
+                return false;
+            const JV* size = f.get("size");
+            const JV* modified = f.get("modified");
+            if (size && size->t == JV::Num && size->n >= 0) it.size = (uint64_t)size->n;
+            if (modified && modified->t == JV::Num) it.modified = (int64_t)modified->n;
+            it.dir = it.mime == "application/vnd.google-apps.folder";
+            it.gdoc = !it.dir && it.mime.compare(0, 28, "application/vnd.google-apps.") == 0;
+            value.picked.push_back(std::move(it));
+        }
     }
     value.purgeHashes.clear();
     if (const JV* hashes = j.get("cleanup")) {
@@ -991,10 +1056,12 @@ bool forgetAccount() {
     const Account target = g_account;
     std::set<std::string> tokens;
     if (!target.refresh.empty()) tokens.insert(target.refresh);
+    if (!target.pickerRefresh.empty()) tokens.insert(target.pickerRefresh);
     if (!target.legacyToken.empty()) tokens.insert(target.legacyToken);
     Account forgotten = target;
     forgotten.refresh.clear(); forgotten.legacyToken.clear(); forgotten.enabled = false;
-    forgotten.folder.clear();
+    forgotten.folder.clear(); forgotten.pickerClient.clear();
+    forgotten.pickerRefresh.clear(); forgotten.picked.clear();
     forgotten.forgotten = true; forgotten.name.clear();
     // Primeiro bloquear restauração, inclusive do legado, antes de apagar qualquer cópia.
     if (!storeAccount(forgotten)) return false;
@@ -1010,6 +1077,7 @@ bool forgetAccount() {
         if (parseAccount(text, value) && belongs(value)) {
             if (!value.refresh.empty()) tokens.insert(value.refresh);
             if (!value.legacyToken.empty()) tokens.insert(value.legacyToken);
+            if (!value.pickerRefresh.empty()) tokens.insert(value.pickerRefresh);
             forgotten.purgeHashes.insert(value.purgeHashes.begin(), value.purgeHashes.end());
         } else if (parseAccount(text, value)) {
             if (!value.refresh.empty()) otherHashes.insert(sfm::oauth::challenge(value.refresh));
@@ -1364,22 +1432,24 @@ std::string driveRootReference() {
 // ----------------------------------------------------------------- chamadas à API
 
 static bool apiCall(const std::string& method, const std::string& host, const std::string& path, const std::vector<std::string>& extra,
-                    const BodySrc* body, Progress* wp, Resp& r, Sink& sink, bool allowRetry = true) {
-    if (!ensureToken()) return false;
+                    const BodySrc* body, Progress* wp, Resp& r, Sink& sink, bool allowRetry = true,
+                    const std::string& bearer = "") {
+    if (bearer.empty() && !ensureToken()) return false;
     std::vector<std::string> h = extra;
-    h.push_back("Authorization: Bearer " + g_access);
+    h.push_back("Authorization: Bearer " + (bearer.empty() ? g_access : bearer));
     if (!httpRequest(apiTarget(host), host, method, path, h, body, wp, r, sink)) {
         if (g_err != "Cancelado.") setErr("Rede: " + g_err, ErrorSource::Network);
         return false;
     }
-    if (r.status == 401 && allowRetry) {
+    if (r.status == 401 && allowRetry && bearer.empty()) {
         g_expiry = 0;
         return apiCall(method, host, path, extra, body, wp, r, sink, false);
     }
     return true;
 }
 
-static bool apiJson(const std::string& method, const std::string& path, const std::string& jsonBody, JV& out) {
+static bool apiJson(const std::string& method, const std::string& path, const std::string& jsonBody, JV& out,
+                    const std::string& bearer = "") {
     std::vector<std::string> h;
     BodySrc b;
     BodySrc* bp = nullptr;
@@ -1391,7 +1461,7 @@ static bool apiJson(const std::string& method, const std::string& path, const st
     }
     Resp r;
     StrSink sk;
-    if (!apiCall(method, API_HOST, path, h, bp, nullptr, r, sk)) return false;
+    if (!apiCall(method, API_HOST, path, h, bp, nullptr, r, sk, true, bearer)) return false;
     if (r.status < 200 || r.status >= 300) { setErr(apiErrorText(sk.s, r.status)); return false; }
     out = JV();
     if (!sk.s.empty() && !jparse(sk.s, out)) { setErr("Resposta inválida do Drive."); return false; }
@@ -1423,6 +1493,101 @@ bool resolveFolderIdentity(const std::string& reference, Item& out) {
     out = std::move(value);
     return true;
 }
+// ----------------------------------------------------------------- Google Picker
+// O Picker exige fluxo web (redirect) e, portanto, um cliente Desktop do
+// mesmo projeto — diferente do cliente Limited Input do login por código.
+// A concessão é por arquivo e fica ligada a esse cliente: o token dele é
+// guardado à parte no cartão e usado só nos arquivos concedidos.
+static std::string g_pickerAccess;
+static time_t g_pickerExpiry = 0;
+
+static bool isPickedId(const std::string& id) {
+    for (const Item& it : g_account.picked) if (it.id == id) return true;
+    return false;
+}
+std::vector<Item> pickedItems() {
+    return loadAccount() ? g_account.picked : std::vector<Item>();
+}
+bool removePickedItem(const std::string& id) {
+    clearError();
+    if (!loadAccount()) return false;
+    Account next = g_account;
+    auto before = next.picked.size();
+    next.picked.erase(std::remove_if(next.picked.begin(), next.picked.end(),
+                                     [&](const Item& it) { return it.id == id; }),
+                      next.picked.end());
+    if (next.picked.size() == before) {
+        setErr("Esse arquivo não está na lista de adicionados.");
+        return false;
+    }
+    if (!storeAccount(next)) return false;
+    g_account = std::move(next);
+    sfm_diag::write("DRIVE_PICKER", "etapa=removido-da-lista-local");
+    return true;
+}
+
+// Renova (se preciso) o token do cliente Picker guardado no cartão.
+static bool ensurePickerToken() {
+    if (!g_pickerAccess.empty() && time(nullptr) < g_pickerExpiry - 90) return true;
+    if (!loadAccount()) return false;
+    auto picker = pickerCreds();
+    if (picker.first.empty() || picker.second.empty()) {
+        setErr("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão.");
+        return false;
+    }
+    if (g_account.pickerRefresh.empty() || g_account.pickerClient != picker.first) {
+        setErr("Use Adicionar arquivos do meu Drive para escolher os arquivos no celular.");
+        return false;
+    }
+    std::string form = "client_id=" + urlEncode(picker.first) +
+                       "&client_secret=" + urlEncode(picker.second) +
+                       "&refresh_token=" + urlEncode(g_account.pickerRefresh) +
+                       "&grant_type=refresh_token";
+    Resp r; std::string body;
+    if (!postForm(TOKEN_HOST, "/token", form, r, body)) {
+        setErr("Rede: " + g_err, ErrorSource::Network);
+        return false;
+    }
+    JV j;
+    if (r.status != 200 || !jparse(body, j) || j.str("access_token").empty()) {
+        setErr("Google: a autorização dos arquivos adicionados expirou. "
+               "Use Adicionar arquivos do meu Drive de novo.", ErrorSource::Google);
+        return false;
+    }
+    g_pickerAccess = j.str("access_token");
+    long seconds = atol(j.str("expires_in").c_str());
+    g_pickerExpiry = time(nullptr) + (seconds > 0 ? seconds : 3000);
+    std::string rotated = j.str("refresh_token");
+    if (!rotated.empty() && rotated != g_account.pickerRefresh) {
+        Account next = g_account;
+        next.pickerRefresh = rotated;
+        if (storeAccount(next)) g_account = std::move(next);
+        else clearError(); // token atual vale; tenta gravar na próxima renovação
+    }
+    return true;
+}
+
+static bool fetchPickedMetadata(const std::string& id, const std::string& bearer, Item& out) {
+    JV j;
+    if (!apiJson("GET", "/drive/v3/files/" + urlEncode(id) +
+                 "?fields=id,name,mimeType,size,modifiedTime,trashed&supportsAllDrives=true",
+                 "", j, bearer))
+        return false;
+    const auto *fid = j.get("id"), *name = j.get("name"), *mime = j.get("mimeType");
+    const JV* trashed = j.get("trashed");
+    if (!fid || fid->t != JV::Str || fid->s != id || !name || name->t != JV::Str ||
+        name->s.empty() || !mime || mime->t != JV::Str || mime->s.empty() ||
+        (trashed && trashed->t == JV::Bool && trashed->b))
+        return false;
+    out = Item();
+    out.id = id; out.name = name->s; out.mime = mime->s;
+    out.size = strtoull(j.str("size").c_str(), nullptr, 10);
+    out.modified = sfm::metadata::fileTime(j.str("modifiedTime"));
+    out.dir = out.mime == "application/vnd.google-apps.folder";
+    out.gdoc = !out.dir && out.mime.compare(0, 28, "application/vnd.google-apps.") == 0;
+    return true;
+}
+
 bool listFolder(const std::string& folderId, std::vector<Item>& out) {
     if (!validFolderId(folderId)) return listingError("validar-pasta");
     std::vector<Item> candidate;
@@ -1457,6 +1622,25 @@ bool listFolder(const std::string& folderId, std::vector<Item>& out) {
         pageToken = next ? next->s : std::string();
         if (!pageToken.empty() && !tokens.insert(pageToken).second) return listingError("pagina-repetida");
     } while (!pageToken.empty());
+    // Modo simples, raiz do painel: arquivos concedidos pelo Picker
+    // aparecem junto da pasta do app (metadados atualizados se possível;
+    // falha de rede mantém o que está guardado no cartão).
+    if (g_account.mode == "simple" && folderId == g_account.folder &&
+        !g_account.picked.empty()) {
+        const bool pickerReady = ensurePickerToken();
+        if (!pickerReady) clearError();
+        for (const Item& saved : g_account.picked) {
+            if (ids.count(saved.id)) continue;
+            Item item = saved;
+            if (pickerReady) {
+                Item fresh;
+                if (fetchPickedMetadata(saved.id, g_pickerAccess, fresh)) item = fresh;
+                else clearError();
+            }
+            ids.insert(item.id);
+            candidate.push_back(std::move(item));
+        }
+    }
     std::sort(candidate.begin(), candidate.end(), [](const Item& a, const Item& b) {
         if (a.dir != b.dir) return a.dir;
         return lowerStr(a.name) < lowerStr(b.name);
@@ -1492,12 +1676,13 @@ void downloadError(const downloads::Error& error) {
     if (error.kind == downloads::Kind::Protocol || error.kind == downloads::Kind::Authorization) g_connectionState = previous;
 }
 struct DriveDownloadTransport : downloads::Transport {
+    std::string bearer; // token do Picker quando o arquivo foi concedido por ele
     bool inspect(const std::string& id, downloads::Remote& remote, downloads::Error& error) override {
         // Recuperar somente uma autorizacao da transferencia ja iniciada, nunca abrir novo consentimento.
         if (!g_loginConfirmed && !g_refresh.empty() && !g_changing && g_errorSource == ErrorSource::Network) refreshToken();
         Resp response; StrSink body;
         std::string path = "/drive/v3/files/" + urlEncode(id) + "?fields=id,size,version,md5Checksum,modifiedTime&supportsAllDrives=true";
-        if (!apiCall("GET", API_HOST, path, {}, nullptr, nullptr, response, body)) {
+        if (!apiCall("GET", API_HOST, path, {}, nullptr, nullptr, response, body, true, bearer)) {
             error = {g_errorSource == ErrorSource::Network ? downloads::Kind::Network :
                      g_errorSource == ErrorSource::Storage ? downloads::Kind::Storage : downloads::Kind::Authorization,
                      "consultar-versao-remota", 0, g_errorSource == ErrorSource::Storage ? g_err : "Nao foi possivel consultar o Drive; parcial preservado"};
@@ -1561,7 +1746,7 @@ struct DriveDownloadTransport : downloads::Transport {
         std::vector<std::string> headers = {"Range: bytes=" + std::to_string(first) + "-" + std::to_string(last)};
         if (first && !remote.mediaTag.empty()) headers.push_back("If-Range: " + remote.mediaTag);
         Resp response;
-        bool ok = apiCall("GET", API_HOST, "/drive/v3/files/" + urlEncode(remote.id) + "?alt=media&supportsAllDrives=true", headers, nullptr, nullptr, response, sink);
+        bool ok = apiCall("GET", API_HOST, "/drive/v3/files/" + urlEncode(remote.id) + "?alt=media&supportsAllDrives=true", headers, nullptr, nullptr, response, sink, true, bearer);
         sink.result.complete = ok && sink.result.headersValid && sink.received == sink.expected;
         if (!sink.result.complete) {
             auto kind = sink.result.retryable ? downloads::Kind::Network : downloads::Kind::Protocol;
@@ -1592,7 +1777,11 @@ static PendingCache pendingCache;
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress) {
     pendingCache.until = {};
     if (!ensureToken()) return false;
-    DriveDownloadTransport transport; DownloadObserver observer(progress); downloads::Error error;
+    DriveDownloadTransport transport;
+    if (g_account.mode == "simple" && isPickedId(it.id)) {
+        if (!ensurePickerToken()) return false;
+        transport.bearer = g_pickerAccess;
+    } DownloadObserver observer(progress); downloads::Error error;
     downloads::Policy policy;
 #ifdef HOST_TEST
     policy.baseDelayMs = 1; policy.maxDelayMs = 4;
@@ -1705,12 +1894,25 @@ bool ensureAppFolder(std::string& folderId) {
 
 bool renameItem(const std::string& id, const std::string& newName) {
     JV j;
-    return apiJson("PATCH", "/drive/v3/files/" + urlEncode(id) + "?fields=id&supportsAllDrives=true", "{\"name\":\"" + jescape(newName) + "\"}", j);
+    std::string bearer;
+    if (g_account.mode == "simple" && isPickedId(id)) {
+        if (!ensurePickerToken()) return false;
+        bearer = g_pickerAccess;
+    }
+    return apiJson("PATCH", "/drive/v3/files/" + urlEncode(id) + "?fields=id&supportsAllDrives=true", "{\"name\":\"" + jescape(newName) + "\"}", j, bearer);
 }
 
 bool trashItem(const std::string& id) {
     JV j;
-    return apiJson("PATCH", "/drive/v3/files/" + urlEncode(id) + "?fields=id&supportsAllDrives=true", "{\"trashed\":true}", j);
+    std::string bearer;
+    if (g_account.mode == "simple" && isPickedId(id)) {
+        if (!ensurePickerToken()) return false;
+        bearer = g_pickerAccess;
+    }
+    if (!apiJson("PATCH", "/drive/v3/files/" + urlEncode(id) + "?fields=id&supportsAllDrives=true", "{\"trashed\":true}", j, bearer))
+        return false;
+    if (!bearer.empty()) removePickedItem(id); // saiu do Drive: sai da lista local
+    return true;
 }
 
 bool uploadFile(const std::string& srcPath, const std::string& parentId, const std::string& name, Progress* pr) {
@@ -1780,6 +1982,7 @@ bool uploadFile(const std::string& srcPath, const std::string& parentId, const s
 
 static int g_srv = -1;
 static std::string g_ipText;
+static bool g_serverPicker = false; // servidor local atendendo o Picker
 
 static std::string htmlHead() {
     return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
@@ -1800,7 +2003,52 @@ static std::string authUrl() {
            urlEncode("https://www.googleapis.com/auth/drive");
 }
 
+// URL oficial do Google Picker para desktop/mobile: escopo drive.file
+// sozinho, prompt=consent e trigger_onepick obrigatórios; o retorno traz
+// picked_file_ids + code. Cliente Desktop do projeto, redirect localhost.
+static std::string pickerAuthUrl() {
+    auto picker = pickerCreds();
+    return std::string("https://") + AUTH_HOST + "/o/oauth2/v2/auth?client_id=" + urlEncode(picker.first) +
+           "&redirect_uri=" + urlEncode("http://localhost") +
+           "&response_type=code&access_type=offline&prompt=consent" +
+           "&trigger_onepick=true&allow_multiple=true&state=" + urlEncode(g_oauthState) +
+           "&code_challenge_method=S256&code_challenge=" + sfm::oauth::challenge(g_codeVerifier) +
+           "&scope=" + urlEncode("https://www.googleapis.com/auth/drive.file");
+}
+
+static std::string pagePicker(const std::string& note) {
+    std::string h = htmlHead();
+    if (!note.empty()) {
+        std::string escaped;
+        for (char c : note) {
+            if (c == '&') escaped += "&amp;";
+            else if (c == '<') escaped += "&lt;";
+            else if (c == '>') escaped += "&gt;";
+            else escaped += c;
+        }
+        h += "<div class=\"c\"><b>" + escaped + "</b></div>";
+    }
+    h += "<div class=\"c\"><p><b>Passo 1:</b> toque abaixo, entre na mesma conta Google "
+         "do Switch e <b>escolha os arquivos</b> que quer liberar para o aplicativo. "
+         "Só os arquivos escolhidos ficam acessíveis; o resto do seu Drive, não.</p>"
+         "<a class=\"b\" target=\"_blank\" href=\"" + pickerAuthUrl() + "\">Escolher arquivos no Google Drive</a></div>"
+         "<div class=\"c\"><p><b>Passo 2:</b> depois de escolher, o navegador vai mostrar uma página de erro "
+         "(\"localhost\"). Isso é normal! Copie o <b>endereço completo</b> dessa página e cole aqui:</p>"
+         "<form method=\"post\" action=\"/code\"><textarea name=\"u\" placeholder=\"http://localhost/?picked_file_ids=...\"></textarea>"
+         "<button type=\"submit\">Enviar para o Switch</button></form></div>";
+    size_t cursor = 0;
+    while ((cursor = h.find("<form ", cursor)) != std::string::npos) {
+        cursor = h.find('>', cursor);
+        if (cursor == std::string::npos) break;
+        std::string hidden = "<input type=\"hidden\" name=\"csrf\" value=\"" + g_oauthState + "\">";
+        h.insert(++cursor, hidden); cursor += hidden.size();
+    }
+    h += "</body></html>";
+    return h;
+}
+
 static std::string pageMain(const std::string& note) {
+    if (g_serverPicker) return pagePicker(note);
     std::string h = htmlHead();
     if (!note.empty()) {
         std::string escaped;
@@ -1848,7 +2096,8 @@ static std::string pageDone(const std::string& msg) {
     return htmlHead() + "<div class=\"c\"><p>" + msg + "</p></div></body></html>";
 }
 
-bool loginServerStart(std::string& urlForUser) {
+static bool serverStart(std::string& urlForUser, bool picker) {
+    g_serverPicker = picker;
     if (g_srv >= 0) { urlForUser = "http://" + g_ipText + ":" + std::to_string(
 #ifdef HOST_TEST
         testLoginPort
@@ -1859,9 +2108,21 @@ bool loginServerStart(std::string& urlForUser) {
     clearError();
     if (!ensureConfigDir()) return false;
     if (!loadAccount()) return false;
-    g_previous = {g_account, g_creds, g_access, g_refresh, g_expiry, g_loginConfirmed};
-    loadCredsFor("full"); // pode faltar: a página pede o JSON da credencial
-    if (!g_creds.ok || g_creds.mode != "full") g_creds = Creds();
+    if (picker) {
+        if (g_account.mode != "simple" || !isLoggedIn()) {
+            setErr("Entre primeiro no modo simples para adicionar arquivos.");
+            return false;
+        }
+        if (!pickerAvailable()) {
+            setErr("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão. "
+                   "Use o modo completo (credencial própria) por enquanto.");
+            return false;
+        }
+    } else {
+        g_previous = {g_account, g_creds, g_access, g_refresh, g_expiry, g_loginConfirmed};
+        loadCredsFor("full"); // pode faltar: a página pede o JSON da credencial
+        if (!g_creds.ok || g_creds.mode != "full") g_creds = Creds();
+    }
     if (!sfm::oauth::randomToken(g_oauthState) || !sfm::oauth::randomToken(g_codeVerifier)) {
         setErr("Não foi possível preparar autorização segura."); return false;
     }
@@ -1897,13 +2158,24 @@ bool loginServerStart(std::string& urlForUser) {
 #endif
     g_ipText = inet_ntoa(ia);
     urlForUser = "http://" + g_ipText + ":" + std::to_string(port);
-    g_changing = true; g_pendingLogin = {};
-    g_connectionState = ConnectionState::AuthorizationRequired;
+    if (!picker) {
+        g_changing = true; g_pendingLogin = {};
+        g_connectionState = ConnectionState::AuthorizationRequired;
+    }
     return true;
 }
+bool loginServerStart(std::string& urlForUser) { return serverStart(urlForUser, false); }
+bool pickerServerStart(std::string& urlForUser) { return serverStart(urlForUser, true); }
 
 void loginServerStop() {
     if (g_srv >= 0) { close(g_srv); g_srv = -1; }
+    if (g_serverPicker) {
+        // Cancelar o Picker não toca na sessão simples já conectada.
+        g_serverPicker = false;
+        g_oauthState.clear(); g_codeVerifier.clear();
+        if (g_loginConfirmed) { clearError(); g_connectionState = ConnectionState::Connected; }
+        return;
+    }
     if (g_changing) {
         g_account = g_previous.account; g_creds = g_previous.creds;
         g_access = g_previous.access; g_refresh = g_previous.refresh;
@@ -1913,6 +2185,7 @@ void loginServerStop() {
     }
     g_oauthState.clear(); g_codeVerifier.clear();
 }
+void pickerServerStop() { loginServerStop(); }
 
 static std::string formField(const std::string& body, const char* key) {
     std::string k = std::string(key) + "=";
@@ -1958,7 +2231,95 @@ static void sendHtml(int fd, int status, const std::string& html) {
     sendAll(fd, r);
 }
 
-int loginServerPoll() {
+// Troca o código do Picker por token do cliente Desktop, confere que é a
+// mesma conta do modo simples e guarda os arquivos concedidos no cartão.
+static bool grantPickedFiles(const std::string& code, const std::string& pickedIds,
+                             PickerResult& result) {
+    auto picker = pickerCreds();
+    std::string form = "code=" + urlEncode(code) +
+                       "&client_id=" + urlEncode(picker.first) +
+                       "&client_secret=" + urlEncode(picker.second) +
+                       "&redirect_uri=" + urlEncode("http://localhost") +
+                       "&code_verifier=" + urlEncode(g_codeVerifier) +
+                       "&grant_type=authorization_code";
+    Resp r; std::string body;
+    if (!postForm(TOKEN_HOST, "/token", form, r, body)) {
+        setErr("Rede: " + g_err, ErrorSource::Network);
+        return false;
+    }
+    JV j;
+    if (r.status != 200 || !jparse(body, j) || j.str("access_token").empty()) {
+        setErr("Google: não foi possível confirmar os arquivos escolhidos (HTTP " +
+               std::to_string(r.status) + "). Tente de novo.", ErrorSource::Google);
+        return false;
+    }
+    const std::string access = j.str("access_token");
+    std::string refresh = j.str("refresh_token");
+    if (refresh.empty()) refresh = g_account.pickerRefresh;
+    if (refresh.empty()) {
+        setErr("Google: não devolveu a permissão de acesso contínuo aos arquivos. Tente de novo.",
+               ErrorSource::Google);
+        return false;
+    }
+    // Mesma conta? Sem isso, arquivos de outra conta entrariam na lista.
+    if (!g_account.permission.empty()) {
+        JV profile;
+        if (apiJson("GET", "/drive/v3/about?fields=user(permissionId)", "", profile, access)) {
+            const JV* user = profile.get("user");
+            std::string permission = user && user->t == JV::Obj ? user->str("permissionId") : "";
+            if (!permission.empty() && permission != g_account.permission) {
+                setErr("Você escolheu arquivos de outra conta Google. "
+                       "Use a mesma conta conectada no Switch.", ErrorSource::Google);
+                return false;
+            }
+        } else clearError(); // identificação é conferência extra, não bloqueia sozinha
+    }
+    Account next = g_account;
+    next.pickerClient = picker.first;
+    next.pickerRefresh = refresh;
+    result = PickerResult();
+    std::set<std::string> seen;
+    size_t at = 0;
+    while (at <= pickedIds.size()) {
+        size_t comma = pickedIds.find(',', at);
+        std::string id = trim(pickedIds.substr(at, comma == std::string::npos
+                                                       ? std::string::npos : comma - at));
+        at = comma == std::string::npos ? pickedIds.size() + 1 : comma + 1;
+        if (id.empty()) continue;
+        if (!validDriveId(id) || !seen.insert(id).second) { result.skipped++; continue; }
+        Item item;
+        if (!fetchPickedMetadata(id, access, item)) {
+            clearError();
+            result.skipped++;
+            continue;
+        }
+        bool known = false;
+        for (Item& saved : next.picked)
+            if (saved.id == id) { saved = item; known = true; break; }
+        if (!known) {
+            next.picked.push_back(item);
+            result.added++;
+        }
+    }
+    if (result.added == 0 && result.skipped > 0) {
+        setErr("Nenhum arquivo escolhido pôde ser confirmado. "
+               "Confira se eles ainda existem no seu Drive e tente de novo.");
+        return false;
+    }
+    if (!storeAccount(next)) return false;
+    g_account = std::move(next);
+    g_pickerAccess = access;
+    long seconds = atol(j.str("expires_in").c_str());
+    g_pickerExpiry = time(nullptr) + (seconds > 0 ? seconds : 3000);
+    clearError();
+    g_connectionState = ConnectionState::Connected;
+    sfm_diag::write("DRIVE_PICKER", "etapa=concedidos adicionados=" +
+                    std::to_string(result.added) + " ignorados=" +
+                    std::to_string(result.skipped));
+    return true;
+}
+
+static int serverPoll(PickerResult* pickerResult) {
     if (g_srv < 0) return -1;
     sockaddr_in ca;
     socklen_t cl = sizeof ca;
@@ -2030,10 +2391,33 @@ int loginServerPoll() {
         std::string code = extractCode(formField(body, "u"));
         std::string returned = trim(formField(body, "u"));
         size_t query = returned.find('?');
-        bool validState = query != std::string::npos && formField(returned.substr(query + 1), "state") == g_oauthState;
+        std::string params = query == std::string::npos ? "" : returned.substr(query + 1);
+        bool validState = query != std::string::npos && formField(params, "state") == g_oauthState;
         if (!validState) {
             setErr("O retorno não corresponde a esta autorização. Copie a URL completa com code e state.");
             sendHtml(c, 400, pageMain(g_err)); result = -1;
+        } else if (g_serverPicker) {
+            std::string googleError = formField(params, "error");
+            std::string pickedIds = formField(params, "picked_file_ids");
+            if (!googleError.empty()) {
+                setErr("Você cancelou a escolha de arquivos. Nada foi alterado.");
+                sendHtml(c, 200, pageDone("Escolha cancelada. Volte ao Switch."));
+                result = -2;
+            } else if (code.empty() || pickedIds.empty()) {
+                sendHtml(c, 400, pageMain("Não encontrei os arquivos escolhidos nesse texto. "
+                                          "Copie o endereço completo da página que deu erro."));
+                result = -1;
+            } else {
+                PickerResult granted;
+                if (grantPickedFiles(code, pickedIds, granted)) {
+                    if (pickerResult) *pickerResult = granted;
+                    sendHtml(c, 200, pageDone("Pronto! Os arquivos escolhidos já aparecem no Switch."));
+                    result = 1;
+                } else {
+                    sendHtml(c, 400, pageMain(g_err));
+                    result = -1;
+                }
+            }
         } else if (g_pendingLogin.valid) {
             sendHtml(c, 400, pageMain("A autorização já foi recebida. Use Tentar salvar login novamente.")); result = -1;
         } else if (code.empty()) {
@@ -2051,5 +2435,7 @@ int loginServerPoll() {
     close(c);
     return result;
 }
+int loginServerPoll() { return serverPoll(nullptr); }
+int pickerServerPoll(PickerResult& result) { return serverPoll(&result); }
 
 }  // namespace gd

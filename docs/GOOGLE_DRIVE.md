@@ -5,9 +5,9 @@ Existem **dois modos** de acesso ao Google Drive:
 | | Modo simples | Modo completo (avançado) |
 | --- | --- | --- |
 | Para quem | Maioria das pessoas | Quem quer o Drive inteiro no console |
-| O que acessa | Só a pasta própria do aplicativo no seu Drive (escopo `drive.file`) | Todo o seu Drive (escopo `auth/drive`) |
+| O que acessa | A pasta própria do aplicativo + arquivos que você adicionar pelo Google Picker (escopo `drive.file`) | Todo o seu Drive (escopo `auth/drive`) |
 | Precisa criar projeto no Google Cloud? | Não — usa a credencial do projeto do aplicativo | Sim — usa a sua própria credencial |
-| Como autoriza | Código exibido no Switch, confirmado no celular | Página local no celular + retorno manual da URL |
+| Como autoriza | Código exibido no Switch, confirmado no celular; arquivos pré-existentes pelo Google Picker no celular | Página local no celular + retorno manual da URL |
 
 > **Estado atual:** os dois modos estão implementados. O modo simples
 > depende da credencial do projeto embutida na build; se ela não
@@ -24,17 +24,36 @@ Existem **dois modos** de acesso ao Google Drive:
    aplicativo.
 4. Pronto: o Switch abre a **pasta própria do aplicativo**
    ("Switch File Manager") no seu Drive. O que você enviar do console
-   fica nessa pasta e pode ser baixado de volta depois, inclusive em
-   outro aparelho com o mesmo aplicativo.
+   fica nessa pasta e pode ser baixado de volta depois.
 
-Sem criar projeto, sem baixar JSON, sem colar URL de retorno.
+### Baixar arquivos que já estão no seu Drive (Google Picker)
+
+1. Conectado no modo simples, abra **− → Google Drive → Adicionar
+   arquivos do meu Drive**.
+2. No celular, no mesmo Wi-Fi, abra o endereço local exibido no Switch
+   e toque em **Escolher arquivos no Google Drive**.
+3. Na tela oficial do Google, entre na **mesma conta** conectada no
+   Switch e escolha um ou vários arquivos.
+4. Depois de escolher, o navegador mostra uma **página de erro**
+   mencionando `localhost` — isso é normal. Copie o **endereço
+   completo** dessa página, volte à página local e cole no campo
+   indicado. Toque em **Enviar para o Switch**.
+5. Os arquivos escolhidos aparecem no painel do Google Drive, junto da
+   pasta do aplicativo, prontos para baixar, extrair e instalar. A
+   lista fica guardada no cartão e volta ao reabrir o aplicativo.
+   Para tirar um arquivo da lista sem apagar nada do Drive, use
+   **Remover da lista de adicionados**.
+
+Sem criar projeto e sem baixar JSON. A única colagem de endereço é a
+do passo 4, uma vez por leva de arquivos adicionados.
 
 **Limite importante, por desenho do Google:** a permissão do modo
-simples (`drive.file`, a menor possível) só enxerga arquivos criados
-pelo próprio aplicativo. Arquivos que você colocar manualmente nessa
-pasta pelo site ou aplicativo do Drive **não aparecem** no Switch, e o
-aplicativo não navega o resto do seu Drive. Para baixar arquivos que
-já estão no seu Drive, use o modo completo abaixo (ou o FTP).
+simples (`drive.file`, a menor possível) é **por arquivo**: o
+aplicativo só enxerga o que ele mesmo criou e o que você escolher no
+Google Picker. Arquivos colocados manualmente na pasta do aplicativo
+pelo site ou aplicativo do Drive **não aparecem** no Switch, e o
+aplicativo não navega o resto do seu Drive. Para navegar tudo, use o
+modo completo abaixo.
 
 Trocar de modo substitui a conta conectada neste aplicativo; cancelar
 no meio do caminho mantém a conta anterior. Downloads pendentes de um
@@ -183,14 +202,19 @@ enviou. Nada é enviado para o autor do aplicativo nem para terceiros.
 
 ## Para o mantenedor: credencial embutida do modo simples
 
-O modo simples usa um cliente OAuth do projeto, do tipo **TVs and
-Limited Input devices** (fluxo de código de dispositivo; é o único
-tipo aceito nesse fluxo, e ele aceita o escopo `drive.file`). Passo a
-passo único, feito pelo autor:
+O modo simples usa **dois clientes OAuth do mesmo projeto**: um do
+tipo **TVs and Limited Input devices** para o login por código de
+dispositivo, e um do tipo **Aplicativo para computador** (Desktop)
+para o Google Picker, que exige fluxo web com redirect
+(`trigger_onepick=true`, `prompt=consent`, `allow_multiple=true`,
+escopo só `drive.file`; retorno com `picked_file_ids` + `code`). A
+concessão do Picker fica ligada ao cliente Desktop, por isso o token
+dele é guardado à parte no cartão e usado só nos arquivos concedidos.
+Passo a passo único, feito pelo autor:
 
 1. No [Google Cloud Console](https://console.cloud.google.com/), crie
    um projeto do Switch File Manager (separado de qualquer projeto
-   pessoal) e ative a **Google Drive API**.
+   pessoal) e ative a **Google Drive API** e a **Google Picker API**.
 2. Configure a tela de consentimento OAuth (tipo **Externo**): nome do
    aplicativo, e-mail de suporte e, em **Acesso a dados**, declare
    apenas o escopo `https://www.googleapis.com/auth/drive.file`.
@@ -201,13 +225,18 @@ passo único, feito pelo autor:
    verificação de marca, a tela de consentimento apenas não mostra
    nome/logo do aplicativo.
 4. Em **Credenciais → Criar credenciais → ID do cliente OAuth**,
-   escolha o tipo **TVs and Limited Input devices** e guarde o
-   `client_id` e o `client_secret` gerados.
+   crie os dois clientes e guarde `client_id`/`client_secret` de cada:
+   **TVs and Limited Input devices** (login por código) e
+   **Aplicativo para computador** (Google Picker; o `redirect_uri`
+   usado é `http://localhost`, com retorno manual colado na página
+   local, como no modo completo).
 5. Injete os valores **somente na build**, por variáveis de ambiente
-   (secrets do CI): `SFM_DRIVE_CLIENT_ID` e `SFM_DRIVE_CLIENT_SECRET`.
-   `scripts/prepare.py` gera `build/generated/drive_embedded.h` a
-   partir delas; sem as variáveis, a build compila igual e o modo
-   simples apenas fica indisponível. Nunca versione os valores no
+   (secrets do CI): `SFM_DRIVE_CLIENT_ID`/`SFM_DRIVE_CLIENT_SECRET`
+   (login) e `SFM_DRIVE_PICKER_CLIENT_ID`/`SFM_DRIVE_PICKER_CLIENT_SECRET`
+   (Picker). `scripts/prepare.py` gera
+   `build/generated/drive_embedded.h` a partir delas; sem as
+   variáveis, a build compila igual e o modo simples/Picker apenas
+   fica indisponível com aviso na tela. Nunca versione os valores no
    repositório.
 
 Como em todo aplicativo distribuído para aparelhos, o segredo embutido

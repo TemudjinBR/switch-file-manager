@@ -127,7 +127,9 @@ Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e I
 
 ### Google Drive e conta
 
-- Entrar (modo simples): código de dispositivo confirmado no celular, escopo `drive.file`, só a pasta "Switch File Manager" criada pelo aplicativo; sem projeto no Google Cloud para o usuário.
+- Entrar (modo simples): código de dispositivo confirmado no celular, escopo `drive.file`, pasta "Switch File Manager" criada pelo aplicativo para envios; sem projeto no Google Cloud para o usuário.
+- Adicionar arquivos do meu Drive (modo simples conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
+- Remover da lista de adicionados: tira o arquivo só da lista local; não apaga nem revoga no Drive.
 - Modo completo (credencial própria): autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo; acessa todo o Drive.
 - Reconectar conta salva: usa refresh token local, inclusive após desconectar ou desativar restauração automática.
 - Manter conectado: ativado/desativado, persistido; controla restauração na próxima abertura.

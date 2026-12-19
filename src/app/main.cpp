@@ -1202,7 +1202,7 @@ static bool ensureDriveLoginSimple() {
         drawText(fM, "2. Digite este código e autorize com a sua conta Google:", bx + 36, by + 222, C_DIM, bw - 72);
         fillRound(bx + 36, by + 260, bw - 72, 92, 14, C_PAN2);
         drawText(fL, info.userCode, bx + bw / 2, by + 282, C_TXT, bw - 100, 2);
-        drawText(fS, "O aplicativo acessa só a pasta \"Switch File Manager\" do seu Drive. "
+        drawText(fS, "O aplicativo acessa a pasta \"Switch File Manager\" e os arquivos que você adicionar. "
                       "Senha só no site do Google, nunca aqui.",
                  bx + 36, by + 368, C_DIM, bw - 72);
         drawText(fS, "O código vale por " + std::to_string(remaining / 60) + " min " +
@@ -1215,6 +1215,77 @@ static bool ensureDriveLoginSimple() {
     gd::deviceLoginStop();
     if (!ok && !lastErr.empty())
         message("Modo simples", wrapText(lastErr, 52));
+    return ok;
+}
+
+// Adicionar arquivos pré-existentes pelo Google Picker (modo simples):
+// página local no celular abre a tela oficial do Google para escolher.
+static bool addPickedFiles() {
+    if (!awaitDrivePreparation()) return false;
+    OperationScope operation;
+    g_cancel = false;
+    if (!gd::netInit()) {
+        message("Sem rede", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    if (!gd::pickerAvailable()) {
+        message("Adicionar arquivos",
+                wrapText("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão. "
+                         "Use o modo completo (credencial própria) por enquanto.", 48));
+        return false;
+    }
+    std::string url;
+    if (!gd::pickerServerStart(url)) {
+        message("Adicionar arquivos", wrapText(gd::lastError(), 52));
+        return false;
+    }
+    bool ok = false;
+    std::string lastErr;
+    gd::PickerResult granted;
+    for (;;) {
+        if (g_quit || g_session.menuPending) break;
+        if (!appletMainLoop()) { g_quit = true; break; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        const u64 keys = padGetButtonsDown(&pad);
+        if (keys & HidNpadButton_B) break;
+        int bw = 900, bh = 500, bx = (W - bw) / 2, by = (H - bh) / 2;
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
+        int r = gd::pickerServerPoll(granted);
+        if (r == 1) { ok = true; break; }
+        if (r == -2) { lastErr = gd::lastError(); break; }
+        if (r == -1) lastErr = gd::lastError();
+        drawMain();
+        fillRect(0, 0, W, H, Col{0, 0, 0, 190});
+        fillRound(bx, by, bw, bh, 20, C_PANEL);
+        drawText(fL, "Adicionar arquivos do meu Drive", bx + 36, by + 26, C_TXT);
+        drawText(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
+        fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
+        drawText(fL, url, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
+        drawText(fM, "2. Toque em Escolher arquivos e selecione no Google Drive.", bx + 36, by + 222, C_DIM, bw - 72);
+        drawText(fM, "3. Copie o endereço da página de erro e cole na página.", bx + 36, by + 262, C_DIM, bw - 72);
+        drawText(fS, "Só os arquivos escolhidos ficam acessíveis neste aplicativo. "
+                      "Senha só no site do Google, nunca aqui.",
+                 bx + 36, by + 318, C_DIM, bw - 72);
+        if (!lastErr.empty())
+            drawText(fS, fitText(fS, "Último erro: " + lastErr, bw - 72), bx + 36, by + 368, C_RED);
+        fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
+        drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
+        present();
+    }
+    gd::pickerServerStop();
+    if (ok) {
+        std::string text = granted.added == 1
+            ? "1 arquivo adicionado. Ele já aparece no painel do Google Drive."
+            : std::to_string(granted.added) + " arquivos adicionados. Eles já aparecem no painel do Google Drive.";
+        if (granted.skipped > 0)
+            text += "\n" + std::to_string(granted.skipped) +
+                    " não puderam ser confirmados e foram ignorados.";
+        message("Adicionar arquivos", wrapText(text, 48));
+    } else if (!lastErr.empty()) {
+        message("Adicionar arquivos", wrapText(lastErr, 52));
+    }
     return ok;
 }
 
@@ -2094,7 +2165,7 @@ static void cloudMenu() {
     if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
     restoreDriveForMenu();
-    enum class Act { Primary, Simple, Complete, BackToSd, Keep, Disconnect, Switch, Forget };
+    enum class Act { Primary, Simple, Complete, Picker, RemovePicked, BackToSd, Keep, Disconnect, Switch, Forget };
     for (;;) {
         const auto session = gd::sessionStatus();
         const bool simple = gd::accountMode() == "simple";
@@ -2115,6 +2186,11 @@ static void cloudMenu() {
             add("Entrar (modo simples)", Act::Simple);
             add("Modo completo (credencial própria)", Act::Complete);
         }
+        if (session.connected && simple) {
+            add("Adicionar arquivos do meu Drive", Act::Picker);
+            if (!gd::pickedItems().empty())
+                add("Remover da lista de adicionados", Act::RemovePicked);
+        }
         if (panes[active].drive)
             add("Voltar este painel ao cartão SD", Act::BackToSd);
         add(std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
@@ -2127,7 +2203,7 @@ static void cloudMenu() {
         }
         std::string state = gd::connectionLabel();
         if ((session.saved || session.connected))
-            state += simple ? " — modo simples (só a pasta do aplicativo)"
+            state += simple ? " — modo simples (pasta do aplicativo + arquivos adicionados)"
                             : " — modo completo";
         if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
         int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
@@ -2159,6 +2235,27 @@ static void cloudMenu() {
                 break;
             if (ensureDriveLoginSimple()) { resetDrivePanels(); openFreshDrivePanel(); return; }
             break;
+        case Act::Picker:
+            if (addPickedFiles()) {
+                if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
+                else openFreshDrivePanel();
+                return;
+            }
+            break;
+        case Act::RemovePicked: {
+            auto picked = gd::pickedItems();
+            std::vector<std::string> names;
+            for (const auto& item : picked) names.push_back(item.name);
+            int chosen = modal("Remover da lista de adicionados",
+                               wrapText("Sai só da lista deste aplicativo; o arquivo continua no seu Drive.", 44),
+                               names);
+            if (chosen >= 0 && chosen < (int)picked.size()) {
+                if (gd::removePickedItem(picked[chosen].id)) {
+                    if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
+                } else message("Google Drive", wrapText(gd::lastError(), 52));
+            }
+            break;
+        }
         case Act::Complete:
             if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
             break;

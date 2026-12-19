@@ -80,6 +80,26 @@ std::string driveRootReference();
 // devolve seu id. No modo completo devolve "root".
 bool ensureAppFolder(std::string& folderId);
 
+// ---- Google Picker (modo simples): conceder arquivos pré-existentes
+// true quando a build traz a credencial Desktop do projeto para o Picker.
+bool pickerAvailable();
+// Arquivos concedidos pelo Picker, restaurados do cartão (só metadados).
+std::vector<Item> pickedItems();
+// Remove um arquivo só da lista local; não apaga nem revoga no Drive.
+bool removePickedItem(const std::string& id);
+struct PickerResult {
+    int added = 0;    // arquivos novos concedidos nesta rodada
+    int skipped = 0;  // ids inválidos/inacessíveis ignorados
+};
+// Servidor local do Picker (mesma porta do login): a página abre a tela
+// oficial do Google para escolher arquivos; o retorno colado traz
+// picked_file_ids + code + state. Sem JSON e sem criar projeto.
+bool pickerServerStart(std::string& urlForUser);
+// 0 = aguardando, 1 = arquivos concedidos, -1 = erro (servidor continua),
+// -2 = cancelado na tela do Google (sessão preservada).
+int pickerServerPoll(PickerResult& result);
+void pickerServerStop();
+
 // Servidor local (porta 8080) onde o usuário cola os dados pelo navegador do celular.
 bool loginServerStart(std::string& urlForUser);
 // 0 = aguardando, 1 = login concluído, -1 = erro (veja lastError(); o servidor continua ativo)
@@ -104,6 +124,7 @@ extern int testPort;           // porta do servidor de teste
 extern std::string testDir;    // pasta que substitui sdmc:/switch/switch-manager
 extern int testLoginPort;
 extern std::string testEmbeddedId, testEmbeddedSecret; // credencial embutida fictícia
+extern std::string testPickerId, testPickerSecret;     // credencial Picker fictícia
 #endif
 
 }  // namespace gd

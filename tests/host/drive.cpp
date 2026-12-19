@@ -32,6 +32,12 @@ int main(int argc, char** argv) {
             gd::testEmbeddedId = value.substr(0, colon);
             gd::testEmbeddedSecret = colon == std::string::npos ? "" : value.substr(colon + 1);
         }
+        if (value.compare(0, 9, "--picker=") == 0) {
+            value = value.substr(9);
+            auto colon = value.find(':');
+            gd::testPickerId = value.substr(0, colon);
+            gd::testPickerSecret = colon == std::string::npos ? "" : value.substr(colon + 1);
+        }
     }
     if (command == "simple-available") {
         std::cout << "available=" << gd::simpleModeAvailable() << " mode=" << gd::accountMode() << '\n';
@@ -61,6 +67,29 @@ int main(int argc, char** argv) {
         bool ok = command == "logout" ? gd::logout() : command == "forget" ? gd::forgetAccount() : gd::setKeepConnected(command == "keep-on");
         if (!ok) std::cerr << gd::lastError();
         return ok ? 0 : 1;
+    }
+    if (command == "picker") {
+        if (argc < 5) return 2;
+        gd::testLoginPort = std::atoi(argv[4]);
+        if (!gd::loadSavedLogin()) { std::cerr << gd::lastError(); return 1; }
+        std::string url;
+        if (!gd::pickerServerStart(url)) { std::cerr << gd::lastError(); return 1; }
+        std::cout << url << std::endl;
+        for (;;) {
+            pollfd input{STDIN_FILENO, POLLIN, 0};
+            if (poll(&input, 1, 0) > 0) {
+                std::string action;
+                if (!std::getline(std::cin, action) || action == "stop") break;
+                if (action == "cancel") { gd::pickerServerStop(); std::cout << "cancelled" << std::endl; }
+            }
+            gd::PickerResult granted;
+            int result = gd::pickerServerPoll(granted);
+            if (result != 0)
+                std::cout << "picker=" << result << " added=" << granted.added
+                          << " skipped=" << granted.skipped << std::endl;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        gd::pickerServerStop(); return 0;
     }
     if (command == "serve") {
         if (argc < 5) return 2;
@@ -116,6 +145,15 @@ int main(int argc, char** argv) {
             for (const auto &item : items)
                 std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
         }
+    } else if (command == "picked") {
+        ok = true;
+        for (const auto& item : gd::pickedItems())
+            std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+    } else if (command == "remove-picked" && argc >= 5) {
+        ok = gd::removePickedItem(argv[4]);
+    } else if (command == "download-picked" && argc >= 7) {
+        gd::Item item; item.id = argv[5]; item.size = std::strtoull(argv[6], nullptr, 10);
+        ok = gd::downloadFile(item, argv[4], nullptr);
     } else if (command == "upload-app" && argc >= 5) {
         std::string folder;
         ok = gd::ensureAppFolder(folder) && gd::uploadFile(argv[4], folder, "upload.bin", nullptr);

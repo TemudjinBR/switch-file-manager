@@ -81,6 +81,10 @@ jobs:
       - name: Compilar e validar os dois NROs e todos os testes nativos
         env:
           SFM_CHANNEL: experimental
+          SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
+          SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}
+          SFM_DRIVE_PICKER_CLIENT_ID: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_ID }}
+          SFM_DRIVE_PICKER_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_SECRET }}
         shell: bash
         run: bash scripts/ci_build.sh
       - name: Conferir pacote ZIP, dois NROs e manifesto sem publicar

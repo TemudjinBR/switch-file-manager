@@ -79,10 +79,13 @@ Dois modos de acesso:
 
 - **Modo simples** *(recomendado)*: sem criar projeto no Google
   Cloud — você autoriza pelo celular com o código exibido no Switch e
-  o aplicativo acessa só a **pasta própria dele** ("Switch File
-  Manager") no seu Drive (escopo `drive.file`). Atenção: só aparecem
-  os arquivos que o próprio aplicativo enviou; arquivos colocados
-  nessa pasta pelo site do Drive não ficam visíveis para ele.
+  o aplicativo acessa a **pasta própria dele** ("Switch File Manager")
+  para envios (escopo `drive.file`). Para baixar arquivos que já estão
+  no seu Drive, use **Adicionar arquivos do meu Drive**: no celular,
+  você escolhe os arquivos na tela oficial do Google (Google Picker) e
+  eles aparecem no painel para baixar. Só os arquivos escolhidos ficam
+  acessíveis; arquivos colocados manualmente na pasta pelo site do
+  Drive não aparecem, por desenho do Google.
 - **Modo completo (avançado)**: acessa todo o seu
   Drive usando **a sua própria credencial OAuth** — nenhuma credencial
   sua vem embutida nem passa pelo autor. Configuração única, de uns

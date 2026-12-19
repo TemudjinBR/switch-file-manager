@@ -20,7 +20,8 @@ def build_identity(root=ROOT):
             digest.update(hashlib.sha256(path.read_bytes()).digest())
     # Credencial embutida do modo simples: só o resumo entra na identidade,
     # nunca os valores (eles são públicos na prática, mas não vão para logs).
-    for name in ("SFM_DRIVE_CLIENT_ID", "SFM_DRIVE_CLIENT_SECRET"):
+    for name in ("SFM_DRIVE_CLIENT_ID", "SFM_DRIVE_CLIENT_SECRET",
+                 "SFM_DRIVE_PICKER_CLIENT_ID", "SFM_DRIVE_PICKER_CLIENT_SECRET"):
         digest.update(b"\0" + name.encode() + b"=" +
                       hashlib.sha256(os.environ.get(name, "").strip().encode()).digest())
     lib_dir = os.environ.get("SFM_UNRAR_DIR", "").strip()
@@ -46,6 +47,8 @@ def prepare(root=ROOT):
     # modo simples apenas fica indisponível. Nunca versionar valores reais.
     import json
     client_id = os.environ.get("SFM_DRIVE_CLIENT_ID", "").strip()
+    picker_id = os.environ.get("SFM_DRIVE_PICKER_CLIENT_ID", "").strip()
+    picker_secret = os.environ.get("SFM_DRIVE_PICKER_CLIENT_SECRET", "").strip()
     client_secret = os.environ.get("SFM_DRIVE_CLIENT_SECRET", "").strip()
     embedded = generated / 'drive_embedded.h'
     embedded_content = (
@@ -53,7 +56,10 @@ def prepare(root=ROOT):
         '// Gerado por scripts/prepare.py a partir de SFM_DRIVE_CLIENT_ID/'
         'SFM_DRIVE_CLIENT_SECRET.\n'
         f'#define SFM_DRIVE_EMBEDDED_ID {json.dumps(client_id)}\n'
-        f'#define SFM_DRIVE_EMBEDDED_SECRET {json.dumps(client_secret)}\n')
+        f'#define SFM_DRIVE_EMBEDDED_SECRET {json.dumps(client_secret)}\n'
+        '// Cliente Desktop do mesmo projeto, só para o Google Picker.\n'
+        f'#define SFM_DRIVE_PICKER_ID {json.dumps(picker_id)}\n'
+        f'#define SFM_DRIVE_PICKER_SECRET {json.dumps(picker_secret)}\n')
     if not embedded.exists() or embedded.read_text(encoding='utf-8') != embedded_content:
         temporary = embedded.with_suffix('.tmp')
         temporary.write_text(embedded_content, encoding='utf-8')
