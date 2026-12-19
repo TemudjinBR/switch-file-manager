@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — 2026-12-19 (fechamento, em homologação)
+
+- Consolida a linha 0.10.21 + PR #31 (menu X contextual, índice persistente de tamanhos, ordenação de subpastas) como base única de fechamento.
+- Confirmação de apagar lista itens e tamanho total; barra de seleção mostra quantidade e tamanho; extração ZIP pré-checa espaço livre e o aviso de senha abre com foco em Cancelar.
+- Cópia e extração ZIP sincronizam com o cartão (`fsync` checado) antes de declarar sucesso; buffer de extração de 1 MiB.
+- Licença MIT adotada, `THIRD_PARTY_LICENSES.md` criado e README reescrito (estado honesto por recurso; RAR/7z não suportados; instalação de jogos fora de escopo).
+- Homologação do binário final no Switch Lite pendente; sem Release pública nesta etapa.
+
 ## 0.10.21 — 2026-11-10 (experimental)
 
 - Regularização documental: cinco cenários físicos aprovados por relato do proprietário; [rastreabilidade e limites](docs/validacao-console/v0.10.21.md). Sem alteração funcional ou nova compilação; testes antigos 6/19 suspensos.

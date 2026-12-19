@@ -46,7 +46,7 @@ A entrega desta etapa continua experimental até cumprir a matriz física em `TE
 
 - USB OTG/armazenamento externo conforme suporte real de libnx e Atmosphère.
 - Homologar o atualizador implementado nesta missão; assinatura independente de manifesto permanece planejada.
-- Instalação de pacotes de jogos (NSP/XCI/NSZ), ainda sem implementação; eventual escopo/viabilidade depende de tarefa específica.
+- Instalação de pacotes de jogos (NSP/XCI/NSZ): **fora de escopo** do projeto (decisão de fechamento em 19/12/2026).
 - Novos provedores de nuvem e exportação de documentos Google.
 - Melhorias visuais depois de regressão documentada da interface atual.
 
