@@ -124,8 +124,8 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 
 ## Limitações conhecidas
 
-- Cartões FAT32 limitam cada arquivo a menos de 4 GiB; exFAT e ZIP64 não
-  foram homologados.
+- Recomenda-se cartão em **FAT32**: exFAT e ZIP64 não foram homologados
+  neste aplicativo. Em FAT32, cada arquivo fica limitado a menos de 4 GiB.
 - ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
   não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
   sem multipartes/links/redirecionamentos); 7z não é suportado.
@@ -186,4 +186,7 @@ Código próprio sob licença [MIT](LICENSE) © 2026 Flávio (TemudjinBR).
 Bibliotecas de terceiros e suas licenças em
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): miniz (domínio
 público/Unlicense), stb_truetype (MIT/domínio público) e libnx (ISC), com
-devkitPro/devkitA64 como ferramentas de build.
+devkitPro/devkitA64 como ferramentas de build. A extração RAR usa a
+biblioteca UnRAR da RARLAB, sob licença própria (não é MIT); ela só entra
+nos builds oficiais do CI, que baixam o código-fonte da RARLAB — nenhum
+código-fonte da UnRAR é redistribuído neste repositório.
