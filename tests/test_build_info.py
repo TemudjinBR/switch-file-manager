@@ -142,6 +142,18 @@ class BuildInfoTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('build oficial exige', result.stderr)
 
+    def test_unrar_patch_avoids_posix_time_and_symlink_on_switch(self):
+        # libnx/newlib nao define UTIME_NOW/UTIME_OMIT nem implementa
+        # utimensat/utime/symlink: sem estes guards a UnRAR nao compila
+        # (file.cpp: UTIME_NOW) nem linka no devkitA64, e o build oficial
+        # com SFM_REQUIRE_FEATURES falha em vez de sair sem RAR.
+        patch = (ROOT / 'patches/unrar/switch-read-only.patch').read_text(
+            encoding='utf-8')
+        self.assertIn('&& !defined(__SWITCH__)', patch)  # UNIX_TIME_NS off
+        self.assertIn('SetCloseFileTimeByName', patch)
+        self.assertIn('UnixSymlink', patch)
+        self.assertGreaterEqual(patch.count('#if defined(__SWITCH__)'), 4)
+
     def test_build_id_changes_for_sources_and_ignores_documentation(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);(root/'VERSION').write_text('1.2.3')

@@ -10,6 +10,17 @@
  
  #ifdef __GNUC__
    #if defined(__i386__) || defined(__x86_64__)
+@@ -225,7 +227,9 @@
+ #endif
+ 
+ // Unlike Apple x64, utimensat shall be available in all Apple M1 systems.
+-#if _POSIX_C_SOURCE >= 200809L || defined(__APPLE__) && defined(__arm64__)
++// libnx/newlib has no UTIME_NOW/UTIME_OMIT and no utimensat/utime
++// implementation, so the nanosecond path cannot build or link on Switch.
++#if (_POSIX_C_SOURCE >= 200809L || defined(__APPLE__) && defined(__arm64__)) && !defined(__SWITCH__)
+   #define UNIX_TIME_NS // Nanosecond time precision in Unix.
+ #endif
+ 
 --- a/file.cpp
 +++ b/file.cpp
 @@ -180,6 +180,10 @@
@@ -47,6 +58,19 @@
  }
  
  
+@@ -718,7 +727,11 @@
+ 
+ void File::SetCloseFileTimeByName(const std::wstring &Name,RarTime *ftm,RarTime *fta)
+ {
+-#ifdef _UNIX
++#if defined(__SWITCH__)
++  // Read-only library: libnx/newlib provides neither utimensat nor utime,
++  // and output timestamps belong to the app staging writer.
++  (void)Name; (void)ftm; (void)fta;
++#elif defined(_UNIX)
+   bool setm=ftm!=NULL && ftm->IsSet();
+   bool seta=fta!=NULL && fta->IsSet();
+   if (setm || seta)
 --- a/makefile
 +++ b/makefile
 @@ -62,7 +62,7 @@
@@ -109,4 +133,28 @@
 +#endif
      FileAttr &= ~S_ISUID; // Strip SUID and keep SGID for standard users.
  #endif
+ 
+--- a/ulinks.cpp
++++ b/ulinks.cpp
+@@ -2,6 +2,13 @@
+ 
+ static bool UnixSymlink(CommandData *Cmd,const std::string &Target,const std::wstring &LinkName,RarTime *ftm,RarTime *fta)
+ {
++#if defined(__SWITCH__)
++  // FAT/microSD has no symlinks and libnx/newlib has no symlink();
++  // the app staging writer rejects link entries before this point.
++  (void)Cmd; (void)Target; (void)LinkName; (void)ftm; (void)fta;
++  ErrHandler.SetErrorCode(RARX_WARNING);
++  return false;
++#else
+   CreatePath(LinkName,true,Cmd->DisableNames);
+ 
+   // Overwrite prompt was already issued and confirmed earlier, so we can
+@@ -41,6 +48,7 @@
+ #endif
+ 
+   return true;
++#endif
+ }
+ 
  
