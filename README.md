@@ -67,7 +67,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Extrair RAR local (inclusive com senha ASCII) | Funcional nos builds com UnRAR (CI oficial); sem multipartes/links |
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
-| 7z e outros formatos compactados | **Não suportados** nesta versão |
+| 7z e outros formatos compactados | **Não suportados** |
 | Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
 
 ## Controles
@@ -129,10 +129,8 @@ tokens nem a URL de retorno do Picker.
 > cada pessoa autoriza a própria conta, e o token fica só no cartão
 > dela. O uso de todos os usuários conta para a **cota da API do
 > projeto do autor**: se a cota estourar ou a credencial for revogada
-> pelo Google, o acesso ao Drive pode parar de funcionar
-> temporariamente ou de vez, até o mantenedor publicar uma build
-> corrigida. As funções locais (microSD, FTP, ZIP/RAR) não dependem
-> dessa credencial.
+> pelo Google, o acesso ao Drive pode parar de funcionar. As funções
+> locais (microSD, FTP, ZIP/RAR) não dependem dessa credencial.
 
 > **Migração:** o antigo acesso completo foi removido. Se você o usava,
 > a sessão antiga é invalidada ao atualizar e o aplicativo pede um
@@ -158,8 +156,7 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 - ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
   não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
   sem multipartes/links/redirecionamentos); 7z não é suportado.
-- O aviso de senha **antes de baixar** do Google Drive ainda não foi
-  integrado (existe prova isolada de bancada para RAR5); a proteção é
+- Não há aviso de senha **antes de baixar** do Google Drive; a proteção é
   detectada ao abrir o arquivo já no cartão.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.
 - **Retomada de download interrompido de arquivos grandes (acima de
@@ -196,10 +193,10 @@ com: versão do aplicativo, modelo do console, formato do cartão
 (FAT32/exFAT), passos para reproduzir e o que aconteceu. **Nunca** anexe
 credenciais, tokens ou códigos OAuth.
 
-## Apoie o desenvolvimento
+## Apoie o projeto
 
 O aplicativo é gratuito e de código aberto. Se ele é útil para você, uma
-contribuição voluntária via Pix ajuda a manter o projeto ativo:
+contribuição voluntária via Pix:
 
 <p align="center">
   <img src="assets/pix_doacoes.svg" width="260" height="260" alt="QR Code Pix estático para contribuição voluntária ao Switch File Manager">

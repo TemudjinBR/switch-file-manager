@@ -2,7 +2,7 @@
 
 ## Referência corrente — 0.11.0
 
-Estado do fechamento v0.11.0 (branch `fechamento/v0.11.0`): dois painéis
+Estado da v0.11.0 publicada: dois painéis
 microSD/Drive, menu X único, Google Drive **somente** em Acesso
 simplificado (`drive.file` + Google Picker, credencial do projeto
 embutida), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
@@ -16,7 +16,7 @@ Limitações declaradas desta versão:
 - Retomada de download interrompido acima de 2 GiB não é garantida
   (teste de bancada conhecido); pode ser preciso baixar do zero.
 - ZIP com senha: itens protegidos ignorados com aviso. 7z não suportado.
-  Aviso de senha antes de baixar do Drive ainda não integrado.
+  Não há aviso de senha antes de baixar do Drive.
 - Instalação de jogos (`.nsp`/`.xci`/`.nsz`) fora de escopo.
 - Fila local (até 20 tarefas) vive só na memória e some ao fechar.
 - FAT32 recomendado; exFAT/ZIP64 não homologados. Arquivo único acima de 4 GiB pede confirmação (seguro em exFAT,
@@ -30,7 +30,7 @@ Limitações declaradas desta versão:
 - O acesso ao Drive depende da credencial embutida e da cota da API do
   projeto do autor, compartilhada entre todos os usuários: se a cota
   estourar ou a credencial for revogada, o Drive pode ficar
-  indisponível até uma build corrigida. Funções locais não dependem
+  indisponível. Funções locais não dependem
   disso.
 - Migração: o antigo acesso completo foi removido; a sessão antiga é
   invalidada e o aplicativo pede novo login pelo Acesso simplificado.

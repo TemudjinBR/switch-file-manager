@@ -22,7 +22,7 @@ Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilid
 
 **Detalhes de tamanhos (somente leitura)**, em Organização → Ordenar e buscar, mostra bytes do catálogo/descritor, origem dos valores e errno/Result, sem somar pastas recursivamente.
 
-Correção dirigida de confirmação FTP e tamanho; [relatório atual](CORRECAO_FTP_ORDENACAO_0_10_16.md), com contrato físico 16/2/7 da 0.10.15. B e downloads/pausa/cancelamento aprovados preservados, sem funcionalidades futuras novas. O restante do inventário descreve recursos existentes e históricos.
+Correção dirigida de confirmação FTP e tamanho; [relatório atual](CORRECAO_FTP_ORDENACAO_0_10_16.md), com contrato físico 16/2/7 da 0.10.15. B e downloads/pausa/cancelamento aprovados preservados. O restante do inventário descreve recursos existentes e históricos.
 
 ## Estado atual — 0.10.15 experimental
 
@@ -36,7 +36,6 @@ O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `973
 
 - **Implementado:** existe no código com acionamento correspondente. Não significa estabilidade comprovada no console.
 - **Experimental:** existe, mas possui falhas/limitações ou validação insuficiente; o Google Drive deve ser apresentado assim.
-- **Planejado:** ainda indisponível. Fica no roadmap, sem ser contado no catálogo implementado.
 - **Validação:** host automatizado, compilação devkitPro, teste físico e pendência física são estados separados. Testes da biblioteca não cobrem automaticamente toda a UI.
 
 ## Categorias, evidências e limites
@@ -173,8 +172,8 @@ O menu usa o modal existente para controles físicos, toque e rolagem. Estado: C
 - O progresso calcula velocidade média e ETA somente quando há dados/tempo suficientes; a contagem por arquivo tem particularidades, por exemplo rename local instantâneo.
 - Nomes disponíveis evitam sobrescrever nos fluxos da aplicação; isso não equivale a uma trava global entre FTP e operações locais.
 - Propriedades/análise permitem cancelamento; exclusão recursiva não oferece parada imediata garantida ao ler B.
-- Não há tela Sobre, versão no cabeçalho principal, indicador de bateria, relógio, visualizador geral, atualização automática, USB externo ou instalação de NSP/XCI/NSZ implementados.
-- [Roadmap](ROADMAP.md) registra recursos futuros. Ícones da marca não servem de evidência funcional.
+- Não há indicador de bateria, relógio, visualizador geral, USB externo ou instalação de jogos (`.nsp`/`.xci`/`.nsz`); o aplicativo é um gerenciador de arquivos.
+- Ícones da marca não servem de evidência funcional.
 
 ## Evidências de teste
 

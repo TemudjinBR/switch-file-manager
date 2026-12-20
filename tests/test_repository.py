@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class RepositoryTests(unittest.TestCase):
     def test_required_documentation(self):
         names = ['README.md', 'CHANGELOG.md', 'docs/REFERENCIA.md', 'docs/ARQUITETURA.md',
-                 'docs/TESTES.md', 'docs/ROADMAP.md', 'docs/PROBLEMAS_CONHECIDOS.md',
+                 'docs/TESTES.md', 'docs/PROBLEMAS_CONHECIDOS.md',
                  'docs/AUDITORIA.md', 'docs/RELATORIO_VALIDACAO.md', f'release-notes/v{(ROOT / "VERSION").read_text().strip()}.md']
         for name in names:
             with self.subTest(path=name):

@@ -52,6 +52,6 @@ Os resultados novos de verificador, suíte, build, NRO, renderização e CI fica
 
 O relato físico “Falha ao salvar login no cartão SD.” no Switch Lite foi documentado; a causa exata da persistência não está confirmada e o fluxo OAuth não foi alterado. Fila permanece local/não persistente, Drive experimental, FTP anônimo/sem TLS, limites de ZIP/SD e validações físicas continuam declarados.
 
-USB OTG, atualização automática, instalador de pacotes de jogos e novos provedores continuam planejados/indisponíveis. O [roadmap](ROADMAP.md) e os [problemas conhecidos](PROBLEMAS_CONHECIDOS.md) detalham esses estados.
+Na época desta missão, USB OTG, atualização automática, instalador de pacotes de jogos e novos provedores estavam indisponíveis. Os [problemas conhecidos](PROBLEMAS_CONHECIDOS.md) detalham os limites atuais.
 
 O trabalho segue no [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1), sem merge, force-push, edição direta da main ou publicação de Release. A apresentação nova está na branch do PR; a página principal da main só mudará após integração autorizada.

@@ -90,7 +90,7 @@ class DocumentationTests(unittest.TestCase):
     def test_physical_drive_failure_stays_documented(self):
         message = 'Falha ao salvar login no cartão SD.'
         self.assertIn(message, (ROOT / 'src/cloud/gdrive.cpp').read_text())
-        for name in ('README.md', 'docs/GOOGLE_DRIVE.md', 'docs/PROBLEMAS_CONHECIDOS.md', 'docs/ROADMAP.md'):
+        for name in ('README.md', 'docs/GOOGLE_DRIVE.md', 'docs/PROBLEMAS_CONHECIDOS.md'):
             with self.subTest(document=name):
                 self.assertIn(message, (ROOT / name).read_text())
 

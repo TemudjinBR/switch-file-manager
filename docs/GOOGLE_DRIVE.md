@@ -16,9 +16,8 @@ Com esse acesso, o aplicativo enxerga apenas:
 > **Estado atual:** o Acesso simplificado depende da credencial do
 > projeto embutida na build. Se ela não estiver presente, ou se a cota
 > da API do projeto estourar ou a credencial for revogada pelo Google, o
-> aplicativo avisa na tela e o acesso ao Drive pode ficar indisponível
-> temporariamente ou de vez, até o mantenedor publicar uma build
-> corrigida. As funções locais (microSD, FTP, ZIP/RAR) não dependem
+> aplicativo avisa na tela e o acesso ao Drive pode ficar indisponível.
+> As funções locais (microSD, FTP, ZIP/RAR) não dependem
 > dessa credencial.
 
 ## Migração de versões anteriores
@@ -87,8 +86,7 @@ tratada como identificador público; ela **não** dá acesso à conta de
 ninguém — cada pessoa autoriza a própria conta, e o token fica só no
 cartão dela. O uso de todos os usuários conta para a **cota da API do
 projeto do autor**: se a cota estourar ou a credencial for revogada
-pelo Google, o acesso ao Drive pode parar de funcionar temporariamente
-ou de vez, até o mantenedor corrigir e publicar uma nova build.
+pelo Google, o acesso ao Drive pode parar de funcionar.
 
 A autorização (token) fica guardada **apenas no seu cartão**, em
 `switch/SwitchFileManager/config/`. Nada é enviado para o autor do
@@ -200,6 +198,5 @@ Como em todo aplicativo distribuído para aparelhos, o segredo embutido
 ele não dá acesso à conta de ninguém (cada usuário autoriza a própria
 conta, só na pasta do aplicativo e nos arquivos escolhidos), mas pode
 ser abusado para impersonar a tela de consentimento ou consumir a
-quota do projeto. Monitore a quota: se ela estourar ou um cliente for
-revogado, o acesso ao Drive para todos os usuários pode parar até uma
-nova build corrigida ser publicada.
+quota do projeto. Se ela estourar ou um cliente for revogado, o acesso
+ao Drive para todos os usuários pode parar de funcionar.
