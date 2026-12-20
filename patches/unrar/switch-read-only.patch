@@ -23,7 +23,18 @@
  
 --- a/file.cpp
 +++ b/file.cpp
-@@ -180,6 +180,10 @@
+@@ -121,7 +121,9 @@
+   WideToChar(Name,NameA);
+ 
+   int handle=open(NameA.c_str(),flags);
+-#ifdef LOCK_EX
++#if defined(LOCK_EX) && !defined(__SWITCH__)
++  // Read-only library, single process: libnx/newlib has no flock()
++  // and FAT/microSD has no file locking to apply anyway.
+ 
+ #ifdef _OSF_SOURCE
+   extern "C" int flock(int, int);
+@@ -180,6 +182,10 @@
  
  bool File::Create(const std::wstring &Name,uint Mode)
  {
@@ -34,7 +45,7 @@
    // 2025.09.03: Likely outdated info, see https://www.illumos.org/issues/2000
    // OpenIndiana based NAS and CIFS shares fail to set the file time if file
    // was created in read+write mode and some data was written and not flushed
-@@ -225,6 +229,7 @@
+@@ -225,6 +231,7 @@
    SkipClose=false;
    FileName=Name;
    return hFile!=FILE_BAD_HANDLE;
@@ -42,7 +53,20 @@
  }
  
  
-@@ -655,11 +660,15 @@
+@@ -315,7 +322,11 @@
+     // Cannot use the standard stdout here, because it already has wide orientation.
+     if (hFile==FILE_BAD_HANDLE)
+     {
+-#ifdef FILE_USE_OPEN
++#if defined(__SWITCH__)
++      // Read-only library: output belongs to the app staging writer,
++      // never to stdout, and libnx/newlib provides no dup().
++      return false;
++#elif defined(FILE_USE_OPEN)
+       hFile=dup(STDOUT_FILENO); // Open new stdout stream.
+ #else
+       hFile=fdopen(dup(STDOUT_FILENO),"w"); // Open new stdout stream.
+@@ -655,11 +666,15 @@
  
  bool File::Truncate()
  {
@@ -58,7 +82,7 @@
  }
  
  
-@@ -718,7 +727,11 @@
+@@ -718,7 +733,11 @@
  
  void File::SetCloseFileTimeByName(const std::wstring &Name,RarTime *ftm,RarTime *fta)
  {

@@ -153,6 +153,12 @@ class BuildInfoTests(unittest.TestCase):
         self.assertIn('SetCloseFileTimeByName', patch)
         self.assertIn('UnixSymlink', patch)
         self.assertGreaterEqual(patch.count('#if defined(__SWITCH__)'), 4)
+        # Auditoria de simbolos (nm -u da lib com defines do CI): alem de
+        # utimensat/utime/symlink/geteuid/lchown ja neutralizados, faltam
+        # flock (link do .elf falhou no CI) e dup (newlib so tem dup em
+        # sysvi386); os demais externos vem de newlib/libsysbase/libnx.
+        self.assertIn('#if defined(LOCK_EX) && !defined(__SWITCH__)', patch)
+        self.assertIn('no dup()', patch)
 
     def test_build_id_changes_for_sources_and_ignores_documentation(self):
         with tempfile.TemporaryDirectory() as directory:
