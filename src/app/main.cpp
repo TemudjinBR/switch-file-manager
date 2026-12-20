@@ -487,14 +487,28 @@ static void drawPane(Pane& p, int x, bool act) {
     }
     fillRect(x + 12, y + 42, w - 24, 2, C_PAN2);
 
-    setClip(x, LIST_TOP, w, ROWS * ROW_H + 6);
+    // Aviso do Acesso simplificado (drive.file e por arquivo): sem ele, quem
+    // arrasta arquivo pra pasta pelo site/app do Drive conclui que quebrou.
+    const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 26 : 0);
+    if (p.drive && !p.items.empty()) {
+        fillRound(x + 12, LIST_TOP + 2, w - 24, 22, 6, C_PAN2);
+        drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. Use Adicionar arquivos do meu Drive para exibi-los.",
+                 x + 20, LIST_TOP + 4, C_READ, w - 40);
+    }
+    setClip(x, listTop, w, ROWS * ROW_H + 6 - (listTop - LIST_TOP));
 
     if (p.items.empty()) {
-        drawText(fM, "Pasta vazia", x + w / 2, LIST_TOP + 150, C_DIM, 0, 2);
+        drawText(fM, "Pasta vazia", x + w / 2, LIST_TOP + 110, C_DIM, 0, 2);
+        if (p.drive) {
+            drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui.",
+                     x + w / 2, LIST_TOP + 160, C_READ, w - 60, 2);
+            drawText(fS, "Use Adicionar arquivos do meu Drive para exibi-los.",
+                     x + w / 2, LIST_TOP + 188, C_READ, w - 60, 2);
+        }
     }
     for (int i = p.scroll; i < (int)p.items.size() && i < p.scroll + ROWS + 1; i++) {
         Entry& e = p.items[i];
-        int ry = LIST_TOP + (i - p.scroll) * ROW_H;
+        int ry = listTop + (i - p.scroll) * ROW_H;
         if (i == p.cur) fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 10, act && p.contextFocused ? C_ACCD : C_SEL);
         if (p.marks.count(e.key)) {
             fillRound(x + 10, ry + 8, 7, ROW_H - 16, 3, C_YEL);
@@ -526,7 +540,7 @@ static void drawPane(Pane& p, int x, bool act) {
     if ((int)p.items.size() > ROWS) {
         int trackH = ROWS * ROW_H - 8;
         int thumbH = std::max(30, trackH * ROWS / (int)p.items.size());
-        int thumbY = LIST_TOP + 4 + (trackH - thumbH) * p.scroll / std::max(1, p.maxScroll());
+        int thumbY = listTop + 4 + (trackH - thumbH) * p.scroll / std::max(1, p.maxScroll());
         fillRound(x + w - 8, thumbY, 4, thumbH, 2, C_DIM);
     }
 }
@@ -3378,8 +3392,9 @@ static void handleInput() {
         if (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) {
             int pi = tp.x < 640 ? 0 : 1;
             Pane& p = panes[pi];
-            if (tp.y >= LIST_TOP) {
-                int idx = p.scroll + (tp.y - LIST_TOP) / ROW_H;
+            const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 26 : 0);
+            if (tp.y >= listTop) {
+                int idx = p.scroll + (tp.y - listTop) / ROW_H;
                 if (idx >= 0 && idx < (int)p.items.size()) {
                     if (active == pi && p.cur == idx) { openCur(); return; }
                     active = pi;

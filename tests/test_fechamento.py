@@ -116,3 +116,13 @@ class PosMissao1Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CorrecaoDriveFat32Tests(unittest.TestCase):
+    def test_drive_panel_warns_manual_files_invisible(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        self.assertIn('Arquivos enviados pelo site ou app do Drive não aparecem aqui. '
+                      'Use Adicionar arquivos do meu Drive para exibi-los.', main)
+        self.assertIn('Use Adicionar arquivos do meu Drive para exibi-los.', main)
+        # Banner compacto só no painel Drive com itens; lista deslocada e toque alinhado.
+        self.assertEqual(main.count('p.drive && !p.items.empty() ? 26 : 0'), 2)
