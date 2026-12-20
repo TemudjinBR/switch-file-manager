@@ -72,7 +72,8 @@ class ContextMenuTests(unittest.TestCase):
         self.assertIn("blitRgb24(112, 438", about)
         self.assertNotIn('"Ferramentas"', text)
         self.assertNotIn('"Configurações do atualizador"', text)
-        self.assertIn('{"Atualizações", "Versão e diagnósticos", "Migração e logs"}', text)
+        self.assertIn('{"Atualizações", "Versão e diagnósticos", "Migração e logs",', text)
+        self.assertIn('"Aviso de arquivo maior que 4 GiB: "', text)
 
     def test_menu_x_is_unified_item_and_folder_actions(self):
         text = (ROOT / "src/app/main.cpp").read_text(encoding="utf-8")
