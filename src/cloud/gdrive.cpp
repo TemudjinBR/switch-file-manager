@@ -150,7 +150,7 @@ static bool writeFile(persist::File file, const std::string& data) {
     persist::Error error;
     if (persist::save(configDir(), file, data, error)) return true;
     const char* message = file == persist::File::Token ? "Falha ao salvar login no cartão SD." :
-                          file == persist::File::Credentials ? "Falha ao salvar credencial no cartão SD." :
+                          file == persist::File::Credentials ? "Falha ao salvar os dados de acesso no cartão SD." :
                           "Falha ao salvar estado de conexão no cartão SD.";
     storageError(message, error);
     return false;
@@ -446,7 +446,7 @@ struct Conn {
     ~Conn() { closeAll(); free(buf); }
 
     bool connectTo(const std::string& host, int port, bool tls) {
-        if (!buf) { setErr("Falha de memoria no buffer de rede."); return false; }
+        if (!buf) { setErr("Sem memória para a conexão de rede."); return false; }
         addrinfo hints;
         memset(&hints, 0, sizeof hints);
         hints.ai_family = AF_INET;
@@ -943,7 +943,7 @@ static bool loadAccount() {
         if (persist::load(configDir(), persist::File::Credentials, legacyText, credError) ||
             persist::load(configDir(), persist::File::Token, legacyText, error))
             g_legacyFullInvalidated = true;
-        else if (error.code != ENOENT) { storageError("Falha ao ler token legado", error); return false; }
+        else if (error.code != ENOENT) { storageError("Falha ao ler os dados de acesso salvos", error); return false; }
     }
     legacy.enabled = false;
     g_account = std::move(legacy); g_accountLoaded = true;
@@ -1224,7 +1224,7 @@ static bool refreshToken() {
     if (g_pendingLogin.valid) return persistPendingLogin();
     if (g_refresh.empty()) { setErr("Você não está conectado ao Google Drive."); return false; }
     if (!loadAccount() || !loadCredsFor(g_account.mode)) {
-        if (g_errorSource != ErrorSource::Storage) setErr("Credencial Google não configurada.");
+        if (g_errorSource != ErrorSource::Storage) setErr("A conexão com o Google Drive não está disponível nesta versão.");
         return false;
     }
     std::string form = "client_id=" + urlEncode(g_creds.id) + "&client_secret=" + urlEncode(g_creds.secret) +
@@ -1249,7 +1249,7 @@ static bool restoreLogin(bool explicitRequest) {
     }
     if (!g_account.client.empty() && g_account.client != g_creds.id) {
         g_connectionState = ConnectionState::AuthorizationRequired;
-        setErr("A credencial do aplicativo mudou. Autorize novamente; dados anteriores preservados."); return false;
+        setErr("O acesso ao Google Drive mudou. Conecte novamente; seus dados foram preservados."); return false;
     }
     g_refresh = g_account.refresh;
     return refreshToken();
@@ -1381,7 +1381,7 @@ int deviceLoginPoll() {
         setErr("O código expirou. Toque em Conectar para gerar outro.",
                ErrorSource::Google);
     else if (code == "invalid_client")
-        setErr("Google: a credencial do projeto foi recusada. Avise o autor.", ErrorSource::Google);
+        setErr("O Google recusou a conexão. Tente de novo mais tarde.", ErrorSource::Google);
     else
         setErr("Google: autorização não concluída (HTTP " + std::to_string(r.status) +
                "). Dados salvos preservados.", ErrorSource::Google);

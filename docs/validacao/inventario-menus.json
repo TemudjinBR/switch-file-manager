@@ -2178,10 +2178,10 @@
     "funcao": "cloudMenu",
     "tipo": "modal",
     "titulo_expr": "\"Esquecer esta conta\"",
-    "corpo_expr": "wrapText(\"Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada.\", 44)",
+    "corpo_expr": "wrapText(\"Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. O acesso do aplicativo continua disponível para conectar de novo.\", 44)",
     "textos_estaticos": [
       "Esquecer esta conta",
-      "Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada."
+      "Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. O acesso do aplicativo continua disponível para conectar de novo."
     ],
     "opcoes_estaticas": [
       "Cancelar",

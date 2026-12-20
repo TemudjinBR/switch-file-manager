@@ -180,3 +180,31 @@ int main() {
             subprocess.run(['g++', '-std=c++17', '-I', str(ROOT / 'include'),
                             str(src), '-o', str(Path(d) / 't')], check=True)
             subprocess.run([str(Path(d) / 't')], check=True)
+
+
+class UserTextJargonTests(unittest.TestCase):
+    def test_no_jargon_in_user_facing_strings(self):
+        import re
+        terms = re.compile(
+            r'credencial|\btoken\b|escopo|\bPicker\b|\bgrant\b|\bcache\b|'
+            r'\bbuffer\b|\bCWD\b|\bPWD\b|modo simples|modo completo|'
+            r'acesso simplificado|acesso completo|conexão simples', re.I)
+        offenders = []
+        # Telas/menus/ajuda: todos os literais são texto ao usuário.
+        for rel in ('src/app/main.cpp', 'include/ui/help.h',
+                    'include/ui/navigation.h', 'src/updates/update_service.cpp'):
+            for i, line in enumerate((ROOT / rel).read_text().splitlines(), 1):
+                if line.strip().startswith('//'):
+                    continue
+                for lit in re.findall(r'"(?:\\.|[^"\\])*"', line):
+                    if terms.search(lit):
+                        offenders.append(f'{rel}:{i}: {lit}')
+        # Drive: só mensagens de erro ao usuário (setErr/storageError).
+        for i, line in enumerate((ROOT / 'src/cloud/gdrive.cpp').read_text().splitlines(), 1):
+            if 'setErr(' in line or 'storageError(' in line:
+                for lit in re.findall(r'"(?:\\.|[^"\\])*"', line):
+                    if terms.search(lit):
+                        offenders.append(f'src/cloud/gdrive.cpp:{i}: {lit}')
+        self.assertEqual(offenders, [])
+        gdrive = (ROOT / 'src/cloud/gdrive.cpp').read_text()
+        self.assertIn('O Google recusou a conexão. Tente de novo mais tarde.', gdrive)

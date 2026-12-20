@@ -40,7 +40,7 @@ inline std::string description(const std::string &title, const std::string &opti
                "não cancela outras transferências.";
     using Pair = std::pair<const char *, const char *>;
     static const std::vector<Pair> entries = {
-        {"Atualizar lista e tamanhos", "Descarta o cache local e recalcula; use após mudanças por DBI. Não exclui arquivos."},
+        {"Atualizar lista e tamanhos", "Descarta os tamanhos guardados e recalcula; use após mudanças por outro app. Não exclui arquivos."},
         {"Propriedades da pasta atual", "Conta bytes, arquivos e subpastas com o mesmo índice da ordenação."},
         {"Ordenar e buscar", "Abre diretamente os critérios e a busca; tamanhos locais são recursivos."},
         {"Verificar erro de armazenamento",
@@ -316,7 +316,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
         {"Atualizações, logs e migração",
          "Sistema > Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
          "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
-         "resultado anterior em cache não significa que uma nova consulta deu certo. Offline ou falha são "
+         "resultado anterior guardado não significa que uma nova consulta deu certo. Offline ou falha são "
          "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\nSistema > "
          "Versão e diagnósticos > Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
          "originais e backups. As fases sem total conhecido usam indicador indeterminado, sem porcentagem "

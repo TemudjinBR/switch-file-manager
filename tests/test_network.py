@@ -723,7 +723,7 @@ class NetworkTests(unittest.TestCase):
                                      '--embedded=another-id:another-fake-secret'],
                                     cwd=self.root, capture_output=True, text=True, timeout=15)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn('credencial do aplicativo mudou', result.stderr)
+            self.assertIn('O acesso ao Google Drive mudou', result.stderr)
             self.assertEqual(state['token_requests'], before)
             self.assertEqual(self.account_record(config)['refresh'], 'refresh-A')
 

@@ -747,7 +747,7 @@ static int modal(const std::string& title, const std::string& text, const std::v
         if (title == "Servidor FTP ativo")
             dialog.text(body((wifi::running() ? "Endereço FTP: " + wifi::url()
                                               : std::string("FTP interrompido.")) +
-                             "\nDestino remoto é o CWD do cliente FTP, independente dos painéis do app."
+                             "\nO destino é a pasta aberta no outro aparelho, independente dos painéis do app."
                              "\nConfira a pasta aberta no outro aparelho antes de enviar."
                              "\nClientes: " +
                              std::to_string(wifi::activeClients()) +
@@ -1734,7 +1734,7 @@ static std::string propsText(const std::vector<Entry>& sel, const TreeInfo& t, c
         r += "Conteúdo: " + std::to_string((unsigned long long)t.files) + " arquivo(s) e " +
              std::to_string((unsigned long long)(t.dirs >= (u64)selDirs ? t.dirs - selDirs : 0)) + " pasta(s)\n";
     if (sel.size() == 1) r += "Modificado: " + fmtDate(sel[0].mtime) + "\n";
-    r += "Estado: válido; " + std::string(t.indexed ? "índice local conferido nesta execução" : t.cached ? "cache reutilizado (até 5 s)" : "varredura atual") + "\n";
+    r += "Estado: válido; " + std::string(t.indexed ? "índice local conferido nesta execução" : t.cached ? "resultado guardado (até 5 s)" : "varredura atual") + "\n";
     if(t.indexed){r+="Data própria: "+(t.modified?fmtDate(t.modified):std::string("indisponível"))+"\n";r+="Última alteração de conteúdo (calculada): "+(t.contentModified?fmtDate(t.contentModified):std::string("indisponível"))+"\n";r+="Última conferência: "+fmtDate(t.checked)+"\n";}
     r += "Local: " + where;
     return r;
@@ -2351,7 +2351,7 @@ static void cloudMenu() {
             }
             break;
         case Act::Forget:
-            if (modal("Esquecer esta conta", wrapText("Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. A credencial compartilhada do aplicativo é preservada.", 44), {"Cancelar", "Esquecer esta conta"}) == 1) {
+            if (modal("Esquecer esta conta", wrapText("Remove a autorização local identificada desta conta, incluindo suas cópias. Não apaga arquivos no Drive nem revoga o acesso no Google. O acesso do aplicativo continua disponível para conectar de novo.", 44), {"Cancelar", "Esquecer esta conta"}) == 1) {
                 bool ok = gd::forgetAccount(); resetDrivePanels();
                 message("Google Drive", ok ? "Conta esquecida neste aplicativo. Nenhuma revogação remota foi realizada." : wrapText(gd::lastError(), 52));
             }
@@ -2953,7 +2953,7 @@ static std::string updateMenuText() {
         std::string("Canal de busca: ") + (prefs.channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"),
         "Rede: " + state.network,
         state.busy ? "Consulta/tarefa: em andamento"
-                   : (state.cached ? "Consulta: resultado anterior em cache"
+                   : (state.cached ? "Consulta: resultado anterior guardado"
                                    : "Consulta: não concluída/não iniciada"),
         state.state,
         "Última resposta HTTP: " + std::to_string(state.httpStatus),

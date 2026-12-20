@@ -42,7 +42,7 @@ std::string checkSummary(const Snapshot &s, bool fresh) {
     if (s.outcome == Outcome::Failed)
         return "Não foi possível concluir a consulta. Veja os detalhes ou tente novamente.";
     if (s.outcome == Outcome::Cached)
-        return s.checkedAt ? "Dados da consulta anterior em cache; nova consulta adiada pelo intervalo."
+        return s.checkedAt ? "Dados da consulta anterior; nova consulta adiada pelo intervalo."
                            : "Consulta não executada: aguarde o intervalo mínimo entre verificações.";
     if (!fresh) {
         if (s.checkedAt)
