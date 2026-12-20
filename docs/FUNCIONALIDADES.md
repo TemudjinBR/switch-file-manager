@@ -142,7 +142,7 @@ Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e I
 ### Google Drive e conta
 
 - Acesso simplificado (só pasta do app + arquivos escolhidos): código de dispositivo confirmado no celular, escopo `drive.file`, pasta "Switch File Manager" criada pelo aplicativo para envios; sem projeto no Google Cloud para o usuário.
-- Adicionar arquivos do meu Drive (acesso simplificado conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
+- Liberar novos arquivos (Drive conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
 - Remover da lista de adicionados: tira o arquivo só da lista local; não apaga nem revoga no Drive.
 - Migração do acesso completo removido: sessão antiga invalidada, novo login pelo Acesso simplificado, nenhum arquivo apagado no Drive nem no microSD.
 - R3: alterna o painel ativo entre Google Drive e cartão SD.

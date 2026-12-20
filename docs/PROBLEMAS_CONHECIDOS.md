@@ -9,7 +9,7 @@ embutida), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
 oficial), abrir/instalar homebrew `.nro`. Licença **MIT** (`LICENSE`);
 terceiros em `THIRD_PARTY_LICENSES.md`. O binário final foi homologado
 e aprovado no Switch Lite do autor (`SwitchFileManager.nro` SHA-256
-`6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`).
+`6a95f2e371acdb9df746ff642dab4578514fba7c64bc542485006f2e6acd9dcb`).
 
 Limitações declaradas desta versão:
 

@@ -8,7 +8,8 @@
 - Licença MIT adotada, `THIRD_PARTY_LICENSES.md` criado e README reescrito (estado honesto por recurso; instalação de jogos fora de escopo).
 - Integra o fonte 0.10.26 de bancada (recuperado do ChatGPT): progresso de extração, instalação de homebrew `.nro` para o Sphaira e RAR local com senha via UnRAR 7.3.3 condicional (`SFM_WITH_RAR`, habilitado no CI); 7z e aviso pré-download do Drive não integrados.
 - Google Drive somente em Acesso simplificado (`drive.file` + Google Picker): acesso completo removido, sessão antiga invalidada na abertura com novo login simplificado e nenhum arquivo apagado. R3 alterna o painel ativo entre Google Drive e cartão SD. Avisos técnicos do índice ficam só no log.
-- Binário final homologado e aprovado no Switch Lite do autor em 2026-12-20 (`SwitchFileManager.nro` SHA-256 `6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`; ZIP `6e39b31f1b2723161393b0b1d8ae5d1fd0a7c339a0200618afd071feb78daf20`).
+- Menu do Drive só com **Conectar**, oferta de liberar arquivos na primeira conexão e **Liberar novos arquivos** no menu; aviso no painel de que arquivos enviados pelo site/app do Drive não aparecem sozinhos; diálogo de arquivo maior que 4 GiB com opção de não mostrar novamente (reativável em Sistema); textos da interface sem jargão; telas de código/conexão/progresso sem piscar e diálogos dentro da tela com texto quebrado em linhas; console sem entrar em descanso durante download, envio, cópia e FTP ativo.
+- Binário final homologado e aprovado no Switch Lite do autor em 2026-12-20 (`SwitchFileManager.nro` SHA-256 `6a95f2e371acdb9df746ff642dab4578514fba7c64bc542485006f2e6acd9dcb`; ZIP `8ed178a6d5d32ca4fd116a4c728e4263f46947d810eaec442b8e1d2f3c2c4b93`).
 
 ## 0.10.21 — 2026-11-10 (experimental)
 

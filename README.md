@@ -32,8 +32,8 @@ homebrew (Homebrew Menu, Sphaira ou equivalente).
 1. Baixe o ZIP de distribuição na página de
    [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
    e confira o SHA-256 antes de instalar:
-   - `SwitchFileManager-v0.11.0.zip`: `6e39b31f1b2723161393b0b1d8ae5d1fd0a7c339a0200618afd071feb78daf20`
-   - `SwitchFileManager.nro` (dentro do ZIP): `6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`
+   - `SwitchFileManager-v0.11.0.zip`: `8ed178a6d5d32ca4fd116a4c728e4263f46947d810eaec442b8e1d2f3c2c4b93`
+   - `SwitchFileManager.nro` (dentro do ZIP): `6a95f2e371acdb9df746ff642dab4578514fba7c64bc542485006f2e6acd9dcb`
 
    O ZIP já traz os dois executáveis e as licenças (`LICENSE` e
    `THIRD_PARTY_LICENSES.md`).
@@ -102,15 +102,22 @@ sem baixar JSON e sem credencial própria:
 2. O painel abre a **pasta própria do aplicativo** ("Switch File
    Manager") no seu Drive: o que você enviar do console fica nela e
    pode ser baixado de volta depois.
-3. Para baixar arquivos que já estão no seu Drive, use **Adicionar
-   arquivos do meu Drive**: no celular, você escolhe os arquivos na
+3. Para baixar arquivos que já estão no seu Drive, use **Liberar
+   novos arquivos**: no celular, você escolhe os arquivos na
    tela oficial do Google (Google Picker) e eles aparecem no painel
    para baixar. Só os arquivos escolhidos ficam acessíveis; arquivos
    colocados manualmente na pasta pelo site do Drive não aparecem, por
    desenho do Google, e o aplicativo não navega o resto do seu Drive.
 
 Com o Drive conectado, **R3 alterna o painel ativo entre Google Drive
-e cartão SD**, sem abrir menu. A autorização fica guardada apenas no
+e cartão SD**, sem abrir menu. O painel do Drive avisa que arquivos
+enviados pelo site ou app do Drive não aparecem sozinhos: é preciso
+liberá-los em **Liberar novos arquivos**. Na primeira conexão o
+aplicativo oferece liberar arquivos; depois, a opção fica no menu de
+conexão. Durante download, envio, cópia e com o FTP ativo, o console
+não entra em descanso; as telas de código, conexão e progresso
+redesenham só quando o conteúdo muda, sem piscar, e os diálogos cabem
+na tela com o texto quebrado em linhas. A autorização fica guardada apenas no
 seu cartão, em `switch/SwitchFileManager/config/`; nunca compartilhe
 tokens nem a URL de retorno do Picker.
 
