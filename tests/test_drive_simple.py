@@ -187,7 +187,7 @@ class DriveSimpleTests(unittest.TestCase):
         self.assertIn('available=0', result.stdout)
         result = self.run_drive('device')
         self.assertEqual(result.returncode, 1)
-        self.assertIn('aguarda a credencial do projeto', result.stderr)
+        self.assertIn('A conexão com o Google Drive não está disponível nesta versão.', result.stderr)
         self.assertNotIn('acesso completo', result.stderr)
         self.assertEqual(self.requests, [])
 

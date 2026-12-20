@@ -6,7 +6,7 @@ source = (Path(__file__).resolve().parents[1] / "src/app/main.cpp").read_text()
 overlay = source.split("static void drawProgressOverlay() {", 1)[1].split("\nstatic void operationTouch()", 1)[0]
 duration = source.split("static std::string formatDuration(", 1)[1].split("\nstatic void beginTransferProgress()", 1)[0]
 assert "if (down & HidNpadButton_B) g_cancel = true;" in source
-assert source.index("if (down & HidNpadButton_B) g_cancel = true;", source.index("static void tickProgress")) < source.index("if (!force && now - g_lastUI < 80)")
+assert source.index("if (down & HidNpadButton_B) g_cancel = true;", source.index("static void tickProgress")) < source.index("if (!force && now - g_lastUI < 300)")
 prelude = r'''
 #include "ui/extraction_progress.h"
 #include <cassert>
