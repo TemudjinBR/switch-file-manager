@@ -98,6 +98,7 @@ bool inspect(const std::string& zipPath, Info& out) {
         if (st.m_is_directory) { out.dirs++; continue; }
         out.files++;
         out.totalBytes += st.m_uncomp_size;
+        if (st.m_uncomp_size > out.maxFileBytes) out.maxFileBytes = st.m_uncomp_size;
         if (st.m_is_encrypted) out.encrypted = true;
     }
     mz_zip_reader_end(&z);
@@ -142,12 +143,8 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
 
         if (st.m_is_directory) { ok = mkdirs(path); continue; }
         if (st.m_is_encrypted || !st.m_is_supported || (st.m_method != 0 && st.m_method != MZ_DEFLATED)) { skipped++; continue; }
-        // FAT32 nao grava arquivo de 4 GiB ou mais: avisar antes de gravar,
-        // em vez de falhar no meio da extracao (mesma protecao do RAR).
-        if (st.m_uncomp_size > 0xFFFFFFFFull) {
-            g_err = "O item \"" + comps.back() + "\" tem 4 GB ou mais e nao cabe no formato FAT32 do cartao. Extracao nao iniciada para esse item.";
-            ok = false; break;
-        }
+        // Arquivo descompactado >4 GiB: a UI já avisou e o usuário decidiu
+        // (seguro em exFAT, risco em FAT32). Falha de gravação limpa o parcial.
 
         std::string parent = path.substr(0, path.find_last_of('/'));
         if (!mkdirs(parent)) { ok = false; break; }
@@ -171,9 +168,11 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
             ok = false; break;
         }
         bool fileOk = true;
+        uint64_t written = 0;
         for (;;) {
             size_t got = mz_zip_reader_extract_iter_read(it, buf, BS);
             if (got == 0) break;
+            written += got;
             if (fwrite(buf, 1, got, f) != got) {
                 g_err = "Falha ao gravar (cartão cheio, ou limite de 4 GB por arquivo no formato FAT32).";
                 fileOk = false;
@@ -186,6 +185,7 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         if (fileOk && fsync(fileno(f)) != 0) { g_err = "Falha ao sincronizar o arquivo extraído no cartão."; fileOk = false; }
         if (fclose(f) != 0) { g_err = "Falha ao fechar o arquivo extraído."; fileOk = false; }
         if (fileOk && !crcOk) { g_err = "O arquivo \"" + comps.back() + "\" está corrompido dentro do ZIP."; fileOk = false; }
+        if (fileOk && written != st.m_uncomp_size) { g_err = "Tamanho final diferente do esperado em \"" + comps.back() + "\"; parcial removido."; fileOk = false; }
         if (!fileOk) {
             discardOwned(path, owned);
             ok = false;

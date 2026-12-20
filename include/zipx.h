@@ -14,6 +14,7 @@ struct Progress {
 
 struct Info {
     uint64_t totalBytes = 0;  // tamanho descompactado
+    uint64_t maxFileBytes = 0;  // maior arquivo descompactado (limite FAT32)
     uint32_t files = 0;
     uint32_t dirs = 0;
     bool encrypted = false;   // tem itens protegidos por senha

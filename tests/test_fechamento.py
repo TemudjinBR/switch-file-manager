@@ -126,3 +126,49 @@ class CorrecaoDriveFat32Tests(unittest.TestCase):
         self.assertIn('Use Adicionar arquivos do meu Drive para exibi-los.', main)
         # Banner compacto só no painel Drive com itens; lista deslocada e toque alinhado.
         self.assertEqual(main.count('p.drive && !p.items.empty() ? 26 : 0'), 2)
+
+
+class LargeFileDialogTests(unittest.TestCase):
+    def test_dialog_design_and_wiring(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        header = (ROOT / 'include/core/large_file.h').read_text()
+        self.assertIn('Arquivo maior que 4 GiB', header)
+        self.assertIn('seguro em cartões exFAT, mas', header)
+        self.assertIn('pode falhar ou corromper dados em FAT32. Deseja continuar?', header)
+        self.assertIn('Não mostrar este aviso novamente', main)
+        self.assertIn('"Seguir mesmo assim"', main)
+        # Cancelar primeiro = foco inicial; caixinha alterna e reabre.
+        self.assertIn('{"Cancelar",', main)
+        self.assertIn('aviso-arquivo-grande.txt', main)
+        self.assertIn('Aviso de arquivo maior que 4 GiB: ', main)  # reativável em Sistema
+        for context in ('download-drive', 'extracao-zip', 'extracao-rar', 'copia-local'):
+            self.assertIn(context, main)
+        # Log sempre, mesmo com aviso desativado.
+        self.assertIn('"ARQUIVO-GRANDE"', main)
+        # Backend não bloqueia mais: quem decide é o usuário no diálogo.
+        for path in ('src/cloud/gdrive.cpp', 'src/archives/zipx.cpp',
+                     'src/archives/rar_extract.cpp'):
+            self.assertNotIn('limite-fat32', (ROOT / path).read_text(), path)
+            self.assertNotIn('nao cabe no formato FAT32', (ROOT / path).read_text(), path)
+
+    def test_large_file_logic_compiles_and_behaves(self):
+        import subprocess, tempfile
+        code = r'''
+#include "core/large_file.h"
+#include <cassert>
+int main() {
+    using namespace sfm::largefile;
+    assert(!exceedsFat32(0xFFFFFFFFull));
+    assert(exceedsFat32(0x100000000ull));
+    assert(shouldWarn(0x100000000ull, false));
+    assert(!shouldWarn(0x100000000ull, true));
+    assert(!shouldWarn(1024, false));
+    assert(parseSuppressed(serializeSuppressed(true)));
+    assert(!parseSuppressed(serializeSuppressed(false)));
+}
+'''
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / 't.cpp'; src.write_text(code)
+            subprocess.run(['g++', '-std=c++17', '-I', str(ROOT / 'include'),
+                            str(src), '-o', str(Path(d) / 't')], check=True)
+            subprocess.run([str(Path(d) / 't')], check=True)

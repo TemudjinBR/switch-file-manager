@@ -70,6 +70,7 @@ Info inspect(const std::string& path, Poll poll, void* context) {
                 if (size > std::numeric_limits<uint64_t>::max() - result.bytes) break;
                 ++result.files;
                 result.bytes += size;
+                if (size > result.maxFileBytes) result.maxFileBytes = size;
             }
             if (RARProcessFile(h, RAR_SKIP, nullptr, nullptr) != ERAR_SUCCESS) break;
         }

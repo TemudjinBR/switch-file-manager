@@ -19,8 +19,9 @@ Limitações declaradas desta versão:
   Aviso de senha antes de baixar do Drive ainda não integrado.
 - Instalação de jogos (`.nsp`/`.xci`/`.nsz`) fora de escopo.
 - Fila local (até 20 tarefas) vive só na memória e some ao fechar.
-- FAT32 recomendado; exFAT/ZIP64 não homologados. Arquivo único em
-  FAT32 fica abaixo de 4 GiB (proteção preventiva na extração/download).
+- FAT32 recomendado; exFAT/ZIP64 não homologados. Arquivo único acima de 4 GiB pede confirmação (seguro em exFAT,
+  risco em FAT32), com opção de não mostrar o aviso novamente;
+  reative em Sistema. Falha de gravação limpa o parcial.
 - **“Falha ao salvar login no cartão SD.”** é relato histórico da 0.10.8,
   não defeito corrente conhecido.
 - O aplicativo não navega o Drive inteiro: só a pasta própria e os

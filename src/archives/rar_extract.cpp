@@ -65,7 +65,7 @@ sfm::restore::Result restoreRar(const fs::path& archive, const fs::path& folder,
     }
     int rc=0;
     bool ended=true;
-    constexpr Count maxFile = (Count(1) << 32) - 1; // FAT32 per-file limit.
+    // >4 GiB por arquivo: a UI avisou e o usuário decidiu (exFAT/FAT32).
     std::error_code spaceError;
     const auto space = fs::space(folder, spaceError);
     if (spaceError || (total && total > space.available)) {
@@ -78,7 +78,7 @@ sfm::restore::Result restoreRar(const fs::path& archive, const fs::path& folder,
     while (stage.poll() && (rc=RARReadHeaderEx(a,&h))==0) {
         const auto size=(Count(h.UnpSizeHigh)<<32)|h.UnpSize;
         const bool dir=(h.Flags & RHDF_DIRECTORY)!=0;
-        if (++entries>4096 || size > maxFile || h.RedirType || (h.Flags&(RHDF_SPLITBEFORE|RHDF_SPLITAFTER))) {
+        if (++entries>4096 || h.RedirType || (h.Flags&(RHDF_SPLITBEFORE|RHDF_SPLITAFTER))) {
             ended = false;
             ctx.unsupported = true;
             break;

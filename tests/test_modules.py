@@ -182,7 +182,7 @@ class ModuleTests(unittest.TestCase):
         self.run_module('rar-stage', self.root)
         self.assertEqual((self.root / 'Saida/a.txt').read_bytes(), b'A')
 
-    def test_zip_item_over_fat32_limit_rejected_before_writing(self):
+    def test_zip_item_over_4gib_not_blocked_by_backend(self):
         archive = self.root / 'grande.zip'
         with zipfile.ZipFile(archive, 'w') as z:
             z.writestr('grande.bin', b'pequeno')
@@ -201,8 +201,10 @@ class ModuleTests(unittest.TestCase):
         struct.pack_into('<I', data, end + 12, cd_size + len(extra))
         archive.write_bytes(bytes(data))
         dest = self.root / 'extraido'
+        # Sem bloqueio de backend (a UI avisa antes): a extracao tenta,
+        # falha na conferencia e limpa o parcial.
         result = self.run_module('extract', archive, dest, success=False)
-        self.assertIn('FAT32', result.stderr)
+        self.assertNotIn('FAT32', result.stderr)
         self.assertFalse((dest / 'grande.bin').exists())
 
     def test_zip_existing_extraction_root_preserves_personal_files(self):

@@ -145,7 +145,9 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 ## Limitações conhecidas
 
 - Recomenda-se cartão em **FAT32**: exFAT e ZIP64 não foram homologados
-  neste aplicativo. Em FAT32, cada arquivo fica limitado a menos de 4 GiB.
+  neste aplicativo. Arquivo único acima de 4 GiB pede confirmação: seguro em exFAT, pode
+  falhar ou corromper em FAT32. Dá para desativar o aviso (reative em
+  Sistema); o registro no log continua sempre.
 - ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
   não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
   sem multipartes/links/redirecionamentos); 7z não é suportado.

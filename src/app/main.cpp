@@ -34,6 +34,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "core/large_file.h"
 #include "core/paths.h"
 #include "security/paths.h"
 #include "storage/filesystem.h"
@@ -784,6 +785,59 @@ static void message(const std::string& title, const std::string& text) {
     modal(title, text, {"OK"});
 }
 
+// Aviso de arquivo maior que 4 GiB: o formato do cartão não é detectável de
+// forma confiável, então quem decide é o usuário. Cancelar é o foco inicial;
+// a caixinha persiste a preferência (reativável em Sistema). O log registra
+// sempre, mesmo com o aviso desativado.
+static bool largeFileWarningSuppressed() {
+    const auto lines = loadLines("aviso-arquivo-grande.txt");
+    return !lines.empty() && sfm::largefile::parseSuppressed(lines.front());
+}
+static void setLargeFileWarningSuppressed(bool suppressed) {
+    saveLines("aviso-arquivo-grande.txt",
+              {suppressed ? "ocultar" : "mostrar"});
+}
+static bool g_largeApproved = false; // uma aprovação vale pela operação inteira
+static bool confirmLargeFile(u64 size, const std::string& context) {
+    if (!sfm::largefile::exceedsFat32(size)) return true;
+    if (g_largeApproved) return true;
+    const bool suppressed = largeFileWarningSuppressed();
+    sfm_diag::event(sfm_diag::Level::Warning, "ARQUIVO-GRANDE", context, 0,
+                    "Arquivo maior que 4 GiB (" + fmtSize(size) + "); aviso " +
+                        (suppressed ? "desativado pelo usuario" : "exibido"));
+    if (!sfm::largefile::shouldWarn(size, suppressed)) return true;
+    bool hide = false;
+    for (;;) {
+        const int choice = modal(
+            sfm::largefile::kTitle,
+            std::string(sfm::largefile::kText) + "\nTamanho: " + fmtSize(size),
+            {"Cancelar",
+             std::string(hide ? "[x] " : "[ ] ") + "Não mostrar este aviso novamente",
+             "Seguir mesmo assim"},
+            0);
+        if (choice == 1) { hide = !hide; continue; }
+        if (choice == 2) {
+            g_largeApproved = true;
+            if (hide) setLargeFileWarningSuppressed(true);
+            sfm_diag::event(sfm_diag::Level::Warning, "ARQUIVO-GRANDE", context, 0,
+                            "Usuario seguiu mesmo assim");
+            return true;
+        }
+        sfm_diag::event(sfm_diag::Level::Info, "ARQUIVO-GRANDE", context, 0,
+                        "Usuario cancelou; nada foi transferido");
+        return false;
+    }
+}
+static u64 largestLocalFile(const std::string& path) {
+    struct stat st;
+    if (stat(path.c_str(), &st) != 0) return 0;
+    if (!S_ISDIR(st.st_mode)) return st.st_size > 0 ? u64(st.st_size) : 0;
+    u64 largest = 0;
+    for (const auto& name : listNames(path))
+        largest = std::max(largest, largestLocalFile(join(path, name)));
+    return largest;
+}
+
 // progresso
 static std::string g_pTitle, g_pName, g_err, g_transferContext, g_transferContextTitle;
 static u64 g_pDone = 0, g_pTotal = 0, g_lastUI = 0;
@@ -817,6 +871,7 @@ static std::string formatDuration(u64 seconds) {
     return b;
 }
 static void beginTransferProgress() {
+    g_largeApproved = false;
     g_transferContext.clear();
     g_transferContextTitle.clear();
     g_progressVisible = true;
@@ -1349,6 +1404,10 @@ static bool dlTree(const Entry& e, const std::string& dstDir, std::string& outPa
         }
         return true;
     }
+    if (!confirmLargeFile(e.size, "download-drive")) {
+        g_err = "Download cancelado no aviso de arquivo maior que 4 GiB.";
+        return false;
+    }
     gd::Item it;
     it.id = e.id;
     it.name = e.name;
@@ -1416,6 +1475,8 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
             ", mas há " + fmtSize(g_free) + " livres no cartão.\nLibere espaço e tente novamente.", 52));
         return false;
     }
+    g_largeApproved = false;
+    if (!confirmLargeFile(info.maxFileBytes, "extracao-zip")) return false;
     if (info.encrypted &&
         modal("ZIP com senha", "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente.", {"Cancelar", "Continuar"}, 0) != 1)
         return false;
@@ -1530,6 +1591,8 @@ static void openLocalRar(const std::string& source, const std::string& current) 
     const int action = modal("Arquivo RAR", file + "\n" + details,
                              {"Cancelar", "Extrair aqui", "Extrair no outro painel"}, 0);
     if (action < 1 || action > 2 || g_quit || g_session.menuPending) return;
+    g_largeApproved = false;
+    if (!hidden && !confirmLargeFile(info.maxFileBytes, "extracao-rar")) return;
     const auto& other = panes[1 - active];
     if (action == 2 && (other.drive || other.path.compare(0, 6, "sdmc:/") != 0)) {
         message("RAR", "Escolha uma pasta do cartão SD no outro painel.");
@@ -1758,6 +1821,15 @@ static void doCopyMove(bool move) {
             const std::string src = join(s.path, e.name);
             g_pTotal += treeSize(src);
             countLocalFiles(src);
+        }
+    }
+    if (!s.drive && !d.drive) {
+        u64 largest = 0;
+        for (auto& e : sel)
+            largest = std::max(largest, largestLocalFile(join(s.path, e.name)));
+        if (!confirmLargeFile(largest, move ? "mover-local" : "copia-local")) {
+            message("Cancelado", "Nada foi copiado.");
+            return;
         }
     }
     // Excluir tempo gasto na contagem inicial da velocidade media.
@@ -2660,6 +2732,7 @@ static void downloadsMenu() {
         if (choice == 0) {
             g_cancel = false;
             beginTransferProgress();
+            if (!confirmLargeFile(job.remote.size, "download-drive-retomada")) continue;
             g_pTotal = job.remote.size;
             g_pFilesTotal = 1;
             g_pTitle = "Download do Google Drive";
@@ -3177,7 +3250,12 @@ static void aboutScreen() {
 static void systemMenu() {
     nav::MenuScope level(g_menuStack, "Sistema");
     while (!g_quit && !g_session.menuPending) {
-        const int choice = modal("Sistema", "", {"Atualizações", "Versão e diagnósticos", "Migração e logs"}, level.selection());
+        const bool suppressed = largeFileWarningSuppressed();
+        const int choice = modal("Sistema", "",
+                                 {"Atualizações", "Versão e diagnósticos", "Migração e logs",
+                                  std::string("Aviso de arquivo maior que 4 GiB: ") +
+                                      (suppressed ? "desativado" : "ativado")},
+                                 level.selection());
         if (choice < 0)
             return;
         level.selection(choice);
@@ -3187,6 +3265,8 @@ static void systemMenu() {
             buildMenu();
         else if (choice == 2)
             logsMenu();
+        else if (choice == 3)
+            setLargeFileWarningSuppressed(!suppressed);
     }
 }
 static void globalMenu() {
