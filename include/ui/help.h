@@ -62,22 +62,23 @@ inline std::string description(const std::string &title, const std::string &opti
          "Busca NROs conhecidos por leitura. Não exclui automaticamente as cópias encontradas."},
         {"Detalhes de tamanhos",
          "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
-        {"Entrar (modo simples)",
-         "Autoriza pelo celular com o código exibido no Switch, sem criar projeto no Google "
-         "Cloud. Acessa a pasta do aplicativo e os arquivos que você adicionar pelo "
-         "Google Picker; o resto do Drive não aparece aqui."},
+        {"Acesso simplificado",
+         "Só pasta do app + arquivos escolhidos. Autoriza pelo celular com o código "
+         "exibido no Switch, sem criar projeto no Google Cloud; o resto do Drive "
+         "não aparece aqui."},
         {"Adicionar arquivos do meu Drive",
          "No celular, escolha na tela oficial do Google os arquivos que quer liberar. "
          "Só os escolhidos aparecem no Switch para baixar; nada é criado nem apagado."},
         {"Remover da lista de adicionados",
          "Tira o arquivo só da lista deste aplicativo. Ele continua no seu Drive, "
          "sem apagar e sem revogar nada no Google."},
-        {"Modo completo (credencial própria)",
-         "Acessa todo o seu Drive usando a sua própria credencial OAuth, criada no Google "
-         "Cloud. É o caminho avançado; o passo a passo está na documentação do projeto."},
+        {"Acesso completo (avançado)",
+         "Drive inteiro, exige chave própria. Acessa todo o seu Drive usando a sua "
+         "própria credencial OAuth, criada no Google Cloud; o passo a passo está na "
+         "documentação do projeto."},
         {"Entrar com Google",
-         "Modo simples: autorize pelo celular com o código exibido e adicione arquivos pelo "
-         "Google Picker. Modo completo: envie sua credencial client_secret...json pela página "
+         "Acesso simplificado: autorize pelo celular com o código exibido e adicione arquivos "
+         "pelo Google Picker. Acesso completo: envie sua credencial client_secret...json pela página "
          "local e cole de volta o endereço localhost. Senha só no Google."},
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
@@ -104,8 +105,8 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Cancelar", "Volta sem confirmar esta ação. Seus arquivos e configurações permanecem como estavam."},
         {"Continuar no aplicativo",
          "Mantém o aplicativo aberto. Nenhuma operação é cancelada por esta escolha."},
-        {"Arquivos e pastas",
-         "Copie, mova e organize arquivos. O painel ativo é a origem; o outro pode ser o destino."},
+        {"Painel atual",
+         "Alterne microSD/Drive neste painel e veja espaço e caminho. Copiar, mover e organizar ficam no menu X."},
         {"Transferências",
          "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
         {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
@@ -184,7 +185,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Selecionar tudo",
          "Marca todos os itens visíveis do painel ativo. Ainda não copia, move nem apaga nada."},
         {"Desmarcar tudo", "Retira as marcas da seleção. Não altera arquivos."},
-        {"Seleção múltipla",
+        {"Opções de seleção",
          "Escolha grupos ou padrões de nomes. A seleção prepara ações, mas não altera arquivos por si só."},
         {"Ordenar e buscar",
          "Escolha ordem e busca por nome para o painel ativo. Não altera o conteúdo dos arquivos."},
@@ -257,11 +258,11 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
          "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
          "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
-         "escolhido ou dos itens marcados. − abre o menu rápido. Nenhuma dessas telas apaga arquivos "
+         "escolhido ou dos itens marcados. − abre Conexões (Drive e FTP). Nenhuma dessas telas apaga arquivos "
          "sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
-         "Seleção múltipla; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
+         "Opções de seleção; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
          "atualização dos painéis e favoritos. Um filtro apenas esconde itens da lista; não os apaga. "
          "Atualizar painéis limpa as marcas.\nFavoritos e histórico guardam referências a pastas. Limpar "
          "essas listas nunca exclui as pastas reais."},
@@ -280,7 +281,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "ignorados com aviso; 7z não é suportado.\nUm homebrew (.nro) aberto com A pode ser aberto na "
          "hora ou instalado para aparecer no Sphaira."},
         {"FTP pelo Wi-Fi",
-         "Abra Transferências > Servidor FTP ou use o menu rápido (−). Após autorizar, copie o endereço "
+         "Abra Transferências > Servidor FTP ou use Conexões (−). Após autorizar, copie o endereço "
          "exibido para o cliente FTP do Android ou computador. Porta: 2121.\nO cliente FTP escolhe a pasta "
          "remota; ela não acompanha o painel do aplicativo. Confira origem, destino e arquivos no "
          "cliente.\nUse uma rede confiável: o servidor não tem senha. Configurações privadas e os NROs "
@@ -302,8 +303,8 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar painel.\n+: menu principal. −: menu rápido (Drive, FTP, Sair). ZL+Y: "
-         "seleção múltipla. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
+         "contextuais. L/R: alternar painel ([L]/[R] no cabeçalho).\n+: menu principal. −: Conexões (Drive e FTP; sair fica no +). ZL+Y: "
+         "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
          "confirmação."},

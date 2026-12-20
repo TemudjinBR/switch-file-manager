@@ -169,7 +169,7 @@ class FrontendTests(unittest.TestCase):
     def test_actual_progress_pause_continue_cancel_buttons(self):
         self.run_case("progress-controls")
 
-    def test_actual_minus_during_progress_refuse_then_confirm(self):
+    def test_actual_minus_during_progress_opens_connections_exit_via_plus(self):
         self.run_case("exit-progress")
 
     def test_local_queue_limit_twenty_executes_copy_and_move_preserving_panels(self):

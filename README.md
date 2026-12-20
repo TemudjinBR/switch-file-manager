@@ -7,7 +7,9 @@
 <p align="center">
   <strong>Gerenciador de arquivos homebrew para Nintendo Switch, em português.</strong><br>
   Dois painéis lado a lado para organizar o microSD, baixar do Google Drive,
-  transferir por FTP e compactar/extrair ZIP — tudo no console, sem PC.
+  transferir por FTP, compactar/extrair ZIP e extrair RAR — com Google
+  Drive em acesso simplificado (login por código, sem criar projeto) ou
+  completo. Tudo no console, sem PC.
 </p>
 
 <p align="center">
@@ -71,11 +73,11 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | A / B | Abrir item / voltar uma pasta (ou cancelar) |
 | Y | Marcar/desmarcar item |
 | X | Ações do item/seleção e da pasta (um menu só) |
-| ZL + Y / ZL + X | Seleção múltipla / propriedades |
-| L / R | Alternar o painel ativo |
+| ZL + Y / ZL + X | Opções de seleção / propriedades |
+| L / R | Alternar o painel ativo ([L]/[R] no cabeçalho dos painéis) |
 | ZL / ZR | Página acima / abaixo |
-| + | Menu global (Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Sair) |
-| − | Menu rápido (Google Drive, FTP, Sair) |
+| + | Menu global (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
+| − | Conexões (Google Drive, FTP; sair fica no +) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 
 O mapa completo está em [docs/CONTROLES.md](docs/CONTROLES.md) e no guia
@@ -85,7 +87,7 @@ interno do aplicativo ("Ajuda e atalhos" na tela inicial).
 
 Dois modos de acesso:
 
-- **Modo simples** *(recomendado)*: sem criar projeto no Google
+- **Acesso simplificado** *(recomendado; só pasta do app + arquivos escolhidos)*: sem criar projeto no Google
   Cloud — você autoriza pelo celular com o código exibido no Switch e
   o aplicativo acessa a **pasta própria dele** ("Switch File Manager")
   para envios (escopo `drive.file`). Para baixar arquivos que já estão
@@ -94,12 +96,12 @@ Dois modos de acesso:
   eles aparecem no painel para baixar. Só os arquivos escolhidos ficam
   acessíveis; arquivos colocados manualmente na pasta pelo site do
   Drive não aparecem, por desenho do Google.
-- **Modo completo (avançado)**: acessa todo o seu
+- **Acesso completo (avançado; Drive inteiro, exige chave própria)**: acessa todo o seu
   Drive usando **a sua própria credencial OAuth** — nenhuma credencial
   sua vem embutida nem passa pelo autor. Configuração única, de uns
   10 minutos:
 
-| | Modo simples | Modo completo |
+| | Acesso simplificado | Acesso completo (avançado) |
 | --- | --- | --- |
 | Criar projeto no Google Cloud | Não | Sim (uma vez, ~10 min) |
 | Credencial usada | Do projeto, embutida no aplicativo | A sua própria |
@@ -108,16 +110,16 @@ Dois modos de acesso:
 | Login | Código exibido no Switch, confirmado no celular | Página local + retorno colado manualmente |
 | Indicado para | Maioria das pessoas | Quem quer navegar o Drive inteiro |
 
-> **Transparência sobre a credencial embutida:** o modo simples usa uma
+> **Transparência sobre a credencial embutida:** o acesso simplificado usa uma
 > credencial OAuth do projeto, embutida no binário publicado. Como em
 > qualquer aplicativo distribuído para aparelhos, essa credencial pode
 > ser extraída do binário e deve ser tratada como identificador público;
 > ela **não** dá acesso à conta de ninguém — cada pessoa autoriza a
 > própria conta, e o token fica só no cartão dela. O uso de todos os
-> usuários do modo simples conta para a **cota da API do projeto do
+> usuários do acesso simplificado conta para a **cota da API do projeto do
 > autor**: se a cota estourar ou a credencial for revogada pelo Google, o
-> modo simples pode parar de funcionar temporariamente ou de vez. Nesse
-> caso, o **modo completo continua funcionando**, porque usa a sua
+> acesso simplificado pode parar de funcionar temporariamente ou de vez. Nesse
+> caso, o **acesso completo continua funcionando**, porque usa a sua
 > própria credencial e a sua própria cota.
 
 1. No [Google Cloud Console](https://console.cloud.google.com/), crie um
@@ -127,7 +129,7 @@ Dois modos de acesso:
 2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
    **Aplicativo para computador** e baixe o arquivo
    `client_secret...json`.
-3. No Switch, abra **− → Google Drive → Modo completo (credencial própria)** e, no
+3. No Switch, abra **− → Google Drive → Acesso completo (avançado)** e, no
    celular no mesmo Wi-Fi, acesse o endereço local exibido
    (`http://192.168.x.x:8080`) para enviar esse JSON ao console.
 4. Toque em **Entrar com o Google**, autorize no site oficial do Google
@@ -136,7 +138,7 @@ Dois modos de acesso:
    depois — isso é normal —, copie o endereço completo e cole de volta
    na página local.
 
-No modo completo a permissão pedida é o acesso ao Drive (`auth/drive`),
+No acesso completo a permissão pedida é o acesso ao Drive (`auth/drive`),
 necessária para listar, baixar, enviar, renomear e mover para a
 lixeira; a autorização fica guardada apenas no seu cartão, em
 `switch/SwitchFileManager/config/`. **Nunca compartilhe** o

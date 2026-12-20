@@ -58,6 +58,30 @@ class FechamentoTests(unittest.TestCase):
         help_h = (ROOT / 'include/ui/help.h').read_text()
         self.assertIn('options.size() == 2 && options.front() == "Cancelar"', help_h)
 
+    def test_pacote_missao1_rotulos_e_conexoes(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        nav = (ROOT / 'include/ui/navigation.h').read_text()
+        # Drive: nomes novos com subtítulo nas descrições.
+        self.assertIn('"Acesso simplificado"', main)
+        self.assertIn('"Acesso completo (avançado)"', main)
+        self.assertNotIn('Entrar (modo simples)', main)
+        help_h = (ROOT / 'include/ui/help.h').read_text()
+        self.assertIn('Só pasta do app + arquivos escolhidos', help_h)
+        self.assertIn('Drive inteiro, exige chave própria', help_h)
+        # − é Conexões, sem Sair; sair continua no +.
+        quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
+        self.assertIn('modal("Conexões"', quick)
+        self.assertNotIn('Sair do aplicativo', quick)
+        self.assertIn('"Sair do aplicativo"', nav)
+        # Rodapé sem L/R; [L]/[R] no cabeçalho dos painéis.
+        self.assertNotIn('"L/R", "Painel"', nav)
+        self.assertIn('"−", "Conexões"', nav)
+        self.assertIn('x < 640 ? "[L]" : "[R]"', main)
+        # Rótulos ZL+Y e item do menu +.
+        self.assertIn('modal("Opções de seleção"', main)
+        self.assertIn('"Painel atual"', nav)
+        self.assertNotIn('"Arquivos e pastas"', main)
+
 
 if __name__ == '__main__':
     unittest.main()

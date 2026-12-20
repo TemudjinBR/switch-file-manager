@@ -2,21 +2,21 @@
 
 Existem **dois modos** de acesso ao Google Drive:
 
-| | Modo simples | Modo completo (avançado) |
+| | Acesso simplificado | Acesso completo (avançado) |
 | --- | --- | --- |
 | Para quem | Maioria das pessoas | Quem quer o Drive inteiro no console |
 | O que acessa | A pasta própria do aplicativo + arquivos que você adicionar pelo Google Picker (escopo `drive.file`) | Todo o seu Drive (escopo `auth/drive`) |
 | Precisa criar projeto no Google Cloud? | Não — usa a credencial do projeto do aplicativo | Sim — usa a sua própria credencial |
 | Como autoriza | Código exibido no Switch, confirmado no celular; arquivos pré-existentes pelo Google Picker no celular | Página local no celular + retorno manual da URL |
 
-> **Estado atual:** os dois modos estão implementados. O modo simples
+> **Estado atual:** os dois modos estão implementados. O acesso simplificado
 > depende da credencial do projeto embutida na build; se ela não
-> estiver presente, o aplicativo avisa na tela e o modo completo
+> estiver presente, o aplicativo avisa na tela e o acesso completo
 > continua funcionando normalmente.
 
-## Modo simples (recomendado)
+## Acesso simplificado (recomendado) — só pasta do app + arquivos escolhidos
 
-1. No Switch, abra **− → Google Drive → Entrar (modo simples)**.
+1. No Switch, abra **− → Google Drive → Acesso simplificado**.
 2. O aplicativo mostra um **endereço e um código**. No celular, abra o
    endereço (ex.: `google.com/device`) e digite o código exibido.
 3. Entre na sua conta Google (gratuita serve) e permita o acesso. A
@@ -28,7 +28,7 @@ Existem **dois modos** de acesso ao Google Drive:
 
 ### Baixar arquivos que já estão no seu Drive (Google Picker)
 
-1. Conectado no modo simples, abra **− → Google Drive → Adicionar
+1. Conectado no acesso simplificado, abra **− → Google Drive → Adicionar
    arquivos do meu Drive**.
 2. No celular, no mesmo Wi-Fi, abra o endereço local exibido no Switch
    e toque em **Escolher arquivos no Google Drive**.
@@ -53,28 +53,28 @@ aplicativo só enxerga o que ele mesmo criou e o que você escolher no
 Google Picker. Arquivos colocados manualmente na pasta do aplicativo
 pelo site ou aplicativo do Drive **não aparecem** no Switch, e o
 aplicativo não navega o resto do seu Drive. Para navegar tudo, use o
-modo completo abaixo.
+acesso completo abaixo.
 
 Trocar de modo substitui a conta conectada neste aplicativo; cancelar
 no meio do caminho mantém a conta anterior. Downloads pendentes de um
 modo não aparecem no outro.
 
-## Modo completo (avançado)
+## Acesso completo (avançado) — Drive inteiro, exige chave própria
 
-O modo completo usa a **sua própria conta** e a **sua própria
+O acesso completo usa a **sua própria conta** e a **sua própria
 credencial OAuth**, criada de graça no Google Cloud, e acessa todo o
 seu Drive. É um processo único: depois de conectar, o aplicativo guarda
 a autorização no seu cartão e reconecta sozinho (se "Manter conectado"
 estiver ativado). Nenhuma credencial sua passa pelo autor do aplicativo.
 
-## O que você precisa (modo completo)
+## O que você precisa (acesso completo)
 
 - Nintendo Switch com o Switch File Manager aberto e conectado ao Wi-Fi.
 - Um celular (ou computador) na **mesma rede Wi-Fi confiável** do Switch.
 - Uma conta Google com o Drive que você quer acessar.
 - Cerca de 10 minutos para a configuração inicial no Google Cloud.
 
-## Modo completo, parte 1 — Criar a sua credencial no Google Cloud (uma vez só)
+## Acesso completo, parte 1 — Criar a sua credencial no Google Cloud (uma vez só)
 
 Faça no celular ou no computador, com a conta Google que você vai usar:
 
@@ -108,10 +108,10 @@ Faça no celular ou no computador, com a conta Google que você vai usar:
 > arquivo e autorizar pode acessar o Drive autorizado. Se vazar, apague
 > a credencial no Google Cloud Console e crie outra.
 
-## Modo completo, parte 2 — Conectar no Switch
+## Acesso completo, parte 2 — Conectar no Switch
 
 1. No Switch, abra **− → Google Drive** (ou **+ Menu → Transferências →
-   Google Drive**) e escolha **Modo completo (credencial própria)**.
+   Google Drive**) e escolha **Acesso completo (avançado)**.
 2. O aplicativo mostra um endereço local, no formato
    `http://192.168.x.x:8080`. No celular, conectado ao **mesmo Wi-Fi**,
    abra esse endereço no navegador.
@@ -164,7 +164,7 @@ enviou. Nada é enviado para o autor do aplicativo nem para terceiros.
 | "Acesso bloqueado" / erro 403 ao autorizar | Você não se adicionou como **usuário de teste** (parte 1, passo 5) ou entrou com outra conta. Adicione o e-mail certo e tente de novo. |
 | "App não verificado" | Esperado em projeto pessoal. **Avançado → Acessar** (parte 2, passo 4). |
 | Página de erro `localhost` após permitir | Normal. Copie o endereço completo e cole no Passo 2 da página local. |
-| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Modo completo (credencial própria)** e autorize de novo, colando a URL da tentativa atual. |
+| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Acesso completo (avançado)** e autorize de novo, colando a URL da tentativa atual. |
 | Autorização expirada / `invalid_grant` | O Google invalidou a autorização (troca de senha, revogação, muito tempo sem uso, projeto em teste por mais de 7 dias sem uso). Use **Reconectar conta salva**; se não resolver, entre de novo pelo modo que você usa. Seus arquivos e downloads parciais são preservados. |
 | "Esse arquivo não parece ser a credencial" | Você selecionou o JSON errado. Use o `client_secret...json` da credencial tipo **Aplicativo para computador**. |
 | A página local não abre no celular | Confira se Switch e celular estão no mesmo Wi-Fi, se o endereço foi digitado completo (com `:8080`) e se o aplicativo continua na tela de login. Redes de visitante/hotel costumam isolar os aparelhos. |
@@ -200,9 +200,9 @@ enviou. Nada é enviado para o autor do aplicativo nem para terceiros.
   [GOOGLE_DRIVE_PERSISTENCIA.md](GOOGLE_DRIVE_PERSISTENCIA.md) e
   [PROBLEMAS_CONHECIDOS.md](PROBLEMAS_CONHECIDOS.md).
 
-## Para o mantenedor: credencial embutida do modo simples
+## Para o mantenedor: credencial embutida do acesso simplificado
 
-O modo simples usa **dois clientes OAuth do mesmo projeto**: um do
+O acesso simplificado usa **dois clientes OAuth do mesmo projeto**: um do
 tipo **TVs and Limited Input devices** para o login por código de
 dispositivo, e um do tipo **Aplicativo para computador** (Desktop)
 para o Google Picker, que exige fluxo web com redirect
@@ -229,13 +229,13 @@ Passo a passo único, feito pelo autor:
    **TVs and Limited Input devices** (login por código) e
    **Aplicativo para computador** (Google Picker; o `redirect_uri`
    usado é `http://localhost`, com retorno manual colado na página
-   local, como no modo completo).
+   local, como no acesso completo).
 5. Injete os valores **somente na build**, por variáveis de ambiente
    (secrets do CI): `SFM_DRIVE_CLIENT_ID`/`SFM_DRIVE_CLIENT_SECRET`
    (login) e `SFM_DRIVE_PICKER_CLIENT_ID`/`SFM_DRIVE_PICKER_CLIENT_SECRET`
    (Picker). `scripts/prepare.py` gera
    `build/generated/drive_embedded.h` a partir delas; sem as
-   variáveis, a build compila igual e o modo simples/Picker apenas
+   variáveis, a build compila igual e o acesso simplificado/Picker apenas
    fica indisponível com aviso na tela. Nunca versione os valores no
    repositório.
 
@@ -244,5 +244,5 @@ Como em todo aplicativo distribuído para aparelhos, o segredo embutido
 ele não dá acesso à conta de ninguém (cada usuário autoriza a própria
 conta, só na pasta do aplicativo), mas pode ser abusado para
 impersonar a tela de consentimento ou consumir a quota do projeto.
-Monitore a quota; se o cliente for revogado, o modo completo continua
+Monitore a quota; se o cliente for revogado, o acesso completo continua
 funcionando para todos.

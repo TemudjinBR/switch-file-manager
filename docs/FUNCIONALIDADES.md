@@ -46,13 +46,13 @@ As funções da aplicação mencionadas estão em [src/app/main.cpp](../src/app/
 
 ## Menu global e contextual — 0.10.15
 
-**+** abre sempre Arquivos e pastas → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** confirma saída segura. [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
+**+** abre sempre Painel atual → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** abre Conexões (Drive e FTP; sair fica no +). [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
 
-Menu X único: ações do item/seleção seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo). Com um item local: Copiar → Mover → Renomear → Compactar em ZIP ou Extrair ZIP → Propriedades → Excluir (por último). Com vários: Desmarcar tudo antes de Excluir e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Seleção múltipla e propriedades permanecem em ZL+Y e ZL+X.
+Menu X único: ações do item/seleção seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo). Com um item local: Copiar → Mover → Renomear → Compactar em ZIP ou Extrair ZIP → Propriedades → Excluir (por último). Com vários: Desmarcar tudo antes de Excluir e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Opções de seleção e propriedades permanecem em ZL+Y e ZL+X.
 
 Sistema mantém Atualizações, Versão e diagnósticos e Migração e logs. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
 
-A alternância de armazenamento está em Arquivos e pastas e na conta Drive. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
+A alternância de armazenamento está em Painel atual e na conta Drive. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
 
 ## Mapa histórico dos menus anteriores à reorganização
 
@@ -127,10 +127,10 @@ Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e I
 
 ### Google Drive e conta
 
-- Entrar (modo simples): código de dispositivo confirmado no celular, escopo `drive.file`, pasta "Switch File Manager" criada pelo aplicativo para envios; sem projeto no Google Cloud para o usuário.
-- Adicionar arquivos do meu Drive (modo simples conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
+- Acesso simplificado (só pasta do app + arquivos escolhidos): código de dispositivo confirmado no celular, escopo `drive.file`, pasta "Switch File Manager" criada pelo aplicativo para envios; sem projeto no Google Cloud para o usuário.
+- Adicionar arquivos do meu Drive (acesso simplificado conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
 - Remover da lista de adicionados: tira o arquivo só da lista local; não apaga nem revoga no Drive.
-- Modo completo (credencial própria): autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo; acessa todo o Drive.
+- Acesso completo (avançado; Drive inteiro, exige chave própria): autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo; acessa todo o Drive.
 - Reconectar conta salva: usa refresh token local, inclusive após desconectar ou desativar restauração automática.
 - Manter conectado: ativado/desativado, persistido; controla restauração na próxima abertura.
 - Abrir o Google Drive neste painel **ou** Voltar este painel ao cartão SD, conforme estado.

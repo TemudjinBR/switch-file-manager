@@ -8,9 +8,9 @@ static const char *topics[] = {"Comece aqui",        "Seleção e busca", "Opera
                                "ZIP e RAR",       "Rede local",      "Nuvem experimental",
                                "Tarefas do microSD", "Seus controles",  "Sistema"};
 static const char *keys[] = {
-    "A abrir  •  L/R painel",  "Y marcar  •  ZL+Y seleção",       "X ações  •  B cancelar",
-    "A abrir ZIP/RAR  •  X ações", "− menu rápido  •  porta 2121",    "X pausar download  •  B cancelar",
-    "+ Transferências  •  Fila local",  "+ menu  •  − rápido  •  X ações", "+ Menu > Sistema"};
+    "A abrir  •  [L]/[R] painel",  "Y marcar  •  ZL+Y opções de seleção",       "X ações  •  B cancelar",
+    "A abrir ZIP/RAR  •  X ações", "− conexões  •  porta 2121",    "X pausar download  •  B cancelar",
+    "+ Transferências  •  Fila local",  "+ menu  •  − conexões  •  X ações", "+ Menu > Sistema"};
 void Guide::build() {
     pages = {{}};
     page = 0;

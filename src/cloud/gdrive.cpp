@@ -829,8 +829,8 @@ static bool loadCredsFor(const std::string& mode) {
     if (mode == "simple") {
         auto embedded = embeddedCreds();
         if (embedded.first.empty() || embedded.second.empty()) {
-            setErr("O modo simples ainda aguarda a credencial do projeto nesta versão. "
-                   "Use o modo completo (credencial própria) por enquanto.");
+            setErr("O acesso simplificado ainda aguarda a credencial do projeto nesta versão. "
+                   "Use o acesso completo (avançado) por enquanto.");
             return false;
         }
         g_creds = Creds();
@@ -1330,8 +1330,8 @@ static bool postForm(const char* host, const std::string& path, const std::strin
 bool deviceLoginStart(DeviceLoginInfo& info) {
     clearError();
     if (!simpleModeAvailable()) {
-        setErr("O modo simples ainda aguarda a credencial do projeto nesta versão. "
-               "Use o modo completo (credencial própria) por enquanto.");
+        setErr("O acesso simplificado ainda aguarda a credencial do projeto nesta versão. "
+               "Use o acesso completo (avançado) por enquanto.");
         return false;
     }
     if (!ensureConfigDir() || !loadAccount()) return false;
@@ -1377,7 +1377,7 @@ int deviceLoginPoll() {
     if (g_pendingLogin.valid) return persistPendingLogin() ? 1 : -1;
     const auto now = std::chrono::steady_clock::now();
     if (now >= g_device.deadline) {
-        setErr("O código expirou. Toque em Entrar (modo simples) para gerar outro.",
+        setErr("O código expirou. Toque em Acesso simplificado para gerar outro.",
                ErrorSource::Google);
         return -1;
     }
@@ -1415,10 +1415,10 @@ int deviceLoginPoll() {
     if (code == "access_denied")
         setErr("Você recusou o acesso no celular. Nada foi alterado.", ErrorSource::Google);
     else if (code == "expired_token")
-        setErr("O código expirou. Toque em Entrar (modo simples) para gerar outro.",
+        setErr("O código expirou. Toque em Acesso simplificado para gerar outro.",
                ErrorSource::Google);
     else if (code == "invalid_client")
-        setErr("Google: a credencial do projeto foi recusada. Use o modo completo "
+        setErr("Google: a credencial do projeto foi recusada. Use o acesso completo "
                "(credencial própria) e avise o autor.", ErrorSource::Google);
     else
         setErr("Google: autorização não concluída (HTTP " + std::to_string(r.status) +
@@ -1550,7 +1550,7 @@ bool removePickedItem(const std::string& id) {
 static bool ensurePickerToken() {
     if (!isLoggedIn() || g_account.mode != "simple") {
         g_pickerAccess.clear(); g_pickerExpiry = 0;
-        setErr("Entre no modo simples para usar os arquivos adicionados.");
+        setErr("Entre pelo acesso simplificado para usar os arquivos adicionados.");
         return false;
     }
     if (!g_pickerAccess.empty() && time(nullptr) < g_pickerExpiry - 90) return true;
@@ -2186,12 +2186,12 @@ static bool serverStart(std::string& urlForUser, bool picker) {
     if (!loadAccount()) return false;
     if (picker) {
         if (g_account.mode != "simple" || !isLoggedIn()) {
-            setErr("Entre primeiro no modo simples para adicionar arquivos.");
+            setErr("Entre primeiro pelo acesso simplificado para adicionar arquivos.");
             return false;
         }
         if (!pickerAvailable()) {
             setErr("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão. "
-                   "Use o modo completo (credencial própria) por enquanto.");
+                   "Use o acesso completo (avançado) por enquanto.");
             return false;
         }
     } else {

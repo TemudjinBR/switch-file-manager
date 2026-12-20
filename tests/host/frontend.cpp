@@ -811,7 +811,7 @@ int main(int argc, char **argv) {
         host_input::reset();
         tp = {};
         host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
-        host_input::touches = {{true, 620, 675}, {false, 620, 675}};
+        host_input::touches = {{true, 700, 675}, {false, 700, 675}};
         padUpdate(&pad);
         updateTouch();
         handleInput();
@@ -835,27 +835,21 @@ int main(int argc, char **argv) {
         assert(g_bridge.action() == gd::downloads::Action::Cancel);
         g_dlActive = false;
     } else if (mode == "exit-progress") {
+        // − abre Conexões (Drive/FTP), sem Sair: fechar não encerra nada.
+        // Sair fica no + e continua pedindo confirmação com Cancelar focado.
         g_dlActive = true;
         beginTransferProgress();
         host_input::frames = {HidNpadButton_Minus};
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
-        host_input::tap(HidNpadButton_B);
         host_input::tap(HidNpadButton_B);
         tickProgress(true);
         assert(!g_quit && !g_cancel);
         host_input::reset();
-        host_input::frames = {HidNpadButton_Minus};
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
-        for (int i = 0; i < 5; ++i)
-            host_input::tap(HidNpadButton_ZR);
+        host_input::tap(HidNpadButton_B);
+        assert(!requestExit() && !g_quit && !g_cancel);
+        host_input::reset();
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
-        tickProgress(true);
-        assert(g_quit && g_cancel);
+        assert(requestExit() && g_quit && g_cancel);
         g_dlActive = false;
     } else if (mode == "size-realistic" || mode == "size-stale" || mode == "size-unknown") {
         const std::string dir = "sdmc:/fixtures/tamanhos";

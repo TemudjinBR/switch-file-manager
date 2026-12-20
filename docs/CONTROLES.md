@@ -8,27 +8,27 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 
 | Entrada | Ação |
 | --- | --- |
-| + | Menu global, sempre: Arquivos e pastas, Transferências, Organização, Sistema, Sobre, Sair do aplicativo. Não altera seleção. |
+| + | Menu global, sempre: Painel atual, Transferências, Organização, Sistema, Sobre, Sair do aplicativo. Não altera seleção. |
 | X | Menu único de ações: do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, Excluir por último) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes. |
-| − | Menu rápido: Drive, FTP e Sair. A saída pede confirmação; abrir/voltar não cancela a operação. |
+| − | Conexões: Drive e FTP (sair fica no +). Abrir/voltar não cancela a operação. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
 | Y | Marcar/desmarcar item e avançar foco, quando possível. |
-| ZL + Y | Seleção múltipla: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Seleção múltipla. |
+| ZL + Y | Opções de seleção: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Opções de seleção. |
 | ZL + X | Propriedades detalhadas do item ou da seleção. |
 | L ou R | Alternar painel ativo, preservando o contexto próprio de cada painel. |
 | ← / → | Ativar painel esquerdo / direito. |
 | ↑/↓ ou qualquer analógico vertical | Mover foco; manter pressionado repete após atraso. |
 | ZL / ZR isolados | Página acima / abaixo. |
 
-Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, L/R Painel, + Menu, − Rápido**. Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Arquivos e pastas → Alternar microSD / Google Drive neste painel** (primeiro item) ou **− → Google Drive**. B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
+Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Menu, − Conexões** ([L]/[R] ficam no cabeçalho dos painéis). Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Painel atual → Alternar microSD / Google Drive neste painel** (primeiro item) ou **− → Google Drive**. B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
 
 ## Menus, Sobre e toque
 
 - ↑/↓ ou analógico vertical navegam entre opções/páginas; ←/→ ou ZL/ZR mudam página. A avança páginas do corpo antes de confirmar uma opção visível. O indicador informa a página; os botões permanecem visíveis.
 - **B retorna exatamente um nível** do menu global. B na raiz fecha para os painéis. O foco/seleção de cada nível permanece; abrir o menu não desmarca arquivos. Diálogo de uma ação pode cancelar somente essa ação.
 - **+** fecha a cadeia de modais e solicita o menu global; nunca equivale a sair.
-- − abre o menu rápido. Sair abre confirmação com Cancelar padrão. B recusa; durante a confirmação, +/− não substituem a escolha explícita.
-- Sobre: A/B/X ou botão Voltar retornam; + retorna ao menu global; − abre o menu rápido com a mesma saída segura.
+- − abre Conexões (Drive e FTP), sem Sair — sair fica no +, com confirmação e Cancelar padrão.
+- Sobre: A/B/X ou botão Voltar retornam; + retorna ao menu global; − abre Conexões (Drive e FTP).
 - Toque em opção executa; fora do modal cancela. Arrastar rola listas longas.
 - Primeiro toque atribui foco/ativa painel; tocar novamente no mesmo item focado abre. Arrastar a lista não altera automaticamente o foco. Não há temporizador de duplo clique.
 
@@ -36,11 +36,11 @@ Abrir/fechar o menu não limpa marcações. Recarregar a pasta, ou detectar alte
 
 ## Operações em andamento
 
-B solicita cancelamento nas operações que o consultam; FTP fica no menu rápido (−), com confirmação; Y não inicia nem para FTP durante operações. Download Drive mantém X/toque Pausar/Continuar e B/toque Cancelar. ZR abre os detalhes completos do progresso/erro. Durante login/espera Drive, ZR também mostra detalhes quando disponíveis.
+B solicita cancelamento nas operações que o consultam; FTP fica em Conexões (−), com confirmação; Y não inicia nem para FTP durante operações. Download Drive mantém X/toque Pausar/Continuar e B/toque Cancelar. ZR abre os detalhes completos do progresso/erro. Durante login/espera Drive, ZR também mostra detalhes quando disponíveis.
 
-Durante cópia, ZIP ou requisição Drive síncrona, + registra o pedido e abre o menu quando a operação devolve controle, sem interromper uma gravação. − abre o menu rápido sem cancelar; Sair exige confirmação, sinaliza cancelamento cooperativo e espera o retorno antes de encerrar serviços. Etapas já concluídas não são desfeitas. E/S SD, DNS e operações que não consultam progresso podem atrasar a resposta; não se promete saída instantânea.
+Durante cópia, ZIP ou requisição Drive síncrona, + registra o pedido e abre o menu quando a operação devolve controle, sem interromper uma gravação. − abre Conexões sem cancelar; Sair (no +) exige confirmação, sinaliza cancelamento cooperativo e espera o retorno antes de encerrar serviços. Etapas já concluídas não são desfeitas. E/S SD, DNS e operações que não consultam progresso podem atrasar a resposta; não se promete saída instantânea.
 
-No login por navegador, B/toque cancelam; + cancela apenas esse diálogo e pede menu; − abre o menu rápido; a saída confirmada encerra o servidor local. A conta anterior é preservada pelo fluxo OAuth existente. O teclado do sistema e o Homebrew Menu são interfaces externas ao aplicativo: seus atalhos próprios não são remapeados. A transação do auxiliar não recebe atalho para interrupção no meio da instalação.
+No login por navegador, B/toque cancelam; + cancela apenas esse diálogo e pede menu; − abre Conexões; a saída confirmada encerra o servidor local. A conta anterior é preservada pelo fluxo OAuth existente. O teclado do sistema e o Homebrew Menu são interfaces externas ao aplicativo: seus atalhos próprios não são remapeados. A transação do auxiliar não recebe atalho para interrupção no meio da instalação.
 
 A fila local é somente em memória e a saída avisa que tarefas ainda não executadas não serão salvas. Downloads recuperáveis usam seus checkpoints existentes. Isso não transforma FTP/Drive/fila local em um motor unificado. [Matriz contextual e checklist](MENU_CONTEXTUAL.md).
 

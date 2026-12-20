@@ -466,7 +466,8 @@ static void drawPane(Pane& p, int x, bool act) {
         std::string sl = p.sortLabel();
         int sw = textWidth(fS, sl);
         drawText(fS, sl, x + w - 18, y + 9, C_DIM, 0, 1);
-        drawText(fS, p.path, x + 27, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 45 - sw - 16);
+        drawText(fS, x < 640 ? "[L]" : "[R]", x + 24, y + 9, C_ACC);
+        drawText(fS, p.path, x + 62, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 80 - sw - 16);
     }
     fillRect(x + 12, y + 42, w - 24, 2, C_PAN2);
 
@@ -1162,15 +1163,15 @@ static bool ensureDriveLoginSimple() {
     }
     if (gd::isLoggedIn() && gd::accountMode() == "simple") return true;
     if (!gd::simpleModeAvailable()) {
-        message("Modo simples",
-                wrapText("O modo simples ainda aguarda a credencial do projeto nesta versão. "
-                         "Use o modo completo (credencial própria) por enquanto.", 48));
+        message("Acesso simplificado",
+                wrapText("O acesso simplificado ainda aguarda a credencial do projeto nesta versão. "
+                         "Use o acesso completo (avançado) por enquanto.", 48));
         return false;
     }
     gd::DeviceLoginInfo info;
-    showBusy({"Google Drive", "Modo simples", "Gerando o código de entrada..."});
+    showBusy({"Google Drive", "Acesso simplificado", "Gerando o código de entrada..."});
     if (!gd::deviceLoginStart(info)) {
-        message("Modo simples", wrapText(gd::lastError(), 52));
+        message("Acesso simplificado", wrapText(gd::lastError(), 52));
         return false;
     }
     bool ok = false;
@@ -1195,7 +1196,7 @@ static bool ensureDriveLoginSimple() {
         drawMain();
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Entrar no Google Drive (modo simples)", bx + 36, by + 26, C_TXT);
+        drawText(fL, "Entrar no Google Drive (acesso simplificado)", bx + 36, by + 26, C_TXT);
         drawText(fM, "1. No celular, abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
         fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
         drawText(fL, info.verificationUrl, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
@@ -1214,7 +1215,7 @@ static bool ensureDriveLoginSimple() {
     }
     gd::deviceLoginStop();
     if (!ok && !lastErr.empty())
-        message("Modo simples", wrapText(lastErr, 52));
+        message("Acesso simplificado", wrapText(lastErr, 52));
     return ok;
 }
 
@@ -2144,7 +2145,7 @@ static void logoutAll() {
     if (!saved) message("Google Drive", "Sessão encerrada, mas a desconexão não foi salva. " + wrapText(gd::lastError(), 48));
 }
 
-// O mesmo caminho atende inicialização, menu central e menu rápido.
+// O mesmo caminho atende inicialização, menu central e Conexões.
 // Falha transitória mantém a conta salva e nunca abre OAuth automaticamente.
 static void restoreDriveForMenu() {
     if (!awaitDrivePreparation()) return;
@@ -2183,8 +2184,8 @@ static void cloudMenu() {
         } else if (session.saved) {
             add("Reconectar conta salva", Act::Primary);
         } else {
-            add("Entrar (modo simples)", Act::Simple);
-            add("Modo completo (credencial própria)", Act::Complete);
+            add("Acesso simplificado", Act::Simple);
+            add("Acesso completo (avançado)", Act::Complete);
         }
         if (session.connected && simple) {
             add("Adicionar arquivos do meu Drive", Act::Picker);
@@ -2197,14 +2198,14 @@ static void cloudMenu() {
             Act::Keep);
         if (session.saved || session.connected) {
             add("Desconectar conta", Act::Disconnect);
-            if (!simple) add("Entrar (modo simples)", Act::Simple);
+            if (!simple) add("Acesso simplificado", Act::Simple);
             add("Trocar de conta", Act::Switch);
             add("Esquecer esta conta", Act::Forget);
         }
         std::string state = gd::connectionLabel();
         if ((session.saved || session.connected))
-            state += simple ? " — modo simples (pasta do aplicativo + arquivos adicionados)"
-                            : " — modo completo";
+            state += simple ? " — acesso simplificado (só pasta do app + arquivos escolhidos)"
+                            : " — acesso completo (Drive inteiro, exige chave própria)";
         if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
         int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
         if (r >= 0)
@@ -2227,8 +2228,8 @@ static void cloudMenu() {
             break;
         case Act::Simple:
             if ((session.saved || session.connected) &&
-                modal("Entrar (modo simples)",
-                      wrapText("O modo simples acessa só a pasta \"Switch File Manager\" do seu "
+                modal("Acesso simplificado",
+                      wrapText("O acesso simplificado acessa só a pasta \"Switch File Manager\" do seu "
                                "Drive, sem criar projeto no Google Cloud. Ele substitui a conta "
                                "atual neste aplicativo; cancelar mantém tudo como está.", 44),
                       {"Cancelar", "Continuar"}) != 1)
@@ -2451,13 +2452,13 @@ static void sortMenu() {
 
 // Seleção em lote no painel ativo. Respeita a busca atual e não altera arquivos.
 static void selectionMenu() {
-    nav::MenuScope level(g_menuStack, "Seleção múltipla");
+    nav::MenuScope level(g_menuStack, "Opções de seleção");
     while (!g_quit && !g_session.menuPending) {
         Pane &p = panes[active];
         const std::vector<std::string> opts = {"Marcar todos os itens visíveis", "Marcar somente arquivos",
                                                "Marcar somente pastas", "Inverter marcação visível",
                                                "Limpar todas as marcações"};
-        int choice = modal("Seleção múltipla",
+        int choice = modal("Opções de seleção",
                            std::to_string(p.marks.size()) + " marcado(s) / " +
                                std::to_string(p.items.size()) + " item(ns) visíveis",
                            opts, level.selection());
@@ -3064,10 +3065,10 @@ static const char* contextualLabel(sfm::ui::actions::Command action) {
     return "Desconhecido";
 }
 static void filesAndFoldersMenu() {
-    nav::MenuScope level(g_menuStack, "Arquivos e pastas");
+    nav::MenuScope level(g_menuStack, "Painel atual");
     while (!g_quit && !g_session.menuPending) {
         const int choice =
-            modal("Arquivos e pastas", "Nova pasta, ordenar, espaço e atualizar ficam no menu X.",
+            modal("Painel atual", "Nova pasta, ordenar, espaço e atualizar ficam no menu X.",
                   {"Alternar microSD / Google Drive neste painel",
                    "Espaço total e livre do microSD", "Caminho do painel ativo"},
                   level.selection());
@@ -3144,15 +3145,14 @@ static void quickMenu(bool operationActive) {
     struct Reset {
         ~Reset() { g_quickOpen = false; }
     } reset;
-    nav::MenuScope level(g_menuStack, "Menu rápido");
+    nav::MenuScope level(g_menuStack, "Conexões");
     if (!operationActive && gd::preparation::state() == gd::preparation::State::Idle) startDrivePreparation();
     while (!g_quit && !g_session.menuPending) {
-        int choice = modal("Menu rápido",
+        int choice = modal("Conexões",
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
-                                           : "Escolha um serviço ou saia com confirmação.",
+                                           : "Escolha um serviço. Para sair, use o menu +.",
                            {driveMenuLabel(),
-                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
-                            "Sair do aplicativo"},
+                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")"},
                            level.selection());
         if (choice < 0)
             return;
@@ -3166,8 +3166,6 @@ static void quickMenu(bool operationActive) {
                 cloudMenu();
         } else if (choice == 1)
             wifiMenu();
-        else if (choice == 2)
-            requestExit();
     }
 }
 static void organizationMenu() {
@@ -3175,7 +3173,7 @@ static void organizationMenu() {
     while (!g_quit && !g_session.menuPending) {
         const int choice =
             modal("Organização", "",
-                  {"Ordenar e buscar", "Favoritos e histórico", "Seleção múltipla", "Atualizar painéis"},
+                  {"Ordenar e buscar", "Favoritos e histórico", "Opções de seleção", "Atualizar painéis"},
                   level.selection());
         if (choice < 0)
             return;

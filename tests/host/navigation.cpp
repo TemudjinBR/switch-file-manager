@@ -60,16 +60,16 @@ int main(int argc, char **argv) {
     }
   } else if (test == "touch") {
     for (unsigned i = 0; i < nav::footer.size(); ++i) {
-      int x = 22 + int(i) * 178;
+      int x = 22 + int(i) * 206;
       auto action = nav::footer[i].action;
       assert(nav::touch(x, 646) == action);
-      assert(nav::touch(x + 167, 703) == action);
-      assert(nav::touch(x + 168, 703) == nav::Action::None);
+      assert(nav::touch(x + 195, 703) == action);
+      assert(nav::touch(x + 196, 703) == nav::Action::None);
       assert(nav::touch(x, 704) == nav::Action::None);
     }
-    assert(nav::touch(912, 675) == nav::Action::Menu);
+    assert(nav::touch(900, 675) == nav::Action::Menu);
     assert(nav::touch(1090, 675) == nav::Action::QuickMenu);
-    assert(nav::touch(557, 675) == nav::Action::Context);
+    assert(nav::touch(700, 675) == nav::Action::Context);
   } else if (test == "preserved-controls") {
     assert(nav::buttons(k.a, 0) == nav::Action::Open);
     assert(nav::buttons(k.b, 0) == nav::Action::Up);
