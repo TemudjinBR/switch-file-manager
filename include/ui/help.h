@@ -62,19 +62,19 @@ inline std::string description(const std::string &title, const std::string &opti
          "Busca NROs conhecidos por leitura. Não exclui automaticamente as cópias encontradas."},
         {"Detalhes de tamanhos",
          "Mostra a fonte e os valores de tamanho somente por leitura, sem alterar arquivos."},
-        {"Acesso simplificado",
-         "Só pasta do app + arquivos escolhidos. Autoriza pelo celular com o código "
-         "exibido no Switch, sem criar projeto no Google Cloud; o resto do Drive "
+        {"Conectar",
+         "Só pasta do app + arquivos liberados. Autorize pelo celular com o código "
+         "exibido no Switch; o resto do Drive "
          "não aparece aqui."},
-        {"Adicionar arquivos do meu Drive",
+        {"Liberar novos arquivos",
          "No celular, escolha na tela oficial do Google os arquivos que quer liberar. "
          "Só os escolhidos aparecem no Switch para baixar; nada é criado nem apagado."},
-        {"Remover da lista de adicionados",
+        {"Remover da lista de liberados",
          "Tira o arquivo só da lista deste aplicativo. Ele continua no seu Drive, "
          "sem apagar e sem revogar nada no Google."},
         {"Entrar com Google",
-         "Acesso simplificado: autorize pelo celular com o código exibido e adicione arquivos "
-         "pelo Google Picker. Senha só no Google."},
+         "Autorize pelo celular com o código exibido e libere arquivos "
+         "na tela oficial do Google. Senha só no Google."},
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
         {"Inverter marcação", "Inverte a seleção visível sem alterar os arquivos."},

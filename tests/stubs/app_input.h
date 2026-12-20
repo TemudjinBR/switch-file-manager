@@ -65,6 +65,8 @@ inline HidAnalogStickState padGetStickPos(PadState *, unsigned index) {
                                             int(bool(h & HidNpadButton_StickRUp)) * 32767 -
                                                 int(bool(h & HidNpadButton_StickRDown)) * 32767};
 }
+inline void appletSetMediaPlaybackState(bool) {}
+inline void svcSleepThread(unsigned long long) {}
 inline bool appletMainLoop() { return host_input::position < host_input::frames.size(); }
 struct HidTouchScreenState {
     unsigned count = 0;

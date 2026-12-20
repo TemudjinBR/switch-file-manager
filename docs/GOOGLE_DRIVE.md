@@ -11,7 +11,7 @@ Com esse acesso, o aplicativo enxerga apenas:
 - a **pasta própria dele** ("Switch File Manager") no seu Drive, para
   envios e downloads de volta; e
 - os arquivos que você **escolher explicitamente** na tela oficial do
-  Google (Google Picker), pelo item **Adicionar arquivos do meu Drive**.
+  Google (Google Picker), pelo item **Liberar novos arquivos**.
 
 > **Estado atual:** o Acesso simplificado depende da credencial do
 > projeto embutida na build. Se ela não estiver presente, ou se a cota
@@ -32,7 +32,7 @@ no seu Drive podem ser adicionados de novo pelo Google Picker.
 
 ## Acesso simplificado — só pasta do app + arquivos escolhidos
 
-1. No Switch, abra **− → Google Drive → Acesso simplificado**.
+1. No Switch, abra **− → Google Drive → Conectar**.
 2. O aplicativo mostra um **endereço e um código**. No celular, abra o
    endereço (ex.: `google.com/device`) e digite o código exibido.
 3. Entre na sua conta Google (gratuita serve) e permita o acesso. A
@@ -48,7 +48,7 @@ Drive e cartão SD**, sem abrir menu.
 ### Baixar arquivos que já estão no seu Drive (Google Picker)
 
 1. Conectado no Acesso simplificado, abra **− → Google Drive →
-   Adicionar arquivos do meu Drive**.
+   Liberar novos arquivos**.
 2. No celular, no mesmo Wi-Fi, abra o endereço local exibido no Switch
    e toque em **Escolher arquivos no Google Drive**.
 3. Na tela oficial do Google, entre na **mesma conta** conectada no
@@ -114,10 +114,10 @@ aplicativo nem para terceiros.
 | Sintoma | O que fazer |
 | --- | --- |
 | O aplicativo pede login de novo após atualizar | Esperado se você usava o antigo acesso completo: a sessão antiga foi invalidada. Faça o novo login pelo Acesso simplificado. Seus arquivos no Drive e no microSD não foram apagados. |
-| Arquivo colocado na pasta pelo site do Drive não aparece | Limite do `drive.file`: só aparecem arquivos criados pelo aplicativo e os escolhidos no Google Picker. Use **Adicionar arquivos do meu Drive**. |
+| Arquivo colocado na pasta pelo site do Drive não aparece | Limite do `drive.file`: só aparecem arquivos criados pelo aplicativo e os escolhidos no Google Picker. Use **Liberar novos arquivos**. |
 | "Acesso bloqueado" / erro 403 ao autorizar | Confira se entrou com a conta certa no celular e tente de novo. Se persistir para todo mundo, pode ser cota/credencial do projeto — veja o aviso na tela e as notas da versão. |
 | Página de erro `localhost` após escolher arquivos | Normal. Copie o endereço completo e cole no campo indicado da página local. |
-| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Adicionar arquivos do meu Drive** e escolha de novo, colando a URL da tentativa atual. |
+| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Liberar novos arquivos** e escolha de novo, colando a URL da tentativa atual. |
 | Autorização expirada / `invalid_grant` | O Google invalidou a autorização (troca de senha, revogação, muito tempo sem uso). Use **Reconectar conta salva**; se não resolver, entre de novo pelo Acesso simplificado. Seus arquivos e downloads parciais são preservados. |
 | A página local não abre no celular | Confira se Switch e celular estão no mesmo Wi-Fi, se o endereço foi digitado completo (com `:8080`) e se o aplicativo continua na tela de espera. Redes de visitante/hotel costumam isolar os aparelhos. |
 | "A porta 8080 já está em uso" | Feche e reabra o aplicativo; se persistir, reinicie o console. |

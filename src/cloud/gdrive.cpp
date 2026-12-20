@@ -802,13 +802,13 @@ static bool validDriveId(const std::string& id) {
 // Único acesso: credencial do projeto embutida (drive.file).
 static bool loadCredsFor(const std::string& mode) {
     if (mode != "simple") {
-        setErr("O acesso antigo ao Drive não é mais usado. Entre pelo acesso simplificado.");
+        setErr("O acesso antigo ao Drive não é mais usado. Toque em Conectar.");
         return false;
     }
     if (g_creds.ok && g_creds.mode == "simple") return true;
     auto embedded = embeddedCreds();
     if (embedded.first.empty() || embedded.second.empty()) {
-        setErr("O acesso simplificado ainda aguarda a credencial do projeto nesta versão.");
+        setErr("A conexão com o Google Drive não está disponível nesta versão.");
         return false;
     }
     g_creds = Creds();
@@ -1294,7 +1294,7 @@ static bool postForm(const char* host, const std::string& path, const std::strin
 bool deviceLoginStart(DeviceLoginInfo& info) {
     clearError();
     if (!simpleModeAvailable()) {
-        setErr("O acesso simplificado ainda aguarda a credencial do projeto nesta versão.");
+        setErr("A conexão com o Google Drive não está disponível nesta versão.");
         return false;
     }
     if (!ensureConfigDir() || !loadAccount()) return false;
@@ -1340,7 +1340,7 @@ int deviceLoginPoll() {
     if (g_pendingLogin.valid) return persistPendingLogin() ? 1 : -1;
     const auto now = std::chrono::steady_clock::now();
     if (now >= g_device.deadline) {
-        setErr("O código expirou. Toque em Acesso simplificado para gerar outro.",
+        setErr("O código expirou. Toque em Conectar para gerar outro.",
                ErrorSource::Google);
         return -1;
     }
@@ -1378,7 +1378,7 @@ int deviceLoginPoll() {
     if (code == "access_denied")
         setErr("Você recusou o acesso no celular. Nada foi alterado.", ErrorSource::Google);
     else if (code == "expired_token")
-        setErr("O código expirou. Toque em Acesso simplificado para gerar outro.",
+        setErr("O código expirou. Toque em Conectar para gerar outro.",
                ErrorSource::Google);
     else if (code == "invalid_client")
         setErr("Google: a credencial do projeto foi recusada. Avise o autor.", ErrorSource::Google);
@@ -1512,18 +1512,18 @@ bool removePickedItem(const std::string& id) {
 static bool ensurePickerToken() {
     if (!isLoggedIn() || g_account.mode != "simple") {
         g_pickerAccess.clear(); g_pickerExpiry = 0;
-        setErr("Entre pelo acesso simplificado para usar os arquivos adicionados.");
+        setErr("Conecte sua conta para usar os arquivos liberados.");
         return false;
     }
     if (!g_pickerAccess.empty() && time(nullptr) < g_pickerExpiry - 90) return true;
     if (!loadAccount()) return false;
     auto picker = pickerCreds();
     if (picker.first.empty() || picker.second.empty()) {
-        setErr("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão.");
+        setErr("Liberar arquivos não está disponível nesta versão.");
         return false;
     }
     if (g_account.pickerRefresh.empty() || g_account.pickerClient != picker.first) {
-        setErr("Use Adicionar arquivos do meu Drive para escolher os arquivos no celular.");
+        setErr("Use Liberar novos arquivos para escolher no celular.");
         return false;
     }
     std::string form = "client_id=" + urlEncode(picker.first) +
@@ -1537,8 +1537,8 @@ static bool ensurePickerToken() {
     }
     JV j;
     if (r.status != 200 || !jparse(body, j) || j.str("access_token").empty()) {
-        setErr("Google: a autorização dos arquivos adicionados expirou. "
-               "Use Adicionar arquivos do meu Drive de novo.", ErrorSource::Google);
+        setErr("Google: a autorização dos arquivos liberados expirou. "
+               "Use Liberar novos arquivos de novo.", ErrorSource::Google);
         return false;
     }
     g_pickerAccess = j.str("access_token");
@@ -2086,11 +2086,11 @@ static bool serverStart(std::string& urlForUser) {
     if (!loadAccount()) return false;
     {
         if (g_account.mode != "simple" || !isLoggedIn()) {
-            setErr("Entre primeiro pelo acesso simplificado para adicionar arquivos.");
+            setErr("Conecte sua conta primeiro para liberar arquivos.");
             return false;
         }
         if (!pickerAvailable()) {
-            setErr("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão.");
+            setErr("Liberar arquivos não está disponível nesta versão.");
             return false;
         }
     }

@@ -25,6 +25,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <map>
+#include <memory>
 #include <set>
 #include <stdint.h>
 #include <string>
@@ -493,7 +494,7 @@ static void drawPane(Pane& p, int x, bool act) {
     const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 26 : 0);
     if (p.drive && !p.items.empty()) {
         fillRound(x + 12, LIST_TOP + 2, w - 24, 22, 6, C_PAN2);
-        drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. Use Adicionar arquivos do meu Drive para exibi-los.",
+        drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. Use Liberar novos arquivos no menu de conexão.",
                  x + 20, LIST_TOP + 4, C_READ, w - 40);
     }
     setClip(x, listTop, w, ROWS * ROW_H + 6 - (listTop - LIST_TOP));
@@ -503,7 +504,7 @@ static void drawPane(Pane& p, int x, bool act) {
         if (p.drive) {
             drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui.",
                      x + w / 2, LIST_TOP + 160, C_READ, w - 60, 2);
-            drawText(fS, "Use Adicionar arquivos do meu Drive para exibi-los.",
+            drawText(fS, "Use Liberar novos arquivos no menu de conexão.",
                      x + w / 2, LIST_TOP + 188, C_READ, w - 60, 2);
         }
     }
@@ -745,9 +746,9 @@ static int modal(const std::string& title, const std::string& text, const std::v
             dialog.text(body(updateSimple(g_manualAttempt && g_updates.status().attempt == g_manualAttempt)));
         if (title == "Servidor FTP ativo")
             dialog.text(body((wifi::running() ? "Endereço FTP: " + wifi::url()
-                                              : std::string("FTP interrompido. Consulte o diagnóstico.")) +
+                                              : std::string("FTP interrompido.")) +
                              "\nDestino remoto é o CWD do cliente FTP, independente dos painéis do app."
-                             "\nUse PWD/CWD no cliente para conferir a subpasta; raiz inicial: /."
+                             "\nConfira a pasta aberta no outro aparelho antes de enviar."
                              "\nClientes: " +
                              std::to_string(wifi::activeClients()) +
                              "\nArquivos concluídos: " + std::to_string(wifi::filesCompleted()) +
@@ -855,6 +856,20 @@ static PanelControls g_operationControls;
 static gd::downloads::Status g_dlStatus;
 static u64 g_dlBase = 0, g_dlOtherTotal = 0;
 static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
+// Trava anti-descanso: impede o console de dormir durante transferência.
+struct WakeLock {
+    explicit WakeLock(const char* what) : what_(what) {
+        appletSetMediaPlaybackState(true);
+        sfm_diag::write("ANTI-DESCANSO", std::string("ativado contexto=") + what_);
+    }
+    ~WakeLock() {
+        appletSetMediaPlaybackState(false);
+        sfm_diag::write("ANTI-DESCANSO", std::string("liberado contexto=") + what_);
+    }
+    WakeLock(const WakeLock&) = delete;
+    WakeLock& operator=(const WakeLock&) = delete;
+    const char* what_;
+};
 struct ExtractionProgressScope {
     explicit ExtractionProgressScope(u64 total) {
         g_extractionProgressVisible = true;
@@ -969,7 +984,7 @@ static void tickProgress(bool force = false) {
     if (down & HidNpadButton_Right) ++g_operationPage;
     operationTouch();
     if (g_dlActive && (down & HidNpadButton_X)) g_dlPaused = !g_dlPaused;
-    if (!force && now - g_lastUI < 80) return;
+    if (!force && now - g_lastUI < 300) return;
     g_lastUI = now;
     pump();
     drawProgressOverlay();
@@ -1033,7 +1048,7 @@ static bool driveNetworkPump() {
         if (down & HidNpadButton_Right) ++g_operationPage;
         operationTouch();
         u64 now = progressNowMs();
-        if (now - g_lastUI >= 80) { g_lastUI = now; renderBusy(true); }
+        if (now - g_lastUI >= 300) { g_lastUI = now; renderBusy(true); }
     }
     return !g_cancel;
 }
@@ -1061,7 +1076,8 @@ static bool awaitDrivePreparation() {
         if (down & HidNpadButton_Plus) { g_session.menu(); return false; }
         if (down & HidNpadButton_Minus) quickMenu(true);
         if (g_quit || g_session.menuPending) return false;
-        renderBusy(true);
+        static u64 lastBusyDraw = 0;
+        if (progressNowMs() - lastBusyDraw >= 300) { lastBusyDraw = progressNowMs(); renderBusy(true); }
     }
     gd::preparation::finish();
     return !g_quit && !g_session.menuPending;
@@ -1178,14 +1194,14 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
     }
     if (!newAccount && gd::isLoggedIn()) return true;
     if (!gd::simpleModeAvailable()) {
-        message("Acesso simplificado",
-                wrapText("O acesso simplificado ainda aguarda a credencial do projeto nesta versão.", 48));
+        message("Conectar",
+                wrapText("A conexão com o Google Drive não está disponível nesta versão.", 48));
         return false;
     }
     gd::DeviceLoginInfo info;
-    showBusy({"Google Drive", "Acesso simplificado", "Gerando o código de entrada..."});
+    showBusy({"Google Drive", "Conectar", "Gerando o código de entrada..."});
     if (!gd::deviceLoginStart(info)) {
-        message("Acesso simplificado", wrapText(gd::lastError(), 52));
+        message("Conectar", wrapText(gd::lastError(), 52));
         return false;
     }
     bool ok = false;
@@ -1207,10 +1223,14 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
         const long elapsed = (long)std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::steady_clock::now() - started).count();
         const long remaining = std::max(0L, (long)info.expiresIn - elapsed);
+        // Código estável: redesenha só quando a contagem muda (1x/s).
+        static long lastRemaining = -1;
+        if (remaining == lastRemaining) { svcSleepThread(10000000ULL); continue; }
+        lastRemaining = remaining;
         drawMain();
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Entrar no Google Drive (acesso simplificado)", bx + 36, by + 26, C_TXT);
+        drawText(fL, "Entrar no Google Drive", bx + 36, by + 26, C_TXT);
         drawText(fM, "1. No celular, abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
         fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
         drawText(fL, info.verificationUrl, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
@@ -1229,7 +1249,7 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
     }
     gd::deviceLoginStop();
     if (!ok && !lastErr.empty())
-        message("Acesso simplificado", wrapText(lastErr, 52));
+        message("Conectar", wrapText(lastErr, 52));
     return ok;
 }
 
@@ -1244,13 +1264,13 @@ static bool addPickedFiles() {
         return false;
     }
     if (!gd::pickerAvailable()) {
-        message("Adicionar arquivos",
-                wrapText("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão.", 48));
+        message("Liberar arquivos",
+                wrapText("Liberar arquivos não está disponível nesta versão.", 48));
         return false;
     }
     std::string url;
     if (!gd::pickerServerStart(url)) {
-        message("Adicionar arquivos", wrapText(gd::lastError(), 52));
+        message("Liberar arquivos", wrapText(gd::lastError(), 52));
         return false;
     }
     bool ok = false;
@@ -1270,10 +1290,16 @@ static bool addPickedFiles() {
         if (r == 1) { ok = true; break; }
         if (r == -2) { lastErr = gd::lastError(); break; }
         if (r == -1) lastErr = gd::lastError();
+        static u64 lastPickerDraw = 0;
+        static std::string lastPickerErr;
+        if (progressNowMs() - lastPickerDraw < 1000 && lastErr == lastPickerErr) {
+            svcSleepThread(10000000ULL); continue;
+        }
+        lastPickerDraw = progressNowMs(); lastPickerErr = lastErr;
         drawMain();
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Adicionar arquivos do meu Drive", bx + 36, by + 26, C_TXT);
+        drawText(fL, "Liberar novos arquivos", bx + 36, by + 26, C_TXT);
         drawText(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
         fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
         drawText(fL, url, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
@@ -1291,18 +1317,30 @@ static bool addPickedFiles() {
     gd::pickerServerStop();
     if (ok) {
         std::string text = granted.added == 1
-            ? "1 arquivo adicionado. Ele já aparece no painel do Google Drive."
-            : std::to_string(granted.added) + " arquivos adicionados. Eles já aparecem no painel do Google Drive.";
+            ? "1 arquivo liberado. Ele já aparece no painel do Google Drive."
+            : std::to_string(granted.added) + " arquivos liberados. Eles já aparecem no painel do Google Drive.";
         if (granted.skipped > 0)
             text += "\n" + std::to_string(granted.skipped) +
                     " não puderam ser confirmados e foram ignorados.";
-        message("Adicionar arquivos", wrapText(text, 48));
+        message("Liberar arquivos", wrapText(text, 48));
     } else if (!lastErr.empty()) {
-        message("Adicionar arquivos", wrapText(lastErr, 52));
+        message("Liberar arquivos", wrapText(lastErr, 52));
     }
     return ok;
 }
 
+// Primeira conexão: oferece liberar arquivos uma única vez (marca persistente).
+static void offerFirstDriveFiles() {
+    if (!loadLines("drive-primeira-liberacao.txt").empty()) return;
+    saveLines("drive-primeira-liberacao.txt", {"ofertado"});
+    const int choice = modal("Escolha seus arquivos",
+        wrapText("Sua pasta do aplicativo foi criada no Google Drive. Só aparecem aqui os "
+                 "arquivos enviados pelo aplicativo e os que você liberar. Quer liberar "
+                 "arquivos do seu Drive agora? Você pode fazer isso depois em "
+                 "Liberar novos arquivos.", 44),
+        {"Liberar arquivos", "Depois"});
+    if (choice == 0) addPickedFiles();
+}
 static void toggleDrive(bool fromShortcut = false) {
     Pane& p = panes[active];
     // Guarda a vista atual para voltar exatamente onde estava.
@@ -1798,6 +1836,7 @@ static void doCopyMove(bool move) {
     g_skipped = 0;
     g_pTitle = move ? "Movendo..." : (s.drive ? "Baixando..." : (d.drive ? "Enviando..." : "Copiando..."));
     beginTransferProgress();
+    WakeLock wakeLock(s.drive || d.drive ? "drive" : "local");
     auto place = [](const Pane &pane) {
         return pane.drive ? "Google Drive (pasta " + pane.driveId() + ")" : pane.path;
     };
@@ -2225,12 +2264,12 @@ static void cloudMenu() {
         } else if (session.saved) {
             add("Reconectar conta salva", Act::Primary);
         } else {
-            add("Acesso simplificado", Act::Simple);
+            add("Conectar", Act::Simple);
         }
         if (session.connected) {
-            add("Adicionar arquivos do meu Drive", Act::Picker);
+            add("Liberar novos arquivos", Act::Picker);
             if (!gd::pickedItems().empty())
-                add("Remover da lista de adicionados", Act::RemovePicked);
+                add("Remover da lista de liberados", Act::RemovePicked);
         }
         if (panes[active].drive)
             add("Voltar este painel ao cartão SD", Act::BackToSd);
@@ -2243,9 +2282,9 @@ static void cloudMenu() {
         }
         std::string state = gd::connectionLabel();
         if ((session.saved || session.connected))
-            state += " — acesso simplificado (só pasta do app + arquivos escolhidos)";
+            state += " — só pasta do app + arquivos liberados";
         else if (gd::legacyFullSessionInvalidated())
-            state = "Sessão antiga encerrada. Entre pelo acesso simplificado para continuar; seus arquivos foram preservados.";
+            state = "Sessão antiga encerrada. Toque em Conectar para continuar; seus arquivos foram preservados.";
         if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
         int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
         if (r >= 0)
@@ -2268,13 +2307,13 @@ static void cloudMenu() {
             break;
         case Act::Simple:
             if ((session.saved || session.connected) &&
-                modal("Acesso simplificado",
-                      wrapText("O acesso simplificado acessa só a pasta \"Switch File Manager\" do seu "
-                               "Drive, sem criar projeto no Google Cloud. Ele substitui a conta "
+                modal("Conectar",
+                      wrapText("O aplicativo acessa só a pasta \"Switch File Manager\" do seu "
+                               "Drive e os arquivos que você liberar. Ele substitui a conta "
                                "atual neste aplicativo; cancelar mantém tudo como está.", 44),
                       {"Cancelar", "Continuar"}) != 1)
                 break;
-            if (ensureDriveLoginSimple()) { resetDrivePanels(); openFreshDrivePanel(); return; }
+            if (ensureDriveLoginSimple()) { offerFirstDriveFiles(); resetDrivePanels(); openFreshDrivePanel(); return; }
             break;
         case Act::Picker:
             if (addPickedFiles()) {
@@ -2287,7 +2326,7 @@ static void cloudMenu() {
             auto picked = gd::pickedItems();
             std::vector<std::string> names;
             for (const auto& item : picked) names.push_back(item.name);
-            int chosen = modal("Remover da lista de adicionados",
+            int chosen = modal("Remover da lista de liberados",
                                wrapText("Sai só da lista deste aplicativo; o arquivo continua no seu Drive.", 44),
                                names);
             if (chosen >= 0 && chosen < (int)picked.size()) {
@@ -2308,7 +2347,7 @@ static void cloudMenu() {
             break;
         case Act::Switch:
             if (modal("Trocar de conta", wrapText("As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.", 44), {"Cancelar", "Autorizar outra conta"}) == 1 && ensureDriveLoginSimple(true)) {
-                resetDrivePanels(); openFreshDrivePanel(); return;
+                offerFirstDriveFiles(); resetDrivePanels(); openFreshDrivePanel(); return;
             }
             break;
         case Act::Forget:
@@ -2644,12 +2683,14 @@ static void wifiMenu() {
     g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     struct IndexAfterFTP { ~IndexAfterFTP(){g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);} } indexAfterFTP;
     nav::MenuScope level(g_menuStack, "Servidor FTP");
+    std::unique_ptr<WakeLock> ftpWake;
+    if (wifi::running()) ftpWake = std::make_unique<WakeLock>("ftp");
     while (!g_quit && !g_session.menuPending) {
         if (!wifi::running()) {
             int choice =
                 modal("Servidor FTP",
                       "Porta 2121. Acesso anônimo sem TLS, apenas na rede confiável.\n"
-                      "O destino é o CWD enviado pelo cliente FTP; os painéis não escolhem a pasta remota.",
+                      "A pasta de destino é a aberta no programa FTP do outro aparelho.",
                       {"Iniciar servidor FTP", "Diagnóstico FTP"}, level.selection());
             if (choice < 0)
                 return;
@@ -2666,6 +2707,8 @@ static void wifiMenu() {
             std::string error;
             if (!wifi::start(error))
                 message("FTP indisponível", error);
+            else
+                ftpWake = std::make_unique<WakeLock>("ftp");
         } else {
             int choice =
                 modal("Servidor FTP ativo", "",
@@ -2678,8 +2721,9 @@ static void wifiMenu() {
                           "Clientes conectados: " + std::to_string(wifi::activeClients()) +
                               ". Parar pode interromper transferências desses clientes. O Drive permanece "
                               "separado.",
-                          {"Cancelar", "Parar FTP"}, 0) == 1)
-                    wifi::stop();
+                          {"Cancelar", "Parar FTP"}, 0) == 1) {
+                    wifi::stop(); ftpWake.reset();
+                }
             } else if (choice == 1)
                 networkDiagnostic();
         }
@@ -2744,7 +2788,8 @@ static void downloadsMenu() {
             g_dlOtherTotal = 0;
             g_dlActive = true;
             g_dlPaused = false;
-            bool ok = gd::resumeDownload(job, &g_bridge);
+            bool ok;
+            { WakeLock wakeLock("drive-retomada"); ok = gd::resumeDownload(job, &g_bridge); }
             g_dlActive = false;
             g_dlPaused = false;
             reloadBoth();

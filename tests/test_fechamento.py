@@ -62,11 +62,19 @@ class FechamentoTests(unittest.TestCase):
         main = (ROOT / 'src/app/main.cpp').read_text()
         nav = (ROOT / 'include/ui/navigation.h').read_text()
         # Drive: nomes novos com subtítulo nas descrições.
-        self.assertIn('"Acesso simplificado"', main)
+        self.assertIn('add("Conectar", Act::Simple)', main)
+        self.assertNotIn('"Acesso simplificado"', main)
+        self.assertNotIn('Adicionar arquivos do meu Drive', main)
+        self.assertIn('"Liberar novos arquivos"', main)
+        self.assertIn('Escolha seus arquivos', main)
+        self.assertIn('drive-primeira-liberacao.txt', main)
+        self.assertIn('appletSetMediaPlaybackState(true)', main)
+        self.assertIn('appletSetMediaPlaybackState(false)', main)
+        self.assertIn('now - g_lastUI < 300', main)
         self.assertNotIn('"Acesso completo (avançado)"', main)
         self.assertNotIn('Entrar (modo simples)', main)
         help_h = (ROOT / 'include/ui/help.h').read_text()
-        self.assertIn('Só pasta do app + arquivos escolhidos', help_h)
+        self.assertIn('Só pasta do app + arquivos liberados', help_h)
         # − é Conexões, sem Sair; sair continua no +.
         quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
         self.assertIn('modal("Conexões"', quick)
@@ -122,8 +130,8 @@ class CorrecaoDriveFat32Tests(unittest.TestCase):
     def test_drive_panel_warns_manual_files_invisible(self):
         main = (ROOT / 'src/app/main.cpp').read_text()
         self.assertIn('Arquivos enviados pelo site ou app do Drive não aparecem aqui. '
-                      'Use Adicionar arquivos do meu Drive para exibi-los.', main)
-        self.assertIn('Use Adicionar arquivos do meu Drive para exibi-los.', main)
+                      'Use Liberar novos arquivos no menu de conexão.', main)
+        self.assertIn('Use Liberar novos arquivos no menu de conexão.', main)
         # Banner compacto só no painel Drive com itens; lista deslocada e toque alinhado.
         self.assertEqual(main.count('p.drive && !p.items.empty() ? 26 : 0'), 2)
 

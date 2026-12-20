@@ -95,7 +95,7 @@ arquivos escolhidos), com a permissão mínima `drive.file` e a credencial
 do projeto embutida no aplicativo — sem criar projeto no Google Cloud,
 sem baixar JSON e sem credencial própria:
 
-1. No Switch, abra **− → Google Drive → Acesso simplificado**. O
+1. No Switch, abra **− → Google Drive → Conectar**. O
    aplicativo mostra um **endereço e um código**; no celular, abra o
    endereço (ex.: `google.com/device`), digite o código e autorize na
    tela oficial do Google (a senha nunca é digitada no aplicativo).
