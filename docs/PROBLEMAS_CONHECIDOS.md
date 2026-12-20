@@ -1,15 +1,15 @@
 # Problemas conhecidos
 
-## Referência corrente — 0.11.0 (em homologação no Switch Lite)
+## Referência corrente — 0.11.0
 
 Estado do fechamento v0.11.0 (branch `fechamento/v0.11.0`): dois painéis
 microSD/Drive, menu X único, Google Drive **somente** em Acesso
 simplificado (`drive.file` + Google Picker, credencial do projeto
 embutida), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
 oficial), abrir/instalar homebrew `.nro`. Licença **MIT** (`LICENSE`);
-terceiros em `THIRD_PARTY_LICENSES.md`. A publicação depende da
-homologação do binário final no Switch Lite real; CI verde não substitui
-esse teste.
+terceiros em `THIRD_PARTY_LICENSES.md`. O binário final foi homologado
+e aprovado no Switch Lite do autor (`SwitchFileManager.nro` SHA-256
+`6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`).
 
 Limitações declaradas desta versão:
 
@@ -39,7 +39,7 @@ Limitações declaradas desta versão:
   log**, sem avisos na tela; ao investigar o índice, consulte
   `switch/SwitchFileManager/logs/sfm.log`.
 
-A conferir na homologação no Lite: nomes com emoji/CJK após reiniciar,
+Itens de atenção em uso real: nomes com emoji/CJK após reiniciar,
 cartão quase cheio copiando vários arquivos, suspender/retomar e queda
 de Wi-Fi no meio de download, FTP ida/volta, instalar `.nro` e voltar
 ao Sphaira. As seções abaixo são históricas (0.10.x).

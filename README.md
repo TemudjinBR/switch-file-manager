@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual do código: <strong>0.11.0</strong> (em homologação no Switch Lite) ·
+  Versão atual: <strong>0.11.0</strong> (homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -31,8 +31,12 @@ homebrew (Homebrew Menu, Sphaira ou equivalente).
 
 1. Baixe o ZIP de distribuição na página de
    [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
-   e confira o SHA-256 publicado junto ao arquivo. O ZIP já traz os dois
-   executáveis e as licenças (`LICENSE` e `THIRD_PARTY_LICENSES.md`).
+   e confira o SHA-256 antes de instalar:
+   - `SwitchFileManager-v0.11.0.zip`: `6e39b31f1b2723161393b0b1d8ae5d1fd0a7c339a0200618afd071feb78daf20`
+   - `SwitchFileManager.nro` (dentro do ZIP): `6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`
+
+   O ZIP já traz os dois executáveis e as licenças (`LICENSE` e
+   `THIRD_PARTY_LICENSES.md`).
 2. Extraia o ZIP na raiz do microSD: ficam
    `sdmc:/switch/SwitchFileManager/SwitchFileManager.nro` e, na mesma
    pasta, `SfmUpdateHelper.nro` (auxiliar da atualização pelo próprio
@@ -55,14 +59,14 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Copiar, mover, renomear, apagar, criar pastas, seleção múltipla em lote | Funcional, com progresso e cancelamento |
 | Busca por nome, ordenação, favoritos, histórico, índice persistente de tamanhos | Funcional |
 | Fila local de transferências (até 20 tarefas, só microSD) | Funcional; não persiste ao fechar o app |
-| Google Drive (só Acesso simplificado, `drive.file` + Google Picker): pasta do aplicativo e arquivos escolhidos, baixar com retomada e progresso, enviar, renomear, lixeira | Experimental |
+| Google Drive (só Acesso simplificado, `drive.file` + Google Picker): pasta do aplicativo e arquivos escolhidos, baixar com retomada e progresso, enviar, renomear, lixeira | Funcional; depende da cota da credencial embutida (ver abaixo) |
 | FTP na rede local (porta 2121, anônimo, sem TLS) | Funcional; use só em rede confiável |
 | Compactar e extrair ZIP, com inspeção prévia (itens, tamanho, senha) | Funcional; itens com senha são ignorados, sem extração com senha |
 | Abrir outros homebrew `.nro` pelo gerenciador | Funcional, quando o launcher oferece o mecanismo |
 | Instalar homebrew `.nro` do microSD para o Sphaira (`/switch/<nome>/`) | Funcional, sem sobrescrever; cópia verificada byte a byte |
 | Extrair RAR local (inclusive com senha ASCII) | Funcional nos builds com UnRAR (CI oficial); sem multipartes/links |
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
-| Atualização pelo próprio app (canais estável/experimental) | Implementado, em homologação |
+| Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
 | 7z e outros formatos compactados | **Não suportados** nesta versão |
 | Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
 
@@ -156,8 +160,8 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 - Avisos técnicos do índice persistente de tamanhos ficam **só no log**
   (`switch/SwitchFileManager/logs/sfm.log`), sem aparecer como avisos
   na tela; ao investigar o índice, consulte o log.
-- Homologação física completa da 0.11.0 no Switch Lite está em andamento;
-  testes automatizados não substituem o uso no console.
+- A 0.11.0 foi homologada e aprovada no Switch Lite do autor antes da
+  publicação; mesmo assim, mantenha backup do cartão.
 - Histórico: a mensagem "Falha ao salvar login no cartão SD." foi um relato
   da 0.10.8; a persistência do login foi corrigida e aprovada depois
   ([detalhes](docs/PROBLEMAS_CONHECIDOS.md)).

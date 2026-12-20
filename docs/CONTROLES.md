@@ -1,4 +1,4 @@
-# Controles e navegação — 0.11.0 (homologação)
+# Controles e navegação — 0.11.0
 
 B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 

@@ -1,13 +1,14 @@
 # Changelog
 
-## 0.11.0 — 2026-12-19 (fechamento, em homologação)
+## 0.11.0 — 2026-12-20 (fechamento)
 
 - Consolida a linha 0.10.21 + PR #31 (menu X contextual, índice persistente de tamanhos, ordenação de subpastas) como base única de fechamento.
 - Confirmação de apagar lista itens e tamanho total; barra de seleção mostra quantidade e tamanho; extração ZIP pré-checa espaço livre e o aviso de senha abre com foco em Cancelar.
 - Cópia e extração ZIP sincronizam com o cartão (`fsync` checado) antes de declarar sucesso; buffer de extração de 1 MiB.
 - Licença MIT adotada, `THIRD_PARTY_LICENSES.md` criado e README reescrito (estado honesto por recurso; instalação de jogos fora de escopo).
 - Integra o fonte 0.10.26 de bancada (recuperado do ChatGPT): progresso de extração, instalação de homebrew `.nro` para o Sphaira e RAR local com senha via UnRAR 7.3.3 condicional (`SFM_WITH_RAR`, habilitado no CI); 7z e aviso pré-download do Drive não integrados.
-- Homologação do binário final no Switch Lite pendente; sem Release pública nesta etapa.
+- Google Drive somente em Acesso simplificado (`drive.file` + Google Picker): acesso completo removido, sessão antiga invalidada na abertura com novo login simplificado e nenhum arquivo apagado. R3 alterna o painel ativo entre Google Drive e cartão SD. Avisos técnicos do índice ficam só no log.
+- Binário final homologado e aprovado no Switch Lite do autor em 2026-12-20 (`SwitchFileManager.nro` SHA-256 `6d976374a7945fafe655003c7528e9092d6f54b57d3c253ed7f566dc923e546b`; ZIP `6e39b31f1b2723161393b0b1d8ae5d1fd0a7c339a0200618afd071feb78daf20`).
 
 ## 0.10.21 — 2026-11-10 (experimental)
 
