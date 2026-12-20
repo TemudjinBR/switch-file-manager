@@ -8,8 +8,8 @@
   <strong>Gerenciador de arquivos homebrew para Nintendo Switch, em português.</strong><br>
   Dois painéis lado a lado para organizar o microSD, baixar do Google Drive,
   transferir por FTP, compactar/extrair ZIP e extrair RAR — com Google
-  Drive em acesso simplificado (login por código, sem criar projeto) ou
-  completo. Tudo no console, sem PC.
+  Drive só em Acesso simplificado (login por código no celular, sem
+  criar projeto). Tudo no console, sem PC.
 </p>
 
 <p align="center">
@@ -55,7 +55,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Copiar, mover, renomear, apagar, criar pastas, seleção múltipla em lote | Funcional, com progresso e cancelamento |
 | Busca por nome, ordenação, favoritos, histórico, índice persistente de tamanhos | Funcional |
 | Fila local de transferências (até 20 tarefas, só microSD) | Funcional; não persiste ao fechar o app |
-| Google Drive: login OAuth próprio, listar, baixar com retomada e progresso, enviar, renomear, lixeira | Experimental |
+| Google Drive (só Acesso simplificado, `drive.file` + Google Picker): pasta do aplicativo e arquivos escolhidos, baixar com retomada e progresso, enviar, renomear, lixeira | Experimental |
 | FTP na rede local (porta 2121, anônimo, sem TLS) | Funcional; use só em rede confiável |
 | Compactar e extrair ZIP, com inspeção prévia (itens, tamanho, senha) | Funcional; itens com senha são ignorados, sem extração com senha |
 | Abrir outros homebrew `.nro` pelo gerenciador | Funcional, quando o launcher oferece o mecanismo |
@@ -75,6 +75,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | X | Ações do item/seleção e da pasta (um menu só) |
 | ZL + Y / ZL + X | Opções de seleção / propriedades |
 | L / R | Alternar o painel ativo ([L]/[R] no cabeçalho dos painéis) |
+| R3 | Alternar o painel ativo entre Google Drive e cartão SD |
 | ZL / ZR | Página acima / abaixo |
 | + | Menu global (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
 | − | Conexões (Google Drive, FTP; sair fica no +) |
@@ -85,65 +86,49 @@ interno do aplicativo ("Ajuda e atalhos" na tela inicial).
 
 ## Google Drive
 
-Dois modos de acesso:
+O Drive funciona **somente pelo Acesso simplificado** (só pasta do app +
+arquivos escolhidos), com a permissão mínima `drive.file` e a credencial
+do projeto embutida no aplicativo — sem criar projeto no Google Cloud,
+sem baixar JSON e sem credencial própria:
 
-- **Acesso simplificado** *(recomendado; só pasta do app + arquivos escolhidos)*: sem criar projeto no Google
-  Cloud — você autoriza pelo celular com o código exibido no Switch e
-  o aplicativo acessa a **pasta própria dele** ("Switch File Manager")
-  para envios (escopo `drive.file`). Para baixar arquivos que já estão
-  no seu Drive, use **Adicionar arquivos do meu Drive**: no celular,
-  você escolhe os arquivos na tela oficial do Google (Google Picker) e
-  eles aparecem no painel para baixar. Só os arquivos escolhidos ficam
-  acessíveis; arquivos colocados manualmente na pasta pelo site do
-  Drive não aparecem, por desenho do Google.
-- **Acesso completo (avançado; Drive inteiro, exige chave própria)**: acessa todo o seu
-  Drive usando **a sua própria credencial OAuth** — nenhuma credencial
-  sua vem embutida nem passa pelo autor. Configuração única, de uns
-  10 minutos:
+1. No Switch, abra **− → Google Drive → Acesso simplificado**. O
+   aplicativo mostra um **endereço e um código**; no celular, abra o
+   endereço (ex.: `google.com/device`), digite o código e autorize na
+   tela oficial do Google (a senha nunca é digitada no aplicativo).
+2. O painel abre a **pasta própria do aplicativo** ("Switch File
+   Manager") no seu Drive: o que você enviar do console fica nela e
+   pode ser baixado de volta depois.
+3. Para baixar arquivos que já estão no seu Drive, use **Adicionar
+   arquivos do meu Drive**: no celular, você escolhe os arquivos na
+   tela oficial do Google (Google Picker) e eles aparecem no painel
+   para baixar. Só os arquivos escolhidos ficam acessíveis; arquivos
+   colocados manualmente na pasta pelo site do Drive não aparecem, por
+   desenho do Google, e o aplicativo não navega o resto do seu Drive.
 
-| | Acesso simplificado | Acesso completo (avançado) |
-| --- | --- | --- |
-| Criar projeto no Google Cloud | Não | Sim (uma vez, ~10 min) |
-| Credencial usada | Do projeto, embutida no aplicativo | A sua própria |
-| O que enxerga no Drive | Pasta do aplicativo + arquivos escolhidos no Picker | Todo o seu Drive |
-| Permissão pedida | `drive.file` (não sensível) | `auth/drive` |
-| Login | Código exibido no Switch, confirmado no celular | Página local + retorno colado manualmente |
-| Indicado para | Maioria das pessoas | Quem quer navegar o Drive inteiro |
+Com o Drive conectado, **R3 alterna o painel ativo entre Google Drive
+e cartão SD**, sem abrir menu. A autorização fica guardada apenas no
+seu cartão, em `switch/SwitchFileManager/config/`; nunca compartilhe
+tokens nem a URL de retorno do Picker.
 
-> **Transparência sobre a credencial embutida:** o acesso simplificado usa uma
-> credencial OAuth do projeto, embutida no binário publicado. Como em
-> qualquer aplicativo distribuído para aparelhos, essa credencial pode
-> ser extraída do binário e deve ser tratada como identificador público;
-> ela **não** dá acesso à conta de ninguém — cada pessoa autoriza a
-> própria conta, e o token fica só no cartão dela. O uso de todos os
-> usuários do acesso simplificado conta para a **cota da API do projeto do
-> autor**: se a cota estourar ou a credencial for revogada pelo Google, o
-> acesso simplificado pode parar de funcionar temporariamente ou de vez. Nesse
-> caso, o **acesso completo continua funcionando**, porque usa a sua
-> própria credencial e a sua própria cota.
+> **Transparência sobre a credencial embutida e a cota:** o Acesso
+> simplificado usa uma credencial OAuth do projeto, embutida no binário
+> publicado. Como em qualquer aplicativo distribuído para aparelhos,
+> essa credencial pode ser extraída do binário e deve ser tratada como
+> identificador público; ela **não** dá acesso à conta de ninguém —
+> cada pessoa autoriza a própria conta, e o token fica só no cartão
+> dela. O uso de todos os usuários conta para a **cota da API do
+> projeto do autor**: se a cota estourar ou a credencial for revogada
+> pelo Google, o acesso ao Drive pode parar de funcionar
+> temporariamente ou de vez, até o mantenedor publicar uma build
+> corrigida. As funções locais (microSD, FTP, ZIP/RAR) não dependem
+> dessa credencial.
 
-1. No [Google Cloud Console](https://console.cloud.google.com/), crie um
-   projeto, ative a **Google Drive API** e configure a tela de
-   permissão OAuth (tipo Externo), adicionando **o seu e-mail como
-   usuário de teste**.
-2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
-   **Aplicativo para computador** e baixe o arquivo
-   `client_secret...json`.
-3. No Switch, abra **− → Google Drive → Acesso completo (avançado)** e, no
-   celular no mesmo Wi-Fi, acesse o endereço local exibido
-   (`http://192.168.x.x:8080`) para enviar esse JSON ao console.
-4. Toque em **Entrar com o Google**, autorize no site oficial do Google
-   (senha só lá; "app não verificado" é esperado no seu projeto:
-   **Avançado → Acessar**) e, na página de erro `localhost` que aparece
-   depois — isso é normal —, copie o endereço completo e cole de volta
-   na página local.
+> **Migração:** o antigo acesso completo foi removido. Se você o usava,
+> a sessão antiga é invalidada ao atualizar e o aplicativo pede um
+> novo login pelo Acesso simplificado. **Nenhum arquivo é apagado**
+> nessa migração — nem os do seu Drive, nem os do microSD.
 
-No acesso completo a permissão pedida é o acesso ao Drive (`auth/drive`),
-necessária para listar, baixar, enviar, renomear e mover para a
-lixeira; a autorização fica guardada apenas no seu cartão, em
-`switch/SwitchFileManager/config/`. **Nunca compartilhe** o
-`client_secret...json` nem a URL de retorno. Comparação dos modos,
-passo a passo detalhado, segurança e solução de erros em
+Passo a passo detalhado, segurança e solução de erros em
 [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
 
 ## FTP
@@ -168,6 +153,9 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
   2 GiB) não é garantida** nesta versão: se a conexão cair no meio de um
   arquivo desse tamanho, pode ser necessário baixar do zero.
 - A fila de transferências é só em memória e some ao fechar o aplicativo.
+- Avisos técnicos do índice persistente de tamanhos ficam **só no log**
+  (`switch/SwitchFileManager/logs/sfm.log`), sem aparecer como avisos
+  na tela; ao investigar o índice, consulte o log.
 - Homologação física completa da 0.11.0 no Switch Lite está em andamento;
   testes automatizados não substituem o uso no console.
 - Histórico: a mensagem "Falha ao salvar login no cartão SD." foi um relato

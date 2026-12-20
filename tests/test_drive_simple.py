@@ -188,7 +188,7 @@ class DriveSimpleTests(unittest.TestCase):
         result = self.run_drive('device')
         self.assertEqual(result.returncode, 1)
         self.assertIn('aguarda a credencial do projeto', result.stderr)
-        self.assertIn('acesso completo', result.stderr)
+        self.assertNotIn('acesso completo', result.stderr)
         self.assertEqual(self.requests, [])
 
     def login_simple(self):

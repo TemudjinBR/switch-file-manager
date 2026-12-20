@@ -3,9 +3,9 @@
 ## Referência corrente — 0.11.0 (em homologação no Switch Lite)
 
 Estado do fechamento v0.11.0 (branch `fechamento/v0.11.0`): dois painéis
-microSD/Drive, menu X único, Google Drive em acesso simplificado
-(`drive.file` + Google Picker) e acesso completo (credencial própria,
-`auth/drive`), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
+microSD/Drive, menu X único, Google Drive **somente** em Acesso
+simplificado (`drive.file` + Google Picker, credencial do projeto
+embutida), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
 oficial), abrir/instalar homebrew `.nro`. Licença **MIT** (`LICENSE`);
 terceiros em `THIRD_PARTY_LICENSES.md`. A publicação depende da
 homologação do binário final no Switch Lite real; CI verde não substitui
@@ -23,6 +23,21 @@ Limitações declaradas desta versão:
   FAT32 fica abaixo de 4 GiB (proteção preventiva na extração/download).
 - **“Falha ao salvar login no cartão SD.”** é relato histórico da 0.10.8,
   não defeito corrente conhecido.
+- O aplicativo não navega o Drive inteiro: só a pasta própria e os
+  arquivos escolhidos no Google Picker. Arquivos colocados manualmente
+  na pasta pelo site do Drive não aparecem, por desenho do Google.
+- O acesso ao Drive depende da credencial embutida e da cota da API do
+  projeto do autor, compartilhada entre todos os usuários: se a cota
+  estourar ou a credencial for revogada, o Drive pode ficar
+  indisponível até uma build corrigida. Funções locais não dependem
+  disso.
+- Migração: o antigo acesso completo foi removido; a sessão antiga é
+  invalidada e o aplicativo pede novo login pelo Acesso simplificado.
+  Nenhum arquivo é apagado nessa migração, nem no Drive nem no microSD.
+- **R3 alterna o painel ativo entre Google Drive e cartão SD.**
+- Avisos técnicos do índice persistente de tamanhos ficam **só no
+  log**, sem avisos na tela; ao investigar o índice, consulte
+  `switch/SwitchFileManager/logs/sfm.log`.
 
 A conferir na homologação no Lite: nomes com emoji/CJK após reiniciar,
 cartão quase cheio copiando vários arquivos, suspender/retomar e queda
@@ -69,9 +84,9 @@ FTP mantém temporário exclusivo e recusa parcial preexistente. Falha/interrup�
 
 ## Limites preservados
 
-Atalho direto microSD↔Drive no painel ativo e autenticação híbrida são requisitos futuros, não implementações deste bloco. Os cinco resultados físicos não homologam atualização pelo auxiliar, rollback, arquivos grandes ou segurança das credenciais. O aplicativo é licenciado sob MIT (ver `LICENSE`); as licenças dos terceiros permanecem preservadas em `THIRD_PARTY_LICENSES.md`.
+Atalho direto microSD↔Drive no painel ativo era requisito futuro neste bloco histórico; na 0.11.0 ele existe como **R3** (alterna Drive↔SD). Autenticação híbrida continua não implementada. Os cinco resultados físicos não homologam atualização pelo auxiliar, rollback, arquivos grandes ou segurança das credenciais. O aplicativo é licenciado sob MIT (ver `LICENSE`); as licenças dos terceiros permanecem preservadas em `THIRD_PARTY_LICENSES.md`.
 
-- OAuth usa credenciais individuais, PKCE/state e autorização manual Android. Tokens/backups são texto no SD; não há criptografia prometida. HTTP local 8080 exige rede confiável. Não publicar configurações, tokens, logs pessoais ou parciais em PR/artefatos.
+- OAuth na 0.11.0 é só o Acesso simplificado (`drive.file` + Google Picker, credencial do projeto embutida; PKCE/state no retorno do Picker). O antigo fluxo com credencial própria do usuário foi removido. Tokens/backups são texto no SD; não há criptografia prometida. HTTP local 8080 exige rede confiável. Não publicar configurações, tokens, logs pessoais ou parciais em PR/artefatos.
 - Favoritos/histórico usam a configuração ativa após migração; origens legadas são preservadas; erros de escrita ainda não têm a mesma propagação detalhada do gerenciador de downloads. Ordenação/filtro/marcações/painéis são estado de sessão; reload limpa marcas. Fila local tem até 20 tarefas em memória, sem rollback ou persistência entre execuções.
 - Estatísticas/propriedades podem omitir itens inacessíveis e limitam profundidade. Análise lista nove maiores itens imediatos. modifiedTime agora chega na listagem Drive, sem calcular tamanho total remoto de pastas nem alterar relógio.
 - Cópia/movimento/ZIP têm proteções, sem garantia transacional contra alteração concorrente. Extração valida caminhos mas não promete sandbox em qualquer filesystem com symlinks. Exclusão recursiva não tem cancelamento imediato universal.

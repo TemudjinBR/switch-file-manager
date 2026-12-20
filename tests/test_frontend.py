@@ -14,6 +14,17 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def seed_simple_account(directory):
+    record = {
+        "schema": 1, "key": "fixture-key", "client": "fixture-id",
+        "refresh": "fixture-refresh", "legacy": "fixture-refresh",
+        "name": "Conta fictícia", "permission": "permission-fixture",
+        "mode": "simple", "folder": "app-folder", "keep": True,
+        "enabled": True, "forgotten": False,
+    }
+    (directory / "drive-account.json").write_text(json.dumps(record))
+
+
 class FrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -79,6 +90,10 @@ class FrontendTests(unittest.TestCase):
             ["python3", str(ROOT / "scripts/prepare.py")],
             check=True,
             capture_output=True,
+            env=dict(os.environ, SFM_DRIVE_CLIENT_ID="fixture-id",
+                     SFM_DRIVE_CLIENT_SECRET="fixture-secret",
+                     SFM_DRIVE_PICKER_CLIENT_ID="fixture-picker-id",
+                     SFM_DRIVE_PICKER_CLIENT_SECRET="fixture-picker-secret"),
         )
         result = subprocess.run(
             [
@@ -326,6 +341,7 @@ class FrontendTests(unittest.TestCase):
                     )
                 )
                 (legacy / "token.txt").write_text("fixture-refresh")
+                seed_simple_account(legacy)
                 result = subprocess.run(
                     [str(self.binary), "drive-tree", str(server.server_port)],
                     cwd=root,
@@ -486,6 +502,11 @@ class FrontendTests(unittest.TestCase):
 
             def do_GET(self):
                 requests.append(("GET", self.path))
+                if self.path.startswith("/drive/v3/files/") and "?" in self.path and "/files?" not in self.path:
+                    folder_id = self.path.split("/drive/v3/files/")[1].split("?")[0]
+                    self.reply(200, {"id": folder_id, "name": "Switch File Manager",
+                                     "mimeType": "application/vnd.google-apps.folder"})
+                    return
                 if self.path.startswith("/drive/v3/files/root?"):
                     self.reply(
                         200,
@@ -528,6 +549,11 @@ class FrontendTests(unittest.TestCase):
                 )
                 (legacy / "google.json").write_text(creds)
                 (legacy / "token.txt").write_text("fixture-refresh")
+                seed_simple_account(legacy)
+                if mode == "ux19-quick-disabled":
+                    record = json.loads((legacy / "drive-account.json").read_text())
+                    record["enabled"] = False
+                    (legacy / "drive-account.json").write_text(json.dumps(record))
                 if mode == "ux19-quick-storage":
                     (legacy / "drive-account.json").write_text("{fixture-corrompida")
                 if mode == "ux19-quick-disabled":
@@ -725,6 +751,7 @@ class FrontendTests(unittest.TestCase):
                 if mode != "ux21-startup-first":
                     (config / "google.json").write_text(credentials)
                     (config / "token.txt").write_text("fixture-refresh")
+                    seed_simple_account(config)
                 result = subprocess.run(
                     [str(self.binary), mode, str(server.server_port)],
                     cwd=root,

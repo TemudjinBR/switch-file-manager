@@ -20,7 +20,7 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 | ↑/↓ ou qualquer analógico vertical | Mover foco; manter pressionado repete após atraso. |
 | ZL / ZR isolados | Página acima / abaixo. |
 
-Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Menu, − Conexões** ([L]/[R] ficam no cabeçalho dos painéis). Usa a mesma política dos comandos físicos. Para SD↔Drive: **+ → Painel atual → Alternar microSD / Google Drive neste painel** (primeiro item) ou **− → Google Drive**. B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
+Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Menu, − Conexões** ([L]/[R] ficam no cabeçalho dos painéis). Usa a mesma política dos comandos físicos. Para SD↔Drive: **R3** (clique do analógico direito) alterna no painel ativo preservando a última pasta de cada origem; também **+ → Painel atual → Alternar** ou **− → Google Drive**. B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
 
 ## Menus, Sobre e toque
 

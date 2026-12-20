@@ -57,11 +57,14 @@ bool autoLoginAvailable();
 bool forgetAccount(); // somente após confirmação explícita na UI; não revoga no Google
 bool logout();           // bloqueia login automático, preservando token/credencial
 
-// ---- modo simples (drive.file, credencial do projeto embutida, código de dispositivo)
+// ---- acesso simplificado (drive.file, credencial do projeto embutida, código de dispositivo)
 // true quando a build traz a credencial embutida do projeto.
 bool simpleModeAvailable();
-// "simple" ou "full" para a conta salva/atual (ausente = "full").
+// Sempre "simple": o acesso completo foi removido.
 std::string accountMode();
+// true se uma sessão antiga do acesso completo foi invalidada na abertura
+// (pedir novo login simplificado; nenhum arquivo foi apagado).
+bool legacyFullSessionInvalidated();
 struct DeviceLoginInfo {
     std::string userCode;        // código curto para digitar no celular
     std::string verificationUrl; // endereço para abrir no celular
@@ -74,13 +77,12 @@ bool deviceLoginStart(DeviceLoginInfo& info);
 // Respeita internamente o intervalo pedido pelo Google; pode ser chamado a cada frame.
 int deviceLoginPoll();
 void deviceLoginStop();
-// Referência da raiz do painel: "root" no modo completo; pasta do app no simples.
+// Referência da raiz do painel: pasta do app (vazia até ensureAppFolder).
 std::string driveRootReference();
-// Garante (localiza ou cria) a pasta "Switch File Manager" no modo simples e
-// devolve seu id. No modo completo devolve "root".
+// Garante (localiza ou cria) a pasta "Switch File Manager" e devolve seu id.
 bool ensureAppFolder(std::string& folderId);
 
-// ---- Google Picker (modo simples): conceder arquivos pré-existentes
+// ---- Google Picker (acesso simplificado): conceder arquivos pré-existentes
 // true quando a build traz a credencial Desktop do projeto para o Picker.
 bool pickerAvailable();
 // Arquivos concedidos pelo Picker, restaurados do cartão (só metadados).
@@ -99,12 +101,6 @@ bool pickerServerStart(std::string& urlForUser);
 // -2 = cancelado na tela do Google (sessão preservada).
 int pickerServerPoll(PickerResult& result);
 void pickerServerStop();
-
-// Servidor local (porta 8080) onde o usuário cola os dados pelo navegador do celular.
-bool loginServerStart(std::string& urlForUser);
-// 0 = aguardando, 1 = login concluído, -1 = erro (veja lastError(); o servidor continua ativo)
-int loginServerPoll();
-void loginServerStop();
 
 // ---- Drive
 bool resolveFolderIdentity(const std::string& reference, Item& out);

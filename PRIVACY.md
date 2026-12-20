@@ -1,6 +1,6 @@
 # Política de Privacidade — Switch File Manager
 
-**Última atualização: 19 de dezembro de 2026**
+**Última atualização: 20 de dezembro de 2026**
 
 O Switch File Manager é um aplicativo homebrew gratuito e de código aberto
 que roda **localmente no seu Nintendo Switch**. Esta política explica, em
@@ -17,9 +17,11 @@ você pode revogar o acesso e apagar tudo.
 - Você pode revogar o acesso ao Google a qualquer momento e apagar os
   dados locais quando quiser.
 
-## Google Drive — modo simples
+## Google Drive — Acesso simplificado
 
-No modo simples, o aplicativo pede apenas a permissão
+O Google Drive funciona somente pelo Acesso simplificado, com a
+credencial do projeto do aplicativo embutida na build. O aplicativo
+pede apenas a permissão
 `https://www.googleapis.com/auth/drive.file`. Com ela, o aplicativo só
 enxerga:
 
@@ -28,7 +30,7 @@ enxerga:
 - os arquivos que **você escolher explicitamente** na tela oficial do
   Google (Google Picker), pelo item “Adicionar arquivos do meu Drive”.
 
-O aplicativo **não** navega pelo restante do seu Drive nesse modo. O
+O aplicativo **não** navega pelo restante do seu Drive. O
 login é confirmado por você no celular, na tela oficial do Google — a sua
 senha nunca é digitada no aplicativo nem passa pelo autor.
 
@@ -51,16 +53,22 @@ acesso ficam guardados apenas no microSD, em
 `switch/SwitchFileManager/config/`, e são usados somente para falar
 diretamente com a API do Google Drive a partir do seu console.
 
-## Google Drive — modo completo (avançado)
+## Credencial embutida, cota e migração
 
-No modo completo, você usa **a sua própria credencial OAuth**, criada por
-você no seu projeto do Google Cloud, com a permissão
-`https://www.googleapis.com/auth/drive`, que permite navegar pelo seu
-Drive para listar, baixar, enviar, renomear e mover arquivos para a
-lixeira. Nenhuma credencial do autor é usada nesse modo, e o token também
-fica guardado apenas no seu microSD. A responsabilidade pela credencial e
-pelo projeto é sua; nunca compartilhe o arquivo `client_secret...json`,
-tokens ou códigos de autorização com ninguém.
+A credencial embutida é um identificador do projeto do aplicativo, não
+da sua conta: como em qualquer aplicativo distribuído para aparelhos,
+ela pode ser extraída do binário e deve ser tratada como identificador
+público. Ela não dá acesso à conta de ninguém — cada pessoa autoriza a
+própria conta, e o token fica só no microSD dela. O uso de todos os
+usuários conta para a cota da API do projeto do autor; se a cota
+estourar ou a credencial for revogada pelo Google, o acesso ao Drive
+pode parar temporariamente ou de vez, até uma build corrigida ser
+publicada.
+
+O antigo acesso completo foi removido. Se você o usava, a sessão antiga
+é invalidada ao atualizar e o aplicativo pede um novo login pelo Acesso
+simplificado. Nenhum arquivo é apagado nessa migração — nem os do seu
+Drive, nem os do microSD.
 
 ## FTP local
 
@@ -85,8 +93,8 @@ terminar. Nenhum dado do FTP passa por servidor do autor.
 
 - **Revogar o acesso ao Google:** acesse
   [myaccount.google.com/permissions](https://myaccount.google.com/permissions),
-  encontre o Switch File Manager (ou o seu projeto, no modo completo) e
-  remova o acesso. Isso invalida os tokens guardados no cartão.
+  encontre o Switch File Manager e remova o acesso. Isso invalida os
+  tokens guardados no cartão.
 - **Apagar os dados locais:** no aplicativo, use as opções de desconectar
   e “Esquecer esta conta” do menu do Google Drive; para apagar tudo,
   exclua a pasta `switch/SwitchFileManager/` do microSD. Isso remove
@@ -114,14 +122,15 @@ Dúvidas sobre privacidade: **flaviofhf@gmail.com** ou uma
 
 ## Privacy Policy — English summary
 
-**Last updated: December 19, 2026**
+**Last updated: December 20, 2026**
 
 Switch File Manager is a free, open-source homebrew app that runs
 **locally on your Nintendo Switch**. It has **no developer server**, sends
 **no data to the developer**, and contains **no analytics, tracking, or
 ads**.
 
-- **Google Drive, simple mode:** the app requests only the
+- **Google Drive, simplified access only:** using the app project's
+  embedded credential, the app requests only the
   `https://www.googleapis.com/auth/drive.file` scope. It can access only
   its own “Switch File Manager” folder (files it creates/uploads) and
   files you explicitly pick through the official Google Picker. The
@@ -132,10 +141,18 @@ ads**.
   your Switch and Google. Sign-in is confirmed by you on Google's own
   page; your password never enters the app. Tokens are stored only on
   your microSD card.
-- **Google Drive, full mode (advanced):** you use **your own OAuth
-  credential** from your own Google Cloud project with the
-  `https://www.googleapis.com/auth/drive` scope to browse your Drive.
-  Tokens stay only on your microSD card.
+- **Embedded credential and quota:** the embedded credential identifies
+  the app project, not your account; it can be extracted from the binary
+  and must be treated as a public identifier. It grants no access to
+  anyone's account — each person authorizes their own account, and the
+  token stays only on their microSD card. All users share the developer
+  project's API quota; if it is exhausted or the credential is revoked,
+  Drive access may stop temporarily or permanently until a fixed build
+  is published.
+- **Migration:** the former full-access mode was removed. If you used
+  it, the old session is invalidated on update and the app asks for a
+  new simplified-access sign-in. No files are deleted in this
+  migration — neither in your Drive nor on your microSD card.
 - **Local FTP:** an anonymous, unencrypted FTP server on your local
   network (`IP:2121`), active only while you enable it. Use it only on
   trusted Wi-Fi.

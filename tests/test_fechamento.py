@@ -63,11 +63,10 @@ class FechamentoTests(unittest.TestCase):
         nav = (ROOT / 'include/ui/navigation.h').read_text()
         # Drive: nomes novos com subtítulo nas descrições.
         self.assertIn('"Acesso simplificado"', main)
-        self.assertIn('"Acesso completo (avançado)"', main)
+        self.assertNotIn('"Acesso completo (avançado)"', main)
         self.assertNotIn('Entrar (modo simples)', main)
         help_h = (ROOT / 'include/ui/help.h').read_text()
         self.assertIn('Só pasta do app + arquivos escolhidos', help_h)
-        self.assertIn('Drive inteiro, exige chave própria', help_h)
         # − é Conexões, sem Sair; sair continua no +.
         quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
         self.assertIn('modal("Conexões"', quick)
@@ -81,6 +80,38 @@ class FechamentoTests(unittest.TestCase):
         self.assertIn('modal("Opções de seleção"', main)
         self.assertIn('"Painel atual"', nav)
         self.assertNotIn('"Arquivos e pastas"', main)
+
+
+
+class PosMissao1Tests(unittest.TestCase):
+    def test_index_technical_notice_only_in_log(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        self.assertNotIn('Índice incompleto; errno=', main)
+        self.assertNotIn('"Índice incompleto', main)
+        # O erro continua registrado no log do programa.
+        self.assertIn('"INDEX","metadados"', main)
+
+    def test_drive_only_simplified_access(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        gdrive = (ROOT / 'src/cloud/gdrive.cpp').read_text()
+        header = (ROOT / 'include/gdrive.h').read_text()
+        self.assertNotIn('Acesso completo', main)
+        self.assertNotIn('loginServer', main + gdrive + header)
+        self.assertNotIn('auth/drive"', gdrive)
+        self.assertIn('legacyFullSessionInvalidated', gdrive)
+        self.assertIn('sessao-acesso-completo-invalidada', gdrive)
+        for doc in ('README.md', 'docs/GOOGLE_DRIVE.md', 'PRIVACY.md',
+                    'release-notes/v0.11.0.md'):
+            text = (ROOT / doc).read_text()
+            self.assertNotIn('auth/drive`', text.replace('auth/drive.file`', ''), doc)
+
+    def test_r3_toggles_drive_and_sd_preserving_view(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        self.assertIn('HidNpadButton_StickR', main)
+        self.assertIn('[R3] ⇄ Drive', main)
+        self.assertIn('[R3] ⇄ SD', main)
+        self.assertIn('driveView', main)
+        self.assertIn('sdView', main)
 
 
 if __name__ == '__main__':

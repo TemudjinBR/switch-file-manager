@@ -72,14 +72,9 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Remover da lista de adicionados",
          "Tira o arquivo só da lista deste aplicativo. Ele continua no seu Drive, "
          "sem apagar e sem revogar nada no Google."},
-        {"Acesso completo (avançado)",
-         "Drive inteiro, exige chave própria. Acessa todo o seu Drive usando a sua "
-         "própria credencial OAuth, criada no Google Cloud; o passo a passo está na "
-         "documentação do projeto."},
         {"Entrar com Google",
          "Acesso simplificado: autorize pelo celular com o código exibido e adicione arquivos "
-         "pelo Google Picker. Acesso completo: envie sua credencial client_secret...json pela página "
-         "local e cole de volta o endereço localhost. Senha só no Google."},
+         "pelo Google Picker. Senha só no Google."},
         {"Espaço total", "Mostra capacidade e espaço disponível informados pelo microSD, sem alterar dados."},
         {"Inverter a ordem", "Alterna crescente e decrescente. Não muda nomes nem conteúdo dos arquivos."},
         {"Inverter marcação", "Inverte a seleção visível sem alterar os arquivos."},
@@ -106,7 +101,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Continuar no aplicativo",
          "Mantém o aplicativo aberto. Nenhuma operação é cancelada por esta escolha."},
         {"Painel atual",
-         "Alterne microSD/Drive neste painel e veja espaço e caminho. Copiar, mover e organizar ficam no menu X."},
+         "Alterne microSD/Drive neste painel (atalho R3) e veja espaço e caminho. Copiar, mover e organizar ficam no menu X."},
         {"Transferências",
          "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
         {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},

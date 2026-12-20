@@ -43,7 +43,14 @@ int main(int argc, char** argv) {
         std::cout << "available=" << gd::simpleModeAvailable() << " mode=" << gd::accountMode() << '\n';
         return 0;
     }
-    if (command == "device") {
+    if (command == "legacy-status") {
+        std::cout << "invalidated=" << gd::legacyFullSessionInvalidated()
+                  << " mode=" << gd::accountMode() << " logged=" << gd::isLoggedIn() << '\n';
+        return 0;
+    }
+    if (command == "device" || command == "device-cancel") {
+        for (int i = 4; i < argc; ++i)
+            if (std::string(argv[i]) == "--restore") gd::loadSavedLogin();
         gd::DeviceLoginInfo info;
         if (!gd::deviceLoginStart(info)) {
             std::cerr << gd::lastError();
@@ -52,9 +59,20 @@ int main(int argc, char** argv) {
         }
         std::cout << "user_code=" << info.userCode << " url=" << info.verificationUrl
                   << " interval=" << info.interval << " expires=" << info.expiresIn << '\n';
-        int result = 0;
+        if (command == "device-cancel") {
+            gd::deviceLoginStop();
+            std::vector<gd::Item> items;
+            bool ok = gd::listFolder("root", items);
+            std::cout << "cancelled logged=" << gd::isLoggedIn() << " list=" << ok << '\n';
+            return ok ? 0 : 1;
+        }
+        int result = 0, retries = 0;
         for (int i = 0; i < 3000 && result == 0; ++i) {
             result = gd::deviceLoginPoll();
+            if (result == -1 && gd::lastErrorSource() == gd::ErrorSource::Storage && retries++ < 5) {
+                std::cout << "device_retry=" << gd::lastError() << '\n';
+                result = 0;
+            }
             if (result == 0) std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         std::cout << "device=" << result << " logged=" << gd::isLoggedIn()
@@ -90,31 +108,6 @@ int main(int argc, char** argv) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
         gd::pickerServerStop(); return 0;
-    }
-    if (command == "serve") {
-        if (argc < 5) return 2;
-        gd::testLoginPort = std::atoi(argv[4]);
-        for (int i = 4; i < argc; ++i) if (std::string(argv[i]) == "--restore") gd::loadSavedLogin();
-        std::string url;
-        if (!gd::loginServerStart(url)) { std::cerr << gd::lastError(); return 1; }
-        std::cout << url << std::endl;
-        for (;;) {
-            pollfd input{STDIN_FILENO, POLLIN, 0};
-            if (poll(&input, 1, 0) > 0) {
-                std::string action;
-                if (!std::getline(std::cin, action) || action == "stop") break;
-                if (action == "status") std::cout << "logged=" << gd::isLoggedIn()
-                    << " source=" << static_cast<int>(gd::lastErrorSource()) << std::endl;
-                if (action == "clear-faults") gd::persist::testFaults({});
-                if (action == "state") std::cout << "state=" << gd::connectionLabel() << " keep=" << gd::keepConnected() << " name=" << gd::accountName() << std::endl;
-                if (action == "cancel") { gd::loginServerStop(); std::cout << "cancelled" << std::endl; }
-                if (action == "switch") { gd::loginServerStop(); bool ok = gd::loginServerStart(url); std::cout << "switch=" << ok << std::endl; }
-                if (action == "list") { std::vector<gd::Item> items; bool ok = gd::listFolder("root", items); std::cout << "list=" << ok << std::endl; }
-            }
-            gd::loginServerPoll();
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-        }
-        gd::loginServerStop(); return 0;
     }
     if (!(command == "reconnect" ? gd::reconnectSavedLogin() : gd::loadSavedLogin())) {
         std::cerr << gd::lastError();

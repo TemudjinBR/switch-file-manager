@@ -188,7 +188,7 @@ static bool driveLoad(Pane& p);
 struct Pane {
     std::string path = "sdmc:/";
     bool drive = false;
-    std::string driveRootReference = "root", driveRootId;
+    std::string driveRootReference, driveRootId;
     bool driveRootResolved = false, rootBoundaryLogged = false;
     // A raiz é fixa; a pilha contém somente descendentes.
     std::vector<std::pair<std::string, std::string>> dstack;  // (id, nome) das pastas abertas no Drive
@@ -196,6 +196,15 @@ struct Pane {
     int cur = 0, scroll = 0;
     std::set<std::string> marks;
     bool contextFocused = false; // seleção por ação do usuário; cursor inicial não conta
+    // Última pasta/cursor de cada origem, para o atalho R3 alternar sem perder o lugar.
+    struct SavedView {
+        std::string path = "sdmc:/";
+        std::vector<std::pair<std::string, std::string>> dstack;
+        int cur = 0, scroll = 0;
+        std::string filter;
+        bool visited = false;
+    };
+    SavedView sdView, driveView;
     int sortMode = 0;        // 0 nome, 1 tamanho, 2 data, 3 tipo
     bool sortDesc = false;
     std::string filter;      // busca por nome (vazio = sem filtro)
@@ -467,7 +476,14 @@ static void drawPane(Pane& p, int x, bool act) {
         int sw = textWidth(fS, sl);
         drawText(fS, sl, x + w - 18, y + 9, C_DIM, 0, 1);
         drawText(fS, x < 640 ? "[L]" : "[R]", x + 24, y + 9, C_ACC);
-        drawText(fS, p.path, x + 62, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 80 - sw - 16);
+        int r3w = 0;
+        if (act) {
+            const bool canToggle = p.drive || gd::isLoggedIn();
+            const std::string r3 = p.drive ? "[R3] ⇄ SD" : "[R3] ⇄ Drive";
+            r3w = textWidth(fS, r3) + 14;
+            drawText(fS, r3, x + w - 26 - sw, y + 9, canToggle ? C_ACC : C_DIM, 0, 1);
+        }
+        drawText(fS, p.path, x + 62, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 80 - sw - 16 - r3w);
     }
     fillRect(x + 12, y + 42, w - 24, 2, C_PAN2);
 
@@ -577,7 +593,7 @@ static void pump() {
     const bool indexing=g_index.pending();
     if(!wifi::running()&&!g_operationDepth){g_index.step(8);g_index.save();}
     if(indexing&&!g_index.pending()&&!g_index.error()){for(auto&p:panes)if(!p.drive)p.reload();}
-    g_indexNotice=g_index.pending()?(g_index.isPaused()?"Índice pausado — X > Estado do índice":"Indexando microSD: "+std::to_string(g_index.discovered())+" itens — X > Estado do índice"):g_index.error()?"Índice incompleto; errno="+std::to_string(g_index.error()):"";
+    g_indexNotice=g_index.pending()?(g_index.isPaused()?"Índice pausado — X > Estado do índice":"Indexando microSD: "+std::to_string(g_index.discovered())+" itens — X > Estado do índice"):"" /* erro do índice só no log; uso local segue disponível */;
     if(g_index.running()){
         static const char* tips[]={"Y marca um item.","X abre ações rápidas.","X > Selecionar tudo marca os itens visíveis.","X > Ordenar e buscar organiza os itens.","X > Atualizar lista e tamanhos confere alterações externas.","B retorna ao nível anterior."};
         g_indexNotice="Indexando "+std::to_string(g_index.discovered())+" itens, "+std::to_string(g_index.elapsed())+"s. "+tips[(g_index.elapsed()/4)%6];
@@ -1082,7 +1098,8 @@ static bool driveLoad(Pane& p) {
     return true;
 }
 
-static bool ensureDriveLogin(bool newAccount = false) {
+// Login do acesso simplificado: código de dispositivo confirmado no celular.
+static bool ensureDriveLoginSimple(bool newAccount = false) {
     if (!awaitDrivePreparation()) return false;
     OperationScope operation;
     g_cancel = false;
@@ -1091,81 +1108,9 @@ static bool ensureDriveLogin(bool newAccount = false) {
         return false;
     }
     if (!newAccount && gd::isLoggedIn()) return true;
-    showBusy({"Google Drive", "Verificando a conexão", "Preparando a conexão com o serviço..."});
-    if (!newAccount && gd::loadSavedLogin()) return true;
-
-    if (!newAccount && (gd::lastErrorSource() == gd::ErrorSource::Storage ||
-                        gd::lastErrorSource() == gd::ErrorSource::Network || gd::sessionStatus().saved)) {
-        message("Conta preservada", "Não foi possível restaurar a sessão. Use Reconectar conta salva.\n" + gd::lastError());
-        return false;
-    }
-    if (g_quit || g_session.menuPending) return false;
-    std::string initialError = newAccount ? std::string() : gd::lastError();
-    std::string url;
-    if (!gd::loginServerStart(url)) {
-        message("Erro", wrapText(gd::lastError(), 52));
-        return false;
-    }
-    bool ok = false;
-    std::string lastErr = initialError;
-    for (;;) {
-        if (g_quit || g_session.menuPending) break;
-        if (!appletMainLoop()) { g_quit = true; break; }
-        padUpdate(&pad);
-        updateTouch();
-        pump();
-        const u64 keys = padGetButtonsDown(&pad);
-        if (keys & HidNpadButton_Plus) { g_session.menu(); break; }
-        if (keys & HidNpadButton_Minus) {
-            quickMenu(true);
-            if (g_quit)
-                break;
-        }
-        if ((keys & HidNpadButton_ZR) && !lastErr.empty())
-            message("Diagnóstico do login Drive", lastErr);
-        if (keys & HidNpadButton_B) break;
-        int bw = 900, bh = 460, bx = (W - bw) / 2, by = (H - bh) / 2;
-        if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
-
-        int r = gd::loginServerPoll();
-        if (r == 1) { ok = true; break; }
-        if (r == -1) lastErr = gd::lastError();
-
-        drawMain();
-        fillRect(0, 0, W, H, Col{0, 0, 0, 190});
-        fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Entrar no Google Drive", bx + 36, by + 26, C_TXT);
-        drawText(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:", bx + 36, by + 96, C_DIM, bw - 72);
-        fillRound(bx + 36, by + 138, bw - 72, 78, 14, C_PAN2);
-        drawText(fL, url, bx + bw / 2, by + 154, C_ACC, bw - 100, 2);
-        drawText(fM, "2. Siga os passos que aparecem na página.", bx + 36, by + 240, C_DIM, bw - 72);
-        drawText(fM, "3. Quando terminar, esta tela fecha sozinha.", bx + 36, by + 282, C_DIM, bw - 72);
-        if (!lastErr.empty()) drawText(fS, fitText(fS, "Último erro: " + lastErr, bw - 72), bx + 36, by + 332, C_RED);
-        if (!lastErr.empty())
-            drawText(fS, "ZR: erro completo", bx + 36, by + 360, C_DIM);
-        fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
-        drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
-        present();
-    }
-    gd::loginServerStop();
-    return ok;
-}
-
-
-// Login do modo simples: código de dispositivo confirmado no celular.
-static bool ensureDriveLoginSimple() {
-    if (!awaitDrivePreparation()) return false;
-    OperationScope operation;
-    g_cancel = false;
-    if (!gd::netInit()) {
-        message("Sem rede", wrapText(gd::lastError(), 52));
-        return false;
-    }
-    if (gd::isLoggedIn() && gd::accountMode() == "simple") return true;
     if (!gd::simpleModeAvailable()) {
         message("Acesso simplificado",
-                wrapText("O acesso simplificado ainda aguarda a credencial do projeto nesta versão. "
-                         "Use o acesso completo (avançado) por enquanto.", 48));
+                wrapText("O acesso simplificado ainda aguarda a credencial do projeto nesta versão.", 48));
         return false;
     }
     gd::DeviceLoginInfo info;
@@ -1231,8 +1176,7 @@ static bool addPickedFiles() {
     }
     if (!gd::pickerAvailable()) {
         message("Adicionar arquivos",
-                wrapText("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão. "
-                         "Use o modo completo (credencial própria) por enquanto.", 48));
+                wrapText("Adicionar arquivos ainda aguarda a credencial do projeto nesta versão.", 48));
         return false;
     }
     std::string url;
@@ -1290,21 +1234,34 @@ static bool addPickedFiles() {
     return ok;
 }
 
-static void toggleDrive() {
+static void toggleDrive(bool fromShortcut = false) {
     Pane& p = panes[active];
-    p.filter.clear();
+    // Guarda a vista atual para voltar exatamente onde estava.
+    Pane::SavedView& current = p.drive ? p.driveView : p.sdView;
+    current.path = p.path; current.dstack = p.dstack;
+    current.cur = p.cur; current.scroll = p.scroll; current.filter = p.filter;
+    current.visited = true;
     if (p.drive) {
         p.drive = false;
         p.dstack.clear();
-        p.path = "sdmc:/";
-        p.cur = 0;
-        p.scroll = 0;
+        p.path = p.sdView.visited ? p.sdView.path : "sdmc:/";
+        p.cur = p.sdView.cur; p.scroll = p.sdView.scroll; p.filter = p.sdView.filter;
         p.reload();
         return;
     }
-    if (!ensureDriveLogin()) return;
+    if (!gd::isLoggedIn()) {
+        if (fromShortcut) {
+            g_hint = "Drive desconectado — conecte em − > Conexões > Google Drive";
+            return;
+        }
+        if (!ensureDriveLoginSimple()) return;
+    }
     Pane next = p;
-    next.drive = true; next.dstack.clear();
+    next.drive = true;
+    next.dstack = p.driveView.visited ? p.driveView.dstack
+                                      : std::vector<std::pair<std::string, std::string>>{};
+    next.cur = p.driveView.cur; next.scroll = p.driveView.scroll;
+    next.filter = p.driveView.filter;
     {
         std::string rootRef;
         if (!gd::ensureAppFolder(rootRef)) {
@@ -1314,7 +1271,7 @@ static void toggleDrive() {
         next.driveRootReference = rootRef;
     }
     next.driveRootResolved = false; next.driveRootId.clear(); next.rootBoundaryLogged = false;
-    next.setDrivePath(); next.cur = 0; next.scroll = 0;
+    next.setDrivePath();
     g_cancel = false;
     if (next.reload()) p = std::move(next);
 }
@@ -1634,7 +1591,7 @@ static sfm::storage::TreeSize indexedSize(const std::string& path) {
 static bool calcTree(const std::string& p, TreeInfo& t, int) {
     auto r=indexedSize(p);
     sfm::storage::PersistentIndex::Record meta;if(g_index.lookup(p,meta)){t.indexed=true;t.modified=meta.modified;t.contentModified=std::max(t.contentModified,meta.contentModified);t.checked=meta.checked;}
-    if(r.state!=sfm::storage::TreeState::Valid){g_err=(r.state==sfm::storage::TreeState::Calculating?"Índice atualizando; consulte X > Estado do índice. ":r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final. ":r.state==sfm::storage::TreeState::Incomplete?"Cálculo incompleto; limite, link ou overflow. ":"Erro ao ler o índice. ")+std::string("errno=")+std::to_string(r.error);return false;}
+    if(r.state!=sfm::storage::TreeState::Valid){if(r.error)sfm_diag::event(sfm_diag::Level::Warning,"INDEX","calculo-tamanho",r.error,"Total nao confirmado");g_err=r.state==sfm::storage::TreeState::Calculating?"Os tamanhos ainda estão sendo conferidos. Tente de novo em instantes.":r.state==sfm::storage::TreeState::Cancelled?"Cálculo cancelado; sem total final.":"Não foi possível confirmar o tamanho total desta pasta.";return false;}
     if(r.bytes>UINT64_MAX-t.bytes||r.files>UINT64_MAX-t.files||r.dirs>UINT64_MAX-t.dirs){g_err="Total excede 64 bits";return false;}
     t.bytes+=r.bytes;t.files+=r.files;t.dirs+=r.dirs;t.cached|=r.cached;return true;
 }
@@ -1712,7 +1669,7 @@ static void doSpaceAnalyzer() {
     std::vector<std::string> names;
     DIR *dir=opendir(p.path.c_str());int readError=dir?0:errno;
     if(dir){for(;;){errno=0;auto e=readdir(dir);if(!e){readError=errno;break;}std::string n=e->d_name;if(n!="."&&n!="..")names.push_back(n);}if(closedir(dir)!=0&&!readError)readError=errno;}
-    if(readError){g_treeIndex.invalidate(p.path);message("Análise não concluída","Falha ao listar; errno="+std::to_string(readError));return;}
+    if(readError){g_treeIndex.invalidate(p.path);sfm_diag::event(sfm_diag::Level::Warning,"INDEX","listar-pasta",readError,"Analise nao concluida"),message("Análise não concluída","Não foi possível ler esta pasta do cartão.");return;}
     for (auto& n : names) {
         TreeInfo t;
         if (!calcTree(join(p.path, n), t, 0)) {
@@ -2166,12 +2123,10 @@ static void cloudMenu() {
     if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
     restoreDriveForMenu();
-    enum class Act { Primary, Simple, Complete, Picker, RemovePicked, BackToSd, Keep, Disconnect, Switch, Forget };
+    enum class Act { Primary, Simple, Picker, RemovePicked, BackToSd, Keep, Disconnect, Switch, Forget };
     for (;;) {
         const auto session = gd::sessionStatus();
-        const bool simple = gd::accountMode() == "simple";
-        // Uma ação por item, sem repetir rótulos. Sem conta, o modo simples
-        // vem primeiro (recomendado) e o completo fica como avançado.
+        // Uma ação por item, sem repetir rótulos. Só existe o acesso simplificado.
         std::vector<std::string> options;
         std::vector<Act> actions;
         auto add = [&](const std::string& label, Act act) {
@@ -2185,9 +2140,8 @@ static void cloudMenu() {
             add("Reconectar conta salva", Act::Primary);
         } else {
             add("Acesso simplificado", Act::Simple);
-            add("Acesso completo (avançado)", Act::Complete);
         }
-        if (session.connected && simple) {
+        if (session.connected) {
             add("Adicionar arquivos do meu Drive", Act::Picker);
             if (!gd::pickedItems().empty())
                 add("Remover da lista de adicionados", Act::RemovePicked);
@@ -2198,14 +2152,14 @@ static void cloudMenu() {
             Act::Keep);
         if (session.saved || session.connected) {
             add("Desconectar conta", Act::Disconnect);
-            if (!simple) add("Acesso simplificado", Act::Simple);
             add("Trocar de conta", Act::Switch);
             add("Esquecer esta conta", Act::Forget);
         }
         std::string state = gd::connectionLabel();
         if ((session.saved || session.connected))
-            state += simple ? " — acesso simplificado (só pasta do app + arquivos escolhidos)"
-                            : " — acesso completo (Drive inteiro, exige chave própria)";
+            state += " — acesso simplificado (só pasta do app + arquivos escolhidos)";
+        else if (gd::legacyFullSessionInvalidated())
+            state = "Sessão antiga encerrada. Entre pelo acesso simplificado para continuar; seus arquivos foram preservados.";
         if (gd::isLoggedIn() && !gd::accountName().empty()) state += " — " + gd::accountName();
         int r = modal("Google Drive e conta", wrapText(state, 44), options, level.selection());
         if (r >= 0)
@@ -2257,9 +2211,6 @@ static void cloudMenu() {
             }
             break;
         }
-        case Act::Complete:
-            if (ensureDriveLogin(true)) { resetDrivePanels(); openFreshDrivePanel(); return; }
-            break;
         case Act::BackToSd:
             toggleDrive();
             return;
@@ -2270,7 +2221,7 @@ static void cloudMenu() {
             if (modal("Desconectar conta", wrapText("Encerra a sessão e impede reconexão automática. Arquivos e autorização local são preservados.", 44), {"Cancelar", "Desconectar"}) == 1) logoutAll();
             break;
         case Act::Switch:
-            if (modal("Trocar de conta", wrapText("As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.", 44), {"Cancelar", "Autorizar outra conta"}) == 1 && ensureDriveLogin(true)) {
+            if (modal("Trocar de conta", wrapText("As operações remotas ficarão pausadas. A conta anterior é mantida se você cancelar ou a nova autorização falhar.", 44), {"Cancelar", "Autorizar outra conta"}) == 1 && ensureDriveLoginSimple(true)) {
                 resetDrivePanels(); openFreshDrivePanel(); return;
             }
             break;
@@ -2796,7 +2747,7 @@ static void logsMenu() {
             drawSplash("Localizando itens / atualizando tamanhos e datas: "+std::to_string(g_index.discovered())+" itens",0,0,ms/80,ms/1000);present();
             padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_B){g_index.pause();break;}
         }
-        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Índice incompleto; uso local disponível":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
+        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Pronto para usar":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
     }
     g_favs = loadLines("favoritos.txt");
                 g_hist = loadLines("historico.txt");
@@ -3309,7 +3260,7 @@ static void actionsMenu() {
     int choice = modal("Ações", subtitle, labels);
     if (choice < 0) return;
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
-    if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":"Reconciliação terminada")+"\nerrno="+std::to_string(g_index.error()),{"Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==0)g_index.pause();if(action==1)g_index.resume();if(action==2)g_index.start();return;}
+    if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":g_index.error()?"Conferência incompleta; tamanhos podem estar desatualizados. Detalhes no log.":"Reconciliação terminada"),{"Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==0)g_index.pause();if(action==1)g_index.resume();if(action==2)g_index.start();return;}
     if(size_t(choice)>=folderBase){
         const size_t folderChoice = size_t(choice) - folderBase;
         if(folderChoice==0)doMkdir();
@@ -3389,6 +3340,7 @@ static void handleInput() {
     u64 d = padGetButtonsDown(&pad);
     u64 h = padGetButtons(&pad);
 
+    if (d & HidNpadButton_StickR) { g_hint.clear(); toggleDrive(true); return; }
     const nav::Buttons keys{HidNpadButton_A, HidNpadButton_B, HidNpadButton_X, HidNpadButton_Y,
         HidNpadButton_L, HidNpadButton_R, HidNpadButton_ZL, HidNpadButton_Plus, HidNpadButton_Minus};
     const auto action = nav::buttons(d, h, keys);
@@ -3481,7 +3433,7 @@ static void initializeLocalUi() {
             drawSplash("Localizando itens / atualizando tamanhos e datas: "+std::to_string(g_index.discovered())+" itens",0,0,ms/80,ms/1000);present();
             padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_B){g_index.pause();break;}
         }
-        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Índice incompleto; uso local disponível":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
+        drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Pronto para usar":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
     }
     g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
     refreshSpace(); panes[0].reload(); panes[1].reload();
