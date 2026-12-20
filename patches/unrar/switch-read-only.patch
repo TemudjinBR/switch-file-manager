@@ -1,0 +1,184 @@
+--- a/os.hpp
++++ b/os.hpp
+@@ -155,7 +155,9 @@
+ #include <signal.h>
+ #include <utime.h>
+ #include <locale.h>
++#if !defined(__SWITCH__)
+ #include <termios.h> // For password input.
++#endif
+ 
+ #ifdef __GNUC__
+   #if defined(__i386__) || defined(__x86_64__)
+@@ -225,7 +227,9 @@
+ #endif
+ 
+ // Unlike Apple x64, utimensat shall be available in all Apple M1 systems.
+-#if _POSIX_C_SOURCE >= 200809L || defined(__APPLE__) && defined(__arm64__)
++// libnx/newlib has no UTIME_NOW/UTIME_OMIT and no utimensat/utime
++// implementation, so the nanosecond path cannot build or link on Switch.
++#if (_POSIX_C_SOURCE >= 200809L || defined(__APPLE__) && defined(__arm64__)) && !defined(__SWITCH__)
+   #define UNIX_TIME_NS // Nanosecond time precision in Unix.
+ #endif
+ 
+--- a/file.cpp
++++ b/file.cpp
+@@ -121,7 +121,9 @@
+   WideToChar(Name,NameA);
+ 
+   int handle=open(NameA.c_str(),flags);
+-#ifdef LOCK_EX
++#if defined(LOCK_EX) && !defined(__SWITCH__)
++  // Read-only library, single process: libnx/newlib has no flock()
++  // and FAT/microSD has no file locking to apply anyway.
+ 
+ #ifdef _OSF_SOURCE
+   extern "C" int flock(int, int);
+@@ -180,6 +182,10 @@
+ 
+ bool File::Create(const std::wstring &Name,uint Mode)
+ {
++#if defined(__SWITCH__)
++  (void)Name; (void)Mode;
++  return false; // Read-only library. Output belongs to the app staging writer.
++#else
+   // 2025.09.03: Likely outdated info, see https://www.illumos.org/issues/2000
+   // OpenIndiana based NAS and CIFS shares fail to set the file time if file
+   // was created in read+write mode and some data was written and not flushed
+@@ -225,6 +231,7 @@
+   SkipClose=false;
+   FileName=Name;
+   return hFile!=FILE_BAD_HANDLE;
++#endif
+ }
+ 
+ 
+@@ -315,7 +322,11 @@
+     // Cannot use the standard stdout here, because it already has wide orientation.
+     if (hFile==FILE_BAD_HANDLE)
+     {
+-#ifdef FILE_USE_OPEN
++#if defined(__SWITCH__)
++      // Read-only library: output belongs to the app staging writer,
++      // never to stdout, and libnx/newlib provides no dup().
++      return false;
++#elif defined(FILE_USE_OPEN)
+       hFile=dup(STDOUT_FILENO); // Open new stdout stream.
+ #else
+       hFile=fdopen(dup(STDOUT_FILENO),"w"); // Open new stdout stream.
+@@ -655,11 +666,15 @@
+ 
+ bool File::Truncate()
+ {
++#if defined(__SWITCH__)
++  return false; // Read-only library. Output belongs to the app staging writer.
++#else
+ #ifdef _WIN_ALL
+   return SetEndOfFile(hFile)!=FALSE;
+ #else
+   return ftruncate(GetFD(),(off_t)Tell())==0;
+ #endif
++#endif
+ }
+ 
+ 
+@@ -718,7 +733,11 @@
+ 
+ void File::SetCloseFileTimeByName(const std::wstring &Name,RarTime *ftm,RarTime *fta)
+ {
+-#ifdef _UNIX
++#if defined(__SWITCH__)
++  // Read-only library: libnx/newlib provides neither utimensat nor utime,
++  // and output timestamps belong to the app staging writer.
++  (void)Name; (void)ftm; (void)fta;
++#elif defined(_UNIX)
+   bool setm=ftm!=NULL && ftm->IsSet();
+   bool seta=fta!=NULL && fta->IsSet();
+   if (setm || seta)
+--- a/makefile
++++ b/makefile
+@@ -62,7 +62,7 @@
+ lib:	CXXFLAGS+=$(LIBFLAGS)
+ lib:	$(OBJECTS) $(LIB_OBJ)
+ 	@rm -f libunrar.*
+-	$(LINK) -shared -o libunrar.so $(LDFLAGS) $(OBJECTS) $(LIB_OBJ)
++	@true
+ 	$(AR) rcs libunrar.a $(OBJECTS) $(LIB_OBJ)
+ 
+ install-unrar:
+--- a/extinfo.cpp
++++ b/extinfo.cpp
+@@ -9,7 +9,9 @@
+ #endif
+ 
+ #ifdef _UNIX
++#ifndef __SWITCH__
+ #include "uowners.cpp"
++#endif
+ #include "ulinks.cpp"
+ #endif
+ 
+@@ -40,7 +42,7 @@
+ // RAR3 and RAR5 service header extra records.
+ void SetExtraInfo(CommandData *Cmd,Archive &Arc,const std::wstring &Name)
+ {
+-#ifdef _UNIX
++#if defined(_UNIX) && !defined(__SWITCH__)
+   if (!Cmd->Test && Cmd->ProcessOwners && Arc.Format==RARFMT15 &&
+       Arc.SubHead.CmpName(SUBHEAD_TYPE_UOWNER))
+     ExtractUnixOwner30(Arc,Name.c_str());
+@@ -57,7 +59,7 @@
+ // Extra data stored directly in file header.
+ void SetFileHeaderExtra(CommandData *Cmd,Archive &Arc,const std::wstring &Name)
+ {
+-#ifdef _UNIX
++#if defined(_UNIX) && !defined(__SWITCH__)
+    if (Cmd->ProcessOwners && Arc.Format==RARFMT50 && Arc.FileHead.UnixOwnerSet)
+      SetUnixOwner(Arc,Name);
+ #endif
+--- a/extract.cpp
++++ b/extract.cpp
+@@ -1170,7 +1170,9 @@
+             FileAttr&=~FILE_ATTRIBUTE_ARCHIVE;
+ #endif
+ #ifdef _UNIX
++#ifndef __SWITCH__
+           if (geteuid()!=0) // Unless root.
++#endif
+             FileAttr &= ~(S_ISUID|S_ISGID); // Strip SUID and SGID for standard users.
+ #endif
+           if (!SetFileAttr(DestFileName,FileAttr))
+@@ -1534,7 +1536,9 @@
+ 
+   auto FileAttr=Arc.FileHead.FileAttr;
+ #ifdef _UNIX
++#ifndef __SWITCH__
+   if (geteuid()!=0) // Unless root.
++#endif
+     FileAttr &= ~S_ISUID; // Strip SUID and keep SGID for standard users.
+ #endif
+ 
+--- a/ulinks.cpp
++++ b/ulinks.cpp
+@@ -2,6 +2,13 @@
+ 
+ static bool UnixSymlink(CommandData *Cmd,const std::string &Target,const std::wstring &LinkName,RarTime *ftm,RarTime *fta)
+ {
++#if defined(__SWITCH__)
++  // FAT/microSD has no symlinks and libnx/newlib has no symlink();
++  // the app staging writer rejects link entries before this point.
++  (void)Cmd; (void)Target; (void)LinkName; (void)ftm; (void)fta;
++  ErrHandler.SetErrorCode(RARX_WARNING);
++  return false;
++#else
+   CreatePath(LinkName,true,Cmd->DisableNames);
+ 
+   // Overwrite prompt was already issued and confirmed earlier, so we can
+@@ -41,6 +48,7 @@
+ #endif
+ 
+   return true;
++#endif
+ }
+ 
+ 

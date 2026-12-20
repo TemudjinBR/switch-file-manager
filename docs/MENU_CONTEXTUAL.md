@@ -1,20 +1,22 @@
 # Menu global e contextual — Missão 3.6
 
-## Revisão corrente — 0.10.20 experimental
+## Revisão corrente — 0.11.0 (homologação)
 
-+ mantém **Arquivos e pastas**, **Transferências**, **Organização**, **Sistema**, **Sobre** e **Sair do aplicativo**. Ajuda e atalhos permanece somente no botão inicial; guia e ajuda contextual preservados. − mantém Drive, FTP e Sair; B retorna um nível. Cancelar continua padrão. [Acabamento visual](ACABAMENTO_VISUAL_0_10_20.md) · [Relato físico 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Testes físicos antigos 6/19 suspensos; roteiros históricos abaixo não são pedidos de reteste.
+Otimização de comandos em 19/12/2026: **X é um menu único** — ações do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, **Excluir por último**) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes, sem modo oculto. Duplicidades removidas: conta do Drive sem itens repetidos nem “Voltar”; `propsMenu` morto apagado; Nova pasta/analisador só no X; “Atualizar as listas” fora de Ordenar; “Atividades e direções” removido de Transferências (Drive primeiro, depois Downloads, FTP, Fila); Sistema com Atualizações, Versão e diagnósticos e Migração e logs; rótulos únicos (“Ordenar e buscar”, “Opções de seleção”); diálogos de escolha (extrair/compactar) respeitam o foco inicial pedido, confirmações destrutivas continuam com Cancelar focado. Mapa completo antes/depois em `mapa-menus.md` no registro do projeto.
+
++ mantém **Painel atual**, **Transferências**, **Organização**, **Sistema**, **Sobre** e **Sair do aplicativo**. Ajuda e atalhos permanece somente no botão inicial; guia e ajuda contextual preservados. − é **Conexões** (Drive e FTP, sem Sair — sair fica no +); B retorna um nível. Cancelar continua padrão. [Acabamento visual](ACABAMENTO_VISUAL_0_10_20.md) · [Relato físico 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Testes físicos antigos 6/19 suspensos; roteiros históricos abaixo não são pedidos de reteste.
 
 ## Matriz de entrada
 
 | Contexto nos dois painéis | + Menu | X Ações |
 | --- | --- | --- |
-| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias + Sair | Selecione um arquivo ou pasta |
-| Um arquivo/pasta local | Cinco categorias + Sair | Copiar, Mover, Selecionar tudo, Excluir, Renomear, Compactar em ZIP |
+| SD ou Drive, pasta vazia, sem foco/marcações | Cinco categorias + Sair | Ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar, Selecionar tudo) |
+| Um arquivo/pasta local | Cinco categorias + Sair | Copiar, Mover, Renomear, Compactar em ZIP, Propriedades, Excluir + ações da pasta |
 | Um ZIP local | Cinco categorias + Sair | Mesmas ações, com Extrair ZIP no lugar de Compactar em ZIP |
-| Vários arquivos/pastas locais | Cinco categorias + Sair | Copiar, Mover, Desmarcar tudo, Excluir, Compactar em ZIP |
+| Vários arquivos/pastas locais | Cinco categorias + Sair | Copiar, Mover, Compactar em ZIP, Propriedades, Desmarcar tudo, Excluir + ações da pasta |
 | Vários ZIPs locais | Cinco categorias + Sair | Copiar, Mover, Desmarcar tudo, Excluir, Extrair ZIP (todos os selecionados) |
-| Um item Drive | Cinco categorias + Sair | Copiar, Selecionar tudo, Excluir, Renomear |
-| Vários itens Drive | Cinco categorias + Sair | Copiar, Desmarcar tudo, Excluir |
+| Um item Drive | Cinco categorias + Sair | Copiar, Renomear, Propriedades, Excluir + ações da pasta |
+| Vários itens Drive | Cinco categorias + Sair | Copiar, Propriedades, Desmarcar tudo, Excluir + ações da pasta |
 
 Um destaque inicial automático não equivale a foco contextual. Mover o cursor, tocar ou marcar atribui foco. Marcações têm prioridade sobre o cursor; abrir/fechar menus não as altera. Recarga por modificação externa invalida a seleção e cancela o contextual se necessário.
 
@@ -31,10 +33,10 @@ Um destaque inicial automático não equivale a foco contextual. Mover o cursor,
 | Drive oferecia Mover, rejeitado na execução | Mover remoto não é oferecido; cópia permanece |
 | Sobre usava 48×48 com paleta ampliada | Arte oficial RGB888 256×256 nativa, sem quantização |
 
-+ **Arquivos e pastas:** Nova pasta, Espaço total e livre do microSD, Analisar espaço desta pasta, Caminho do painel ativo, Alternar microSD / Google Drive neste painel.
-+ **Transferências:** Fila local de cópias e movimentos, Servidor FTP (Wi-Fi), Google Drive e conta, Downloads do Google Drive. São acessos reais; filas continuam independentes.
-+ **Organização:** Ordenar e pesquisar, Favoritos e histórico, Atualizar painéis.
-+ **Sistema:** Atualizações, Versão e diagnósticos (caminho em execução e busca somente leitura de NROs).
++ **Painel atual:** Alternar microSD / Google Drive neste painel, Espaço total e livre do microSD, Caminho do painel ativo. (Nova pasta, ordenar, espaço ocupado e atualizar ficam no X.)
++ **Transferências:** Google Drive e conta, Downloads do Google Drive, Servidor FTP (Wi-Fi), Fila local de cópias e movimentos. São acessos reais; filas continuam independentes.
++ **Organização:** Ordenar e buscar, Favoritos e histórico, Opções de seleção, Atualizar painéis.
++ **Sistema:** Atualizações, Versão e diagnósticos (caminho do NRO e busca somente leitura de cópias), Migração e logs.
 + **Sobre:** nome, descrição, autor, versão/build incorporados, canal de atualizações, URL; abaixo, apoio opcional com Pix original. Não há Pix/Doação/Apoio na raiz ou Sistema.
 
 ## Preservação e limites

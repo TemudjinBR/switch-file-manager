@@ -1,0 +1,51 @@
+name: Relatar problema
+description: Algo não funcionou como esperado no Switch File Manager
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato! **Nunca** anexe credenciais, tokens, códigos
+        OAuth ou o arquivo `client_secret...json`.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do aplicativo
+      placeholder: "Ex.: 0.11.0 (veja em + Menu → Sistema → Versão e diagnósticos)"
+    validations:
+      required: true
+  - type: dropdown
+    id: console
+    attributes:
+      label: Console e modo de abertura
+      options:
+        - Switch Lite
+        - Switch (modelo original/OLED)
+        - Outro / não sei
+    validations:
+      required: true
+  - type: dropdown
+    id: cartao
+    attributes:
+      label: Formato do microSD
+      options:
+        - FAT32
+        - exFAT
+        - Não sei
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abri o aplicativo pelo launcher...
+        2. Marquei os arquivos...
+        3. Apertei X e escolhi...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava e o que aconteceu
+    validations:
+      required: true

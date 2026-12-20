@@ -32,25 +32,25 @@ struct Footer {
   const char *label;
   Action action;
 };
-inline constexpr std::array<Footer, 7> footer = {{{"A", "Abrir", Action::Open},
+// Sem L/R no rodapé: [L]/[R] ficam no cabeçalho de cada painel.
+inline constexpr std::array<Footer, 6> footer = {{{"A", "Abrir", Action::Open},
                                                   {"B", "Voltar", Action::Up},
                                                   {"Y", "Marcar", Action::Mark},
                                                   {"X", "Ações", Action::Context},
-                                                  {"L/R", "Painel", Action::Pane},
                                                   {"+", "Menu", Action::Menu},
-                                                  {"−", "Rápido", Action::QuickMenu}}};
+                                                  {"−", "Conexões", Action::QuickMenu}}};
 inline Action touch(int x, int y) {
     if (x >= 22 && x < 312 && y >= 604 && y < 638)
         return Action::Help;
     for (unsigned i = 0; i < footer.size(); ++i) {
-        int left = 22 + int(i) * 178;
-        if (x >= left && x < left + 168 && y >= 646 && y < 704)
+        int left = 22 + int(i) * 206;
+        if (x >= left && x < left + 196 && y >= 646 && y < 704)
             return footer[i].action;
     }
   return Action::None;
 }
 inline constexpr std::array<const char *, 6> sections = {
-    "Arquivos e pastas", "Transferências",    "Organização", "Sistema", "Sobre",
+    "Painel atual", "Transferências",    "Organização", "Sistema", "Sobre",
     "Sair do aplicativo"};
 // Estado explícito dos níveis; escopos acompanham a pilha de chamadas da UI.
 struct MenuLevel {

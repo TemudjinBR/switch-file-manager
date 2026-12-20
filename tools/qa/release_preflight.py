@@ -21,7 +21,8 @@ from validate_nro import validate  # noqa: E402
 from version import read_version  # noqa: E402
 
 EXPECTED_ZIP = frozenset({
-    SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "manifest.json", "SHA256SUMS"
+    SD_PATH, HELPER_SD_PATH, "LEIA-ME.txt", "LICENSE", "THIRD_PARTY_LICENSES.md",
+    "manifest.json", "SHA256SUMS"
 })
 
 
@@ -59,8 +60,10 @@ def verify(dist: Path, channel: str = "experimental") -> str:
     require(channel == "experimental", "Esta missão só permite pré-voo experimental")
     dist = dist.resolve()
     require(dist.is_dir(), "Diretório dist não existe")
+    # A versão vigente vem de VERSION (formato validado em read_version) e
+    # todos os ativos/manifesto/update.json abaixo são conferidos contra ela;
+    # não fixar número aqui, senão cada bump quebra o pré-voo.
     version = read_version()
-    require(version == "0.10.21", "Versão fora do escopo desta missão")
     build = build_identity()
     names = set(asset_names(version))
     present = {p.name for p in dist.iterdir()}
@@ -136,7 +139,7 @@ def verify(dist: Path, channel: str = "experimental") -> str:
                 f"Entrada de atualização inválida: {label}")
 
     report = (
-        "SWITCH FILE MANAGER — PRÉ-VOO 0.10.21 EXPERIMENTAL\n"
+        f"SWITCH FILE MANAGER — PRÉ-VOO {version} EXPERIMENTAL\n"
         "Resultado: APROVADO (SOMENTE EMPACOTAMENTO LOCAL, SEM PUBLICAÇÃO)\n"
         f"Commit validado: {commit}\n"
         f"Identidade binária: {build}\n"
@@ -149,7 +152,7 @@ def verify(dist: Path, channel: str = "experimental") -> str:
         "instruções, update.json e ausência de arquivos extras em dist.\n"
         "ATENÇÃO: URLs em update.json são apenas referências futuras;\n"
         "não foram consultadas nem publicadas. Nenhum artefato foi enviado.\n"
-        "Os testes físicos antigos 6 e 19 permanecem SUSPENSOS.\n"
+        "Teste físico 6: aguardando nova homologação. FTP/19: aprovado pelo dono no build base.\n"
         "Este relatório NÃO autoriza tag, Release, atualização, merge ou instalação.\n"
     )
     return report
@@ -158,8 +161,10 @@ def verify(dist: Path, channel: str = "experimental") -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
-    parser.add_argument("--report", type=Path, default=ROOT / "build/qa/PREFLIGHT_RELEASE_0.10.21.txt")
+    parser.add_argument("--report", type=Path, default=None)
     args = parser.parse_args()
+    if args.report is None:
+        args.report = ROOT / f"build/qa/PREFLIGHT_RELEASE_{read_version()}.txt"
     result = verify(args.dist)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(result, encoding="utf-8")

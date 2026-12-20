@@ -1,11 +1,16 @@
 #include "zipx.h"
 #include "security/paths.h"
+#include "storage/filesystem.h"
+#include "sfm_diag.h"
 #define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "miniz.h"
 
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <dirent.h>
+#include <cerrno>
+#include <fcntl.h>
+#include <limits>
 #include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
@@ -35,16 +40,50 @@ static std::string baseOf(std::string p) {
 
 using sfm::security::safeComponents;
 
-static void mkdirs(const std::string& p) {
-    // cria cada nível, ignorando "já existe"
+static bool diskError(const std::string& stage, const std::string& path, int code) {
+    // errno só no log; ao usuário, linguagem simples.
+    sfm_diag::event(sfm_diag::Level::Error, "ZIP", stage, code, path);
+    g_err = "Falha no cartão ao " + stage + " em " + path + ". Detalhes no log.";
+    return false;
+}
+
+// Posse só é comprovável quando o sistema fornece identidade de arquivo útil.
+// fsdev pode retornar zeros: nesse caso preservar o parcial é mais seguro que apagar.
+struct OwnedPath {
+    struct stat identity{};
+    bool known = false;
+    explicit OwnedPath(int fd) {
+        known = fstat(fd, &identity) == 0 && identity.st_dev != 0 && identity.st_ino != 0;
+    }
+};
+static void discardOwned(const std::string& path, const OwnedPath& owned) {
+    struct stat current;
+    if (lstat(path.c_str(), &current) != 0) {
+        if (errno != ENOENT) g_err += " Destino preservado; não foi possível conferir: " + path;
+        return;
+    }
+    if (!owned.known || !S_ISREG(current.st_mode) ||
+        current.st_dev != owned.identity.st_dev || current.st_ino != owned.identity.st_ino) {
+        g_err += " Destino preservado; posse não comprovada ou caminho alterado: " + path;
+        return;
+    }
+    if (remove(path.c_str()) != 0) g_err += " Parcial não removido: " + path;
+}
+
+static bool mkdirs(const std::string& p) {
     size_t start = p.find(":/");
     start = start == std::string::npos ? 1 : start + 2;
     for (size_t i = start; i <= p.size(); i++) {
         if (i == p.size() || p[i] == '/') {
             std::string sub = p.substr(0, i);
-            if (!sub.empty()) mkdir(sub.c_str(), 0777);
+            if (sub.empty() || mkdir(sub.c_str(), 0777) == 0) continue;
+            const int code = errno;
+            struct stat st;
+            if (code != EEXIST || lstat(sub.c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+                return diskError("criar pasta", sub, code);
         }
     }
+    return true;
 }
 
 bool inspect(const std::string& zipPath, Info& out) {
@@ -62,22 +101,36 @@ bool inspect(const std::string& zipPath, Info& out) {
         if (st.m_is_directory) { out.dirs++; continue; }
         out.files++;
         out.totalBytes += st.m_uncomp_size;
+        if (st.m_uncomp_size > out.maxFileBytes) out.maxFileBytes = st.m_uncomp_size;
         if (st.m_is_encrypted) out.encrypted = true;
     }
     mz_zip_reader_end(&z);
     return true;
 }
 
-bool extract(const std::string& zipPath, const std::string& destDir, Progress* pr, int& skipped) {
+bool extract(const std::string& zipPath, const std::string& destDir, Progress* pr, int& skipped, bool* createdDestination) {
     skipped = 0;
+    g_err.clear();
+    if (createdDestination) *createdDestination = false;
     mz_zip_archive z;
     memset(&z, 0, sizeof z);
     if (!mz_zip_reader_init_file(&z, zipPath.c_str(), 0)) {
         g_err = "Não foi possível abrir o ZIP (arquivo inválido ou corrompido).";
         return false;
     }
-    mkdirs(destDir);
-    const size_t BS = 256 * 1024;
+    // A UI escolhe um nome novo. Somente mkdir exclusivo concede posse para limpeza.
+    const auto slash = destDir.find_last_of('/');
+    if (slash != std::string::npos && !mkdirs(destDir.substr(0, slash + 1))) {
+        mz_zip_reader_end(&z);
+        return false;
+    }
+    if (mkdir(destDir.c_str(), 0777) != 0) {
+        const int code = errno;
+        mz_zip_reader_end(&z);
+        return diskError("criar destino novo", destDir, code);
+    }
+    if (createdDestination) *createdDestination = true;
+    const size_t BS = 1024 * 1024;
     char* buf = (char*)malloc(BS);
     if (!buf) { mz_zip_reader_end(&z); g_err = "Memória insuficiente."; return false; }
 
@@ -91,20 +144,38 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         std::string path = destDir;
         for (auto& c : comps) path = joinPath(path, c);
 
-        if (st.m_is_directory) { mkdirs(path); continue; }
+        if (st.m_is_directory) { ok = mkdirs(path); continue; }
         if (st.m_is_encrypted || !st.m_is_supported || (st.m_method != 0 && st.m_method != MZ_DEFLATED)) { skipped++; continue; }
+        // Arquivo descompactado >4 GiB: a UI já avisou e o usuário decidiu
+        // (seguro em exFAT, risco em FAT32). Falha de gravação limpa o parcial.
 
         std::string parent = path.substr(0, path.find_last_of('/'));
-        mkdirs(parent);
-
-        FILE* f = fopen(path.c_str(), "wb");
-        if (!f) { g_err = "Não foi possível criar: " + comps.back(); ok = false; break; }
+        if (!mkdirs(parent)) { ok = false; break; }
+        // Inclui colisões causadas pela sanitização dos nomes do arquivo ZIP.
+        int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+        if (fd < 0) { diskError("criar arquivo extraído", path, errno); ok = false; break; }
+        const OwnedPath owned(fd);
+        FILE* f = fdopen(fd, "wb");
+        if (!f) {
+            const int code = errno;
+            close(fd);
+            diskError("abrir arquivo extraído", path, code);
+            discardOwned(path, owned);
+            ok = false; break;
+        }
         mz_zip_reader_extract_iter_state* it = mz_zip_reader_extract_iter_new(&z, i, 0);
-        if (!it) { fclose(f); remove(path.c_str()); skipped++; continue; }
+        if (!it) {
+            fclose(f);
+            g_err = "Falha ao preparar a leitura do item ZIP: " + comps.back();
+            discardOwned(path, owned);
+            ok = false; break;
+        }
         bool fileOk = true;
+        uint64_t written = 0;
         for (;;) {
             size_t got = mz_zip_reader_extract_iter_read(it, buf, BS);
             if (got == 0) break;
+            written += got;
             if (fwrite(buf, 1, got, f) != got) {
                 g_err = "Falha ao gravar (cartão cheio, ou limite de 4 GB por arquivo no formato FAT32).";
                 fileOk = false;
@@ -114,9 +185,14 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         }
         bool crcOk = mz_zip_reader_extract_iter_free(it);   // confere o CRC ao terminar
         if (fflush(f) != 0) { g_err = "Falha ao descarregar os dados extraídos no cartão."; fileOk = false; }
+        if (fileOk && fsync(fileno(f)) != 0) { g_err = "Falha ao sincronizar o arquivo extraído no cartão."; fileOk = false; }
         if (fclose(f) != 0) { g_err = "Falha ao fechar o arquivo extraído."; fileOk = false; }
         if (fileOk && !crcOk) { g_err = "O arquivo \"" + comps.back() + "\" está corrompido dentro do ZIP."; fileOk = false; }
-        if (!fileOk) { remove(path.c_str()); ok = false; }
+        if (fileOk && written != st.m_uncomp_size) { g_err = "Tamanho final diferente do esperado em \"" + comps.back() + "\"; parcial removido."; fileOk = false; }
+        if (!fileOk) {
+            discardOwned(path, owned);
+            ok = false;
+        }
     }
     free(buf);
     mz_zip_reader_end(&z);
@@ -140,26 +216,25 @@ static size_t readCb(void* opaque, mz_uint64 ofs, void* b, size_t n) {
     return got;
 }
 
-static std::vector<std::string> listDir(const std::string& d) {
-    std::vector<std::string> v;
-    DIR* dir = opendir(d.c_str());
-    if (!dir) return v;
-    while (dirent* e = readdir(dir)) {
-        std::string n = e->d_name;
-        if (n != "." && n != "..") v.push_back(n);
-    }
-    closedir(dir);
-    std::sort(v.begin(), v.end());
-    return v;
+static bool listDir(const std::string& d, std::vector<std::string>& names) {
+    if (!sfm::storage::readDirectory(d, names, g_err)) return false;
+    std::sort(names.begin(), names.end());
+    return true;
 }
 
-static uint64_t treeBytes(const std::string& p) {
+static bool treeBytes(const std::string& p, uint64_t& total) {
     struct stat st;
-    if (stat(p.c_str(), &st) != 0) return 0;
-    if (!S_ISDIR(st.st_mode)) return (uint64_t)st.st_size;
-    uint64_t t = 0;
-    for (auto& n : listDir(p)) t += treeBytes(joinPath(p, n));
-    return t;
+    if (stat(p.c_str(), &st) != 0) return diskError("ler origem", p, errno);
+    if (!S_ISDIR(st.st_mode)) {
+        if (st.st_size < 0 || uint64_t(st.st_size) > std::numeric_limits<uint64_t>::max() - total)
+            return diskError("tamanho inválido", p, EOVERFLOW);
+        total += uint64_t(st.st_size);
+        return true;
+    }
+    std::vector<std::string> names;
+    if (!listDir(p, names)) return false;
+    for (const auto& n : names) if (!treeBytes(joinPath(p, n), total)) return false;
+    return true;
 }
 
 static bool addTree(mz_zip_archive* z, const std::string& fsPath, const std::string& arcPath, int level, Progress* pr, const std::string& zipPath) {
@@ -167,15 +242,22 @@ static bool addTree(mz_zip_archive* z, const std::string& fsPath, const std::str
     if (isDirPath(fsPath)) {
         std::string dirName = arcPath + "/";
         if (!mz_zip_writer_add_mem(z, dirName.c_str(), nullptr, 0, 0)) { g_err = "Falha ao registrar a pasta no ZIP."; return false; }
-        for (auto& n : listDir(fsPath))
+        std::vector<std::string> names;
+        if (!listDir(fsPath, names)) return false;
+        for (auto& n : names)
             if (!addTree(z, joinPath(fsPath, n), arcPath + "/" + n, level, pr, zipPath)) return false;
         return true;
     }
     FILE* f = fopen(fsPath.c_str(), "rb");
     if (!f) { g_err = "Não foi possível abrir: " + baseOf(fsPath); return false; }
-    fseeko(f, 0, SEEK_END);
-    uint64_t size = (uint64_t)ftello(f);
-    fseeko(f, 0, SEEK_SET);
+    if (fseeko(f, 0, SEEK_END) != 0) {
+        const int code = errno; fclose(f); return diskError("medir origem", fsPath, code);
+    }
+    const off_t end = ftello(f);
+    if (end < 0 || fseeko(f, 0, SEEK_SET) != 0) {
+        const int code = errno; fclose(f); return diskError("reposicionar origem", fsPath, code);
+    }
+    uint64_t size = uint64_t(end);
     ReadCtx ctx;
     ctx.f = f;
     ctx.pr = pr;
@@ -185,7 +267,9 @@ static bool addTree(mz_zip_archive* z, const std::string& fsPath, const std::str
     ctx.reached = 0;
     mz_bool r = mz_zip_writer_add_read_buf_callback(z, arcPath.c_str(), readCb, &ctx, size, nullptr, nullptr, 0, (mz_uint)level,
                                                     nullptr, 0, nullptr, 0);
-    fclose(f);
+    const bool readOk = !ferror(f);
+    const int closed = fclose(f);
+    if (!readOk || closed != 0) return diskError("finalizar leitura", fsPath, errno ? errno : EIO);
     if (ctx.cancelled) { g_err = "Cancelado."; return false; }
     if (!r || ctx.reached != size) {
         g_err = "Falha ao compactar: " + nm;
@@ -195,14 +279,28 @@ static bool addTree(mz_zip_archive* z, const std::string& fsPath, const std::str
 }
 
 bool compress(const std::vector<std::string>& paths, const std::string& zipPath, int level, Progress* pr) {
+    g_err.clear();
     uint64_t total = 0;
-    for (auto& p : paths) total += treeBytes(p);
+    for (const auto& p : paths) if (!treeBytes(p, total)) return false;
     mz_uint flags = total > 0xF0000000ull ? MZ_ZIP_FLAG_WRITE_ZIP64 : 0;
 
     mz_zip_archive z;
     memset(&z, 0, sizeof z);
-    if (!mz_zip_writer_init_file_v2(&z, zipPath.c_str(), 0, flags)) {
-        g_err = "Não foi possível criar o arquivo ZIP aqui.";
+    // Abrir exclusivamente evita truncar um ZIP que apareceu após uniqueName().
+    int fd = open(zipPath.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+    if (fd < 0) return diskError("criar ZIP novo", zipPath, errno);
+    const OwnedPath owned(fd);
+    FILE* output = fdopen(fd, "wb");
+    if (!output) {
+        const int code = errno; close(fd);
+        diskError("abrir ZIP novo", zipPath, code);
+        discardOwned(zipPath, owned);
+        return false;
+    }
+    if (!mz_zip_writer_init_cfile(&z, output, flags)) {
+        fclose(output);
+        g_err = "Não foi possível preparar o arquivo ZIP.";
+        discardOwned(zipPath, owned);
         return false;
     }
     bool ok = true;
@@ -210,8 +308,11 @@ bool compress(const std::vector<std::string>& paths, const std::string& zipPath,
         if (!addTree(&z, p, baseOf(p), level, pr, zipPath)) { ok = false; break; }
     }
     if (ok && !mz_zip_writer_finalize_archive(&z)) { g_err = "Falha ao finalizar o ZIP."; ok = false; }
-    mz_zip_writer_end(&z);
-    if (!ok) remove(zipPath.c_str());
+    if (!mz_zip_writer_end(&z)) { g_err = "Falha ao encerrar o ZIP."; ok = false; }
+    // CFILE não fecha o stream: conferir erros tardios de flush/close explicitamente.
+    if (fflush(output) != 0) { diskError("descarregar ZIP", zipPath, errno); ok = false; }
+    if (fclose(output) != 0) { diskError("fechar ZIP", zipPath, errno); ok = false; }
+    if (!ok) discardOwned(zipPath, owned);
     return ok;
 }
 

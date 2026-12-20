@@ -1,0 +1,15 @@
+MACRO58 — RETESTE FÍSICO, AINDA NÃO EXECUTADO
+Teste6 REPROVADO no build Macro57; aguarda nova homologação da correção.
+Teste19 FTP APROVADO pelo proprietário; não repetir sem regressão demonstrada.
+Após novo kit privado autorizado, conferir build/NRO. Somente dados fictícios.
+1. Pastas 1,5,20 MiB, vazias/aninhadas e mistos: maior/menor; pastas primeiro;
+   mesmo total em Propriedades e Ordenação; erros não exibem zero confiável.
+2. Repetir no cache quente; criar/copiar/mover/renomear/apagar/ZIP de fixtures;
+   atualizar e conferir ancestrais. Após DBI: X > Atualizar lista e tamanhos.
+3. Cancelar cálculo por B: interface utilizável, dados intactos, desconhecido honesto.
+4. X em pasta vazia, sem foco, item focado e marcas: gerais no primeiro nível;
+   Nova pasta na pasta ATUAL; ordenar/buscar/propriedades/análise/atualizar/selecionar.
+5. X>B conserva estado; contextuais e confirmações seguros; rolagem/páginas legíveis.
+6. Drive: sem varredura recursiva remota, login preservado e limitações explícitas.
+Preencher Funcionou/Não funcionou; comentários/imagem sem dados pessoais.
+Não induzir falha destrutiva no SD nem remover/configurar credenciais.

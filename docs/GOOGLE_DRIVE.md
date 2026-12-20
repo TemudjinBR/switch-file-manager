@@ -1,89 +1,205 @@
-# Google Drive — contas e autorização experimental
+# Google Drive — como conectar a sua conta
 
-> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+O Google Drive funciona **somente pelo Acesso simplificado**: login por
+código confirmado no celular, usando a credencial do projeto do
+aplicativo embutida na build, com a permissão mínima `drive.file`. Você
+**não** precisa criar projeto no Google Cloud, baixar JSON nem fornecer
+credencial própria.
 
-O relato físico da 0.10.15 aprova downloads de arquivo/pasta, listagem, pausa e cancelamento. Recuperação antiga (16) não foi testada. A 0.10.16 preserva o código Drive/OAuth e solicita reteste somente de tamanho/FTP; [estado físico](VALIDACAO_FISICA_0_10_15_FINAL.md).
+Com esse acesso, o aplicativo enxerga apenas:
 
-**Estado: experimental na 0.10.12.** Navegação, transferências e gerenciamento de contas estão implementados e cobertos por API fictícia. O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar no Lite com 0.10.10. A nova implementacao de downloads ainda exige validacao fisica; nao se extrapola essa aprovacao para todo o Drive. Não se solicita senha Google no aplicativo, em logs ou ao proprietário.
+- a **pasta própria dele** ("Switch File Manager") no seu Drive, para
+  envios e downloads de volta; e
+- os arquivos que você **escolher explicitamente** na tela oficial do
+  Google (Google Picker), pelo item **Liberar novos arquivos**.
 
-A 0.10.15 preserva acesso, manter conectado e reconexão aprovados nos [98 testes da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md). As correções atuais tratam downloads/recuperação e não refazem OAuth. [Contrato de downloads](DOWNLOADS_DRIVE.md) e [resultados](ESTABILIZACAO_0_10_15.md).
+> **Estado atual:** o Acesso simplificado depende da credencial do
+> projeto embutida na build. Se ela não estiver presente, ou se a cota
+> da API do projeto estourar ou a credencial for revogada pelo Google, o
+> aplicativo avisa na tela e o acesso ao Drive pode ficar indisponível
+> temporariamente ou de vez, até o mantenedor publicar uma build
+> corrigida. As funções locais (microSD, FTP, ZIP/RAR) não dependem
+> dessa credencial.
 
-## Falha de persistência relatada no Switch Lite
+## Migração de versões anteriores
 
-Na v0.10.8 foi relatada **“Falha ao salvar login no cartão SD.”** depois da autorização pelo Android. O prefixo antigo “O Google recusou” era incorreto para falha local. A Missão 3 reproduziu a incompatibilidade de rename sobre destino existente e adicionou gravação verificada/recuperação. A chamada/errno exata que falhou no aparelho continua desconhecida. A Missão 3.1 preserva essa correção e acrescenta gerenciamento de contas. Ver [persistência](GOOGLE_DRIVE_PERSISTENCIA.md) e [validação](RELATORIO_VALIDACAO.md).
+Se você usava o antigo **acesso completo** (removido por decisão do
+autor), a sessão antiga é **invalidada** ao atualizar: o aplicativo pede
+um novo login pelo Acesso simplificado. **Nenhum arquivo é apagado**
+nessa migração — nem os do seu Drive, nem os do microSD. Depois do novo
+login, você volta a ver a pasta do aplicativo; arquivos que já estavam
+no seu Drive podem ser adicionados de novo pelo Google Picker.
 
-## Menu Google Drive e conta
+## Acesso simplificado — só pasta do app + arquivos escolhidos
 
-Acesse **+ Menu → Transferências → Google Drive e conta**. O modal existente aceita ↑/↓, ZL/ZR, A/B, toque nas opções e arrasto para rolar.
+1. No Switch, abra **− → Google Drive → Conectar**.
+2. O aplicativo mostra um **endereço e um código**. No celular, abra o
+   endereço (ex.: `google.com/device`) e digite o código exibido.
+3. Entre na sua conta Google (gratuita serve) e permita o acesso. A
+   senha é digitada somente no site oficial do Google, nunca no
+   aplicativo.
+4. Pronto: o Switch abre a **pasta própria do aplicativo**
+   ("Switch File Manager") no seu Drive. O que você enviar do console
+   fica nessa pasta e pode ser baixado de volta depois.
 
-| Opção | Comportamento |
+Atalho: com o Drive conectado, **R3 alterna o painel ativo entre Google
+Drive e cartão SD**, sem abrir menu.
+
+### Baixar arquivos que já estão no seu Drive (Google Picker)
+
+1. Conectado no Acesso simplificado, abra **− → Google Drive →
+   Liberar novos arquivos**.
+2. No celular, no mesmo Wi-Fi, abra o endereço local exibido no Switch
+   e toque em **Escolher arquivos no Google Drive**.
+3. Na tela oficial do Google, entre na **mesma conta** conectada no
+   Switch e escolha um ou vários arquivos.
+4. Depois de escolher, o navegador mostra uma **página de erro**
+   mencionando `localhost` — isso é normal. Copie o **endereço
+   completo** dessa página, volte à página local e cole no campo
+   indicado. Toque em **Enviar para o Switch**.
+5. Os arquivos escolhidos aparecem no painel do Google Drive, junto da
+   pasta do aplicativo, prontos para baixar. A lista fica guardada no
+   cartão e volta ao reabrir o aplicativo. Para tirar um arquivo da
+   lista sem apagar nada do Drive, use **Remover da lista de
+   adicionados**.
+
+Sem criar projeto e sem baixar JSON. A única colagem de endereço é a
+do passo 4, uma vez por leva de arquivos adicionados.
+
+**Limite importante, por desenho do Google:** a permissão
+(`drive.file`, a menor possível) é **por arquivo**: o aplicativo só
+enxerga o que ele mesmo criou e o que você escolher no Google Picker.
+Arquivos colocados manualmente na pasta do aplicativo pelo site ou
+aplicativo do Drive **não aparecem** no Switch, e o aplicativo não
+navega o resto do seu Drive. Para baixar um arquivo que já está no seu
+Drive, adicione-o pelo Picker.
+
+Trocar de conta substitui a conta conectada neste aplicativo; cancelar
+no meio do caminho mantém a conta anterior. Downloads pendentes de uma
+conta não aparecem na outra.
+
+## Transparência sobre a credencial embutida e a cota
+
+O Acesso simplificado usa uma credencial OAuth do projeto, embutida no
+binário publicado. Como em qualquer aplicativo distribuído para
+aparelhos, essa credencial pode ser extraída do binário e deve ser
+tratada como identificador público; ela **não** dá acesso à conta de
+ninguém — cada pessoa autoriza a própria conta, e o token fica só no
+cartão dela. O uso de todos os usuários conta para a **cota da API do
+projeto do autor**: se a cota estourar ou a credencial for revogada
+pelo Google, o acesso ao Drive pode parar de funcionar temporariamente
+ou de vez, até o mantenedor corrigir e publicar uma nova build.
+
+A autorização (token) fica guardada **apenas no seu cartão**, em
+`switch/SwitchFileManager/config/`. Nada é enviado para o autor do
+aplicativo nem para terceiros.
+
+## Segurança — resumo
+
+- Nunca compartilhe o token ou a URL de retorno com `code=`/`state=`.
+  Não anexe esses dados em issues nem em relatos de problema.
+- Senha do Google só no site oficial do Google, nunca na página local
+  do Switch nem no aplicativo.
+- Faça a conexão e a escolha de arquivos em Wi-Fi confiável (o da sua
+  casa). A página local (porta 8080) fica aberta só durante esses
+  fluxos, mas qualquer aparelho da mesma rede poderia acessá-la nesse
+  momento.
+- Para revogar de verdade, use
+  [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
+  e remova o acesso do Switch File Manager. "Esquecer esta conta" no
+  aplicativo apaga só os dados locais do cartão; não revoga no Google.
+
+## Problemas comuns
+
+| Sintoma | O que fazer |
 | --- | --- |
-| Entrar com Google | Autoriza pelo navegador Android. Só confirma a conta após gravar e reler o estado completo. |
-| Reconectar conta salva | Renova o token local sem exigir nova autorização, quando o Google ainda a permite. Funciona após desconectar ou desativar Manter conectado. |
-| Manter conectado | Preferência persistente. Ativada: tenta restaurar sessão na abertura do aplicativo. Desativada: conserva autorização local, mas exige ação explícita para entrar. |
-| Abrir o Google Drive neste painel / Voltar este painel ao cartão SD | Altera o painel; voltar ao SD não desconecta. |
-| Desconectar conta | Confirmação; encerra sessão e impede restauração automática, sem excluir autorização ou arquivos. |
-| Trocar de conta | Confirmação e seletor Google; pausa operações remotas. Cancela sem trocar tokens ou listagens; sucesso limpa os painéis remotos anteriores e abre a raiz nova. |
-| Esquecer esta conta | Confirmação distinta; bloqueia restauração e remove dados locais atribuídos à conta, incluindo cópias. Preserva outras contas identificadas, arquivos pessoais e a credencial OAuth compartilhada do aplicativo. |
+| O aplicativo pede login de novo após atualizar | Esperado se você usava o antigo acesso completo: a sessão antiga foi invalidada. Faça o novo login pelo Acesso simplificado. Seus arquivos no Drive e no microSD não foram apagados. |
+| Arquivo colocado na pasta pelo site do Drive não aparece | Limite do `drive.file`: só aparecem arquivos criados pelo aplicativo e os escolhidos no Google Picker. Use **Liberar novos arquivos**. |
+| "Acesso bloqueado" / erro 403 ao autorizar | Confira se entrou com a conta certa no celular e tente de novo. Se persistir para todo mundo, pode ser cota/credencial do projeto — veja o aviso na tela e as notas da versão. |
+| Página de erro `localhost` após escolher arquivos | Normal. Copie o endereço completo e cole no campo indicado da página local. |
+| "Retorno não corresponde" / state inválido | A URL colada é de uma tentativa anterior. Reabra **Liberar novos arquivos** e escolha de novo, colando a URL da tentativa atual. |
+| Autorização expirada / `invalid_grant` | O Google invalidou a autorização (troca de senha, revogação, muito tempo sem uso). Use **Reconectar conta salva**; se não resolver, entre de novo pelo Acesso simplificado. Seus arquivos e downloads parciais são preservados. |
+| A página local não abre no celular | Confira se Switch e celular estão no mesmo Wi-Fi, se o endereço foi digitado completo (com `:8080`) e se o aplicativo continua na tela de espera. Redes de visitante/hotel costumam isolar os aparelhos. |
+| "A porta 8080 já está em uso" | Feche e reabra o aplicativo; se persistir, reinicie o console. |
+| "Falha ao salvar login no cartão SD." | Erro local do microSD, não do Google (relato histórico da 0.10.8; persistência corrigida depois). Use **Tentar salvar login novamente** na mesma tela; se repetir, confira o cartão (espaço, FAT32, backup). |
+| Trocar de conta | **Google Drive → Trocar de conta**. Cada conta autoriza separadamente pelo Acesso simplificado. |
+| Sair sem apagar | **Desconectar conta** encerra a sessão e impede a reconexão automática, sem excluir a autorização. **Esquecer esta conta** remove os dados locais daquela conta do cartão. |
 
-Estados exibidos: **Conectado**, **Desconectado**, **Autorização necessária**, **Autorização expirada ou inválida**, **Erro de rede** e **Erro de armazenamento no SD**. O nome da conta é consultado em `about.user.displayName`, quando disponível; não se grava identificação nos logs. A consulta opcional não invalida o login se estiver indisponível.
+## Limites conhecidos
 
-Desconectar/trocar só são acionáveis entre operações: as transferências Drive atuais são síncronas e a fila é somente local. Não existe uma fila remota em segundo plano para cancelar. Durante a autorização de troca, chamadas remotas são recusadas; B restaura a sessão anterior em memória quando ela continuava válida. Se o Google já a invalidou, os arquivos anteriores são preservados, mas não se promete reconexão.
+- O aplicativo não navega o Drive inteiro: só a pasta própria e os
+  arquivos escolhidos no Google Picker.
+- O retorno do Picker é manual (colar a URL completa), uma vez por
+  leva de arquivos adicionados.
+- Mover SD↔Drive, copiar Drive→Drive e baixar Docs/Planilhas nativos
+  do Google não estão disponíveis.
+- Upload de arquivos muito grandes ainda exige validação adicional.
+- Retomada de download interrompido acima de 2 GiB não é garantida.
+- O acesso depende da credencial embutida e da cota do projeto do
+  autor (ver transparência acima).
 
-**Esquecer é local.** Não apaga arquivos do Drive e não afirma revogação no Google. Falhas de exclusão ou arquivos sem atribuição segura são informados; o aplicativo mantém o bloqueio de restauração e permite tentar Esquecer novamente. A credencial `google.json` identifica o aplicativo e pode servir a várias contas, portanto é preservada. Não há limpeza automática do diretório inteiro.
+## Detalhes técnicos
 
-## Entrar usando Android
+- Escopo único: `https://www.googleapis.com/auth/drive.file`.
+- Login por código de dispositivo (cliente do tipo TVs and Limited
+  Input devices); Google Picker pelo cliente Desktop, com PKCE S256 e
+  `state` conferido no retorno. O `redirect_uri` do Picker é
+  `http://localhost`, por isso a página de erro e a cópia manual da
+  URL. A concessão do Picker fica ligada ao cliente Desktop, por isso
+  o token dele é guardado à parte no cartão e usado só nos arquivos
+  concedidos.
+- Tokens e a lista de arquivos adicionados ficam em
+  `sdmc:/switch/SwitchFileManager/config/`. Backups temporários
+  (`.sfm-old-*`, `.sfm-new-*`, `.tmp.*`) também podem conter segredos —
+  não compartilhe a pasta `config/`.
+- Logs em `sdmc:/switch/SwitchFileManager/logs/sfm.log`, com segredos
+  mascarados. Nunca envie tokens ou códigos como diagnóstico.
+- Histórico e contratos internos: [DOWNLOADS_DRIVE.md](DOWNLOADS_DRIVE.md),
+  [GOOGLE_DRIVE_PERSISTENCIA.md](GOOGLE_DRIVE_PERSISTENCIA.md) e
+  [PROBLEMAS_CONHECIDOS.md](PROBLEMAS_CONHECIDOS.md).
 
-1. Use console e smartphone na mesma rede Wi-Fi confiável; habilite Google Drive API no projeto OAuth individual, com cliente **Aplicativo para computador**. O aplicativo não fornece um client secret público ou serviço pago intermediário.
-2. Abra **Entrar com Google**. No Android, acesse a URL local exibida pelo Switch, porta 8080.
-3. Se solicitado, selecione o JSON de credencial individual. Nenhuma senha Google deve ser digitada nessa página local.
-4. Toque em **Entrar com o Google**, confira o aplicativo/projeto e autorize no site HTTPS do Google. A senha, se exigida, é fornecida somente ao Google.
-5. Preserve o fluxo manual existente: quando o navegador tentar abrir localhost, copie a URL completa de retorno, incluindo **code e state**, e cole no formulário local. O código isolado não é aceito nessa revisão.
-6. Aguarde a confirmação. Em erro **SD**, use **Tentar salvar login novamente** na mesma sessão; isso repete a gravação local, sem consumir outro código OAuth. Fechar o aplicativo perde o candidato ainda não salvo, preservando os arquivos anteriores.
+## Para o mantenedor: credencial embutida do Acesso simplificado
 
-A preferência Manter conectado é ajustada no menu do Switch. Desconectar não a apaga, mas desativa a restauração da conta até reconexão explícita. Uma autorização nova precisa do próprio refresh token; nunca herda o token de outra conta.
+O Acesso simplificado usa **dois clientes OAuth do mesmo projeto** do
+Google Cloud, ambos com escopo **só `drive.file`**: um do tipo **TVs
+and Limited Input devices** para o login por código de dispositivo, e
+um do tipo **Aplicativo para computador** (Desktop) para o Google
+Picker, que exige fluxo web com redirect (`trigger_onepick=true`,
+`prompt=consent`, `allow_multiple=true`; retorno com
+`picked_file_ids` + `code`). Passo a passo único, feito pelo autor:
 
-## Compatibilidade com o Google
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie
+   um projeto do Switch File Manager (separado de qualquer projeto
+   pessoal) e ative a **Google Drive API** e a **Google Picker API**.
+2. Configure a tela de consentimento OAuth (tipo **Externo**): nome do
+   aplicativo, e-mail de suporte e, em **Acesso a dados**, declare
+   apenas o escopo `https://www.googleapis.com/auth/drive.file`.
+3. **Publique o aplicativo em produção** (status "Em produção"). Em
+   status de teste, só usuários de teste entram e a autorização expira
+   em 7 dias. Como `drive.file` é um escopo não sensível, publicar não
+   exige a verificação pesada nem impõe teto de 100 usuários; sem a
+   verificação de marca, a tela de consentimento apenas não mostra
+   nome/logo do aplicativo.
+4. Em **Credenciais → Criar credenciais → ID do cliente OAuth**,
+   crie os dois clientes e guarde `client_id`/`client_secret` de cada:
+   **TVs and Limited Input devices** (login por código) e
+   **Aplicativo para computador** (Google Picker; o `redirect_uri`
+   usado é `http://localhost`, com retorno manual colado na página
+   local).
+5. Injete os valores **somente na build**, por variáveis de ambiente
+   (secrets do CI): `SFM_DRIVE_CLIENT_ID`/`SFM_DRIVE_CLIENT_SECRET`
+   (login) e `SFM_DRIVE_PICKER_CLIENT_ID`/`SFM_DRIVE_PICKER_CLIENT_SECRET`
+   (Picker). `scripts/prepare.py` gera
+   `build/generated/drive_embedded.h` a partir delas; sem as
+   variáveis, a build compila igual e o Acesso simplificado/Picker
+   apenas fica indisponível com aviso na tela. Nunca versione os
+   valores no repositório.
 
-A revisão consultou a documentação oficial atual: [Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app), [migração de loopback](https://developers.google.com/identity/protocols/oauth2/resources/loopback-migration) e [dispositivos com entrada limitada](https://developers.google.com/identity/protocols/oauth2/limited-input-device). PKCE S256 e state foram implementados. Loopback permanece documentado para clientes Desktop; o fluxo de dispositivos limita escopos Drive a appdata/file, que não substituem o acesso existente ao Drive completo.
-
-A transferência manual do retorno entre Android e Switch continua experimental: essas páginas não certificam essa combinação. Não foi alegada conformidade universal nem aceitação pelo Google real; tipo de cliente, escopo, consentimento e políticas da conta ainda podem bloquear autorização. Não houve troca para Device Flow que removesse funcionalidades.
-
-## Dados e compatibilidade
-
-Após migração verificada, ficam em `sdmc:/switch/SwitchFileManager/config/`:
-
-- `google.json`: credencial compartilhada do aplicativo; preservada.
-- `token.txt` e `login.disabled`: legados, lidos se ainda não existe estado novo; não são alterados implicitamente.
-- `drive-account.json`: autorização atual, vínculo com client ID, identificação opcional, preferência e estado de conexão. Tem precedência sobre o legado.
-- `.sfm-old-NNN`, `.sfm-new-NNN` e `.tmp.*`: backups/candidatos; também podem conter segredos. Não compartilhar ou incluir em artefatos.
-
-O estado novo é gravado transacionalmente em um único arquivo para evitar mistura entre preferência, conta e token. Esquecimento mantém marcador sem token para impedir retorno ao legado. Detalhes de recuperação, limpeza seletiva e limites em [GOOGLE_DRIVE_PERSISTENCIA.md](GOOGLE_DRIVE_PERSISTENCIA.md).
-
-## Recursos e restrições preservados
-
-Listagem/paginação, download/upload de arquivos e árvores SD↔Drive, criação de pastas, renomeação e lixeira permanecem implementados. Mover SD↔Drive, copiar Drive→Drive, exportar Docs/Planilhas e ZIP remoto continuam indisponíveis. Upload resumível e arquivos muito grandes exigem validação adicional.
-
-## Diagnóstico
-
-- **SD: etapa/errno:** persistência local, sem atribuir rejeição ao Google. Use retry quando oferecido.
-- **Google: HTTP/código OAuth:** resposta do endpoint; inclusive invalid_grant preserva dados e informa autorização inválida.
-- **Rede:** DNS, transporte ou SSL. A inicialização registra Result em categoria REDE; Result e errno são códigos distintos.
-- **Retorno não corresponde:** a URL deve conter o state da autorização atual. Reabra a página e autorize novamente se iniciar uma nova sessão.
-- **Versão inesperada:** consulte [NACP e instalação](VERSAO_E_INSTALACAO.md).
-
-Logs em `sdmc:/switch/SwitchFileManager/logs/sfm.log`. Nunca enviar tokens, JSON de credencial, códigos ou backups como diagnóstico.
-
-## Downloads na Missao 3.2
-
-A interrupcao por perda de internet falhou no teste fisico da 0.10.10. O codigo anterior removia o parcial ao esgotar tres tentativas imediatas. Na 0.10.11, o destino final e separado dos parciais: checkpoints locais persistem por tarefa/conta e sao conferidos antes de retomar. A versao remota e consultada antes de acrescentar dados ou publicar; mudanca de versao reinicia em outro parcial, sem juntar conteudos.
-
-A UI oferece X/Pausar, X/Continuar e B/Cancelar, tambem por toque. Estados, bytes, velocidade, espera e tentativas aparecem na sobreposicao. + Menu → Transferências → Downloads do Drive lista tarefas desta conta para recuperacao apos reinicio. Cancelar mantem o parcial; nao ha retomada automatica de tarefa cancelada. Ver [contrato completo](DOWNLOADS_DRIVE.md).
-
-Essas mudancas nao implementam retomada de upload nem alteram a autorizacao aprovada. Tokens/credenciais sao preservados; renovacao usa o fluxo existente.
-
-## FTP durante navegação e transferências
-
-Na 0.10.19, B solicita cancelamento durante esperas TCP/TLS atendidas pelo callback; − abre o menu rápido com gestão FTP e confirmação. Y não inicia/para FTP nesse contexto. Cada serviço libera somente sua posse de sockets. Não chamar outra API Drive no callback: OAuth/parser/SSL não são reentrantes nem uma API para múltiplas threads. Consultar [concorrência](FTP.md#simultaneidade-ftp--drive--01012) e [downloads](DOWNLOADS_DRIVE.md). A sequência física aprovada de acesso/persistência/reconexão deve ser revalidada sem pedir segredos ao proprietário.
-
-Na candidata 0.10.19, inicialização e menus central/rápido usam a mesma restauração de conta salva. Falha transitória preserva autorização, sem novo OAuth automático; sessão desconectada voluntariamente exige Reconectar conta salva. Acesso repetido ao painel não alterna para o SD. [Evidência e limites](CORRECOES_UX_0_10_19.md).
+Como em todo aplicativo distribuído para aparelhos, o segredo embutido
+é extraível do binário e deve ser tratado como identificador público:
+ele não dá acesso à conta de ninguém (cada usuário autoriza a própria
+conta, só na pasta do aplicativo e nos arquivos escolhidos), mas pode
+ser abusado para impersonar a tela de consentimento ou consumir a
+quota do projeto. Monitore a quota: se ela estourar ou um cliente for
+revogado, o acesso ao Drive para todos os usuários pode parar até uma
+nova build corrigida ser publicada.

@@ -18,6 +18,11 @@ SD_PATH = SD_DIRECTORY + "/" + NRO_NAME
 HELPER_SD_PATH = SD_DIRECTORY + "/SfmUpdateHelper.nro"
 
 
+def _license_bytes(root, name):
+    candidate = Path(root) / name
+    return (candidate if candidate.exists() else ROOT / name).read_bytes()
+
+
 def package(nro, output, root=ROOT, helper=None, channel="experimental"):
     if channel not in ("stable", "experimental"):
         raise ValueError("Canal invalido")
@@ -96,6 +101,9 @@ def package(nro, output, root=ROOT, helper=None, channel="experimental"):
             (SD_PATH, data),
             (HELPER_SD_PATH, helper_data),
             ("LEIA-ME.txt", readme.encode()),
+            ("LICENSE", _license_bytes(root, "LICENSE")),
+            ("THIRD_PARTY_LICENSES.md",
+             _license_bytes(root, "THIRD_PARTY_LICENSES.md")),
             ("manifest.json", manifest.encode()),
             (
                 "SHA256SUMS",

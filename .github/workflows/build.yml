@@ -1,4 +1,4 @@
-name: SFM - CI segura 0.10.21
+name: SFM - CI segura
 
 on:
   push:
@@ -81,14 +81,41 @@ jobs:
       - name: Compilar e validar os dois NROs e todos os testes nativos
         env:
           SFM_CHANNEL: experimental
+          SFM_REQUIRE_FEATURES: "1"
+          SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
+          SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}
+          SFM_DRIVE_PICKER_CLIENT_ID: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_ID }}
+          SFM_DRIVE_PICKER_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_SECRET }}
         shell: bash
         run: bash scripts/ci_build.sh
       - name: Conferir pacote ZIP, dois NROs e manifesto sem publicar
+        # Mesmas variáveis da compilação: a identidade do build inclui o
+        # resumo da credencial embutida, então o pré-voo precisa recebê-las
+        # para calcular o esperado (os valores não são impressos).
+        env:
+          SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
+          SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}
+          SFM_DRIVE_PICKER_CLIENT_ID: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_ID }}
+          SFM_DRIVE_PICKER_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_PICKER_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/qa/release_preflight.py \
             --dist dist \
-            --report build/qa/PREFLIGHT_RELEASE_0.10.21.txt
+            --report "build/qa/PREFLIGHT_RELEASE_$(cat VERSION).txt"
+      - name: Guardar artefato de homologacao (repo privado, retencao curta)
+        uses: actions/upload-artifact@v7
+        with:
+          name: SFM-homologacao-${{ github.sha }}
+          path: |
+            dist/
+            build/qa/homologacao-privada/
+            build/qa/PREFLIGHT_RELEASE_*.txt
+            build/qa/RELATORIO_SFM.txt
+          if-no-files-found: error
+          # Reexecucao do mesmo commit regenera o artefato em vez de
+          # falhar/conflitar com o anterior (que pode ter expirado).
+          overwrite: true
+          retention-days: 14
 
-# Sem upload, Release, tag, merge ou push automatico.
+# Artefato apenas para homologacao do proprietario; sem Release, tag, merge ou push automatico.

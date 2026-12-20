@@ -1,5 +1,50 @@
 # Problemas conhecidos
 
+## Referência corrente — 0.11.0
+
+Estado do fechamento v0.11.0 (branch `fechamento/v0.11.0`): dois painéis
+microSD/Drive, menu X único, Google Drive **somente** em Acesso
+simplificado (`drive.file` + Google Picker, credencial do projeto
+embutida), FTP local, ZIP sem senha, RAR com/sem senha (UnRAR no CI
+oficial), abrir/instalar homebrew `.nro`. Licença **MIT** (`LICENSE`);
+terceiros em `THIRD_PARTY_LICENSES.md`. O binário final foi homologado
+e aprovado no Switch Lite do autor (`SwitchFileManager.nro` SHA-256
+`6a95f2e371acdb9df746ff642dab4578514fba7c64bc542485006f2e6acd9dcb`).
+
+Limitações declaradas desta versão:
+
+- Retomada de download interrompido acima de 2 GiB não é garantida
+  (teste de bancada conhecido); pode ser preciso baixar do zero.
+- ZIP com senha: itens protegidos ignorados com aviso. 7z não suportado.
+  Aviso de senha antes de baixar do Drive ainda não integrado.
+- Instalação de jogos (`.nsp`/`.xci`/`.nsz`) fora de escopo.
+- Fila local (até 20 tarefas) vive só na memória e some ao fechar.
+- FAT32 recomendado; exFAT/ZIP64 não homologados. Arquivo único acima de 4 GiB pede confirmação (seguro em exFAT,
+  risco em FAT32), com opção de não mostrar o aviso novamente;
+  reative em Sistema. Falha de gravação limpa o parcial.
+- **“Falha ao salvar login no cartão SD.”** é relato histórico da 0.10.8,
+  não defeito corrente conhecido.
+- O aplicativo não navega o Drive inteiro: só a pasta própria e os
+  arquivos escolhidos no Google Picker. Arquivos colocados manualmente
+  na pasta pelo site do Drive não aparecem, por desenho do Google.
+- O acesso ao Drive depende da credencial embutida e da cota da API do
+  projeto do autor, compartilhada entre todos os usuários: se a cota
+  estourar ou a credencial for revogada, o Drive pode ficar
+  indisponível até uma build corrigida. Funções locais não dependem
+  disso.
+- Migração: o antigo acesso completo foi removido; a sessão antiga é
+  invalidada e o aplicativo pede novo login pelo Acesso simplificado.
+  Nenhum arquivo é apagado nessa migração, nem no Drive nem no microSD.
+- **R3 alterna o painel ativo entre Google Drive e cartão SD.**
+- Avisos técnicos do índice persistente de tamanhos ficam **só no
+  log**, sem avisos na tela; ao investigar o índice, consulte
+  `switch/SwitchFileManager/logs/sfm.log`.
+
+Itens de atenção em uso real: nomes com emoji/CJK após reiniciar,
+cartão quase cheio copiando vários arquivos, suspender/retomar e queda
+de Wi-Fi no meio de download, FTP ida/volta, instalar `.nro` e voltar
+ao Sphaira. As seções abaixo são históricas (0.10.x).
+
 ## Referência corrente — 0.10.21 experimental
 
 Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
@@ -40,14 +85,14 @@ FTP mantém temporário exclusivo e recusa parcial preexistente. Falha/interrup�
 
 ## Limites preservados
 
-Atalho direto microSD↔Drive no painel ativo e autenticação híbrida são requisitos futuros, não implementações deste bloco. Os cinco resultados físicos não homologam atualização pelo auxiliar, rollback, arquivos grandes ou segurança das credenciais. Não há licença geral definida para o aplicativo; as licenças dos terceiros permanecem preservadas.
+Atalho direto microSD↔Drive no painel ativo era requisito futuro neste bloco histórico; na 0.11.0 ele existe como **R3** (alterna Drive↔SD). Autenticação híbrida continua não implementada. Os cinco resultados físicos não homologam atualização pelo auxiliar, rollback, arquivos grandes ou segurança das credenciais. O aplicativo é licenciado sob MIT (ver `LICENSE`); as licenças dos terceiros permanecem preservadas em `THIRD_PARTY_LICENSES.md`.
 
-- OAuth usa credenciais individuais, PKCE/state e autorização manual Android. Tokens/backups são texto no SD; não há criptografia prometida. HTTP local 8080 exige rede confiável. Não publicar configurações, tokens, logs pessoais ou parciais em PR/artefatos.
+- OAuth na 0.11.0 é só o Acesso simplificado (`drive.file` + Google Picker, credencial do projeto embutida; PKCE/state no retorno do Picker). O antigo fluxo com credencial própria do usuário foi removido. Tokens/backups são texto no SD; não há criptografia prometida. HTTP local 8080 exige rede confiável. Não publicar configurações, tokens, logs pessoais ou parciais em PR/artefatos.
 - Favoritos/histórico usam a configuração ativa após migração; origens legadas são preservadas; erros de escrita ainda não têm a mesma propagação detalhada do gerenciador de downloads. Ordenação/filtro/marcações/painéis são estado de sessão; reload limpa marcas. Fila local tem até 20 tarefas em memória, sem rollback ou persistência entre execuções.
 - Estatísticas/propriedades podem omitir itens inacessíveis e limitam profundidade. Análise lista nove maiores itens imediatos. modifiedTime agora chega na listagem Drive, sem calcular tamanho total remoto de pastas nem alterar relógio.
 - Cópia/movimento/ZIP têm proteções, sem garantia transacional contra alteração concorrente. Extração valida caminhos mas não promete sandbox em qualquer filesystem com symlinks. Exclusão recursiva não tem cancelamento imediato universal.
 - Logger retorna erro e informa stderr; não há tela própria para falha do logger. Logs podem conter caminhos/IPs: revisar antes de compartilhar. A raiz ativa é `sdmc:/switch/SwitchFileManager/`, com logs em `logs/`; caminhos legados são origens preservadas pela migração.
 - Atualizador não tem homologação física nem assinatura independente do manifesto. Sem Release compatível não há versão instalável; Actions exige cópia Android. Cancelamento, auxiliar/next-load e rollback no console precisam de validação própria antes de produção. Esta missão não instalou/recuperou/publicou atualização nem mudou canal do proprietário.
-- Não há instalador NSP/XCI/NSZ, indicador de bateria/relógio nem visualizador universal. O repositório não define licença geral do aplicativo; licenças dos terceiros permanecem preservadas.
+- Não há instalador NSP/XCI/NSZ, indicador de bateria/relógio nem visualizador universal. O aplicativo é licenciado sob MIT; licenças dos terceiros (incl. UnRAR/RARLAB) permanecem preservadas.
 
 [Evidências de execução e checklist curto](ESTABILIZACAO_0_10_15.md) · [Testes reproduzíveis](TESTES.md).

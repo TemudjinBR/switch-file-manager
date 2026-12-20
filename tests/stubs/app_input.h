@@ -2,6 +2,7 @@
 // Entrada determinística para executar o main.cpp real no host; não emula hardware.
 #include "switch.h"
 #include <chrono>
+#include <functional>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -10,6 +11,7 @@ using u64 = uint64_t;
 inline constexpr u64 HidNpadButton_A = 1ull << 0, HidNpadButton_B = 1ull << 1, HidNpadButton_X = 1ull << 2,
                      HidNpadButton_Y = 1ull << 3, HidNpadButton_L = 1ull << 6, HidNpadButton_R = 1ull << 7,
                      HidNpadButton_ZL = 1ull << 8, HidNpadButton_ZR = 1ull << 9,
+                     HidNpadButton_StickL = 1ull << 4, HidNpadButton_StickR = 1ull << 5,
                      HidNpadButton_Plus = 1ull << 10, HidNpadButton_Minus = 1ull << 11,
                      HidNpadButton_Left = 1ull << 12, HidNpadButton_Up = 1ull << 13,
                      HidNpadButton_Right = 1ull << 14, HidNpadButton_Down = 1ull << 15,
@@ -27,6 +29,7 @@ struct Touch {
 };
 inline std::vector<Touch> touches;
 inline size_t position = 0;
+inline std::function<void(size_t)> mutation;
 inline u64 current = 0, previous = 0;
 inline std::string text;
 inline void reset() {
@@ -41,6 +44,7 @@ inline void tap(u64 key) { frames.insert(frames.end(), {0, key, 0}); }
 inline void padConfigureInput(int, int) {}
 inline void padInitializeDefault(PadState *) {}
 inline void padUpdate(PadState *) {
+    if(host_input::mutation)host_input::mutation(host_input::position);
     host_input::previous = host_input::current;
     host_input::current =
         host_input::position < host_input::frames.size() ? host_input::frames[host_input::position++] : 0;
@@ -61,6 +65,8 @@ inline HidAnalogStickState padGetStickPos(PadState *, unsigned index) {
                                             int(bool(h & HidNpadButton_StickRUp)) * 32767 -
                                                 int(bool(h & HidNpadButton_StickRDown)) * 32767};
 }
+inline void appletSetMediaPlaybackState(bool) {}
+inline void svcSleepThread(unsigned long long) {}
 inline bool appletMainLoop() { return host_input::position < host_input::frames.size(); }
 struct HidTouchScreenState {
     unsigned count = 0;

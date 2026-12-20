@@ -5,12 +5,12 @@
 #include <algorithm>
 namespace sfm::ui {
 static const char *topics[] = {"Comece aqui",        "Seleção e busca", "Operações seguras",
-                               "Arquivos ZIP",       "Rede local",      "Nuvem experimental",
+                               "ZIP e RAR",       "Rede local",      "Nuvem experimental",
                                "Tarefas do microSD", "Seus controles",  "Sistema"};
 static const char *keys[] = {
-    "A abrir  •  L/R painel",  "Y marcar  •  ZL+Y seleção",       "X ações  •  B cancelar",
-    "A abrir ZIP  •  X ações", "− menu rápido  •  porta 2121",    "X pausar download  •  B cancelar",
-    "X ações  •  Fila local",  "+ menu  •  − rápido  •  X ações", "+ Menu > Sistema"};
+    "A abrir  •  [L]/[R] painel",  "Y marcar  •  ZL+Y opções de seleção",       "X ações  •  B cancelar",
+    "A abrir ZIP/RAR  •  X ações", "− conexões  •  porta 2121",    "X pausar download  •  B cancelar",
+    "+ Transferências  •  Fila local",  "+ menu  •  − conexões  •  X ações", "+ Menu > Sistema"};
 void Guide::build() {
     pages = {{}};
     page = 0;
@@ -88,16 +88,17 @@ void Guide::draw() const {
     fillRect(0, 0, W, H, C_BG);
     fillRound(40, 36, 6, 62, 3, C_ACC);
     const auto chapters = help::chapters();
-    drawText(fL, chapter < 0 ? "Ajuda e atalhos" : chapters[chapter].first, 80, 38, C_TXT);
-    drawText(fM, chapter < 0 ? "Escolha um cartão. Você pode ler sem alterar seus arquivos." : keys[chapter],
-             80, 90, C_READ);
+    drawText(fL, chapter < 0 ? "Ajuda e atalhos" : chapters[chapter].first, 80, 38, C_TXT, 1040);
+    drawWrapped(fM, chapter < 0 ? "Escolha um cartão. Você pode ler sem alterar seus arquivos."
+                                : keys[chapter],
+                80, 90, 1040, 32, C_READ);
     if (chapter < 0) {
         for (int i = 0; i < 9; ++i) {
             const int x = 80 + i % 3 * 376, y = 140 + i / 3 * 146;
             if (i == selected)
                 fillRound(x - 3, y - 3, 366, 136, 13, C_ACC);
             fillRound(x, y, 360, 130, 10, i == selected ? C_ACCD : C_PANEL);
-            drawText(fS, topics[i], x + 18, y + 12, C_TXT);
+            drawText(fS, topics[i], x + 18, y + 12, C_TXT, 324);
             auto lines =
                 wrapMeasured(chapters[i].first, 324, [](const std::string &s) { return textWidth(fM, s); });
             for (size_t row = 0; row < lines.size(); ++row)
@@ -108,9 +109,9 @@ void Guide::draw() const {
         for (const auto &section : pages[page]) {
             int h = 42 + int(section.lines.size()) * 34;
             fillRound(80, y, 1112, h, 12, C_PANEL);
-            drawText(fS, section.heading, 104, y + 10, C_ACC);
+            drawText(fS, section.heading, 104, y + 10, C_ACC, 1040);
             for (size_t i = 0; i < section.lines.size(); ++i)
-                drawText(fM, section.lines[i], 104, y + 40 + int(i) * 34, C_TXT);
+                drawText(fM, section.lines[i], 104, y + 40 + int(i) * 34, C_TXT, 1040);
             y += h + 10;
         }
         drawText(fS, "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()), 1192, 128,
@@ -123,6 +124,6 @@ void Guide::draw() const {
     fillRound(80, 616, 260, 58, 10, C_PAN2);
     drawText(fM, chapter < 0 ? "B  Voltar" : "B  Assuntos", 210, 631, C_TXT, 0, 2);
     drawText(fS, chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas", 370,
-             636, C_READ);
+             636, C_READ, 820);
 }
 } // namespace sfm::ui

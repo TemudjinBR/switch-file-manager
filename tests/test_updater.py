@@ -142,6 +142,9 @@ class UpdaterTests(unittest.TestCase):
     def prepare(self):
         return self.run_tool("prepare", self.mpath, self.app, self.helper).stdout
 
+    def test_release_identity_legacy_and_separate_mirror_fail_closed(self):
+        self.run_tool("release-identity")
+
     def test_fresh_current_is_never_inferred_from_empty_cached_failed_or_offline_state(self):
         self.run_tool("summary-policy")
 
@@ -504,7 +507,7 @@ class UpdaterTests(unittest.TestCase):
     def test_api_retry_after_is_preserved_and_blocks_early_query(self):
         command=self.service(self.api_server('rate-long'))
         command('check');result=self.wait_worker(command)
-        self.assertIn('HTTP 429',result)
+        self.assertIn('http=429',result)
         stored=json.loads((self.official/'config/update-settings.json').read_text())
         self.assertGreaterEqual(stored['retry_after']-stored['last_check'],1800)
         before=self.requests
@@ -521,8 +524,8 @@ class UpdaterTests(unittest.TestCase):
     def test_http_403_without_rate_headers_is_access_refusal(self):
         command=self.service(self.api_server('forbidden'))
         command('check');result=self.wait_worker(command)
-        self.assertIn('HTTP 403; acesso recusado',result)
-        self.assertNotIn('Limite da API',result)
+        self.assertIn('Acesso recusado pelo servidor',result)
+        self.assertNotIn('Muitas consultas',result)
 
     def test_background_check_defaults_to_stable_and_respects_cooldown(self):
         command = self.service(self.api_server())
@@ -588,7 +591,7 @@ class UpdaterTests(unittest.TestCase):
             command = self.service(self.api_server(mode))
             command("check")
             result = self.wait_worker(command)
-            self.assertIn("HTTP " + ("503" if mode == "offline" else "429"), result)
+            self.assertIn("http=" + ("503" if mode == "offline" else "429"), result)
             self.assertEqual(self.target.read_bytes(), self.old)
 
     def test_rollback_restart_after_moving_new_nro_preserves_both_versions(self):

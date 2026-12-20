@@ -215,14 +215,20 @@ class NetworkTests(unittest.TestCase):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
                 state['requests'].append(self.path)
-                if self.path == '/token':
+                if self.path == '/device/code':
+                    state['form'] = parse_qs(body.decode())
+                    self.respond(200, {'device_code': state.get('device_code', 'account-A-code'),
+                                       'user_code': 'ABCD-EFGH',
+                                       'verification_url': 'https://www.google.com/device',
+                                       'interval': 1, 'expires_in': 1800})
+                elif self.path == '/token':
                     state['token_requests'] += 1
                     state['form'] = parse_qs(body.decode())
                     if mode == 'accounts':
                         form = state['form']
-                        if form.get('code') == ['denied-account-B-code']:
+                        if form.get('code') == ['denied-account-B-code'] or form.get('device_code') == ['denied-account-B-code']:
                             self.respond(400, {'error': 'invalid_grant'}); return
-                        account = 'B' if ('account-B' in form.get('code', [''])[0] or form.get('refresh_token', [''])[0] == 'refresh-B') else 'A'
+                        account = 'B' if ('account-B' in form.get('code', [''])[0] or 'account-B' in form.get('device_code', [''])[0] or form.get('refresh_token', [''])[0] == 'refresh-B') else 'A'
                         self.respond(200, {'access_token': 'access-' + account, 'refresh_token': 'refresh-' + account, 'expires_in': 3600})
                     elif mode == 'auth-error': self.respond(400, {'error': 'invalid_client'})
                     elif mode == 'invalid-grant': self.respond(400, {'error': 'invalid_grant'})
@@ -239,7 +245,7 @@ class NetworkTests(unittest.TestCase):
                 if self.path.startswith('/drive/v3/about'):
                     account = 'B' if self.headers.get('Authorization') == 'Bearer access-B' else 'A'
                     if mode == 'accounts': self.respond(200, {'user': {'displayName': 'Conta fictícia ' + account, 'permissionId': 'permission-' + account}})
-                    else: self.respond(503, {})  # identificação opcional indisponível
+                    else: self.respond(200, {'user': {'displayName': 'Conta fictícia A', 'permissionId': 'permission-A'}})
                     return
                 if mode == 'accounts': state.setdefault('api_accounts', []).append(self.headers.get('Authorization'))
                 if self.path.startswith('/drive/v3/files/test-file?') and 'alt=media' not in self.path:
@@ -281,7 +287,32 @@ class NetworkTests(unittest.TestCase):
                     self.respond(200, {'files': [{'id': 'file', 'name': 'arquivo.bin', 'mimeType': 'application/octet-stream', 'size': '12', 'modifiedTime':'2025-01-01T00:00:00.000Z'}]})
                 else: self.respond(200, {'nextPageToken': 'pagina-2', 'files': [{'id': 'folder', 'name': 'Pasta', 'mimeType': 'application/vnd.google-apps.folder', 'modifiedTime':'2024-01-01T00:00:00Z'}]})
             def do_PUT(self):
-                state['upload'] = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                if mode == 'upload-no-confirm':
+                    self.respond(308, b''); return
+                if mode == 'upload-partial':
+                    match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', self.headers.get('Content-Range', ''))
+                    if not match:
+                        # consulta de status: confirma tudo e conclui
+                        self.respond(200, {'id': 'uploaded'}); return
+                    first, last, total = map(int, match.groups())
+                    received = state.setdefault('received', bytearray())
+                    state.setdefault('put_ranges', []).append((first, last))
+                    if first == 0 and not state.get('partial_done'):
+                        state['partial_done'] = True
+                        keep = len(body) // 2
+                        received.extend(body[:keep])
+                        self.respond(308, b'', {'Range': f'bytes=0-{keep - 1}'}); return
+                    if first != len(received):
+                        self.respond(308, b'', {'Range': f'bytes=0-{len(received) - 1}'}); return
+                    received.extend(body)
+                    if last + 1 == total:
+                        state['upload'] = bytes(received)
+                        self.respond(200, {'id': 'uploaded'})
+                    else:
+                        self.respond(308, b'', {'Range': f'bytes=0-{last}'})
+                    return
+                state['upload'] = body
                 self.respond(200, {'id': 'uploaded'})
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         worker = threading.Thread(target=server.serve_forever, daemon=True); worker.start()
@@ -295,24 +326,42 @@ class NetworkTests(unittest.TestCase):
         config.mkdir(exist_ok=True)
         (config / 'google.json').write_text(json.dumps({'installed': {'client_id': 'fake-id', 'client_secret': 'fake-secret'}}))
         (config / 'token.txt').write_text('fake-refresh')
+        (config / 'drive-account.json').write_text(json.dumps({
+            'schema': 1, 'key': 'fixture-key', 'client': 'fake-id',
+            'refresh': 'fake-refresh', 'legacy': 'fake-refresh',
+            'name': 'Conta fictícia A', 'permission': 'permission-A',
+            'mode': 'simple', 'folder': 'app-folder',
+            'keep': True, 'enabled': True, 'forgotten': False}))
         return config
 
     def drive(self, port, config, action, *args, success=True, extra=()):
-        result = subprocess.run([str(self.drive_binary), str(port), str(config), action, *map(str, args), *extra],
+        result = subprocess.run([str(self.drive_binary), str(port), str(config), action, *map(str, args), '--embedded=fake-id:fake-secret', *extra],
                                 cwd=self.root, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result
 
-    def test_drive_legacy_login_and_pagination(self):
-        config = self.config()
+
+    def test_legacy_full_session_is_invalidated_without_deleting_files(self):
+        config = self.root / 'config-legada'
+        config.mkdir()
+        (config / 'google.json').write_text(json.dumps({'installed': {'client_id': 'fake-id', 'client_secret': 'fake-secret'}}))
+        (config / 'token.txt').write_text('fake-refresh')
         original = (config / 'google.json').read_bytes()
+        result = self.drive(0, config, 'legacy-status')
+        self.assertIn('invalidated=1 mode=simple logged=0', result.stdout)
+        with self.mock_drive() as (port, state):
+            self.drive(port, config, 'list', success=False)
+            self.assertEqual(state['token_requests'], 0)
+        self.assertEqual((config / 'google.json').read_bytes(), original)
+        self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
+
+    def test_saved_simple_session_lists_with_pagination(self):
+        config = self.config()
         with self.mock_drive() as (port, state):
             result = self.drive(port, config, 'list')
         self.assertEqual(result.stdout.splitlines(), ['folder|Pasta|0', 'file|arquivo.bin|12'])
         self.assertEqual(state['token_requests'], 1)
         self.assertEqual(state['form']['refresh_token'], ['fake-refresh'])
-        self.assertEqual((config / 'google.json').read_bytes(), original)
-        self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
 
     def test_drive_download_and_resumable_upload(self):
         config = self.config(); download = self.root / 'download.bin'
@@ -321,6 +370,30 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(download.read_bytes(), state['data'])
             self.drive(port, config, 'upload', download)
             self.assertEqual(state['upload'], download.read_bytes())
+
+    def test_drive_upload_resumes_from_confirmed_range(self):
+        config = self.config(); source = self.root / 'envio.bin'
+        data = bytes(range(256)) * 4000
+        source.write_bytes(data)
+        with self.mock_drive('upload-partial') as (port, state):
+            self.drive(port, config, 'upload', source)
+        self.assertEqual(state['upload'], data)
+        # Segunda parte comeca exatamente no offset confirmado pelo 308.
+        self.assertEqual(state['put_ranges'][1][0], len(data) // 2)
+
+    def test_drive_upload_without_confirmation_fails(self):
+        config = self.config(); source = self.root / 'envio.bin'
+        source.write_bytes(b'x' * 100000)
+        with self.mock_drive('upload-no-confirm') as (port, state):
+            result = self.drive(port, config, 'upload', source, success=False)
+        self.assertIn('não confirmou', result.stderr)
+
+    def test_drive_download_over_4gib_not_blocked_by_backend(self):
+        config = self.config(); dest = self.root / 'grande.bin'
+        with self.mock_drive() as (port, state):
+            # Sem bloqueio de backend: a UI avisa antes e o usuario decide.
+            self.drive(port, config, 'download', dest, 5 * 1024 ** 3)
+        self.assertEqual(dest.read_bytes(), state['data'])
 
     def test_drive_api_error(self):
         with self.mock_drive('api-error') as (port, state):
@@ -346,77 +419,14 @@ class NetworkTests(unittest.TestCase):
             self.drive(port, config, 'download', dest, len(state['data']), success=False)
         self.assertEqual(dest.read_bytes(), b'preservar usuario')
 
-    def test_login_server_credentials_roundtrip(self):
-        config = self.root / 'login'
-        config.mkdir()
-        with socket.socket() as s:
-            s.bind(('127.0.0.1', 0)); login_port = s.getsockname()[1]
-        with self.mock_drive() as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', login_port]) as url:
-                fake = json.dumps({'installed': {'client_id': 'fake-id', 'client_secret': 'fake-secret'}})
-                status, _ = self.post_form(url, '/cred', {'j': fake})
-                self.assertEqual(status, 200)
-                status, _ = self.login_request(url)
-                self.assertEqual(status, 200)
-        self.assertEqual(json.loads((config / 'google.json').read_text()), json.loads(fake))
-        self.assertEqual(self.account_record(config)['refresh'], 'fake-refresh')
-        self.assertFalse((config / 'token.txt').exists())
-
-    def test_login_reports_credential_storage_failure(self):
-        config = self.root / 'login-storage-error'
-        config.mkdir()
-        (config / 'google.json').mkdir()
-        (config / 'google.json/preservar.txt').write_text('dados existentes')
-        with socket.socket() as s:
-            s.bind(('127.0.0.1', 0)); login_port = s.getsockname()[1]
-        with self.server_process([self.drive_binary, 0, config, 'serve', login_port]) as url:
-            fake = json.dumps({'installed': {'client_id': 'fake-id', 'client_secret': 'fake-secret'}})
-            status, _ = self.post_form(url, '/cred', {'j': fake})
-            self.assertEqual(status, 400)
-        self.assertEqual((config / 'google.json/preservar.txt').read_text(), 'dados existentes')
-        self.assertFalse(list(config.glob('*.tmp.*')))
-
     def test_drive_refreshes_after_unauthorized_without_mixing_responses(self):
         with self.mock_drive('retry-auth') as (port, state):
             result = self.drive(port, self.config(), 'list')
         self.assertEqual(state['token_requests'], 2)
         self.assertIn('folder|Pasta|0', result.stdout)
 
-    def auth_page(self, url):
-        target = urlparse(url)
-        connection = http.client.HTTPConnection(target.hostname, target.port, timeout=5)
-        connection.request('GET', '/')
-        response = connection.getresponse(); body = response.read().decode(); connection.close()
-        nonce = re.search(r'name="csrf" value="([^"]+)"', body)
-        self.assertIsNotNone(nonce, body)
-        return nonce[1], body
-
-    def post_form(self, url, route, fields):
-        target = urlparse(url)
-        nonce, _ = self.auth_page(url)
-        fields = dict(fields, csrf=nonce)
-        connection = http.client.HTTPConnection(target.hostname, target.port, timeout=5)
-        connection.request('POST', route, urlencode(fields), {'Content-Type': 'application/x-www-form-urlencoded'})
-        response = connection.getresponse(); status, body = response.status, response.read().decode(); connection.close()
-        return status, body
-
-    def login_request(self, url, route='/code', code='fake-code-for-test', returned_state=None):
-        nonce, _ = self.auth_page(url)
-        return self.post_form(url, route, {'u': 'http://localhost/?' + urlencode({'code': code, 'state': nonce if returned_state is None else returned_state})})
-
     def account_record(self, config):
         return json.loads((config / 'drive-account.json').read_text())
-
-    def status(self, process):
-        process.stdin.write('status\n'); process.stdin.flush()
-        ready, _, _ = select.select([process.stdout], [], [], 5)
-        self.assertTrue(ready, 'Sem resposta de estado do processo de teste')
-        return process.stdout.readline().strip()
-
-    def login_port(self):
-        with socket.socket() as listener:
-            listener.bind(('127.0.0.1', 0))
-            return listener.getsockname()[1]
 
     def test_drive_rotated_refresh_replaces_legacy_under_fsdev_semantics(self):
         config = self.config()
@@ -443,64 +453,45 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
         self.assertFalse(list(config.glob('token.txt.sfm-*')))
 
+
     def test_sd_error_is_not_reported_as_google_refusal_and_can_retry_locally(self):
         config = self.config()
         with self.mock_drive('rotate') as (port, state):
-            command = [self.drive_binary, port, config, 'serve', self.login_port(),
-                       f'--fault=sincronizar-temporario:{errno.EIO}']
-            with self.server_process(command, expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('SD:', body)
-                self.assertIn('etapa=sincronizar-temporario', body)
-                self.assertIn('errno=' + str(errno.EIO), body)
-                self.assertNotIn('O Google recusou', body)
-                self.assertIn('Tentar salvar login novamente', body)
-                self.assertEqual(self.status(process), 'logged=0 source=1')
-                self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
-                status, body = self.login_request(url, '/retry-save')
-                self.assertEqual(status, 200)
-                self.assertIn('gravado e conferido', body)
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(state['token_requests'], 1)
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=sincronizar-temporario:{errno.EIO}',))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('etapa=sincronizar-temporario', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+            self.assertEqual(state['token_requests'], 1)
         self.assertEqual(self.account_record(config)['refresh'], 'fake-rotated-refresh')
 
-    def test_final_read_failure_cannot_confirm_login(self):
+
+    def test_final_read_failure_retries_pending_login(self):
         config = self.config()
         with self.mock_drive('rotate') as (port, state):
-            command = [self.drive_binary, port, config, 'serve', self.login_port(), f'--fault=ler-final:{errno.EIO}']
-            with self.server_process(command, expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('etapa=ler-final', body)
-                self.assertEqual(self.status(process), 'logged=0 source=1')
-                self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=ler-final:{errno.EIO}',))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+
 
     def test_second_read_before_confirming_session_is_required(self):
         config = self.config()
         with self.mock_drive('rotate') as (port, state):
-            command = [self.drive_binary, port, config, 'serve', self.login_port(),
-                       f'--fault=abrir-leitura-confirmacao:{errno.EIO}']
-            with self.server_process(command, expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('etapa=abrir-leitura-confirmacao', body)
-                self.assertEqual(self.status(process), 'logged=0 source=1')
-                self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
-                status, body = self.login_request(url, '/retry-save')
-                self.assertEqual(status, 200)
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(state['token_requests'], 1)
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=abrir-leitura-confirmacao:{errno.EIO}',))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+            self.assertEqual(state['token_requests'], 1)
+
 
     def test_new_authorization_without_refresh_cannot_use_another_saved_account(self):
         config = self.config()
         with self.mock_drive('no-refresh') as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()], expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('Google:', body)
-                self.assertEqual(self.status(process), 'logged=0 source=4')
-        self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
+            result = self.drive(port, config, 'device', success=False)
+            self.assertIn('device=-1', result.stdout)
+        self.assertEqual(self.account_record(config)['refresh'], 'fake-refresh')
+
 
     def test_logout_blocks_automatic_login_without_deleting_saved_files(self):
         config = self.config()
@@ -512,114 +503,69 @@ class NetworkTests(unittest.TestCase):
             self.assertFalse(self.account_record(config)['enabled'])
             self.drive(port, config, 'list', success=False)
             self.assertEqual(state['token_requests'], 0)
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()], expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 200)
-                self.assertEqual(self.status(process), 'logged=1 source=0')
+            result = self.drive(port, config, 'device')
+            self.assertIn('device=1 logged=1', result.stdout)
             self.assertTrue(self.account_record(config)['enabled'])
 
     def test_token_storage_diagnostics_never_contain_oauth_values(self):
         config = self.config()
         with self.mock_drive('rotate') as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(),
-                                      f'--fault=instalar-novo:{errno.EIO}']) as url:
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=instalar-novo:{errno.EIO}',))
         logs = (self.root / 'sdmc:/switch/SwitchFileManager/logs/sfm.log').read_text()
         self.assertIn('etapa=instalar-novo', logs)
         self.assertIn('errno=' + str(errno.EIO), logs)
-        for secret in ('fake-secret', 'fake-refresh', 'fake-rotated-refresh', 'fake-access', 'fake-code-for-test'):
+        for secret in ('fake-secret', 'fake-refresh', 'fake-rotated-refresh', 'fake-access'):
             self.assertNotIn(secret, logs)
-            self.assertNotIn(secret, body)
+            self.assertNotIn(secret, result.stdout + result.stderr)
+
 
     def test_first_login_storage_failure_can_retry_without_new_authorization(self):
-        config = self.config()
-        (config / 'token.txt').unlink()  # somente fixture, nunca SD do proprietário
+        config = self.root / 'login'
+        config.mkdir()
         with self.mock_drive() as (port, state):
-            command = [self.drive_binary, port, config, 'serve', self.login_port(),
-                       f'--fault=sincronizar-temporario:{errno.ENOSPC}']
-            with self.server_process(command, expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('SD:', body)
-                self.assertEqual(self.status(process), 'logged=0 source=1')
-                self.assertFalse((config / 'token.txt').exists())
-                status, body = self.login_request(url, '/retry-save')
-                self.assertEqual(status, 200)
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(state['token_requests'], 1)
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=sincronizar-temporario:{errno.ENOSPC}',))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+            self.assertEqual(state['token_requests'], 1)
         self.assertEqual(self.account_record(config)['refresh'], 'fake-refresh')
+        self.assertEqual(self.account_record(config)['mode'], 'simple')
+
 
     def test_missing_readback_is_still_a_local_storage_error(self):
         config = self.config()
         with self.mock_drive('rotate') as (port, state):
-            command = [self.drive_binary, port, config, 'serve', self.login_port(),
-                       f'--fault=abrir-leitura-confirmacao:{errno.ENOENT}']
-            with self.server_process(command, expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('SD:', body)
-                self.assertIn('errno=' + str(errno.ENOENT), body)
-                self.assertEqual(self.status(process), 'logged=0 source=1')
+            result = self.drive(port, config, 'device',
+                                extra=(f'--fault=abrir-leitura-confirmacao:{errno.ENOENT}',))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+
 
     def test_invalid_oauth_field_types_cannot_confirm_login(self):
         config = self.config()
         with self.mock_drive('invalid-fields') as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()], expose_process=True) as (url, process):
-                status, body = self.login_request(url)
-                self.assertEqual(status, 400)
-                self.assertIn('campos inválidos', body)
-                self.assertEqual(self.status(process), 'logged=0 source=4')
-        self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
+            result = self.drive(port, config, 'device', success=False)
+            self.assertIn('campos inválidos', result.stderr)
+        self.assertEqual(self.account_record(config)['refresh'], 'fake-refresh')
 
-    def test_corrupted_local_files_are_preserved_and_diagnosed(self):
-        config = self.config()
+
+    def test_legacy_files_are_preserved_and_ignored(self):
+        config = self.root / 'config-legada'
+        config.mkdir()
         (config / 'token.txt').write_bytes(b'  \n')
-        with self.mock_drive() as (port, state):
-            result = self.drive(port, config, 'list', success=False)
-            self.assertIn('etapa=validar-token-salvo', result.stderr)
-            self.assertEqual(state['token_requests'], 0)
-        self.assertEqual((config / 'token.txt').read_bytes(), b'  \n')
         (config / 'google.json').write_text('{json-invalido')
-        with self.mock_drive() as (port, state):
-            result = self.drive(port, config, 'list', success=False)
-            self.assertIn('etapa=validar-credencial', result.stderr)
-            self.assertEqual(state['token_requests'], 0)
+        result = self.drive(0, config, 'legacy-status')
+        self.assertIn('invalidated=1', result.stdout)
+        self.assertEqual((config / 'token.txt').read_bytes(), b'  \n')
         self.assertEqual((config / 'google.json').read_text(), '{json-invalido')
-
-    def command(self, process, action):
-        process.stdin.write(action + '\n'); process.stdin.flush()
-        ready, _, _ = select.select([process.stdout], [], [], 5)
-        self.assertTrue(ready, action)
-        return process.stdout.readline().strip()
-
-    def test_pkce_and_state_are_bound_to_current_authorization(self):
-        config = self.config()
+        # Conta salva corrompida continua diagnosticada e preservada.
+        config2 = self.config()
+        (config2 / 'drive-account.json').write_text('{corrupted')
         with self.mock_drive() as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()]) as url:
-                nonce, page = self.auth_page(url)
-                auth = html.unescape(re.search(r'href="(https://accounts.google.com/[^"]+)"', page)[1])
-                query = parse_qs(urlparse(auth).query)
-                self.assertEqual(query['state'], [nonce])
-                self.assertEqual(query['code_challenge_method'], ['S256'])
-                self.assertIn('select_account', query['prompt'][0])
-                status, _ = self.login_request(url, returned_state='wrong-state')
-                self.assertEqual(status, 400); self.assertEqual(state['token_requests'], 0)
-                status, _ = self.login_request(url)
-                self.assertEqual(status, 200)
-                verifier = state['form']['code_verifier'][0]
-                digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
-                self.assertEqual(query['code_challenge'], [digest])
-
-    def test_local_post_requires_csrf_nonce(self):
-        config = self.config()
-        with self.mock_drive() as (port, state):
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()]) as url:
-                target = urlparse(url)
-                connection = http.client.HTTPConnection(target.hostname, target.port, timeout=5)
-                connection.request('POST', '/code', urlencode({'u': 'fake-code', 'csrf': 'incorrect'}))
-                response = connection.getresponse(); response.read(); connection.close()
-                self.assertEqual(response.status, 400); self.assertEqual(state['token_requests'], 0)
+            self.drive(port, config2, 'list', success=False)
+            self.assertEqual(state['token_requests'], 0)
+        self.assertEqual((config2 / 'drive-account.json').read_text(), '{corrupted')
 
     def test_keep_connected_disabled_blocks_auto_restore_but_allows_explicit_reconnect(self):
         config = self.config()
@@ -652,65 +598,60 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(state['form']['grant_type'], ['refresh_token'])
             self.assertTrue(self.account_record(config)['enabled'])
 
+
     def test_account_switch_commits_new_account_without_mixing_tokens(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
             previous = self.account_record(config)
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(), '--restore'], expose_process=True) as (url, process):
-                self.assertIn('logged=0', self.status(process))  # operações antigas pausadas
-                self.assertEqual(self.command(process, 'list'), 'list=0')
-                status, _ = self.login_request(url, code='account-B-code')
-                self.assertEqual(status, 200)
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                current = self.account_record(config)
-                self.assertEqual(current['refresh'], 'refresh-B')
-                self.assertNotEqual(current['key'], previous['key'])
-                self.assertEqual(current['name'], 'Conta fictícia B')
-                self.assertEqual(self.command(process, 'list'), 'list=1')
-                self.assertEqual(state['api_accounts'][-1], 'Bearer access-B')
+            state['device_code'] = 'account-B-code'
+            result = self.drive(port, config, 'device', extra=('--restore',))
+            self.assertIn('device=1 logged=1', result.stdout)
+            current = self.account_record(config)
+            self.assertEqual(current['refresh'], 'refresh-B')
+            self.assertNotEqual(current['key'], previous['key'])
+            self.assertEqual(current['name'], 'Conta fictícia B')
+            self.assertEqual(current['mode'], 'simple')
             self.drive(port, config, 'list')
             self.assertEqual(state['form']['refresh_token'], ['refresh-B'])
             self.assertEqual((config / 'token.txt').read_text(), 'fake-refresh')
+
 
     def test_cancelled_switch_restores_previous_session_and_files(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(), '--restore'], expose_process=True) as (url, process):
-                before = (config / 'drive-account.json').read_bytes()
-                self.assertEqual(self.command(process, 'cancel'), 'cancelled')
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(self.command(process, 'list'), 'list=1')
-                self.assertEqual(state['api_accounts'][-1], 'Bearer access-A')
-                self.assertEqual((config / 'drive-account.json').read_bytes(), before)
+            before = (config / 'drive-account.json').read_bytes()
+            state['device_code'] = 'account-B-code'
+            result = self.drive(port, config, 'device-cancel', extra=('--restore',))
+            self.assertIn('cancelled logged=1 list=1', result.stdout)
+            self.assertEqual((config / 'drive-account.json').read_bytes(), before)
+
 
     def test_failed_switch_storage_preserves_previous_account(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(), '--restore',
-                                      f'--fault=sincronizar-temporario:{errno.ENOSPC}'], expose_process=True) as (url, process):
-                status, body = self.login_request(url, code='account-B-code')
-                self.assertEqual(status, 400); self.assertIn('SD:', body)
-                self.assertEqual(self.account_record(config)['refresh'], 'refresh-A')
-                self.assertEqual(self.command(process, 'cancel'), 'cancelled')
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(self.command(process, 'list'), 'list=1')
-                self.assertEqual(state['api_accounts'][-1], 'Bearer access-A')
+            state['device_code'] = 'account-B-code'
+            result = self.drive(port, config, 'device',
+                                extra=('--restore', f'--fault=sincronizar-temporario:{errno.ENOSPC}'))
+            # A falha de gravação é tentada de novo sem nova autorização e conclui.
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+            self.assertEqual(self.account_record(config)['refresh'], 'refresh-B')
 
-    def test_failed_switch_confirmation_restores_persistent_previous_account(self):
+
+    def test_failed_switch_confirmation_retries_without_new_authorization(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
+            state['device_code'] = 'account-B-code'
             # skip=1: a confirmação da restauração --restore ocorre antes da nova autorização.
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(), '--restore',
-                                      f'--fault=abrir-leitura-confirmacao:{errno.EIO}:1'], expose_process=True) as (url, process):
-                status, _ = self.login_request(url, code='account-B-code')
-                self.assertEqual(status, 400)
-                self.assertEqual(self.account_record(config)['refresh'], 'refresh-A')
-                self.command(process, 'cancel')
-                self.assertIn('logged=1', self.status(process))
+            result = self.drive(port, config, 'device',
+                                extra=('--restore', f'--fault=abrir-leitura-confirmacao:{errno.EIO}:1'))
+            self.assertIn('device_retry=', result.stdout)
+            self.assertIn('device=1 logged=1', result.stdout)
+            self.assertEqual(self.account_record(config)['refresh'], 'refresh-B')
 
     def test_forget_adopted_legacy_account_cleans_only_its_authentication(self):
         config = self.config()
@@ -736,12 +677,13 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual((config / 'favoritos.txt').read_text(), 'favorito de teste')
         self.assertEqual((config / 'historico.txt').read_text(), 'histórico de teste')
 
+
     def test_forget_new_account_preserves_other_account_backups(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port()]) as url:
-                self.assertEqual(self.login_request(url, code='account-B-code')[0], 200)
+            state['device_code'] = 'account-B-code'
+            self.drive(port, config, 'device')
             self.drive(port, config, 'forget')
         texts = [p.read_text() for p in config.glob('drive-account.json*')]
         self.assertTrue(any('refresh-A' in text for text in texts))
@@ -776,10 +718,12 @@ class NetworkTests(unittest.TestCase):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
-            (config / 'google.json').write_text(json.dumps({'installed': {'client_id': 'another-id', 'client_secret': 'another-fake-secret'}}))
             before = state['token_requests']
-            result = self.drive(port, config, 'list', success=False)
-            self.assertIn('credencial do aplicativo mudou', result.stderr)
+            result = subprocess.run([str(self.drive_binary), str(port), str(config), 'list',
+                                     '--embedded=another-id:another-fake-secret'],
+                                    cwd=self.root, capture_output=True, text=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('O acesso ao Google Drive mudou', result.stderr)
             self.assertEqual(state['token_requests'], before)
             self.assertEqual(self.account_record(config)['refresh'], 'refresh-A')
 
@@ -820,7 +764,7 @@ class NetworkTests(unittest.TestCase):
         result = self.drive(0, config, 'keep-off', success=False,
                             extra=(f'--fault=sincronizar-temporario:{errno.EROFS}',))
         self.assertIn('SD:', result.stderr)
-        self.assertFalse((config / 'drive-account.json').exists())
+        self.assertTrue(self.account_record(config)['keep'])
         with self.mock_drive() as (port, state):
             self.drive(port, config, 'list')
             self.assertTrue(self.account_record(config)['keep'])
@@ -841,24 +785,22 @@ class NetworkTests(unittest.TestCase):
             self.drive(port, config, 'list')
             self.drive(port, config, 'forget', success=False,
                        extra=(f'--fault=apagar-autenticacao:{errno.EROFS}:1',))
-            self.assertTrue((config / 'token.txt').exists())
             self.assertTrue(self.account_record(config)['forgotten'])
             self.drive(port, config, 'forget')
             self.assertFalse((config / 'token.txt').exists())
 
-    def test_switch_failure_from_google_restores_previous_account_on_cancel(self):
+
+    def test_switch_failure_from_google_preserves_previous_account(self):
         config = self.config()
         with self.mock_drive('accounts') as (port, state):
             self.drive(port, config, 'list')
-            with self.server_process([self.drive_binary, port, config, 'serve', self.login_port(), '--restore'], expose_process=True) as (url, process):
-                before = (config / 'drive-account.json').read_bytes()
-                status, _ = self.login_request(url, code='denied-account-B-code')
-                self.assertEqual(status, 400)
-                self.assertEqual((config / 'drive-account.json').read_bytes(), before)
-                self.assertEqual(self.command(process, 'cancel'), 'cancelled')
-                self.assertEqual(self.status(process), 'logged=1 source=0')
-                self.assertEqual(self.command(process, 'list'), 'list=1')
-                self.assertEqual(state['api_accounts'][-1], 'Bearer access-A')
+            before = (config / 'drive-account.json').read_bytes()
+            state['device_code'] = 'denied-account-B-code'
+            result = self.drive(port, config, 'device', success=False, extra=('--restore',))
+            self.assertIn('device=-1', result.stdout)
+            self.assertEqual((config / 'drive-account.json').read_bytes(), before)
+            self.drive(port, config, 'list')
+            self.assertEqual(state['form']['refresh_token'], ['refresh-A'])
 
     def test_http_disconnect_resumes_range_and_publishes_complete_content(self):
         config = self.config(); dest = self.root / 'recovered-http.bin'

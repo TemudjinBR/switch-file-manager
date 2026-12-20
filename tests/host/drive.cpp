@@ -24,35 +24,90 @@ int main(int argc, char** argv) {
         }
     }
     gd::persist::testFaults(std::move(faults));
+    for (int i = 4; i < argc; ++i) {
+        std::string value = argv[i];
+        if (value.compare(0, 11, "--embedded=") == 0) {
+            value = value.substr(11);
+            auto colon = value.find(':');
+            gd::testEmbeddedId = value.substr(0, colon);
+            gd::testEmbeddedSecret = colon == std::string::npos ? "" : value.substr(colon + 1);
+        }
+        if (value.compare(0, 9, "--picker=") == 0) {
+            value = value.substr(9);
+            auto colon = value.find(':');
+            gd::testPickerId = value.substr(0, colon);
+            gd::testPickerSecret = colon == std::string::npos ? "" : value.substr(colon + 1);
+        }
+    }
+    if (command == "simple-available") {
+        std::cout << "available=" << gd::simpleModeAvailable() << " mode=" << gd::accountMode() << '\n';
+        return 0;
+    }
+    if (command == "legacy-status") {
+        std::cout << "invalidated=" << gd::legacyFullSessionInvalidated()
+                  << " mode=" << gd::accountMode() << " logged=" << gd::isLoggedIn() << '\n';
+        return 0;
+    }
+    if (command == "device" || command == "device-cancel") {
+        for (int i = 4; i < argc; ++i)
+            if (std::string(argv[i]) == "--restore") gd::loadSavedLogin();
+        gd::DeviceLoginInfo info;
+        if (!gd::deviceLoginStart(info)) {
+            std::cerr << gd::lastError();
+            std::cout << "device=0\n";
+            return 1;
+        }
+        std::cout << "user_code=" << info.userCode << " url=" << info.verificationUrl
+                  << " interval=" << info.interval << " expires=" << info.expiresIn << '\n';
+        if (command == "device-cancel") {
+            gd::deviceLoginStop();
+            std::vector<gd::Item> items;
+            bool ok = gd::listFolder("root", items);
+            std::cout << "cancelled logged=" << gd::isLoggedIn() << " list=" << ok << '\n';
+            return ok ? 0 : 1;
+        }
+        int result = 0, retries = 0;
+        for (int i = 0; i < 3000 && result == 0; ++i) {
+            result = gd::deviceLoginPoll();
+            if (result == -1 && gd::lastErrorSource() == gd::ErrorSource::Storage && retries++ < 5) {
+                std::cout << "device_retry=" << gd::lastError() << '\n';
+                result = 0;
+            }
+            if (result == 0) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        std::cout << "device=" << result << " logged=" << gd::isLoggedIn()
+                  << " mode=" << gd::accountMode() << '\n';
+        if (result != 1) std::cerr << gd::lastError();
+        gd::deviceLoginStop();
+        return result == 1 ? 0 : 1;
+    }
     if (command == "logout" || command == "forget" || command == "keep-on" || command == "keep-off") {
         bool ok = command == "logout" ? gd::logout() : command == "forget" ? gd::forgetAccount() : gd::setKeepConnected(command == "keep-on");
         if (!ok) std::cerr << gd::lastError();
         return ok ? 0 : 1;
     }
-    if (command == "serve") {
+    if (command == "picker") {
         if (argc < 5) return 2;
         gd::testLoginPort = std::atoi(argv[4]);
-        for (int i = 4; i < argc; ++i) if (std::string(argv[i]) == "--restore") gd::loadSavedLogin();
+        if (!gd::loadSavedLogin()) { std::cerr << gd::lastError(); return 1; }
         std::string url;
-        if (!gd::loginServerStart(url)) { std::cerr << gd::lastError(); return 1; }
+        if (!gd::pickerServerStart(url)) { std::cerr << gd::lastError(); return 1; }
         std::cout << url << std::endl;
         for (;;) {
             pollfd input{STDIN_FILENO, POLLIN, 0};
             if (poll(&input, 1, 0) > 0) {
                 std::string action;
                 if (!std::getline(std::cin, action) || action == "stop") break;
-                if (action == "status") std::cout << "logged=" << gd::isLoggedIn()
-                    << " source=" << static_cast<int>(gd::lastErrorSource()) << std::endl;
-                if (action == "clear-faults") gd::persist::testFaults({});
-                if (action == "state") std::cout << "state=" << gd::connectionLabel() << " keep=" << gd::keepConnected() << " name=" << gd::accountName() << std::endl;
-                if (action == "cancel") { gd::loginServerStop(); std::cout << "cancelled" << std::endl; }
-                if (action == "switch") { gd::loginServerStop(); bool ok = gd::loginServerStart(url); std::cout << "switch=" << ok << std::endl; }
-                if (action == "list") { std::vector<gd::Item> items; bool ok = gd::listFolder("root", items); std::cout << "list=" << ok << std::endl; }
+                if (action == "cancel") { gd::pickerServerStop(); std::cout << "cancelled" << std::endl; }
             }
-            gd::loginServerPoll();
+            gd::PickerResult granted;
+            int result = gd::pickerServerPoll(granted);
+            if (result != 0)
+                std::cout << "picker=" << result << " added=" << granted.added
+                          << " skipped=" << granted.skipped << std::endl;
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
-        gd::loginServerStop(); return 0;
+        gd::pickerServerStop(); return 0;
     }
     if (!(command == "reconnect" ? gd::reconnectSavedLogin() : gd::loadSavedLogin())) {
         std::cerr << gd::lastError();
@@ -73,6 +128,29 @@ int main(int argc, char** argv) {
         ok = gd::downloadFile(item, argv[4], nullptr);
     } else if (command == "upload" && argc >= 5) {
         ok = gd::uploadFile(argv[4], "root", "upload.bin", nullptr);
+    } else if (command == "app-folder") {
+        std::string folder;
+        ok = gd::ensureAppFolder(folder);
+        std::cout << "folder=" << folder << " mode=" << gd::accountMode() << '\n';
+        if (ok) {
+            std::vector<gd::Item> items;
+            ok = gd::listFolder(folder, items);
+            for (const auto &item : items)
+                std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+        }
+    } else if (command == "picked") {
+        ok = true;
+        for (const auto& item : gd::pickedItems())
+            std::cout << item.id << '|' << item.name << '|' << item.size << '\n';
+    } else if (command == "remove-picked" && argc >= 5) {
+        ok = gd::removePickedItem(argv[4]);
+    } else if (command == "download-picked" && argc >= 7) {
+        gd::Item item; item.id = argv[5]; item.size = std::strtoull(argv[6], nullptr, 10);
+        ok = gd::downloadFile(item, argv[4], nullptr);
+    } else if (command == "upload-app" && argc >= 5) {
+        std::string folder;
+        ok = gd::ensureAppFolder(folder) && gd::uploadFile(argv[4], folder, "upload.bin", nullptr);
+        std::cout << "folder=" << folder << '\n';
     }
     if (!ok) {
         std::cerr << gd::lastError();

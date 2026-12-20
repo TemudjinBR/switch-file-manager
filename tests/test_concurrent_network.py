@@ -39,6 +39,7 @@ class ConcurrentNetworkTests(unittest.TestCase):
         config = self.root/'legacy'; config.mkdir()
         (config/'google.json').write_text(json.dumps({'installed': {'client_id':'fictional-id','client_secret':'fictional-secret'}}))
         (config/'token.txt').write_text('fictional-refresh')
+        (config/'drive-account.json').write_text(json.dumps({'schema':1,'key':'fixture-key','client':'fictional-id','refresh':'fictional-refresh','legacy':'fictional-refresh','name':'Conta fictícia','permission':'permission-fixture','mode':'simple','folder':'app-folder','keep':True,'enabled':True,'forgotten':False}))
         self.entered = threading.Event(); self.release = threading.Event(); self.mode = 'none'
         self.data = bytes(range(251)) * 8500  # >2 MiB; upload passa por mais de um PUT.
         self.upload = bytearray(); self.ranges = []

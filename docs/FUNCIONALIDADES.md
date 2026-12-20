@@ -1,5 +1,19 @@
 # Inventário completo de funcionalidades
 
+## Atualização 0.11.0 — Google Drive só em Acesso simplificado
+
+Na 0.11.0 o Google Drive funciona **somente pelo Acesso simplificado**
+(`drive.file` + Google Picker, credencial do projeto embutida): pasta
+própria do aplicativo para envios e arquivos escolhidos no Picker para
+baixar, sem projeto/credencial do usuário e sem navegar o Drive
+inteiro. O antigo acesso completo foi removido: a sessão antiga é
+invalidada, o aplicativo pede novo login simplificado e nenhum arquivo
+é apagado na migração (Drive nem microSD). **R3 alterna o painel ativo
+entre Google Drive e cartão SD.** Avisos técnicos do índice persistente
+de tamanhos ficam só no log. As seções abaixo preservam o histórico das
+versões 0.10.x; onde elas divergirem desta nota, vale esta nota para a
+0.11.0. Detalhes em [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
+
 ## Referência corrente — 0.10.19 experimental
 
 Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
@@ -21,7 +35,7 @@ O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `973
 ## Como ler os estados
 
 - **Implementado:** existe no código com acionamento correspondente. Não significa estabilidade comprovada no console.
-- **Experimental:** existe, mas possui falhas/limitações ou validação insuficiente; o Drive inteiro deve ser apresentado assim.
+- **Experimental:** existe, mas possui falhas/limitações ou validação insuficiente; o Google Drive deve ser apresentado assim.
 - **Planejado:** ainda indisponível. Fica no roadmap, sem ser contado no catálogo implementado.
 - **Validação:** host automatizado, compilação devkitPro, teste físico e pendência física são estados separados. Testes da biblioteca não cobrem automaticamente toda a UI.
 
@@ -34,7 +48,7 @@ O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `973
 | Seleção múltipla — implementado | `toggleMark`, `selectionMenu`, `Pane::marks`. Marcar todos visíveis, arquivos, pastas, inverter e limpar. As marcações de tipos são aditivas e respeitam o filtro; reload limpa as marcações. |
 | Organização/localização — implementado | `Pane::sortItems`, `applyFilter`, `sortMenu`, `favMenu`, `favoritesList`, `historyList`, `historyAdd`. Nome/tamanho/data/tipo, inversão, filtro local, atualização, favoritos e até 15 caminhos recentes salvos. Estado de ordenação/filtro é de sessão. |
 | Fila — implementado | `QueuedTransfer`, `enqueueTransfer`, `runTransferQueue`, `transferQueueMenu`, `QUEUE_LIMIT`. Até 20 tarefas, somente SD, copiar/mover, listar/executar/limpar e progresso. Em memória, sem persistência e sem transação de toda a tarefa. |
-| Google Drive — experimental | [gdrive.cpp](../src/cloud/gdrive.cpp): `loadCreds`, `tokenRequest`, `refreshToken`, `loginServerStart/Poll/Stop`, `listFolder`, `downloadFile`, `uploadFile`, `createFolder`, `renameItem`, `trashItem`, `logout`; main: `ensureDriveLogin`, `driveLoad`, `scanDriveTree`, `dlTree`, `ulTree`, `toggleDrive`, `cloudMenu`, `logoutAll`. Conta individual, OAuth manual, navegação/paginação, árvores SD↔Drive, pastas/nomes/lixeira, renovação e desconexão. Falha física relatada na 0.10.8; a 0.10.10 mantém a correção candidata e amplia os diagnósticos, ainda sem aprovação no hardware. Persistência isolada em [credential_store.cpp](../src/cloud/credential_store.cpp). |
+| Google Drive — experimental | [gdrive.cpp](../src/cloud/gdrive.cpp): `loadCreds`, `tokenRequest`, `refreshToken`, `loginServerStart/Poll/Stop`, `listFolder`, `downloadFile`, `uploadFile`, `createFolder`, `renameItem`, `trashItem`, `logout`; main: `ensureDriveLogin`, `driveLoad`, `scanDriveTree`, `dlTree`, `ulTree`, `toggleDrive`, `cloudMenu`, `logoutAll`. Na 0.11.0, só Acesso simplificado (`drive.file` + Google Picker, credencial do projeto embutida): pasta do aplicativo e arquivos escolhidos, baixar/enviar, renomear, lixeira, renovação e desconexão; sessão antiga do acesso completo removido é invalidada com novo login simplificado, sem apagar arquivos. Falha física relatada na 0.10.8; a 0.10.10 mantém a correção candidata e amplia os diagnósticos, ainda sem aprovação no hardware. Persistência isolada em [credential_store.cpp](../src/cloud/credential_store.cpp). |
 | FTP — implementado | [wifi_transfer.cpp](../src/network/wifi_transfer.cpp): `start`, `serve`, `session`, transferências e contadores; main: `wifiMenu`, `modal`, `drawMain`. Porta 2121, quatro clientes no código, leitura/escrita anônima, ativo/passivo, REST de download, eventos e refresh local. |
 | ZIP — implementado | [zipx.cpp](../src/archives/zipx.cpp): `inspect`, `compress`, `extract`; main: `extractSelectedZips`, `showZipInfo`, `doCompressZip`, `doExtractZip`. Seleção local, modos rápido/sem compressão, destino atual/oposto, estatísticas, senha detectada/itens ignorados, CRC e cancelamento. |
 | Armazenamento/propriedades — implementado | `refreshSpace`, `propsText`, `doProperties`, `calcTree`, `doSpaceAnalyzer` em main. Total/livre/utilização SD, propriedades individuais e agregadas, arquivos/pastas, data quando disponível, até nove maiores itens imediatos. Totais podem ser incompletos; profundidade limitada no cálculo de propriedades. |
@@ -46,13 +60,13 @@ As funções da aplicação mencionadas estão em [src/app/main.cpp](../src/app/
 
 ## Menu global e contextual — 0.10.15
 
-**+** abre sempre Arquivos e pastas → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** confirma saída segura. [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
+**+** abre sempre Painel atual → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** abre Conexões (Drive e FTP; sair fica no +). [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
 
-Com um item local: Copiar → Mover → Selecionar tudo → Excluir → Renomear → Compactar em ZIP ou Extrair ZIP. Com vários: Desmarcar tudo e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Seleção avançada e propriedades permanecem em ZL+Y e ZL+X.
+Menu X único: ações do item/seleção seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo). Com um item local: Copiar → Mover → Renomear → Compactar em ZIP ou Extrair ZIP → Propriedades → Excluir (por último). Com vários: Desmarcar tudo antes de Excluir e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Opções de seleção e propriedades permanecem em ZL+Y e ZL+X.
 
-Sistema mantém Atualizações e Versão e diagnósticos. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
+Sistema mantém Atualizações, Versão e diagnósticos e Migração e logs. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
 
-A alternância de armazenamento está em Arquivos e pastas e na conta Drive. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
+A alternância de armazenamento está em Painel atual e na conta Drive; na 0.11.0, **R3 alterna o painel ativo entre Google Drive e cartão SD**. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
 
 ## Mapa histórico dos menus anteriores à reorganização
 
@@ -93,7 +107,6 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 - Inverter a ordem.
 - Buscar por nome...
 - Limpar a busca.
-- Atualizar as listas.
 
 ### Fila de transferências
 
@@ -128,7 +141,12 @@ Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e I
 
 ### Google Drive e conta
 
-- Entrar com Google: autorização no navegador Android, com PKCE S256/state, sem senha no aplicativo.
+- Acesso simplificado (só pasta do app + arquivos escolhidos): código de dispositivo confirmado no celular, escopo `drive.file`, pasta "Switch File Manager" criada pelo aplicativo para envios; sem projeto no Google Cloud para o usuário.
+- Liberar novos arquivos (Drive conectado): página local abre o Google Picker oficial no celular (`trigger_onepick`, múltiplos); arquivos escolhidos são concedidos um a um, guardados só como ids/metadados no cartão, aparecem junto da pasta do app e baixam com o token do cliente Picker.
+- Remover da lista de adicionados: tira o arquivo só da lista local; não apaga nem revoga no Drive.
+- Migração do acesso completo removido: sessão antiga invalidada, novo login pelo Acesso simplificado, nenhum arquivo apagado no Drive nem no microSD.
+- R3: alterna o painel ativo entre Google Drive e cartão SD.
+- Avisos técnicos do índice persistente de tamanhos: ficam só no log, sem avisos na tela.
 - Reconectar conta salva: usa refresh token local, inclusive após desconectar ou desativar restauração automática.
 - Manter conectado: ativado/desativado, persistido; controla restauração na próxima abertura.
 - Abrir o Google Drive neste painel **ou** Voltar este painel ao cartão SD, conforme estado.

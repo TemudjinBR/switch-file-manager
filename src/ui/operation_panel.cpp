@@ -29,8 +29,11 @@ OperationPanel::OperationPanel(std::string heading, const std::string &primary, 
         }
         return width;
     };
-    width_ = std::clamp(std::max({widest(fL, title) + 96, widest(fM, primary) + 64, widest(fS, detail) + 64}),
-                        680, 820);
+    (void)widest;
+    // Largura fixa: o cartão não muda de tamanho entre estados
+    // (gerando código -> código -> progresso -> erro), sem salto/oscilação.
+    width_ = 880;
+    static_assert(880 <= MODAL_MAX_W, "painel de operação dentro da margem");
     auto measure = [](const std::string &s) { return textWidth(fM, s); };
     titleLines_ = wrapMeasured(title, width_ - 96, [](const std::string &s) { return textWidth(fL, s); });
     const bool longTitle = titleLines_.size() > 2;
@@ -58,20 +61,27 @@ PanelLayout OperationPanel::layout() const {
     out.titleY = 28;
     out.bodyY = out.titleY + int(titleLines_.size()) * 40 + 14;
     int cursor = out.bodyY;
-    for (size_t i = 0; i < pages[page].size(); ++i) {
-        if (i && secondary(i) && !secondary(i - 1))
-            cursor += 8;
-        cursor += secondary(i) ? 28 : 34;
+    // Reserva a maior página: trocar de página/estado não muda a altura.
+    int bodyH = 0;
+    for (size_t p = 0; p < pages.size(); ++p) {
+        int h = 0;
+        for (size_t i = 0; i < pages[p].size(); ++i) {
+            const bool sec = p * pageRows + i >= primaryRows_;
+            const bool prevSec = i && (p * pageRows + i - 1 >= primaryRows_);
+            if (i && sec && !prevSec)
+                h += 8;
+            h += sec ? 28 : 34;
+        }
+        bodyH = std::max(bodyH, h);
     }
+    cursor += bodyH;
     out.indicatorY = cursor + 16;
-    cursor = out.indicatorY + (total ? 42 : 18);
-    const bool footer = cancellable || download || pages.size() > 1;
+    // Altura estável: indicador, rodapé e atalho sempre reservados, mesmo
+    // quando não desenhados neste estado; mínimo igual ao modal de login.
+    cursor = out.indicatorY + 42;
     out.footerY = cursor + 16;
-    if (footer)
-        cursor = out.footerY + 44;
-    if (quick && (download || total))
-        cursor += 28;
-    const int height = cursor + 24;
+    cursor = out.footerY + 44 + 28;
+    const int height = std::clamp(cursor + 24, 520, H - 80);
     out.card = {(W - width_) / 2, (H - height) / 2, width_, height};
     out.titleY += out.card.y;
     out.bodyY += out.card.y;
@@ -107,7 +117,7 @@ void OperationPanel::draw(uint64_t frame) const {
         fillRound(r.x + 32, box.indicatorY, r.w - 64, 8, 4, C_PAN2);
         if (ratio > 0)
             fillRound(r.x + 32, box.indicatorY, std::max(8, int((r.w - 64) * ratio)), 8, 4, C_GRN);
-        drawText(fS, std::to_string(int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
+        drawText(fS, std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
                  1);
     } else if (active) {
         for (unsigned i = 0; i < 4; ++i)

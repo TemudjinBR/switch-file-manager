@@ -171,10 +171,23 @@ def publish(api, sha, channel, pr_number=None, comment_id=None):
             "Commit homologado não alcançável na main",
         )
     else:
-        branch = api.call("branches/codex%2Freorganizacao-estabilizacao")
+        # O workflow precisa informar explicitamente a branch de origem.
+        # Nunca escolher automaticamente uma branch historica ou a main.
+        ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+        ref_name = os.environ.get("GITHUB_REF_NAME", "")
         require(
-            branch["commit"]["sha"] == sha,
-            "Experimental precisa corresponder à branch de trabalho atual",
+            ref_type == "branch"
+            and ref_name.startswith("codex/")
+            and re.fullmatch(r"[A-Za-z0-9._/-]+", ref_name) is not None
+            and ".." not in ref_name
+            and "//" not in ref_name,
+            "Experimental exige branch codex/ explicita e valida",
+        )
+        from urllib.parse import quote
+        branch = api.call("branches/" + quote(ref_name, safe=""))
+        require(
+            branch is not None and branch.get("commit", {}).get("sha") == sha,
+            "Experimental precisa corresponder ao SHA da branch selecionada",
         )
     tag = "v" + version
     # Numeração inédita. Nunca mover tag ou usar --clobber.

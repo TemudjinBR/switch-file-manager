@@ -1,0 +1,57 @@
+MISSÃO 50 — ORIGEM ÚNICA DE RELEASES (PREPARAÇÃO SEM PUBLICAÇÃO)
+SWITCH FILE MANAGER 0.10.21 — EXPERIMENTAL
+Data de referência: 12/11/2026 (Brasília)
+Modelo Sol recomendado: MÉDIO. Consumo estimado: MODERADO.
+Estado: ALTERAÇÃO ISOLADA EM BRANCH; NÃO É LIBERAÇÃO.
+
+OBJETIVO
+Eliminar as duas referências literais dispersas ao repositório de download
+do atualizador no código C++ e centralizar a origem em um cabeçalho único,
+para reduzir divergências futuras na separação entre código-fonte privado
+e distribuição de binários. O destino efetivo permanece INALTERADO.
+
+IMPLEMENTAÇÃO
+1. src/updates/release_origin.h
+   - Centraliza a URL da API e o prefixo exato de downloads do GitHub.
+   - Mantém TemudjinBR/switch-file-manager como origem atual.
+2. src/updates/update_service.cpp
+   - Consulta a API por meio de kGithubReleasesApi.
+   - Nenhuma mudança no canal estável/experimental nem em HTTP/autorização.
+3. src/updates/update_core.cpp
+   - Confere URLs dos dois NROs pelo mesmo kGithubDownloadsBase.
+   - Preserva comparação estrita, verificação de hashes e manifesto.
+4. tests/test_release_origin_consistency.py
+   - Testa consistência da origem, ausência de duplicação, verificação
+     exata de URLs e workflows de publicação deliberadamente bloqueados.
+
+RESTRIÇÕES
+- Não altera main, PRs #1–#22, histórico, tags, Releases ou assets.
+- Não cria repositório público, não altera visibilidade do código-fonte.
+- Não ativa publicação, downloads de NRO nem atualizações automáticas.
+- Não edita .github/workflows; contents: read e bloqueios permanecem.
+- Não muda arquivos no Switch Lite; testes físicos 6/19 continuam suspensos.
+- A única Release existente na verificação anterior é v0.10.7.
+
+VALIDAÇÃO
+[ ] PR em DRAFT com diff apenas nos arquivos desta missão.
+[ ] CI security, tests e build: success.
+[ ] Garantir que o pacote 0.10.21 permaneça experimental e sem upload.
+[ ] Confirmar SHA do PR e ausência de conflito com a main.
+
+PENDÊNCIAS EXTERNAS QUE ESTA MISSÃO NÃO RESOLVE
+P0: Proteção clássica da main exigida pelo gate está ausente. Conforme
+documentação oficial do GitHub, para repositórios privados a proteção
+exige plano elegível (GitHub Pro, Team ou Enterprise); não presumir
+suporte do GitHub Free ou contornar o gate.
+P0: Falta autorização específica de merge e de qualquer Release.
+P1: Estudar hospedagem pública SOMENTE dos binários, em repositório
+separado, sem expor o código. Não criar nem publicar esse repositório
+sem autorização inequívoca de publicação.
+P1: Atualizar em uma futura candidata o destino da API, os URLs
+estritos do manifesto e os produtores de pacote de modo atômico;
+realizar testes integrados antes de ativar qualquer distribuição.
+P1: Concluir homologação física real e rastreabilidade histórica (#14).
+
+CONCLUSÃO
+Este PR prepara um ponto único de configuração, sem resolver nem
+declarar resolvida a distribuição pública. Nenhum merge automático.

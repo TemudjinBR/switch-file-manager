@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <vector>
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 #include "stb_truetype.h"
@@ -193,6 +194,42 @@ void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int al
         }
         pen += g.adv;
     }
+}
+
+int drawWrapped(const Fnt& f, const std::string& s, int x, int y, int maxW, int lineH, Col c, int align) {
+    // Quebra por palavras medindo a fonte real; palavra maior que a largura
+    // é partida por caractere (UTF-8) para nunca sair da caixa.
+    std::vector<std::string> lines;
+    std::string line;
+    auto flush = [&] { lines.push_back(line); line.clear(); };
+    for (size_t at = 0; at <= s.size();) {
+        size_t end = s.find_first_of(" \n", at);
+        if (end == std::string::npos) end = s.size();
+        std::string word = s.substr(at, end - at);
+        while (!word.empty() && textWidth(f, word) > maxW) {
+            size_t cut = word.size();
+            while (cut > 1 && textWidth(f, word.substr(0, cut)) > maxW) {
+                --cut;
+                while (cut > 1 && ((unsigned char)word[cut] & 0xC0) == 0x80) --cut;
+            }
+            if (!line.empty()) flush();
+            lines.push_back(word.substr(0, cut));
+            word.erase(0, cut);
+        }
+        if (!word.empty()) {
+            if (!line.empty() && textWidth(f, line + " " + word) > maxW) flush();
+            if (!line.empty()) line += " ";
+            line += word;
+        }
+        if (end >= s.size()) break;
+        if (s[end] == '\n') flush();
+        at = end + 1;
+    }
+    if (!line.empty() || lines.empty()) flush();
+    for (size_t i = 0; i < lines.size(); ++i)
+        drawText(f, lines[i], align == 2 ? x + maxW / 2 : align == 1 ? x + maxW : x,
+                 y + int(i) * lineH, c, maxW, align);
+    return int(lines.size());
 }
 
 #ifndef HOST_TEST

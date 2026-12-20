@@ -16,16 +16,15 @@ struct Context {
 inline std::vector<Command> contextualCommands(const Context& context) {
     if ((!context.focused && context.marked == 0) || context.selected == 0)
         return {}; // sem alvo; não abrir menu global
-    std::vector<Command> commands = {
-        Command::Copy,
-        context.marked > 1 ? Command::ClearAll : Command::SelectAll,
-        Command::Delete
-    };
-    if (!context.cloud) commands.insert(commands.begin()+1, Command::Move);
+    // Ordem por frequência de uso; Excluir (destrutivo) sempre por último.
+    std::vector<Command> commands = {Command::Copy};
+    if (!context.cloud) commands.push_back(Command::Move);
     if (context.selected == 1)
         commands.push_back(Command::Rename);
     if (!context.cloud)
         commands.push_back(context.allZip ? Command::ExtractZip : Command::CompressZip);
+    commands.push_back(context.marked > 1 ? Command::ClearAll : Command::SelectAll);
+    commands.push_back(Command::Delete);
     return commands;
 }
 } // namespace sfm::ui::actions

@@ -29,6 +29,7 @@ static void control(const std::string& command) {
 int main(int argc, char** argv) {
     if (argc != 4) return 2;
     gd::testPort = std::atoi(argv[1]); gd::testDir = argv[2];
+    gd::testEmbeddedId = "fictional-id"; gd::testEmbeddedSecret = "fictional-secret";
     std::string error;
     bool first = std::string(argv[3]) == "ftp-first";
     if (first && !wifi::start(error)) return 3;

@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
                              "Carregando informações do Google Drive...");
         assert(panel.pages.size() == 1);
         const auto before = panel.layout();
-        assert(before.card.w >= 680 && before.card.w <= 820 && before.card.h < 300);
+        assert(before.card.w == 880 && before.card.h == 520); // estável entre estados
         assert(before.card.x * 2 + before.card.w == W);
         assert(std::abs(before.card.y * 2 + before.card.h - H) <= 1);
         clearPreviewText();
@@ -93,6 +93,8 @@ int main(int argc, char **argv) {
         }
         panel.cancellable = true;
         const auto box = panel.layout();
+        assert(box.card.w == before.card.w && box.card.h == before.card.h &&
+               box.card.x == before.card.x && box.card.y == before.card.y);
         clearPreviewText();
         panel.draw();
         geometry();

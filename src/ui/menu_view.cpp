@@ -9,12 +9,11 @@ void drawFooter() {
     drawText(fM, "?", 35, 607, C_TXT);
     drawText(fM, "Ajuda e atalhos", 64, 607, C_TXT);
     for (unsigned i = 0; i < navigation::footer.size(); ++i) {
-        int bx = 22 + int(i) * 178;
-        fillRound(bx, 646, 168, 58, 12, C_PANEL);
+        int bx = 22 + int(i) * 206;
+        fillRound(bx, 646, 196, 58, 12, C_PANEL);
         fillRound(bx + 8, 655, 44, 39, 9, C_PAN2);
-        const bool shoulder = std::string(navigation::footer[i].key) == "L/R";
-        drawText(shoulder ? fS : fM, navigation::footer[i].key, bx + 30, shoulder ? 663 : 660, C_ACC, 40, 2);
-        drawText(fM, navigation::footer[i].label, bx + 58, 660, C_TXT, 102);
+        drawText(fM, navigation::footer[i].key, bx + 30, 660, C_ACC, 40, 2);
+        drawText(fM, navigation::footer[i].label, bx + 58, 660, C_TXT, 130);
     }
 }
 } // namespace sfm::ui

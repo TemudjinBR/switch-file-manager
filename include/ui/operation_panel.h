@@ -30,6 +30,7 @@ class OperationPanel {
     size_t page = 0;
     bool cancellable = false, download = false, paused = false, quick = false, active = true;
     uint64_t done = 0, total = 0;
+    int percentOverride = -1;
     OperationPanel(std::string title, const std::string &primary, const std::string &secondary = "");
     void turn(int delta);
     PanelLayout layout() const;

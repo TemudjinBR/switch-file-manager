@@ -4,6 +4,7 @@
 #include "security/paths.h"
 #include "sfm_diag.h"
 #include "zipx.h"
+#include "archives/rar_staging.h"
 #include <iostream>
 #include <fstream>
 #include <thread>
@@ -15,10 +16,30 @@ struct LocalCancel : sfm::storage::Progress {
     bool cancelled() const override { return stop; }
     void update(const std::string&, uint64_t bytes, bool) override { if (bytes) stop = true; }
 };
+struct ForeignDuringCopy : sfm::storage::Progress {
+    std::string dest;
+    bool stop = false;
+    bool cancelled() const override { return stop; }
+    void update(const std::string&, uint64_t bytes, bool) override {
+        if (bytes && !stop) {
+            // Outro produtor (FTP) publica dentro do destino durante a cópia.
+            std::ofstream(dest + "/do-ftp.txt", std::ios::binary) << "conteudo-ftp";
+            stop = true;
+        }
+    }
+};
 struct Cancel : zx::Progress {
     bool tick(uint64_t, const char*) override { return false; }
 };
 
+struct ReplaceDuringCancel : zx::Progress {
+    std::string target;
+    bool tick(uint64_t, const char*) override {
+        if (std::rename(target.c_str(), (target + ".detached").c_str()) != 0) return false;
+        std::ofstream(target, std::ios::binary) << "pessoal-substituto";
+        return false;
+    }
+};
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     std::string command = argv[1];
@@ -46,6 +67,20 @@ int main(int argc, char** argv) {
             sfm::storage::copyTree(argv[2], argv[3], command == "cancel-copy" ? &cancel : nullptr, error);
         if (!ok) std::cerr << error;
         return ok ? 0 : 1;
+    }
+    if (command == "foreign-copy" && argc == 4) {
+        std::string error; ForeignDuringCopy progress; progress.dest = argv[3];
+        bool ok = sfm::storage::copyTree(argv[2], argv[3], &progress, error);
+        if (!ok) std::cerr << error;
+        return ok ? 0 : 1;
+    }
+    if (command == "rar-stage" && argc == 3) {
+        auto tick = []() -> uint64_t { static uint64_t t = 0; return ++t * 500; };
+        sfm::restore::Stage stage(argv[2], 1, tick, nullptr, nullptr);
+        if (!stage.ready() || !stage.begin("a.txt", 1, false) || !stage.write("A", 1))
+            return 1;
+        if (!stage.end()) return 3; // falha de flush/fsync/close: não publica
+        return stage.commit("Saida") == sfm::restore::Result::Ok ? 0 : 1;
     }
     if (command == "remove" && argc == 3) {
         std::string error;
@@ -75,6 +110,15 @@ int main(int argc, char** argv) {
         zx::Info info;
         if (!zx::inspect(argv[2], info)) { std::cerr << zx::lastError(); return 1; }
         std::cout << info.files << ' ' << info.dirs << ' ' << info.totalBytes << '\n'; return 0;
+    }
+    if ((command == "swap-extract" || command == "swap-compress" || command == "cancel-compress") && argc == 4) {
+        ReplaceDuringCancel replace; Cancel cancel;
+        replace.target = command == "swap-extract" ? std::string(argv[3]) + "/large.bin" : argv[3];
+        int skipped = 0;
+        bool ok = command == "swap-extract" ? zx::extract(argv[2], argv[3], &replace, skipped) :
+            zx::compress({argv[2]}, argv[3], 6, command == "cancel-compress" ? static_cast<zx::Progress*>(&cancel) : &replace);
+        if (!ok) std::cerr << zx::lastError();
+        return ok ? 0 : 1;
     }
     if ((command == "extract" || command == "cancel-extract") && argc == 4) {
         int skipped = 0; Cancel cancel;

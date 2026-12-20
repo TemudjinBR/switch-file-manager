@@ -1,0 +1,41 @@
+SWITCH FILE MANAGER — HOMOLOGAÇÃO FÍSICA MACRO 56
+Estado inicial: NÃO EXECUTADO NO CONSOLE. Sem autorização de Release/merge.
+Versão: 0.10.21 experimental. Identifique o build exato antes de testar.
+SHA do build: ____________________  Atmosphère: __________  SD FAT32/exFAT: ______
+Modelo: Nintendo Switch Lite. Modo applet/memória completa: ___________________
+
+Preencher cada cenário: [ ] Funcionou [ ] Não funcionou
+Comentário: ________________________________________________________________
+Imagem de erro (nome/caminho): _______________________________________________
+
+M56-A. Inicialização: ícone oficial, migração sem bloqueio ou confirmação indevida;
+   dois painéis, versão/build e navegação legíveis.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+M56-B. Drive com sessão existente: abrir, navegar e voltar com B até a raiz;
+   sair e voltar, sem solicitar credenciais novamente indevidamente.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+M56-C. ZIP de dados FICTÍCIOS: compactar pasta com subpasta vazia e arquivo;
+   extrair para nome novo; comparar conteúdo/tamanho e abrir o resultado.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+M56-D. Extração interrompida/cancelada de ZIP FICTÍCIO: não mostrar conclusão falsa;
+   arquivos concluídos preservados; pasta parcial identificada; arquivo origem intacto.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+M56-E. Arquivo ZIP fictício corrompido: exibir erro, não sucesso; preservar o ZIP origem
+   e arquivos alheios. Usar exclusivamente cópias descartáveis, nunca dados pessoais.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+M56-F. Cópia local fictícia, seleção e fila: progresso/retorno aos painéis sem regressão;
+   canais de atualização continuam sem instalação automática.
+   [ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+
+Os números deste roteiro NÃO reativam os antigos testes físicos #6 (tamanho) e
+#19 (FTP), que permanecem SUSPENSOS. Não é solicitada sua execução.
+Não use dados pessoais, tokens ou credenciais em imagens/relatórios.
+Nenhum resultado acima está previamente marcado como aprovado.
+
+M56-G. Cancelamento com parcial: nenhum arquivo alheio é removido. Em fsdev sem
+identidade útil, o parcial pode ser preservado com aviso; não tratar como ZIP completo.
+[ ] Funcionou [ ] Não funcionou Comentário/imagem: __________________________
+
+Validar exclusivamente com dados fictícios; não substituir arquivos pessoais para
+forçar concorrência. A corrida é coberta no host por callbacks, não deve ser provocada
+no SD do proprietário. Testes antigos #6/#19 permanecem suspensos.

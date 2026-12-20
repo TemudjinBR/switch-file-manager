@@ -1,0 +1,40 @@
+SWITCH FILE MANAGER — HOMOLOGAÇÃO DIRIGIDA MACRO 57
+Teste físico 6: AGUARDANDO NOVA HOMOLOGAÇÃO após correção de ordenação.
+Teste físico 19/FTP: APROVADO pelo proprietário no build v0.10.21-7b87862c2817.
+Não repetir FTP desnecessariamente; a aprovação anterior não é teste físico do novo build.
+ZIP Macro55/56 continua pendente, sem alteração de status por esta missão.
+
+Antes do reteste: conferir build NOVO e caminho no menu Sobre/diagnósticos.
+Build: __________________  NRO: ____________________________________________
+Switch Lite; modo applet/memória completa: __________  SD FAT32/exFAT: _______
+Somente cópias/dados fictícios. Não apagar configs, tokens ou arquivos pessoais.
+
+6-A. Pasta contendo somente arquivos com nomes/tamanhos/datas/extensões diferentes.
+Nome, Tamanho, Data, Tipo; Inverter a ordem em cada um.
+[ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+
+6-B. Pasta contendo somente subpastas, incluindo nomes com espaços e pontos.
+Nome e Inverter: A–Z / Z–A. Tamanho e Tipo: subpastas por nome no sentido indicado,
+sem somar conteúdo nem interpretar um ponto como extensão de arquivo.
+Data: se disponível, cronológica; sem data, nome no sentido indicado e aviso no menu.
+O stat de diretórios pode retornar data zero no libnx. Não inventar datas/totais.
+[ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+
+6-C. Pasta com arquivos e subpastas misturados; repetir quatro critérios e inversão.
+Subpastas continuam primeiro; cada grupo se ordena separadamente. Rolar até os
+arquivos se as subpastas ocuparem a primeira página. Desconhecidos ficam no fim
+do seu grupo, sem misturar pastas e arquivos.
+[ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+
+6-D. Com mais itens que uma tela: ordenar/inverter com foco e marcações existentes;
+o foco deve continuar no mesmo item e permanecer visível. Buscar, limpar a busca,
+atualizar, entrar numa subpasta e voltar com B: critério/sentido devem persistir
+durante a sessão; o painel inativo não deve trocar de ordem por essa ação.
+Reload mantém seu contrato anterior de limpar marcações; ordenar não as apaga.
+[ ] Funcionou [ ] Não funcionou  Comentário/imagem: _________________________
+
+Se Nome falhar no console, registrar opção/sentido, caminho do NRO/build, primeira
+e última linhas antes/depois e texto de diagnóstico, sem expor caminhos pessoais.
+A falha generalizada de Nome não foi reproduzida no host; não presumir sua causa.
+Não solicitar códigos OAuth, tokens ou credenciais. Não publicar imagens com segredos.
+Distribuição do novo kit exige autorização específica; este roteiro não a autoriza.

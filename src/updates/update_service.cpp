@@ -1,4 +1,6 @@
 #include "updates/update_service.h"
+#include "updates/release_identity.h"
+#include "release_origin.h"
 #include "cloud/credential_store.h"
 #include "network/socket_runtime.h"
 #include "sfm_diag.h"
@@ -40,7 +42,7 @@ std::string checkSummary(const Snapshot &s, bool fresh) {
     if (s.outcome == Outcome::Failed)
         return "Não foi possível concluir a consulta. Veja os detalhes ou tente novamente.";
     if (s.outcome == Outcome::Cached)
-        return s.checkedAt ? "Dados da consulta anterior em cache; nova consulta adiada pelo intervalo."
+        return s.checkedAt ? "Dados da consulta anterior; nova consulta adiada pelo intervalo."
                            : "Consulta não executada: aguarde o intervalo mínimo entre verificações.";
     if (!fresh) {
         if (s.checkedAt)
@@ -149,7 +151,7 @@ bool Service::check(bool startup, std::string &error) {
         current.nextCheck = deadline;
         if (deadline && (now < preferences.lastCheck || now < deadline)) {
             error = "Aguarde o intervalo/limite de consulta (manual: 15 min; abertura: 24 h)";
-            current.state = preferences.retryAfter > now ? "Limite da API; consulta não iniciada"
+            current.state = preferences.retryAfter > now ? "Muitas consultas seguidas; aguarde um pouco"
                                                          : "Intervalo mínimo; consulta não iniciada";
             current.error = error;
             current.outcome = Outcome::Cached;
@@ -278,7 +280,7 @@ void Service::work(bool download) {
     };
     if (!download) {
         std::string text;
-        std::string api = "https://api.github.com/repos/TemudjinBR/switch-file-manager/releases" +
+        std::string api = std::string(kGithubReleasesApi) +
                           (p.channel == "stable" ? std::string("/latest") : std::string("?per_page=10"));
         if (read(api, 256 * 1024, text)) {
             Json releases;
@@ -323,7 +325,7 @@ void Service::work(bool download) {
                     } else if (read(manifestUrl, 32768, text) &&
                                parseManifest(text, p.channel, result.available, error) &&
                                result.available.tag == tag &&
-                               chosen.str("target_commitish") == result.available.commit) {
+                               legacyReleaseIdentityMatches(result.available.commit, chosen.str("target_commitish"))) {
                         bool app = false, helper = false;
                         for (const auto &asset : chosen.get("assets").array) {
                             if (asset.str("browser_download_url") == result.available.app.url &&
@@ -362,7 +364,8 @@ void Service::work(bool download) {
                 int fd =
                     open((transaction.directory + "/" + name).c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
                 if (fd < 0) {
-                    error = "Criar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "criar-parcial", errno, "");
+                    error = "Não foi possível criar o arquivo temporário no cartão.";
                     return false;
                 }
                 Response response;
@@ -375,7 +378,8 @@ void Service::work(bool download) {
                             if (count < 0 && errno == EINTR)
                                 continue;
                             if (count <= 0) {
-                                error = "Gravar SD errno=" + std::to_string(errno);
+                                sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "gravar-parcial", errno, "");
+                                error = "Não foi possível gravar no cartão.";
                                 return false;
                             }
                             off += size_t(count);
@@ -387,11 +391,13 @@ void Service::work(bool download) {
                     cancelled, response, error);
                 if (fsync(fd) != 0) {
                     stored = false;
-                    error = "Sincronizar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "sincronizar-parcial", errno, "");
+                    error = "Não foi possível concluir a gravação no cartão.";
                 }
                 if (close(fd) != 0) {
                     stored = false;
-                    error = "Fechar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "fechar-parcial", errno, "");
+                    error = "Não foi possível fechar o arquivo no cartão.";
                 }
                 return stored;
             };
@@ -424,7 +430,7 @@ void Service::work(bool download) {
             if (!download)
                 result.outcome = Outcome::Failed;
             if (limited)
-                result.state = "Limite da API; aguarde para consultar novamente";
+                result.state = "Muitas consultas seguidas; aguarde para consultar novamente";
             else
                 result.state = (cancelled || download)
                                    ? "Interrompido"

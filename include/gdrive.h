@@ -57,11 +57,50 @@ bool autoLoginAvailable();
 bool forgetAccount(); // somente após confirmação explícita na UI; não revoga no Google
 bool logout();           // bloqueia login automático, preservando token/credencial
 
-// Servidor local (porta 8080) onde o usuário cola os dados pelo navegador do celular.
-bool loginServerStart(std::string& urlForUser);
-// 0 = aguardando, 1 = login concluído, -1 = erro (veja lastError(); o servidor continua ativo)
-int loginServerPoll();
-void loginServerStop();
+// ---- acesso simplificado (drive.file, credencial do projeto embutida, código de dispositivo)
+// true quando a build traz a credencial embutida do projeto.
+bool simpleModeAvailable();
+// Sempre "simple": o acesso completo foi removido.
+std::string accountMode();
+// true se uma sessão antiga do acesso completo foi invalidada na abertura
+// (pedir novo login simplificado; nenhum arquivo foi apagado).
+bool legacyFullSessionInvalidated();
+struct DeviceLoginInfo {
+    std::string userCode;        // código curto para digitar no celular
+    std::string verificationUrl; // endereço para abrir no celular
+    int expiresIn = 0;           // segundos até o código expirar
+    int interval = 5;            // segundos mínimos entre consultas
+};
+// Inicia o login simples; false com lastError() acionável (ex.: credencial embutida vazia).
+bool deviceLoginStart(DeviceLoginInfo& info);
+// 0 = aguardando confirmação, 1 = login concluído, -1 = erro final (lastError()).
+// Respeita internamente o intervalo pedido pelo Google; pode ser chamado a cada frame.
+int deviceLoginPoll();
+void deviceLoginStop();
+// Referência da raiz do painel: pasta do app (vazia até ensureAppFolder).
+std::string driveRootReference();
+// Garante (localiza ou cria) a pasta "Switch File Manager" e devolve seu id.
+bool ensureAppFolder(std::string& folderId);
+
+// ---- Google Picker (acesso simplificado): conceder arquivos pré-existentes
+// true quando a build traz a credencial Desktop do projeto para o Picker.
+bool pickerAvailable();
+// Arquivos concedidos pelo Picker, restaurados do cartão (só metadados).
+std::vector<Item> pickedItems();
+// Remove um arquivo só da lista local; não apaga nem revoga no Drive.
+bool removePickedItem(const std::string& id);
+struct PickerResult {
+    int added = 0;    // arquivos novos concedidos nesta rodada
+    int skipped = 0;  // ids inválidos/inacessíveis ignorados
+};
+// Servidor local do Picker (mesma porta do login): a página abre a tela
+// oficial do Google para escolher arquivos; o retorno colado traz
+// picked_file_ids + code + state. Sem JSON e sem criar projeto.
+bool pickerServerStart(std::string& urlForUser);
+// 0 = aguardando, 1 = arquivos concedidos, -1 = erro (servidor continua),
+// -2 = cancelado na tela do Google (sessão preservada).
+int pickerServerPoll(PickerResult& result);
+void pickerServerStop();
 
 // ---- Drive
 bool resolveFolderIdentity(const std::string& reference, Item& out);
@@ -80,6 +119,8 @@ bool trashItem(const std::string& id);
 extern int testPort;           // porta do servidor de teste
 extern std::string testDir;    // pasta que substitui sdmc:/switch/switch-manager
 extern int testLoginPort;
+extern std::string testEmbeddedId, testEmbeddedSecret; // credencial embutida fictícia
+extern std::string testPickerId, testPickerSecret;     // credencial Picker fictícia
 #endif
 
 }  // namespace gd
