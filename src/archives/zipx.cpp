@@ -1,6 +1,7 @@
 #include "zipx.h"
 #include "security/paths.h"
 #include "storage/filesystem.h"
+#include "sfm_diag.h"
 #define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
 #include "miniz.h"
 
@@ -40,7 +41,9 @@ static std::string baseOf(std::string p) {
 using sfm::security::safeComponents;
 
 static bool diskError(const std::string& stage, const std::string& path, int code) {
-    g_err = "SD: " + stage + " em " + path + " (errno=" + std::to_string(code) + ").";
+    // errno só no log; ao usuário, linguagem simples.
+    sfm_diag::event(sfm_diag::Level::Error, "ZIP", stage, code, path);
+    g_err = "Falha no cartão ao " + stage + " em " + path + ". Detalhes no log.";
     return false;
 }
 

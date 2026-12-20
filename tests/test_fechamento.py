@@ -188,13 +188,22 @@ class UserTextJargonTests(unittest.TestCase):
         terms = re.compile(
             r'credencial|\btoken\b|escopo|\bPicker\b|\bgrant\b|\bcache\b|'
             r'\bbuffer\b|\bCWD\b|\bPWD\b|modo simples|modo completo|'
-            r'acesso simplificado|acesso completo|conexão simples', re.I)
+            r'acesso simplificado|acesso completo|conexão simples|'
+            r'\bOAuth\b|\bAPI\b|client id|\berrno\b|\bHTTP\b|'
+            r'refresh token|\bendpoint\b|\btimeout\b|\bpayload\b', re.I)
+        # Telas de diagnóstico explícitas ("Detalhes técnicos", diagnóstico
+        # de registros/propriedades) podem mostrar o detalhe técnico.
+        diagnostic = ('Logger errno=', 'g_migrationState.code', 'issue.code',
+                      'item.sizeError', 'item.sizeCatalog', 'migration.code', '"API Drive"',
+                      'descritor fstat', 'catálogo stat')
         offenders = []
         # Telas/menus/ajuda: todos os literais são texto ao usuário.
         for rel in ('src/app/main.cpp', 'include/ui/help.h',
                     'include/ui/navigation.h', 'src/updates/update_service.cpp'):
             for i, line in enumerate((ROOT / rel).read_text().splitlines(), 1):
                 if line.strip().startswith('//'):
+                    continue
+                if any(marker in line for marker in diagnostic):
                     continue
                 for lit in re.findall(r'"(?:\\.|[^"\\])*"', line):
                     if terms.search(lit):
@@ -205,6 +214,15 @@ class UserTextJargonTests(unittest.TestCase):
                 for lit in re.findall(r'"(?:\\.|[^"\\])*"', line):
                     if terms.search(lit):
                         offenders.append(f'src/cloud/gdrive.cpp:{i}: {lit}')
+        # ZIP/atualizador: mensagens de erro ao usuário (g_err/error=/fail().
+        for rel, markers in (('src/archives/zipx.cpp', ('g_err =', 'g_err +=')),
+                             ('src/network/update_http.cpp', ('error =', 'fail(')),
+                             ('src/updates/update_core.cpp', ('fail(error',))):
+            for i, line in enumerate((ROOT / rel).read_text().splitlines(), 1):
+                if any(marker in line for marker in markers):
+                    for lit in re.findall(r'"(?:\\.|[^"\\])*"', line):
+                        if terms.search(lit):
+                            offenders.append(f'{rel}:{i}: {lit}')
         self.assertEqual(offenders, [])
         gdrive = (ROOT / 'src/cloud/gdrive.cpp').read_text()
         self.assertIn('O Google recusou a conexão. Tente de novo mais tarde.', gdrive)

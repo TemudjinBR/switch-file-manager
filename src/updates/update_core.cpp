@@ -560,7 +560,7 @@ bool cloneHelper(const Transaction &t, std::string &error) {
         return true;
     struct stat info {};
     if (lstat(dest.c_str(), &info) == 0 || errno != ENOENT)
-        return fail(error, "Payload auxiliar preexistente inválido preservado");
+        return fail(error, "Arquivo auxiliar existente inválido preservado");
     // O auxiliar em execução é helper.nro: nunca renomeá-lo/substituí-lo.
     if (!validateNro(t.directory + "/helper.nro", t.manifest, true, error))
         return false;
@@ -571,7 +571,7 @@ bool cloneHelper(const Transaction &t, std::string &error) {
     if (output < 0) {
         int code = errno;
         fclose(input);
-        return fail(error, "Reservar payload auxiliar", code);
+        return fail(error, "Reservar arquivo auxiliar", code);
     }
     uint8_t data[32768];
     int cause = 0;

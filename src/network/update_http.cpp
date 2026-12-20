@@ -1,6 +1,7 @@
 #include "updates/update_http.h"
 #include "network/io_wait.h"
 #include "network/socket_runtime.h"
+#include "sfm_diag.h"
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -53,7 +54,11 @@ struct Connection {
     bool owner = false;
     Connection(std::atomic<bool> &c, std::string &e) : cancel(c), error(e) {}
     bool fail(const std::string &stage, int code = 0) {
-        error = stage + (code ? " codigo=" + std::to_string(code) : "");
+        // Etapa/código só no log; ao usuário, linguagem simples.
+        sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", stage, code, "");
+        error = stage == "Cancelado" ? "Cancelado"
+                : stage == "Tempo de espera esgotado" ? "Tempo de espera esgotado. Tente de novo."
+                                                      : "Falha de rede. Tente de novo em instantes.";
         return false;
     }
     bool wait(bool writing, unsigned milliseconds = 5000) {
@@ -69,7 +74,7 @@ struct Connection {
             if (n < 0 && errno != EINTR)
                 return fail("select", errno);
             if (std::chrono::steady_clock::now() >= end)
-                return fail("Timeout TCP", ETIMEDOUT);
+                return fail("Tempo de espera esgotado", ETIMEDOUT);
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         return fail("Cancelado");
@@ -192,7 +197,7 @@ struct Connection {
             n = size;
 #endif
             if (n <= 0)
-                return fail("Enviar HTTP", errno);
+                return fail("Enviar pedido", errno);
             offset += size_t(n);
         }
         return offset == text.size();
@@ -222,7 +227,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
     for (unsigned redirects = 0; redirects < 4; ++redirects) {
         std::string host, path;
         if (!allowed(url, host, path)) {
-            error = "URL/redirect fora das origens oficiais";
+            error = "Endereço fora das origens oficiais";
             return false;
         }
         Connection c(cancel, error);
@@ -239,12 +244,12 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
             long n = c.read(buffer, sizeof buffer);
             if (n <= 0) {
                 if (error.empty())
-                    error = "Resposta HTTP interrompida";
+                    error = "Resposta do servidor interrompida";
                 return false;
             }
             head.append(buffer, n);
             if (head.size() > 65536) {
-                error = "Cabecalho HTTP excessivo";
+                error = "Resposta do servidor grande demais";
                 return false;
             }
         }
@@ -252,7 +257,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
         head.resize(end + 2);
         response = {};
         if (sscanf(head.c_str(), "HTTP/1.%*d %d", &response.status) != 1) {
-            error = "Status HTTP invalido";
+            error = "Resposta do servidor inválida";
             return false;
         }
         size_t p = head.find("\r\n") + 2;
@@ -264,14 +269,14 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
             p = next + 2;
             size_t colon = line.find(':');
             if (colon == std::string::npos) {
-                error = "Cabecalho HTTP invalido";
+                error = "Resposta do servidor inválida";
                 return false;
             }
             std::string key = lower(line.substr(0, colon)), value = line.substr(colon + 1);
             while (!value.empty() && value.front() == ' ')
                 value.erase(0, 1);
             if (response.headers.count(key)) {
-                error = "Cabecalho HTTP duplicado";
+                error = "Resposta do servidor inválida";
                 return false;
             }
             response.headers[key] = value;
@@ -282,10 +287,9 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
             continue;
         }
         if (response.status != 200) {
-            error = "HTTP " + std::to_string(response.status) +
-                    (rateLimited(response)    ? "; aguarde o limite da API"
-                     : response.status == 403 ? "; acesso recusado pela API"
-                                              : "");
+            error = rateLimited(response) ? "Muitas consultas seguidas; aguarde um pouco"
+                    : response.status == 403 ? "Acesso recusado pelo servidor"
+                                              : "O servidor respondeu com erro";
             return false;
         }
         // Transfer-Encoding chunked e aceito, com tamanho total e linhas limitados.
@@ -298,7 +302,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                 return false;
             for (char digit : len->second) {
                 if (digit < '0' || digit > '9' || expected > (UINT64_MAX - 9) / 10) {
-                    error = "Content-Length invalido";
+                    error = "Tamanho da resposta inválido";
                     return false;
                 }
                 expected = expected * 10 + digit - '0';
@@ -310,15 +314,15 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
         }
         if (!response.headers["content-encoding"].empty() &&
             response.headers["content-encoding"] != "identity") {
-            error = "Codificacao HTTP nao suportada";
+            error = "Formato de resposta não suportado";
             return false;
         }
         if (!response.headers["transfer-encoding"].empty() && !chunked) {
-            error = "Transfer-Encoding invalido";
+            error = "Formato de resposta inválido";
             return false;
         }
         if (chunked && len != response.headers.end()) {
-            error = "Tamanho HTTP ambiguo";
+            error = "Tamanho da resposta ambíguo";
             return false;
         }
         auto more = [&]() {
@@ -346,7 +350,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                 size_t newline;
                 while ((newline = pending.find("\r\n")) == std::string::npos) {
                     if (pending.size() > 1024 || !more()) {
-                        error = "Chunk incompleto";
+                        error = "Resposta do servidor incompleta";
                         return false;
                     }
                 }
@@ -354,7 +358,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                 pending.erase(0, newline + 2);
                 uint64_t size = 0;
                 if (line.empty() || line.size() > 16) {
-                    error = "Chunk invalido";
+                    error = "Resposta do servidor inválida";
                     return false;
                 }
                 for (char digit : line) {
@@ -363,7 +367,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                             : digit >= 'A' && digit <= 'F' ? digit - 'A' + 10
                                                            : -1;
                     if (n < 0 || size > (UINT64_MAX - 15) / 16) {
-                        error = "Chunk invalido";
+                        error = "Resposta do servidor inválida";
                         return false;
                     }
                     size = size * 16 + n;
@@ -373,13 +377,13 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                         if (!more())
                             return false;
                     if (pending.substr(0, 2) != "\r\n") {
-                        error = "Trailers HTTP nao suportados";
+                        error = "Formato de resposta não suportado";
                         return false;
                     }
                     return true;
                 }
                 if (size > limit - response.bytes) {
-                    error = "Chunk excede limite";
+                    error = "Resposta do servidor grande demais";
                     return false;
                 }
                 while (size) {
@@ -397,7 +401,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
                     if (!more())
                         return false;
                 if (pending.substr(0, 2) != "\r\n") {
-                    error = "Terminador chunk invalido";
+                    error = "Resposta do servidor inválida";
                     return false;
                 }
                 pending.erase(0, 2);
@@ -406,7 +410,7 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
         do {
             if (!pending.empty()) {
                 if (expected != UINT64_MAX && pending.size() > expected - response.bytes) {
-                    error = "Corpo maior que Content-Length";
+                    error = "Resposta maior que o tamanho anunciado";
                     return false;
                 }
                 if (!emit(reinterpret_cast<const uint8_t *>(pending.data()), pending.size()))

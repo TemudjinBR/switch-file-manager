@@ -145,16 +145,22 @@ static std::vector<std::string> loadLines(const char* name) {
     return v;
 }
 
-static void saveLines(const char* name, const std::vector<std::string>& v) {
+static bool saveLines(const char* name, const std::vector<std::string>& v) {
     if (!sfm::paths::storageReady)
-        return;
+        return false;
     mkdir("sdmc:/switch", 0777);
     mkdir(sfm::paths::kAppRoot, 0700);
     mkdir(CFG_DIR, 0700);
     FILE* f = fopen(cfgFile(name).c_str(), "wb");
-    if (!f) return;
-    for (auto& l : v) { fputs(l.c_str(), f); fputc('\n', f); }
-    fclose(f);
+    if (!f) return false;
+    bool ok = true;
+    for (auto& l : v) ok = ok && fputs(l.c_str(), f) >= 0 && fputc('\n', f) != EOF;
+    // fsync antes de fechar: a marca precisa sobreviver a desligar o console.
+    ok = ok && fflush(f) == 0 && fsync(fileno(f)) == 0;
+    ok = fclose(f) == 0 && ok;
+    if (!ok)
+        sfm_diag::event(sfm_diag::Level::Warning, "CONFIG", "gravar", errno, name);
+    return ok;
 }
 
 static void historyAdd(const std::string& path) {
@@ -857,18 +863,33 @@ static gd::downloads::Status g_dlStatus;
 static u64 g_dlBase = 0, g_dlOtherTotal = 0;
 static u64 progressNowMs() { return armTicksToNs(armGetSystemTick()) / 1000000ULL; }
 // Trava anti-descanso: impede o console de dormir durante transferência.
+// Contagem de referências: travas aninhadas (FTP + transferência) não se
+// desligam entre si; a última a sair restaura o descanso automático.
+static int g_wakeRefs = 0;
+static void wakeLockForceRelease(const char* reason) {
+    if (g_wakeRefs <= 0) return;
+    g_wakeRefs = 0;
+    appletSetMediaPlaybackState(false);
+    sfm_diag::write("ANTI-DESCANSO", std::string("liberado forcado motivo=") + reason);
+}
 struct WakeLock {
     explicit WakeLock(const char* what) : what_(what) {
-        appletSetMediaPlaybackState(true);
-        sfm_diag::write("ANTI-DESCANSO", std::string("ativado contexto=") + what_);
+        if (++g_wakeRefs == 1) appletSetMediaPlaybackState(true);
+        sfm_diag::write("ANTI-DESCANSO", std::string("ativado contexto=") + what_ +
+                                             " refs=" + std::to_string(g_wakeRefs));
     }
-    ~WakeLock() {
-        appletSetMediaPlaybackState(false);
-        sfm_diag::write("ANTI-DESCANSO", std::string("liberado contexto=") + what_);
+    ~WakeLock() { release(); }
+    void release() {
+        if (!held_) return;
+        held_ = false;
+        if (g_wakeRefs > 0 && --g_wakeRefs == 0) appletSetMediaPlaybackState(false);
+        sfm_diag::write("ANTI-DESCANSO", std::string("liberado contexto=") + what_ +
+                                             " refs=" + std::to_string(g_wakeRefs));
     }
     WakeLock(const WakeLock&) = delete;
     WakeLock& operator=(const WakeLock&) = delete;
     const char* what_;
+    bool held_ = true;
 };
 struct ExtractionProgressScope {
     explicit ExtractionProgressScope(u64 total) {
@@ -1332,7 +1353,10 @@ static bool addPickedFiles() {
 // Primeira conexão: oferece liberar arquivos uma única vez (marca persistente).
 static void offerFirstDriveFiles() {
     if (!loadLines("drive-primeira-liberacao.txt").empty()) return;
-    saveLines("drive-primeira-liberacao.txt", {"ofertado"});
+    // Marca gravada (com fsync) antes de mostrar: cancelar/"Depois" conta
+    // como oferecido e não repete a oferta na próxima conexão.
+    if (!saveLines("drive-primeira-liberacao.txt", {"ofertado"}))
+        sfm_diag::write("DRIVE", "etapa=marca-primeira-liberacao resultado=falha");
     const int choice = modal("Escolha seus arquivos",
         wrapText("Sua pasta do aplicativo foi criada no Google Drive. Só aparecem aqui os "
                  "arquivos enviados pelo aplicativo e os que você liberar. Quer liberar "
@@ -2956,7 +2980,7 @@ static std::string updateMenuText() {
                    : (state.cached ? "Consulta: resultado anterior guardado"
                                    : "Consulta: não concluída/não iniciada"),
         state.state,
-        "Última resposta HTTP: " + std::to_string(state.httpStatus),
+        std::string("Última resposta do servidor: ") + (state.httpStatus ? "recebida" : "nenhuma"),
         state.available.version.empty() ? "Sem versao disponivel"
                                         : "Disponivel: " + state.available.version + " | " +
                                               fmtSize(state.available.app.size + state.available.helper.size),
@@ -3622,6 +3646,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    wakeLockForceRelease("saida-app");
     g_index.save(true);g_index.cancel();
     g_updates.stop();
     gd::preparation::stop();

@@ -681,7 +681,9 @@ static bool httpRequest(const Target& tg, const std::string& hostHeader, const s
     std::string line;
     do {
         if (!c.readLine(line)) { setErr("Sem resposta do servidor."); return false; }
-        if (line.compare(0, 5, "HTTP/") != 0) { setErr("Resposta inválida do servidor."); return false; }
+        if (line.compare(0, 5, "HTTP/") != 0) {
+            setErr("Resposta inválida do servidor."); return false;
+        }
         size_t sp = line.find(' ');
         resp.status = sp == std::string::npos ? 0 : atoi(line.c_str() + sp + 1);
         resp.h.clear();
@@ -1128,7 +1130,8 @@ static std::string apiErrorText(const std::string& body, int status) {
             return d.empty() ? e->s : d;
         }
     }
-    return "Erro do servidor (HTTP " + std::to_string(status) + ").";
+    sfm_diag::write("DRIVE", "etapa=erro-servidor http=" + std::to_string(status));
+    return "O servidor do Google respondeu com erro. Tente de novo em instantes.";
 }
 
 static bool finishTokenResponse(const std::string& body, bool renewing);
@@ -1153,7 +1156,7 @@ static bool tokenRequest(const std::string& form, bool renewing) {
         static const char* known[] = {"invalid_grant", "invalid_client", "access_denied", "invalid_request", "unauthorized_client", "temporarily_unavailable", "server_error"};
         std::string safeCode = "erro_oauth";
         for (auto allowed : known) if (code == allowed) safeCode = allowed;
-        setErr("Google: autorização não concluída (HTTP " + std::to_string(r.status) + "; " + safeCode + "). Dados salvos preservados.", ErrorSource::Google);
+        setErr("Google: autorização não concluída. Dados salvos preservados.", ErrorSource::Google);
         if (safeCode == "invalid_grant") g_connectionState = ConnectionState::InvalidAuthorization;
         sfm_diag::write("DRIVE_AUTH", "etapa=resposta-google http=" + std::to_string(r.status));
         return false;
@@ -1311,8 +1314,8 @@ bool deviceLoginStart(DeviceLoginInfo& info) {
     JV j;
     if (r.status != 200 || !jparse(body, j) || j.str("device_code").empty() ||
         j.str("user_code").empty() || j.str("verification_url").empty()) {
-        setErr("Google: não foi possível gerar o código de entrada (HTTP " +
-               std::to_string(r.status) + "). Tente de novo em instantes.", ErrorSource::Google);
+        sfm_diag::write("DRIVE_AUTH", "etapa=device-code http=" + std::to_string(r.status));
+        setErr("Google: não foi possível gerar o código de entrada. Tente de novo em instantes.", ErrorSource::Google);
         g_creds = g_previous.creds;
         return false;
     }
@@ -1383,8 +1386,7 @@ int deviceLoginPoll() {
     else if (code == "invalid_client")
         setErr("O Google recusou a conexão. Tente de novo mais tarde.", ErrorSource::Google);
     else
-        setErr("Google: autorização não concluída (HTTP " + std::to_string(r.status) +
-               "). Dados salvos preservados.", ErrorSource::Google);
+        setErr("Google: autorização não concluída. Dados salvos preservados.", ErrorSource::Google);
     sfm_diag::write("DRIVE_AUTH", "etapa=device-login-falha http=" + std::to_string(r.status));
     return -1;
 }
@@ -2203,8 +2205,8 @@ static bool grantPickedFiles(const std::string& code, const std::string& pickedI
     }
     JV j;
     if (r.status != 200 || !jparse(body, j) || j.str("access_token").empty()) {
-        setErr("Google: não foi possível confirmar os arquivos escolhidos (HTTP " +
-               std::to_string(r.status) + "). Tente de novo.", ErrorSource::Google);
+        sfm_diag::write("DRIVE_AUTH", "etapa=confirmar-escolhidos http=" + std::to_string(r.status));
+        setErr("Google: não foi possível confirmar os arquivos escolhidos. Tente de novo.", ErrorSource::Google);
         return false;
     }
     const std::string access = j.str("access_token");

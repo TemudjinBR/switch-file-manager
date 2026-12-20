@@ -138,7 +138,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Gerenciar download", "Baixe um pacote verificado e escolha quando instalar ou recuperar. Toda "
                                "instalação pede confirmação."},
         {"Informações técnicas",
-         "Mostra rede, HTTP, bytes e detalhes para diagnóstico. Nenhuma configuração é alterada."},
+         "Mostra rede, conexão e detalhes para diagnóstico. Nenhuma configuração é alterada."},
         {"Detalhes técnicos", "Mostra os códigos e caminhos completos desta operação para diagnóstico."},
         {"Verificar migração", "Confere a organização dos dados e tenta concluir uma migração pendente. "
                                "Originais e backups são preservados."},

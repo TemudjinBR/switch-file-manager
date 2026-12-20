@@ -151,7 +151,7 @@ bool Service::check(bool startup, std::string &error) {
         current.nextCheck = deadline;
         if (deadline && (now < preferences.lastCheck || now < deadline)) {
             error = "Aguarde o intervalo/limite de consulta (manual: 15 min; abertura: 24 h)";
-            current.state = preferences.retryAfter > now ? "Limite da API; consulta não iniciada"
+            current.state = preferences.retryAfter > now ? "Muitas consultas seguidas; aguarde um pouco"
                                                          : "Intervalo mínimo; consulta não iniciada";
             current.error = error;
             current.outcome = Outcome::Cached;
@@ -364,7 +364,8 @@ void Service::work(bool download) {
                 int fd =
                     open((transaction.directory + "/" + name).c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
                 if (fd < 0) {
-                    error = "Criar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "criar-parcial", errno, "");
+                    error = "Não foi possível criar o arquivo temporário no cartão.";
                     return false;
                 }
                 Response response;
@@ -377,7 +378,8 @@ void Service::work(bool download) {
                             if (count < 0 && errno == EINTR)
                                 continue;
                             if (count <= 0) {
-                                error = "Gravar SD errno=" + std::to_string(errno);
+                                sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "gravar-parcial", errno, "");
+                                error = "Não foi possível gravar no cartão.";
                                 return false;
                             }
                             off += size_t(count);
@@ -389,11 +391,13 @@ void Service::work(bool download) {
                     cancelled, response, error);
                 if (fsync(fd) != 0) {
                     stored = false;
-                    error = "Sincronizar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "sincronizar-parcial", errno, "");
+                    error = "Não foi possível concluir a gravação no cartão.";
                 }
                 if (close(fd) != 0) {
                     stored = false;
-                    error = "Fechar parcial SD errno=" + std::to_string(errno);
+                    sfm_diag::event(sfm_diag::Level::Error, "ATUALIZACAO", "fechar-parcial", errno, "");
+                    error = "Não foi possível fechar o arquivo no cartão.";
                 }
                 return stored;
             };
@@ -426,7 +430,7 @@ void Service::work(bool download) {
             if (!download)
                 result.outcome = Outcome::Failed;
             if (limited)
-                result.state = "Limite da API; aguarde para consultar novamente";
+                result.state = "Muitas consultas seguidas; aguarde para consultar novamente";
             else
                 result.state = (cancelled || download)
                                    ? "Interrompido"
