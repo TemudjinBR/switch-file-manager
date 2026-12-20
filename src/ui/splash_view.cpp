@@ -8,12 +8,12 @@ void drawSplash(const std::string &phase, uint64_t completed, uint64_t total, ui
     // O mesmo RGB derivado do JPEG NACP, em 256x256 nativos: sem ampliar/reinventar a marca.
     blitRgb24((W - brand::kIconSize) / 2, 116, brand::kIconSize, brand::kIconSize, brand::kRgb);
     drawText(fL, "Switch File Manager", W / 2, 410, C_TXT, 0, 2);
-    drawText(fM, phase, W / 2, 468, C_READ, 940, 2);
+    drawWrapped(fM, phase, (W - 940) / 2, 468, 940, 32, C_READ, 2);
     static const char* tips[]={"Y marca um item individualmente.","X abre ações rápidas.","X > Selecionar tudo marca os itens visíveis.","X > Ordenar e buscar organiza os itens.","X > Atualizar lista e tamanhos confere alterações externas.","B retorna ao nível anterior."};
     const auto tip=tips[(elapsed/4)%6];
     drawText(fM,"Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60),W/2,516,C_TXT,940,2);
     if(total)drawText(fM,std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens",W/2,552,C_READ,940,2);
-    drawText(fM,tip,W/2,652,C_TXT,1060,2);
+    drawWrapped(fM, tip, (W - 1060) / 2, 652, 1060, 32, C_TXT, 2);
     fillRound(260, 614, 760, 8, 4, C_PAN2);
     if (total) {
         double ratio = double(std::min(completed, total)) / double(total);

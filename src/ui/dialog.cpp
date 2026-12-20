@@ -174,17 +174,20 @@ void Dialog::draw() const {
                       row.option == selected ? C_ACCD : C_PAN2);
         if (row.option == selected && row.option >= 0)
             fillRound(x + 23, yy + 3, 5, lineHeight - 10, 2, C_ACC);
-        drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_READ);
+        drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_READ, width - 80);
     }
     if (!descriptions_.empty()) {
         fillRound(x + 20, 370, width - 40, 174, 8, C_PAN2);
         drawText(fS, "O QUE ESTA OPÇÃO FAZ", x + 40, 379, C_ACC);
         const auto lines = wrapMeasured(focusedDescription(), width - 80,
                                         [](const std::string &value) { return textWidth(fM, value); });
-        // O catálogo é validado para até quatro linhas; não reduzir nem cortar
-        // descrições.
-        for (size_t i = 0; i < lines.size(); ++i)
-            drawText(fM, lines[i], x + 40, 410 + int(i) * 32, C_TXT);
+        // Trava de layout: no máximo quatro linhas dentro da caixa; se um
+        // texto futuro passar disso, a última linha indica continuação em
+        // vez de vazar sobre o rodapé.
+        const size_t shown = std::min<size_t>(lines.size(), 4);
+        for (size_t i = 0; i < shown; ++i)
+            drawText(fM, i + 1 == shown && lines.size() > shown ? lines[i] + " …" : lines[i],
+                     x + 40, 410 + int(i) * 32, C_TXT, width - 80);
     }
     drawText(fS, "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar", x + 28, 550, C_READ);
     fillRound(148, 574, 200, 44, 9, C_PAN2);

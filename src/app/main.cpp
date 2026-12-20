@@ -497,21 +497,21 @@ static void drawPane(Pane& p, int x, bool act) {
 
     // Aviso do Acesso simplificado (drive.file e por arquivo): sem ele, quem
     // arrasta arquivo pra pasta pelo site/app do Drive conclui que quebrou.
-    const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 26 : 0);
+    const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 50 : 0);
     if (p.drive && !p.items.empty()) {
-        fillRound(x + 12, LIST_TOP + 2, w - 24, 22, 6, C_PAN2);
-        drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. Use Liberar novos arquivos no menu de conexão.",
-                 x + 20, LIST_TOP + 4, C_READ, w - 40);
+        fillRound(x + 12, LIST_TOP + 2, w - 24, 46, 6, C_PAN2);
+        drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. "
+                        "Use Liberar novos arquivos no menu de conexão.",
+                    x + 20, LIST_TOP + 4, w - 40, 22, C_READ);
     }
     setClip(x, listTop, w, ROWS * ROW_H + 6 - (listTop - LIST_TOP));
 
     if (p.items.empty()) {
         drawText(fM, "Pasta vazia", x + w / 2, LIST_TOP + 110, C_DIM, 0, 2);
         if (p.drive) {
-            drawText(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui.",
-                     x + w / 2, LIST_TOP + 160, C_READ, w - 60, 2);
-            drawText(fS, "Use Liberar novos arquivos no menu de conexão.",
-                     x + w / 2, LIST_TOP + 188, C_READ, w - 60, 2);
+            drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. "
+                            "Use Liberar novos arquivos no menu de conexão.",
+                        x + 30, LIST_TOP + 160, w - 60, 26, C_READ, 2);
         }
     }
     for (int i = p.scroll; i < (int)p.items.size() && i < p.scroll + ROWS + 1; i++) {
@@ -686,6 +686,7 @@ static int modal(const std::string& title, const std::string& text, const std::v
         descriptions, !help::confirmation(opts));
     DirectionRepeat repeat;
     int drag = 0;
+    std::string lastDrawn;
     for (;;) {
         if ((g_quit && g_cancel) || (g_session.menuPending && !g_exitDialog)) return -1;
         if (!appletMainLoop()) { g_quit = true; return -1; }
@@ -768,9 +769,19 @@ static int modal(const std::string& title, const std::string& text, const std::v
                 if (!pane.drive)
                     pane.reload();
         }
-        drawMain();
-        dialog.draw();
-        present();
+        // Anti-oscilação: só redesenha quando algo visível muda.
+        const std::string signature = title + "\n" + dialog.text() + "\n" +
+            std::to_string(dialog.page) + "/" + std::to_string(dialog.selected) + "\n" + g_hint +
+            g_indexNotice + g_driveNotice + g_updateNotice +
+            std::to_string(wifi::activeClients()) + std::to_string(wifi::filesCompleted());
+        if (signature != lastDrawn) {
+            lastDrawn = signature;
+            drawMain();
+            dialog.draw();
+            present();
+        } else {
+            svcSleepThread(10000000ULL);
+        }
     }
 }
 
@@ -1008,6 +1019,13 @@ static void tickProgress(bool force = false) {
     if (!force && now - g_lastUI < 300) return;
     g_lastUI = now;
     pump();
+    static std::string lastProgress;
+    const std::string signature = g_pTitle + "\n" + g_pName + std::to_string(g_pDone) + "/" +
+        std::to_string(g_pTotal) + std::to_string(g_pFilesDone) + std::to_string(g_operationPage) +
+        std::to_string(now / 1000) + (g_dlPaused ? "p" : "") +
+        std::to_string(g_dlStatus.attempt) + std::to_string(int(g_dlStatus.state));
+    if (!force && signature == lastProgress) return;
+    lastProgress = signature;
     drawProgressOverlay();
     present();
 }
@@ -1038,7 +1056,14 @@ static void renderBusy(bool interactive) {
     panel.cancellable = interactive;
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
     g_operationControls = panel.layout().controls;
-    panel.draw(progressNowMs() / 120);
+    const u64 frame = progressNowMs() / 480; // pontos mudam devagar, sem piscar
+    static std::string lastBusy;
+    const std::string signature = g_waitText.title + "\n" + g_waitText.primary + "\n" +
+        g_waitText.secondary + std::to_string(g_operationPage) + std::to_string(frame % 4) +
+        (interactive ? "1" : "0");
+    if (signature == lastBusy) return;
+    lastBusy = signature;
+    panel.draw(frame);
     present();
 }
 static void showBusy(const WaitText& text, bool interactive = false) {
@@ -1227,6 +1252,7 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
     }
     bool ok = false;
     std::string lastErr;
+    long lastRemaining = -1; // por sessão: primeiro desenho sempre acontece
     const auto started = std::chrono::steady_clock::now();
     for (;;) {
         if (g_quit || g_session.menuPending) break;
@@ -1236,7 +1262,7 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
         pump();
         const u64 keys = padGetButtonsDown(&pad);
         if (keys & HidNpadButton_B) break;
-        int bw = 900, bh = 500, bx = (W - bw) / 2, by = (H - bh) / 2;
+        const int bw = 880, bh = 520, bx = (W - bw) / 2, by = (H - bh) / 2;
         if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
         int r = gd::deviceLoginPoll();
         if (r == 1) { ok = true; break; }
@@ -1245,25 +1271,26 @@ static bool ensureDriveLoginSimple(bool newAccount = false) {
             std::chrono::steady_clock::now() - started).count();
         const long remaining = std::max(0L, (long)info.expiresIn - elapsed);
         // Código estável: redesenha só quando a contagem muda (1x/s).
-        static long lastRemaining = -1;
         if (remaining == lastRemaining) { svcSleepThread(10000000ULL); continue; }
         lastRemaining = remaining;
         drawMain();
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Entrar no Google Drive", bx + 36, by + 26, C_TXT);
-        drawText(fM, "1. No celular, abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
-        fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
-        drawText(fL, info.verificationUrl, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
-        drawText(fM, "2. Digite este código e autorize com a sua conta Google:", bx + 36, by + 222, C_DIM, bw - 72);
-        fillRound(bx + 36, by + 260, bw - 72, 92, 14, C_PAN2);
-        drawText(fL, info.userCode, bx + bw / 2, by + 282, C_TXT, bw - 100, 2);
-        drawText(fS, "O aplicativo acessa a pasta \"Switch File Manager\" e os arquivos que você adicionar. "
-                      "Senha só no site do Google, nunca aqui.",
-                 bx + 36, by + 368, C_DIM, bw - 72);
-        drawText(fS, "O código vale por " + std::to_string(remaining / 60) + " min " +
-                      std::to_string(remaining % 60) + " s. Aguardando confirmação...",
-                 bx + 36, by + 396, C_DIM, bw - 72);
+        drawText(fL, "Entrar no Google Drive", bx + 36, by + 26, C_TXT, bw - 72);
+        drawWrapped(fM, "1. No celular, abra o navegador e acesse:", bx + 36, by + 88, bw - 72, 32, C_DIM);
+        fillRound(bx + 36, by + 126, bw - 72, 70, 14, C_PAN2);
+        drawText(textWidth(fL, info.verificationUrl) <= bw - 100 ? fL : fM, info.verificationUrl,
+                 bx + bw / 2, by + 142, C_ACC, bw - 100, 2);
+        drawWrapped(fM, "2. Digite este código e autorize com a sua conta Google:",
+                    bx + 36, by + 212, bw - 72, 32, C_DIM);
+        fillRound(bx + 36, by + 250, bw - 72, 92, 14, C_PAN2);
+        drawText(fL, info.userCode, bx + bw / 2, by + 272, C_TXT, bw - 100, 2);
+        drawWrapped(fS, "O aplicativo acessa a pasta \"Switch File Manager\" e os arquivos que você "
+                        "liberar. Senha só no site do Google, nunca aqui.",
+                    bx + 36, by + 356, bw - 72, 26, C_DIM);
+        drawWrapped(fS, "O código vale por " + std::to_string(remaining / 60) + " min " +
+                            std::to_string(remaining % 60) + " s. Aguardando confirmação...",
+                    bx + 36, by + 410, bw - 72, 26, C_DIM);
         fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
         drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
         present();
@@ -1296,6 +1323,8 @@ static bool addPickedFiles() {
     }
     bool ok = false;
     std::string lastErr;
+    u64 lastPickerDraw = 0;
+    std::string lastPickerErr;
     gd::PickerResult granted;
     for (;;) {
         if (g_quit || g_session.menuPending) break;
@@ -1305,14 +1334,12 @@ static bool addPickedFiles() {
         pump();
         const u64 keys = padGetButtonsDown(&pad);
         if (keys & HidNpadButton_B) break;
-        int bw = 900, bh = 500, bx = (W - bw) / 2, by = (H - bh) / 2;
+        const int bw = 880, bh = 520, bx = (W - bw) / 2, by = (H - bh) / 2;
         if (tp.released && !tp.moved && inRect(tp.x, tp.y, bx + bw / 2 - 150, by + bh - 76, 300, 56)) break;
         int r = gd::pickerServerPoll(granted);
         if (r == 1) { ok = true; break; }
         if (r == -2) { lastErr = gd::lastError(); break; }
         if (r == -1) lastErr = gd::lastError();
-        static u64 lastPickerDraw = 0;
-        static std::string lastPickerErr;
         if (progressNowMs() - lastPickerDraw < 1000 && lastErr == lastPickerErr) {
             svcSleepThread(10000000ULL); continue;
         }
@@ -1320,17 +1347,20 @@ static bool addPickedFiles() {
         drawMain();
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
-        drawText(fL, "Liberar novos arquivos", bx + 36, by + 26, C_TXT);
-        drawText(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:", bx + 36, by + 92, C_DIM, bw - 72);
-        fillRound(bx + 36, by + 130, bw - 72, 70, 14, C_PAN2);
-        drawText(fL, url, bx + bw / 2, by + 146, C_ACC, bw - 100, 2);
-        drawText(fM, "2. Toque em Escolher arquivos e selecione no Google Drive.", bx + 36, by + 222, C_DIM, bw - 72);
-        drawText(fM, "3. Copie o endereço da página de erro e cole na página.", bx + 36, by + 262, C_DIM, bw - 72);
-        drawText(fS, "Só os arquivos escolhidos ficam acessíveis neste aplicativo. "
-                      "Senha só no site do Google, nunca aqui.",
-                 bx + 36, by + 318, C_DIM, bw - 72);
+        drawText(fL, "Liberar novos arquivos", bx + 36, by + 26, C_TXT, bw - 72);
+        drawWrapped(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:",
+                    bx + 36, by + 88, bw - 72, 32, C_DIM);
+        fillRound(bx + 36, by + 126, bw - 72, 70, 14, C_PAN2);
+        drawText(textWidth(fL, url) <= bw - 100 ? fL : fM, url, bx + bw / 2, by + 142, C_ACC, bw - 100, 2);
+        drawWrapped(fM, "2. Toque em Escolher arquivos e selecione no Google Drive.",
+                    bx + 36, by + 212, bw - 72, 32, C_DIM);
+        drawWrapped(fM, "3. Copie o endereço da página de erro e cole na página.",
+                    bx + 36, by + 250, bw - 72, 32, C_DIM);
+        drawWrapped(fS, "Só os arquivos escolhidos ficam acessíveis neste aplicativo. "
+                        "Senha só no site do Google, nunca aqui.",
+                    bx + 36, by + 296, bw - 72, 26, C_DIM);
         if (!lastErr.empty())
-            drawText(fS, fitText(fS, "Último erro: " + lastErr, bw - 72), bx + 36, by + 368, C_RED);
+            drawWrapped(fS, "Último erro: " + lastErr, bx + 36, by + 356, bw - 72, 26, C_RED);
         fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
         drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
         present();
@@ -3241,7 +3271,11 @@ static void helpMenu() {
             if (inRect(tp.x, tp.y, 80, 616, 260, 58)) { if (guide.back()) return; }
             else guide.touch(tp.x, tp.y);
         }
-        guide.draw(); present();
+        static std::string lastGuide;
+        const std::string signature = std::to_string(guide.selected) + "/" +
+            std::to_string(guide.chapter) + "/" + std::to_string(guide.page) + g_indexNotice;
+        if (signature != lastGuide) { lastGuide = signature; guide.draw(); present(); }
+        else svcSleepThread(10000000ULL);
     }
 }
 static void quickMenu(bool operationActive) {
@@ -3296,6 +3330,7 @@ static void organizationMenu() {
     }
 }
 static void aboutScreen() {
+    bool drawn = false;
     for (;;) {
         if (g_quit || g_session.menuPending) return;
         if (!appletMainLoop()) { g_quit = true; return; }
@@ -3305,15 +3340,21 @@ static void aboutScreen() {
         if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
         if (pressed & HidNpadButton_Minus) {
             quickMenu();
+            drawn = false;
             if (g_quit)
                 return;
         }
         if (pressed & (HidNpadButton_A | HidNpadButton_B | HidNpadButton_X)) return;
-        if (tp.released && !tp.moved && inRect(tp.x, tp.y, 918, 637, 240, 46)) return;
-        drawMain();
-        drawAbout({SFM_VERSION, SFM_BUILD_ID,
-            g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"});
-        present();
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, 896, 637, 240, 46)) return;
+        if (!drawn) {
+            drawn = true;
+            drawMain();
+            drawAbout({SFM_VERSION, SFM_BUILD_ID,
+                g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"});
+            present();
+        } else {
+            svcSleepThread(10000000ULL);
+        }
     }
 }
 static void systemMenu() {
@@ -3541,7 +3582,7 @@ static void handleInput() {
         if (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) {
             int pi = tp.x < 640 ? 0 : 1;
             Pane& p = panes[pi];
-            const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 26 : 0);
+            const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 50 : 0);
             if (tp.y >= listTop) {
                 int idx = p.scroll + (tp.y - listTop) / ROW_H;
                 if (idx >= 0 && idx < (int)p.items.size()) {

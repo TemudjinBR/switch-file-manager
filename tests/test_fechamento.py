@@ -129,11 +129,11 @@ if __name__ == '__main__':
 class CorrecaoDriveFat32Tests(unittest.TestCase):
     def test_drive_panel_warns_manual_files_invisible(self):
         main = (ROOT / 'src/app/main.cpp').read_text()
-        self.assertIn('Arquivos enviados pelo site ou app do Drive não aparecem aqui. '
-                      'Use Liberar novos arquivos no menu de conexão.', main)
+        self.assertIn('Arquivos enviados pelo site ou app do Drive não aparecem aqui. "', main)
+        self.assertIn('drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive', main)
         self.assertIn('Use Liberar novos arquivos no menu de conexão.', main)
         # Banner compacto só no painel Drive com itens; lista deslocada e toque alinhado.
-        self.assertEqual(main.count('p.drive && !p.items.empty() ? 26 : 0'), 2)
+        self.assertEqual(main.count('p.drive && !p.items.empty() ? 50 : 0'), 2)
 
 
 class LargeFileDialogTests(unittest.TestCase):
@@ -226,3 +226,44 @@ class UserTextJargonTests(unittest.TestCase):
         self.assertEqual(offenders, [])
         gdrive = (ROOT / 'src/cloud/gdrive.cpp').read_text()
         self.assertIn('O Google recusou a conexão. Tente de novo mais tarde.', gdrive)
+
+
+class ModalLayoutTests(unittest.TestCase):
+    """Layout anti-corte/anti-oscilação de todos os modais (1280x720)."""
+
+    def test_modal_widths_within_screen_margins(self):
+        renderer = (ROOT / 'include/ui/renderer.h').read_text()
+        self.assertIn('MODAL_MAX_W = W * 85 / 100', renderer)
+        dialog = (ROOT / 'include/ui/dialog.h').read_text()
+        self.assertIn('width = 1040', dialog)
+        self.assertIn('static_assert(width <= 1280 * 85 / 100', dialog)
+        about = (ROOT / 'src/ui/about_view.cpp').read_text()
+        self.assertIn('fillRound(96, 22, MODAL_MAX_W, 676', about)
+        self.assertNotIn('1160', about)
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        # Login e Picker: mesma caixa estável, dentro da margem.
+        self.assertEqual(main.count('const int bw = 880, bh = 520'), 2)
+        self.assertNotIn('int bw = 900, bh = 500', main)
+
+    def test_long_texts_wrap_instead_of_truncating(self):
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        # Nota do login, nota/erro do Picker, banner e pasta vazia quebram.
+        self.assertGreaterEqual(main.count('drawWrapped('), 8)
+        self.assertNotIn('fitText(fS, "Último erro: "', main)
+        renderer = (ROOT / 'src/ui/renderer.cpp').read_text()
+        self.assertIn('int drawWrapped(', renderer)
+        guide = (ROOT / 'src/ui/guide.cpp').read_text()
+        self.assertIn('drawWrapped(fM, chapter < 0', guide)
+        splash = (ROOT / 'src/ui/splash_view.cpp').read_text()
+        self.assertIn('drawWrapped(fM, phase', splash)
+
+    def test_stable_panel_and_redraw_only_on_change(self):
+        panel = (ROOT / 'src/ui/operation_panel.cpp').read_text()
+        self.assertIn('width_ = 880;', panel)
+        self.assertIn('std::clamp(cursor + 24, 520, H - 80)', panel)
+        main = (ROOT / 'src/app/main.cpp').read_text()
+        self.assertIn('long lastRemaining = -1; // por sessão', main)
+        self.assertNotIn('static long lastRemaining', main)
+        self.assertIn('signature != lastDrawn', main)
+        self.assertIn('signature == lastBusy', main)
+        self.assertIn('signature == lastProgress', main)
