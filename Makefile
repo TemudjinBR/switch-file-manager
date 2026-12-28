@@ -29,13 +29,13 @@ CFLAGS += $(INCLUDE) -D__SWITCH__
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS := -lzstd -lmbedcrypto -lnx
+LIBS := -lcurl -lz -lzstd -lmbedcrypto -lnx
 export SFM_UNRAR_DIR
 ifneq ($(strip $(SFM_UNRAR_DIR)),)
 RAR_ARCHIVE := $(SFM_UNRAR_DIR)/libunrar.a
 CFLAGS += -DSFM_WITH_RAR
 INCLUDES += $(SFM_UNRAR_DIR)
-LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lzstd -lmbedcrypto -lnx
+LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lcurl -lz -lzstd -lmbedcrypto -lnx
 endif
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
@@ -82,7 +82,7 @@ else
 DEPENDS := $(OFILES:.o=.d)
 # Motor de instalação de jogos (Tinfoil/TinWoo) usa exceções e RTTI; fica isolado
 # nestes objetos e src/install/game_install.cpp converte tudo em resultado simples.
-INSTALL_ENGINE_OFILES := game_install.o install_crypto.o sdmc_package.o install.o install_nsp.o \
+INSTALL_ENGINE_OFILES := game_install.o install_crypto.o sdmc_package.o remote_package.o install.o install_nsp.o \
     install_xci.o nsp.o xci.o simple_filesystem.o ncm.o content_meta.o nca_writer.o fs.o \
     buffered_placeholder_writer.o byte_buffer.o byte_stream.o title_util.o file_util.o
 # libnx atual não define mais PACKED, usado pelos cabeçalhos importados.

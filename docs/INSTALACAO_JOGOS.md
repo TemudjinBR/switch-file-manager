@@ -1,6 +1,6 @@
 # Instalação de jogos
 
-Disponível a partir da 0.12.0 (experimental, ainda sem teste no Switch).
+microSD desde a 0.12.0 (testado no Switch Lite do autor). Google Drive e links desde a 0.12.1 (ainda sem teste no Switch).
 
 ## Como usar
 
@@ -13,6 +13,24 @@ Disponível a partir da 0.12.0 (experimental, ainda sem teste no Switch).
 
 O arquivo de origem continua no microSD; apague-o depois, se quiser.
 
+## Do Google Drive
+
+1. Abra o Drive em um painel (R3 ou − → Google Drive).
+2. Aperte **A** sobre o jogo (ou marque vários e use **X → Instalar jogos**).
+3. Escolha o destino. O jogo é baixado e instalado ao mesmo tempo: não ocupa
+   espaço extra no microSD. Só aparecem arquivos liberados pelo Acesso
+   simplificado (pasta do app ou "Liberar novos arquivos").
+
+## Por link
+
+1. **− → Instalar jogo por link** e digite o endereço.
+2. Aceita `http://` e `https://` (inclusive um servidor na rede local, como
+   `http://192.168.0.10:8000/jogo.nsp`), links de compartilhamento do Google
+   Drive marcados como "Qualquer pessoa com o link" e do Dropbox.
+3. O servidor precisa aceitar download por partes (cabeçalho `Range`). O tipo
+   do jogo é reconhecido pelo conteúdo, então o link não precisa terminar em
+   `.nsp`.
+
 ## Segurança
 
 - Cada NCA tem o cabeçalho conferido contra a assinatura oficial da Nintendo.
@@ -24,9 +42,11 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 
 ## Limites desta etapa
 
-- Só a partir do microSD. USB, rede local, links/Google Drive e HD externo
-  são as próximas etapas.
-- Jogos no painel do Google Drive precisam ser baixados para o microSD antes.
+- Rede local a partir do celular (sem digitar link), HD externo e cabo USB são
+  as próximas etapas.
+- Downloads interrompidos não são retomados: instale de novo.
+- Google Drive muito grande por link público pode exigir confirmação de vírus
+  do Google; o app pede o arquivo com `confirm=t`, mas o Google pode mudar isso.
 
 ## Implementação
 
@@ -37,3 +57,7 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
   resultado simples para `src/app/main.cpp`.
 - `src/install/sdmc_package.cpp` e `src/install/install_crypto.cpp`: leitura do
   microSD e criptografia escritas para o SFM.
+- `src/install/remote_package.cpp`: NSP/XCI de origem remota; exceções do motor
+  são guardadas dentro do callback e relançadas fora do código sem exceções.
+- `src/install/http_source.cpp` (libcurl) e `gd::readMediaRange` (Drive): leitura
+  por intervalos. `src/install/install_link.cpp`: normalização dos links.

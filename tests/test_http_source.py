@@ -1,0 +1,71 @@
+"""Origem HTTP da instalação por link (0.12.1) contra um servidor local."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = bytes(i % 251 for i in range(300000))
+CURL_HEADER = any(Path(p).is_file() for p in ("/usr/include/curl/curl.h", "/usr/include/x86_64-linux-gnu/curl/curl.h"))
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, body, headers=()):
+        self.send_response(status)
+        for key, value in headers:
+            self.send_header(key, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.startswith("/range/"):
+            match = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range", ""))
+            if not match:
+                return self.send(200, DATA)
+            first, last = int(match.group(1)), min(int(match.group(2)), len(DATA) - 1)
+            return self.send(206, DATA[first:last + 1],
+                             [("Content-Range", f"bytes {first}-{last}/{len(DATA)}"),
+                              ("Content-Type", "application/octet-stream")])
+        if self.path.startswith("/plain/"):
+            return self.send(200, DATA, [("Content-Type", "application/octet-stream")])
+        if self.path.startswith("/html/"):
+            return self.send(200, b"<html>login</html>", [("Content-Type", "text/html; charset=utf-8")])
+        if self.path == "/redirect":
+            return self.send(302, b"", [("Location", "/range/jogo.nsp")])
+        return self.send(404, b"nao", [("Content-Type", "text/plain")])
+
+
+@unittest.skipUnless(CURL_HEADER and shutil.which("g++"), "libcurl de desenvolvimento ausente no host")
+class HttpSourceTests(unittest.TestCase):
+    def test_http_source_against_local_server(self):
+        subprocess.run(["python3", str(ROOT / "scripts/prepare.py")], check=True, capture_output=True)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory(prefix="sfm_http_") as directory:
+                binary = Path(directory) / "http"
+                subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-I", str(ROOT / "include"),
+                                "-I", str(ROOT / "build/generated"),
+                                str(ROOT / "tests/host/http_source_main.cpp"),
+                                str(ROOT / "src/install/http_source.cpp"), "-lcurl", "-o", str(binary)],
+                               check=True, capture_output=True, text=True)
+                result = subprocess.run([str(binary), f"http://127.0.0.1:{server.server_address[1]}"],
+                                        capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        finally:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    unittest.main()

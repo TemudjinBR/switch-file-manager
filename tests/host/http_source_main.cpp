@@ -1,0 +1,43 @@
+// Teste de host de src/install/http_source.cpp contra um servidor local.
+#include "games/game_install.h"
+#include "network/socket_runtime.h"
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+namespace sfm::net {
+bool acquire(Client, std::string&) { return true; }
+void release(Client) {}
+}
+
+int main(int argc, char** argv) {
+    if (argc < 2) return 2;
+    const std::string base = argv[1];
+    // 1. Servidor com intervalos: tamanho e leituras parciais.
+    auto source = sfm::games::httpSource(base + "/range/jogo.nsp");
+    assert(source.name == "jogo.nsp");
+    std::uint64_t size = 0; std::string error;
+    assert(source.size(size, error) && size == 300000);
+    std::string got;
+    auto collect = [&](const std::uint8_t* d, std::size_t n) { got.append(reinterpret_cast<const char*>(d), n); return true; };
+    assert(source.read(1000, 1009, collect, error));
+    assert(got.size() == 10);
+    for (int i = 0; i < 10; ++i) assert((unsigned char)got[i] == (1000 + i) % 251);
+    got.clear();
+    assert(source.read(0, size - 1, collect, error) && got.size() == size);
+    // 2. Interromper pelo sink.
+    assert(!source.read(0, size - 1, [](const std::uint8_t*, std::size_t) { return false; }, error));
+    // 3. Servidor sem intervalos é recusado com mensagem clara.
+    auto plain = sfm::games::httpSource(base + "/plain/a.nsp");
+    assert(!plain.size(size, error) && error.find("partes") != std::string::npos);
+    // 4. Página HTML no lugar do arquivo.
+    auto page = sfm::games::httpSource(base + "/html/a.nsp");
+    assert(!page.size(size, error) && error.find("página") != std::string::npos);
+    // 5. Redirecionamento é seguido; 404 tem mensagem.
+    auto moved = sfm::games::httpSource(base + "/redirect");
+    assert(moved.size(size, error) && size == 300000);
+    auto missing = sfm::games::httpSource(base + "/missing");
+    assert(!missing.size(size, error) && error.find("não encontrado") != std::string::npos);
+    puts("ok");
+}

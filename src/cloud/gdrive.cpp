@@ -1764,6 +1764,48 @@ struct PendingCache {
     std::chrono::steady_clock::time_point until{};
 };
 static PendingCache pendingCache;
+bool readMediaRange(const Item& it, uint64_t total, uint64_t first, uint64_t last,
+                    const std::function<bool(const uint8_t*, size_t)>& callback) {
+    if (!validDriveId(it.id) || last < first || last >= total) { setErr("Pedido inválido ao Drive."); return false; }
+    if (!ensureToken()) return false;
+    std::string bearer;
+    if (g_account.mode == "simple" && isPickedId(it.id)) {
+        if (!ensurePickerToken()) return false;
+        bearer = g_pickerAccess;
+    }
+    struct RangeSink : Sink {
+        uint64_t first = 0, last = 0, total = 0, received = 0;
+        bool valid = false, stopped = false;
+        const std::function<bool(const uint8_t*, size_t)>* callback = nullptr;
+        void onHeaders(const Resp& r) override {
+            valid = false; received = 0;
+            if (r.status == 200) { valid = first == 0 && last + 1 == total; return; }
+            if (r.status != 206) return;
+            auto range = r.h.find("content-range");
+            unsigned long long begin = 0, end = 0, size = 0;
+            valid = range != r.h.end() &&
+                    sscanf(range->second.c_str(), "bytes %llu-%llu/%llu", &begin, &end, &size) == 3 &&
+                    begin == first && end == last && size == total;
+        }
+        bool put(const uint8_t* bytes, size_t size) override {
+            if (!valid || size > last - first + 1 - received) return false;
+            if (!(*callback)(bytes, size)) { stopped = true; return false; }
+            received += size;
+            return true;
+        }
+    } sink;
+    sink.first = first; sink.last = last; sink.total = total; sink.callback = &callback;
+    std::vector<std::string> headers = {"Range: bytes=" + std::to_string(first) + "-" + std::to_string(last)};
+    Resp response;
+    const bool ok = apiCall("GET", API_HOST, "/drive/v3/files/" + urlEncode(it.id) + "?alt=media&supportsAllDrives=true",
+                            headers, nullptr, nullptr, response, sink, true, bearer);
+    if (sink.stopped) { setErr("Interrompido."); return false; }
+    if (!ok) return false;
+    if (!sink.valid) { setErr(apiErrorText("", response.status)); return false; }
+    if (sink.received != last - first + 1) { setErr("Download do Drive interrompido."); return false; }
+    return true;
+}
+
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress) {
     pendingCache.until = {};
     if (!ensureToken()) return false;

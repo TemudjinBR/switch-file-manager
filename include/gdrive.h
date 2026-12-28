@@ -106,6 +106,10 @@ void pickerServerStop();
 bool resolveFolderIdentity(const std::string& reference, Item& out);
 bool listFolder(const std::string& folderId, std::vector<Item>& out);
 bool downloadFile(const Item& it, const std::string& dstPath, Progress* pr);
+// Lê o intervalo [first, last] de um arquivo (instalação de jogos direto do
+// Drive). total = tamanho do arquivo. O sink devolve false para interromper.
+bool readMediaRange(const Item& it, uint64_t total, uint64_t first, uint64_t last,
+                    const std::function<bool(const uint8_t*, size_t)>& sink);
 bool pendingDownloads(std::vector<downloads::Job> &jobs, unsigned &invalid,
                       std::vector<downloads::Issue> *issues = nullptr);
 bool resumeDownload(const downloads::Job& job, Progress* progress);

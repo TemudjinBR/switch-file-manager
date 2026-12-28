@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <sys/stat.h>
@@ -17,6 +18,7 @@
 
 #include "install/install_nsp.hpp"
 #include "install/install_xci.hpp"
+#include "install/remote_package.hpp"
 #include "install/sdmc_nsp.hpp"
 #include "install/sdmc_xci.hpp"
 #include "nx/ipc/es.h"
@@ -106,12 +108,12 @@ void reportBytes(std::uint64_t bytes, const std::string& item) {
 } // namespace sfm::install::hooks
 
 namespace sfm::games {
-Outcome install(const std::string& path, Destination destination, const Options& options, const Callbacks& callbacks) {
-    Outcome outcome;
-    if (!isInstallable(path)) { outcome.error = "Formato não suportado. Use NSP, NSZ, XCI ou XCZ."; return outcome; }
-    struct stat st {};
-    if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) { outcome.error = "Arquivo não encontrado."; return outcome; }
+namespace {
+using TaskFactory = std::function<std::unique_ptr<tin::install::Install>(NcmStorageId storage, bool ignoreFirmware)>;
 
+Outcome run(u64 total, Destination destination, const Options& options, const Callbacks& callbacks,
+            const TaskFactory& factory) {
+    Outcome outcome;
     InstallServices services;
     if (!services.ok()) { outcome.error = services.error(); return outcome; }
 
@@ -119,21 +121,13 @@ Outcome install(const std::string& path, Destination destination, const Options&
     session.options.validateNCAs = options.validateNCAs;
     session.options.fixTicket = options.fixTicket;
     session.callbacks = &callbacks;
-    session.progress.total = u64(st.st_size);
+    session.progress.total = total;
     g_session = &session;
 
     const NcmStorageId storage = destination == Destination::Console ? NcmStorageId_BuiltInUser : NcmStorageId_SdCard;
-    const std::string name = lower(path);
     try {
-        std::unique_ptr<tin::install::Install> task;
-        if (endsWith(name, ".xci") || endsWith(name, ".xcz")) {
-            auto package = std::make_shared<tin::install::xci::SDMCXCI>(path);
-            task = std::make_unique<tin::install::xci::XCIInstallTask>(storage, options.ignoreRequiredFirmware, package);
-        } else {
-            auto package = std::make_shared<tin::install::nsp::SDMCNSP>(path);
-            task = std::make_unique<tin::install::nsp::NSPInstall>(storage, options.ignoreRequiredFirmware, package);
-        }
         sfm::install::hooks::reportBytes(0, "Preparando");
+        std::unique_ptr<tin::install::Install> task = factory(storage, options.ignoreRequiredFirmware);
         task->Prepare();
         task->InstallTicketCert();
         task->Begin();
@@ -150,5 +144,53 @@ Outcome install(const std::string& path, Destination destination, const Options&
     }
     g_session = nullptr;
     return outcome;
+}
+} // namespace
+
+Outcome install(const std::string& path, Destination destination, const Options& options, const Callbacks& callbacks) {
+    Outcome outcome;
+    if (!isInstallable(path)) { outcome.error = "Formato não suportado. Use NSP, NSZ, XCI ou XCZ."; return outcome; }
+    struct stat st {};
+    if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) { outcome.error = "Arquivo não encontrado."; return outcome; }
+    const std::string name = lower(path);
+    const bool xci = endsWith(name, ".xci") || endsWith(name, ".xcz");
+    return run(u64(st.st_size), destination, options, callbacks, [&](NcmStorageId storage, bool ignoreFirmware) {
+        std::unique_ptr<tin::install::Install> task;
+        if (xci) {
+            auto package = std::make_shared<tin::install::xci::SDMCXCI>(path);
+            task = std::make_unique<tin::install::xci::XCIInstallTask>(storage, ignoreFirmware, package);
+        } else {
+            auto package = std::make_shared<tin::install::nsp::SDMCNSP>(path);
+            task = std::make_unique<tin::install::nsp::NSPInstall>(storage, ignoreFirmware, package);
+        }
+        return task;
+    });
+}
+
+Outcome installRemote(const RemoteSource& source, Destination destination, const Options& options, const Callbacks& callbacks) {
+    Outcome outcome;
+    u64 total = 0;
+    if (!source.size || !source.read) { outcome.error = "Origem inválida."; return outcome; }
+    if (!source.size(total, outcome.error)) {
+        if (outcome.error.empty()) outcome.error = "Não foi possível consultar o tamanho do arquivo.";
+        return outcome;
+    }
+    if (total < 0x200) { outcome.error = "O arquivo é pequeno demais para ser um jogo."; return outcome; }
+    return run(total, destination, options, callbacks, [&](NcmStorageId storage, bool ignoreFirmware) {
+        // Reconhecer pelo conteúdo: NSP/NSZ começam com "PFS0"; XCI/XCZ têm "HEAD" em 0x100.
+        u8 head[0x104] = {};
+        sfm::install::remoteRead(source, head, 0, sizeof(head));
+        std::unique_ptr<tin::install::Install> task;
+        if (memcmp(head, "PFS0", 4) == 0) {
+            auto package = std::make_shared<sfm::install::RemoteNSP>(source);
+            task = std::make_unique<tin::install::nsp::NSPInstall>(storage, ignoreFirmware, package);
+        } else if (memcmp(head + 0x100, "HEAD", 4) == 0) {
+            auto package = std::make_shared<sfm::install::RemoteXCI>(source);
+            task = std::make_unique<tin::install::xci::XCIInstallTask>(storage, ignoreFirmware, package);
+        } else {
+            throw std::runtime_error("O arquivo não é um jogo NSP, NSZ, XCI ou XCZ (ou o link não aponta para o arquivo).");
+        }
+        return task;
+    });
 }
 } // namespace sfm::games

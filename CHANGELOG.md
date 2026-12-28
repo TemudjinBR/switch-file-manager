@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1 — 2026-12-28 (experimental)
+
+- Instalar jogos direto do **Google Drive**: A sobre o jogo no painel do Drive, ou X → Instalar jogo. O jogo é baixado e instalado ao mesmo tempo, sem ocupar espaço extra no microSD.
+- Instalar jogos por **link da internet**: − → Instalar jogo por link. Aceita http/https (inclusive servidor na rede local), links de compartilhamento do Google Drive ("Qualquer pessoa com o link") e do Dropbox. O tipo (NSP/NSZ ou XCI/XCZ) é reconhecido pelo conteúdo.
+- Links usam libcurl do devkitPro (TLS nativo); o Drive usa a própria conexão do app. Sem testes no Switch.
+
 ## 0.12.0 — 2026-12-28 (experimental)
 
 - Instalação de jogos `.nsp`, `.nsz`, `.xci` e `.xcz` a partir do microSD, no cartão ou na memória do console: **A** sobre o arquivo ou **X → Instalar jogo** (vários marcados de uma vez). Progresso em bytes, cancelamento com **B**, aviso antes de instalar NCA sem assinatura oficial e resumo no fim. [Guia](docs/INSTALACAO_JOGOS.md).

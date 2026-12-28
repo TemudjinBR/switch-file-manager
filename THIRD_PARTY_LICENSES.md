@@ -9,6 +9,7 @@ próprias licenças:
 | [miniz](third_party/miniz/) 3.0.0 | Compactação e extração ZIP (deflate/inflate) | Domínio público / Unlicense (declaração nos próprios arquivos) |
 | [stb_truetype](third_party/stb/stb_truetype.h) 1.26 | Rasterização da fonte do sistema | MIT ou domínio público (escolha do usuário; declaração no próprio arquivo) |
 | [Tinfoil](https://github.com/Adubbz/Tinfoil) / [TinWoo](https://github.com/hax4dazy/TinWoo) (arquivos com cabeçalho de Adubbz) | Motor de instalação de jogos NSP/NSZ/XCI/XCZ, em [third_party/tinwoo](third_party/tinwoo/) | MIT (Copyright (c) 2017-2018 Adubbz) — texto em [third_party/tinwoo/LICENSE](third_party/tinwoo/LICENSE) |
+| libcurl (portlibs devkitPro, vinculada no build) | Instalar jogos por link (HTTP/HTTPS) | Licença curl (MIT/X) |
 | zstd (portlibs devkitPro, vinculada no build) | Descompressão de NSZ/XCZ | BSD |
 | mbedtls (portlibs devkitPro, vinculada no build) | Conferência RSA-PSS da assinatura dos NCAs | Apache 2.0 |
 | [libnx](https://github.com/switchbrew/libnx) | Biblioteca de sistema do homebrew (vinculada no build) | ISC (permissiva) |

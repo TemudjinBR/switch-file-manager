@@ -463,6 +463,17 @@ static Pane panes[2];
 static int active = 0;
 
 static void installGames(const std::vector<std::string>& paths); // seção jogos
+// Instalação de jogos (definida na seção jogos).
+struct InstallJob {
+    enum class Kind { Local, Drive, Link } kind = Kind::Local;
+    std::string name;  // nome mostrado
+    std::string path;  // Local: caminho; Link: URL já normalizada
+    gd::Item item;     // Drive
+    u64 size = 0;      // 0 = desconhecido (link)
+};
+static void installJobs(const std::vector<InstallJob>& jobs);
+static InstallJob driveJob(const Entry& entry);
+static void installFromLink();
 static std::vector<Entry> selection(Pane& p) {
     std::vector<Entry> r;
     if (!p.marks.empty()) {
@@ -2220,6 +2231,8 @@ static void openCur() {
         if (g_quit || g_session.menuPending) return;
         if (action == 1) launchNro(source);
         if (action == 2) installNroFromSd(source, e.name);
+    } else if (p.drive && !e.gdoc && sfm::games::isInstallable(e.name)) {
+        installJobs({driveJob(e)});
     } else if (e.gdoc) {
         message(e.name, "Arquivo nativo do Google (Docs/Planilhas/Slides).\nEle não pode ser baixado por aqui.");
     } else {
@@ -3168,27 +3181,29 @@ static void clearActiveSelection() {
     p.contextFocused = false;
 }
 // ---------------------------------------------------------------- jogos
-// Instalação de NSP/NSZ/XCI/XCZ do microSD (motor do Tinfoil/TinWoo isolado em
-// src/install). Um jogo por vez; B cancela entre blocos de 4 MiB.
-static void installGames(const std::vector<std::string>& paths) {
-    if (paths.empty()) return;
+// Instalação de NSP/NSZ/XCI/XCZ (motor do Tinfoil/TinWoo isolado em
+// src/install). Origens: microSD, Google Drive (painel) e link da internet.
+// Um jogo por vez; B cancela.
+
+static void installJobs(const std::vector<InstallJob>& jobs) {
+    if (jobs.empty()) return;
     u64 bytes = 0;
-    for (const auto& path : paths) {
-        struct stat st {};
-        if (stat(path.c_str(), &st) == 0) bytes += u64(st.st_size);
-    }
-    const std::string what = paths.size() == 1 ? "\"" + baseName(paths[0]) + "\"" :
-        std::to_string(paths.size()) + " jogos";
-    const int where = modal("Instalar jogo", what + " · " + fmtSize(bytes) +
-        "\nEscolha onde instalar. O arquivo original no microSD não é apagado.",
+    bool sizeKnown = true;
+    for (const auto& job : jobs) { bytes += job.size; if (!job.size) sizeKnown = false; }
+    const std::string what = (jobs.size() == 1 ? "\"" + jobs[0].name + "\"" : std::to_string(jobs.size()) + " jogos") +
+        (sizeKnown ? " · " + fmtSize(bytes) : std::string());
+    const bool remote = jobs[0].kind != InstallJob::Kind::Local;
+    const int where = modal("Instalar jogo", what + "\nEscolha onde instalar." +
+        (remote ? "\nO jogo é baixado e instalado direto, sem ocupar espaço extra no microSD."
+                : "\nO arquivo original no microSD não é apagado."),
         {"Cancelar", "Cartão microSD", "Memória do console"}, 1);
     if (where <= 0 || g_quit || g_session.menuPending) return;
     const auto destination = where == 2 ? sfm::games::Destination::Console : sfm::games::Destination::SdCard;
     WakeLock wake("instalacao-jogo");
     g_cancel = false;
     beginTransferProgress();
-    g_pCountFiles = paths.size() > 1;
-    g_pFilesTotal = paths.size();
+    g_pCountFiles = jobs.size() > 1;
+    g_pFilesTotal = jobs.size();
     sfm::games::Options options; // mesmos padrões do TinWoo
     options.validateNCAs = true;
     options.fixTicket = true;
@@ -3196,12 +3211,12 @@ static void installGames(const std::vector<std::string>& paths) {
     size_t installed = 0;
     std::vector<std::string> problems;
     bool cancelled = false;
-    for (const auto& path : paths) {
-        const std::string name = baseName(path);
-        g_pTitle = "Instalando jogo";
+    for (const auto& job : jobs) {
+        const std::string name = job.name;
+        g_pTitle = remote ? "Baixando e instalando jogo" : "Instalando jogo";
         g_pName = name;
         g_pDone = 0;
-        g_pTotal = 0;
+        g_pTotal = job.size;
         g_pStartMs = progressNowMs();
         tickProgress(true);
         sfm::games::Callbacks callbacks;
@@ -3225,8 +3240,34 @@ static void installGames(const std::vector<std::string>& paths) {
         callbacks.ticketMissing = [&]() {
             problems.push_back(name + ": sem ticket (.tik); o jogo pode não abrir.");
         };
-        const auto outcome = sfm::games::install(path, destination, options, callbacks);
-        sfm_diag::write("INSTALAR_JOGO", "arquivo=" + name + " destino=" +
+        sfm::games::Outcome outcome;
+        if (job.kind == InstallJob::Kind::Local) {
+            outcome = sfm::games::install(job.path, destination, options, callbacks);
+        } else if (job.kind == InstallJob::Kind::Link) {
+            outcome = sfm::games::installRemote(sfm::games::httpSource(job.path), destination, options, callbacks);
+        } else {
+            sfm::games::RemoteSource source;
+            source.name = name;
+            const gd::Item item = job.item;
+            source.size = [item](std::uint64_t& size, std::string& error) {
+                if (!item.size) { error = "O Drive não informou o tamanho do arquivo."; return false; }
+                size = item.size;
+                return true;
+            };
+            source.read = [item](std::uint64_t first, std::uint64_t last,
+                                 const std::function<bool(const std::uint8_t*, std::size_t)>& sink, std::string& error) {
+                if (gd::readMediaRange(item, item.size, first, last, sink)) return true;
+                error = gd::lastError();
+                return false;
+            };
+            outcome = sfm::games::installRemote(source, destination, options, callbacks);
+        }
+        if (!outcome.ok && !outcome.cancelled && g_cancel) {
+            outcome.cancelled = true;
+            outcome.error = "Instalação cancelada. O jogo pode ter ficado incompleto; instale de novo para corrigir.";
+        }
+        const char* origin = job.kind == InstallJob::Kind::Local ? "microsd" : job.kind == InstallJob::Kind::Drive ? "drive" : "link";
+        sfm_diag::write("INSTALAR_JOGO", "arquivo=" + name + " origem=" + origin + " destino=" +
             (where == 2 ? "console" : "microsd") + " resultado=" +
             (outcome.ok ? "ok" : outcome.cancelled ? "cancelado" : "erro") +
             (outcome.error.empty() ? "" : " detalhe=" + outcome.error));
@@ -3239,26 +3280,73 @@ static void installGames(const std::vector<std::string>& paths) {
     g_progressVisible = false;
     g_cancel = false;
     refreshSpace();
-    std::string summary = std::to_string(installed) + " de " + std::to_string(paths.size()) +
-        (paths.size() == 1 ? " jogo instalado." : " jogos instalados.");
+    std::string summary = std::to_string(installed) + " de " + std::to_string(jobs.size()) +
+        (jobs.size() == 1 ? " jogo instalado." : " jogos instalados.");
     if (installed) summary += "\nO jogo aparece no menu inicial do Switch.";
     for (const auto& problem : problems) summary += "\n" + problem;
     message(cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos",
             wrapText(summary, 52));
 }
 
+static void installGames(const std::vector<std::string>& paths) {
+    std::vector<InstallJob> jobs;
+    for (const auto& path : paths) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Local;
+        job.name = baseName(path);
+        job.path = path;
+        struct stat st {};
+        if (stat(path.c_str(), &st) == 0) job.size = u64(st.st_size);
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+}
+
+static InstallJob driveJob(const Entry& entry) {
+    InstallJob job;
+    job.kind = InstallJob::Kind::Drive;
+    job.name = entry.name;
+    job.item.id = entry.id;
+    job.item.name = entry.name;
+    job.item.size = entry.size;
+    job.size = entry.size;
+    return job;
+}
+
+// Menu − → Instalar jogo por link: digita o endereço no teclado do Switch.
+static void installFromLink() {
+    std::string typed;
+    if (!askText("Link do jogo (site, Google Drive ou Dropbox)", "https://", typed)) return;
+    const std::string url = sfm::games::normalizeLink(typed);
+    if (url.empty() || url == "https://") {
+        message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
+        return;
+    }
+    InstallJob job;
+    job.kind = InstallJob::Kind::Link;
+    job.path = url;
+    job.name = sfm::games::httpSource(url).name;
+    installJobs({job});
+}
+
 static void installSelectedGames() {
     Pane& pane = panes[active];
-    if (pane.drive) { message("Instalar jogo", "Baixe o jogo para o microSD antes de instalar."); return; }
-    std::vector<std::string> paths;
+    std::vector<InstallJob> jobs;
     for (const auto& item : selection(pane)) {
-        if (item.dir || !sfm::games::isInstallable(item.name)) {
+        if (item.dir || item.gdoc || !sfm::games::isInstallable(item.name)) {
             message("Instalar jogo", "Selecione somente arquivos NSP, NSZ, XCI ou XCZ.");
             return;
         }
-        paths.push_back(join(pane.path, item.name));
+        if (pane.drive) jobs.push_back(driveJob(item));
+        else {
+            InstallJob job;
+            job.name = item.name;
+            job.path = join(pane.path, item.name);
+            job.size = item.size;
+            jobs.push_back(job);
+        }
     }
-    installGames(paths);
+    installJobs(jobs);
 }
 
 static void extractSelectedZips() {
@@ -3392,7 +3480,8 @@ static void quickMenu(bool operationActive) {
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
                                            : "Escolha um serviço. Para sair, use o menu +.",
                            {driveMenuLabel(),
-                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")"},
+                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
+                            "Instalar jogo por link"},
                            level.selection());
         if (choice < 0)
             return;
@@ -3406,6 +3495,12 @@ static void quickMenu(bool operationActive) {
                 cloudMenu();
         } else if (choice == 1)
             wifiMenu();
+        else if (choice == 2) {
+            if (operationActive)
+                message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
+            else
+                installFromLink();
+        }
     }
 }
 static void organizationMenu() {

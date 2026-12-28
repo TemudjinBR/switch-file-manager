@@ -3,6 +3,7 @@
 // Interface sem exceções: o motor importado roda isolado em game_install.cpp.
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -35,6 +36,17 @@ struct Outcome {
 };
 
 // Extensão suportada (sem diferenciar maiúsculas).
+// Origem remota (Google Drive, link da internet). Funções sem exceções.
+struct RemoteSource {
+    std::string name;  // nome mostrado na tela
+    // Tamanho total do pacote em bytes.
+    std::function<bool(std::uint64_t& size, std::string& error)> size;
+    // Lê o intervalo [first, last] (inclusivo) em ordem, entregando os bytes ao sink.
+    // O sink devolve false para interromper; read então devolve false.
+    std::function<bool(std::uint64_t first, std::uint64_t last,
+                       const std::function<bool(const std::uint8_t*, std::size_t)>& sink, std::string& error)> read;
+};
+
 inline bool isInstallable(const std::string& name) {
     if (name.size() < 4) return false;
     std::string ext = name.substr(name.size() - 4);
@@ -42,4 +54,12 @@ inline bool isInstallable(const std::string& name) {
     return ext == ".nsp" || ext == ".nsz" || ext == ".xci" || ext == ".xcz";
 }
 Outcome install(const std::string& path, Destination destination, const Options& options, const Callbacks& callbacks);
+// O tipo (NSP/NSZ ou XCI/XCZ) é reconhecido pelo conteúdo, não pelo nome.
+Outcome installRemote(const RemoteSource& source, Destination destination, const Options& options, const Callbacks& callbacks);
+
+// Link para instalação: aceita http/https; links de compartilhamento do Google
+// Drive e do Dropbox viram links de download direto. Vazio = link inválido.
+std::string normalizeLink(const std::string& link);
+// Origem HTTP(S) para installRemote (libcurl, segue redirecionamentos).
+RemoteSource httpSource(const std::string& url);
 } // namespace sfm::games

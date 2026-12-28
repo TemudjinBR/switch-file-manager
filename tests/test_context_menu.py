@@ -50,9 +50,9 @@ int main() {
     assert(game.back() == Command::Delete);
     auto games = contextualCommands({true, 3, 3, false, false, true});
     assert(games[0] == Command::InstallGame && games.back() == Command::Delete);
-    // No Google Drive não há instalação direta.
+    // No Google Drive também instala direto (baixa e instala sem ocupar o microSD).
     auto driveGame = contextualCommands({true, 1, 0, false, true, true});
-    assert(driveGame[0] == Command::Copy);
+    assert(driveGame[0] == Command::InstallGame && driveGame[1] == Command::Copy);
 }
 """
 

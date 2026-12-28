@@ -19,8 +19,8 @@ inline std::vector<Command> contextualCommands(const Context& context) {
         return {}; // sem alvo; não abrir menu global
     // Ordem por frequência de uso; Excluir (destrutivo) sempre por último.
     std::vector<Command> commands;
-    // Jogo no microSD: instalar é a ação principal e vem primeiro.
-    if (context.allGames && !context.cloud) commands.push_back(Command::InstallGame);
+    // Jogo (microSD ou Drive): instalar é a ação principal e vem primeiro.
+    if (context.allGames) commands.push_back(Command::InstallGame);
     commands.push_back(Command::Copy);
     if (!context.cloud) commands.push_back(Command::Move);
     if (context.selected == 1)
