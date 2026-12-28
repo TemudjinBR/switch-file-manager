@@ -112,6 +112,50 @@ subpastas e compara com o que está instalado no console:
 
 XCI e XCZ sem o ID no nome aparecem como "sem identificação".
 
+## Pelo navegador do celular (sem outro app)
+
+**− → Instalar jogos → Pelo navegador do celular** mostra um endereço como
+`http://192.168.0.10:8080`. No celular, no mesmo Wi-Fi, abra esse endereço no
+navegador, toque em **Escolher jogos**, depois em **Enviar**, e mantenha a tela
+ligada até terminar. Cada jogo vai para `switch/SwitchFileManager/recebidos`
+(nome repetido ganha " (2)"). Aperte **B** no Switch para parar de receber; o
+app oferece instalar e apagar os recebidos que instalarem.
+
+- Só aceita NSP, NSZ, XCI e XCZ, sem pastas no nome; recusa quando falta espaço.
+- Envio cortado é descartado (fica só como `.sfm-part` até terminar).
+- Sem senha: use só em rede de casa.
+
+## Conferir antes de instalar
+
+Ao abrir um jogo do microSD ou do HD: **Conferir e instalar** ou **Só conferir
+o arquivo**. Para conferir sempre: **+ → Sistema → Conferir jogos antes de
+instalar**. O app calcula o SHA-256 de cada NCA e compara com o ID que está no
+nome dele (é assim que a Nintendo nomeia os conteúdos), então não precisa de
+chaves. Arquivo cortado (download incompleto) ou corrompido é apontado e não é
+instalado. Em NSZ/XCZ, as partes comprimidas (NCZ) só têm a estrutura conferida.
+
+## Jogos instalados
+
+**− → Instalar jogos → Jogos instalados**: nome, versão do jogo e da
+atualização, DLCs, tamanho no cartão e na memória do console.
+
+- **Desinstalar**: apaga jogo, atualizações e DLCs, só depois da confirmação.
+- **Mover para o cartão / para a memória do console**: cada parte é copiada e
+  conferida pelo SHA-256; o registro do jogo só muda depois que tudo confere, e
+  a origem só é apagada no fim. Se algo falhar antes, o jogo fica onde estava.
+- **Backup e restauração dos saves** do jogo.
+
+## Saves
+
+**− → Instalar jogos → Saves: backup e restauração** (ou pela tela do jogo):
+
+- backup no cartão em `switch/SwitchFileManager/saves/<Jogo> [ID]/<Usuário>/<data>/`;
+- backup no cartão e no Google Drive (ZIP na pasta "Saves do Switch" do app;
+  só nas builds oficiais, que têm o Drive ligado);
+- restaurar do cartão ou do Drive: pede confirmação, faz antes um backup
+  automático do save atual e grava arquivo por arquivo, confirmando cada um no
+  console. Feche o jogo antes de restaurar.
+
 ## Arquivos divididos
 
 Jogos acima de 4 GiB no microSD FAT32 costumam vir como pasta com o bit de
@@ -147,7 +191,11 @@ o app instala normalmente, como o TinWoo.
 - Rede local foi testada só em simulação no computador; cabo USB e HD foram
   só compilados. Nenhum dos três foi testado no Switch.
 - Leitura de NTFS e EXT testada só com imagens de disco no computador.
-- Temas e sons de instalação do TinWoo não foram incluídos.
+- Envio pelo navegador, conferência de NSP/XCI e cópia de saves testados só em
+  simulação no computador; saves do console, desinstalar e mover jogos foram
+  só compilados.
+- Mover jogos usa cópia própria do app (o atalho do sistema para mover só
+  existe até o firmware 9.2.0).
 - Arquivo grande do Google Drive por link: o app segue a página de aviso de
   vírus do Google uma vez (formulário `download-form`). Se o Google mudar essa
   página, use o painel do Drive no app, que não passa pelo aviso.
@@ -173,6 +221,11 @@ o app instala normalmente, como o TinWoo.
 - `src/install/usb_install.cpp`: protocolo USB do Tinfoil sobre
   `third_party/usbcomms` (ISC do libnx).
 - `src/install/usb_drive.cpp`: HD/pendrive com `third_party/libusbhsfs` (ISC).
+- `src/network/web_install.cpp`: página e recebimento pelo navegador (porta 8080).
+- `src/install/package_verify.cpp`: conferência de PFS0/HFS0 e SHA-256 dos NCAs.
+- `src/install/title_manage.cpp`: tamanho, desinstalar e mover (ns + ncm).
+- `src/install/save_backup.cpp` e `src/install/save_data.cpp`: cópia de saves e
+  acesso aos saves do console (fs + acc).
 - `src/storage/rofs/`: leitores só leitura de EXT2/3/4 e NTFS (MIT) e o
   devoptab `umsN:` ligado à libusbhsfs por `SFM_ROFS`. Testes com imagens em
   `tests/fixtures/rofs` (geradas por `scripts/make_rofs_fixtures.sh`).

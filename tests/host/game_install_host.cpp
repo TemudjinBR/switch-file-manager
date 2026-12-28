@@ -2,6 +2,9 @@
 // motor de instalação depende de serviços do Switch (ncm, ns, es) e do curl.
 #include "games/game_install.h"
 #include "games/installed_titles.h"
+#include "games/save_backup.h"
+#include "games/title_manage.h"
+#include "network/web_install.h"
 #include "ui/install_sound.h"
 
 namespace sfm::games {
@@ -49,7 +52,38 @@ bool listInstalledGames(std::map<std::uint64_t, InstalledGame>& out, std::string
     error = "Jogos instalados indisponíveis no teste de host.";
     return false;
 }
+bool listSaves(std::vector<SaveEntry>& out, std::string& error) {
+    out.clear();
+    error = "Saves indisponíveis no teste de host.";
+    return false;
+}
+bool mountSave(const SaveEntry&, bool, const char*, std::string& error) {
+    error = "Saves indisponíveis no teste de host.";
+    return false;
+}
+bool commitSave(const char*) { return false; }
+void unmountSave(const char*) {}
+bool gamePlacement(std::uint64_t, GamePlacement& out, std::string& error) {
+    out = {};
+    error = "Indisponível no teste de host.";
+    return false;
+}
+bool uninstallGame(std::uint64_t, std::string& error) { error = "Indisponível no teste de host."; return false; }
+bool moveGame(std::uint64_t, bool, const std::function<bool(std::uint64_t, std::uint64_t)>&, std::string& error) {
+    error = "Indisponível no teste de host.";
+    return false;
+}
+bool freeSpace(bool, std::uint64_t& bytes) { bytes = 0; return false; }
 } // namespace sfm::games
+
+namespace sfm::web {
+bool receiveGames(const std::string&, const std::function<bool(const ReceiveStatus&)>&, std::vector<std::string>& received,
+                  std::string& error) {
+    received.clear();
+    error = "Rede indisponível no teste de host.";
+    return false;
+}
+} // namespace sfm::web
 
 namespace sfm::sound {
 void playInstallResult(bool) {}

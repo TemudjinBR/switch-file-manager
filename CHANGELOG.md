@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0 — 2026-12-28 (experimental)
+
+- **Instalar pelo navegador do celular** (− → Instalar jogos): o Switch mostra um endereço (porta 8080) e o celular, no mesmo Wi-Fi, abre esse endereço no navegador e envia um ou vários jogos, sem outro app. Os arquivos vão para `switch/SwitchFileManager/recebidos` e, ao apertar B, o app oferece instalar e apagar os que instalarem. Só NSP, NSZ, XCI e XCZ; recusa nomes com pastas e falta de espaço; envio cortado não deixa arquivo.
+- **Saves: backup e restauração** (− → Instalar jogos, ou pela tela do jogo instalado): backup no cartão em `switch/SwitchFileManager/saves/<Jogo> [ID]/<Usuário>/<data>/` e, nas builds oficiais, também no Google Drive (ZIP na pasta "Saves do Switch" do app). Restaurar pede confirmação e faz antes um backup automático do save atual; grava arquivo por arquivo confirmando cada um no console.
+- **Jogos instalados**: lista com versão do jogo e da atualização, DLCs, tamanho no cartão e na memória do console. Desinstalar (jogo, atualizações e DLCs) só depois da confirmação. Mover entre cartão e memória do console: cada parte é copiada e conferida pelo SHA-256 antes de trocar o registro, e a origem só é apagada no fim; se algo falhar antes, o jogo continua onde estava.
+- **Conferir NSP/XCI antes de instalar**: "Conferir e instalar" ou "Só conferir o arquivo" ao abrir um jogo do microSD ou do HD, e a opção + → Sistema → Conferir jogos antes de instalar. Cada NCA tem o SHA-256 comparado com o ID do próprio nome (não precisa de chaves); arquivo cortado ou corrompido é apontado e não é instalado. NCZ (comprimido) só tem a estrutura conferida.
+- Testes de host: conferência (NSP íntegro, corrompido, cortado, NSZ e XCI), servidor do navegador (página, dois envios do mesmo nome, nome recusado, envio cortado) e backup/restauração de saves em pastas comuns. Telas novas, saves do console, desinstalar e mover: compilados, sem teste no aparelho.
+
 ## 0.15.0 — 2026-12-28 (experimental)
 
 - **Fila de instalação:** X → Pôr na fila de instalação (microSD e Google Drive) ou "Pôr na fila" no HD/pendrive; − → Instalar jogos → Fila de instalação instala tudo em sequência. Toda instalação de vários jogos segue a ordem jogo → atualização → DLC; os que falharem continuam na fila (só enquanto o app estiver aberto).
