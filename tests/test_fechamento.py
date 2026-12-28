@@ -35,7 +35,8 @@ class FechamentoTests(unittest.TestCase):
 
     def test_readme_honest_scope(self):
         readme = (ROOT / 'README.md').read_text()
-        self.assertIn('Fora de escopo', readme)
+        # Instalação de jogos (0.12.0): o estado precisa ser honesto até o teste no console.
+        self.assertIn('ainda não testado no Switch', readme)
         self.assertIn('Não suportados', readme)  # 7z (RAR local suportado via UnRAR)
         self.assertNotIn('0.10.16 experimental', readme)
         self.assertNotIn('instalação de pacotes de jogos,', readme)

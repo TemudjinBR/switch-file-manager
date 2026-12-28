@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.11.0</strong> (homologada no Switch Lite) ·
+  Versão atual: <strong>0.12.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -51,7 +51,7 @@ Configurações, favoritos, logs e downloads ficam em
 
 **Resumo honesto:** ✅ ZIP sem senha (compactar e extrair) · ✅ RAR com e
 sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
-❌ instalação de jogos `.nsp`/`.xci`/`.nsz` (fora de escopo).
+✅ instalação de jogos `.nsp`/`.nsz`/`.xci`/`.xcz` do microSD (compilado; aguardando teste no Switch).
 
 | Recurso | Estado |
 | --- | --- |
@@ -68,7 +68,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
 | 7z e outros formatos compactados | **Não suportados** |
-| Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
+| Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | Implementado na 0.12.0; **ainda não testado no Switch**. USB, rede, Google Drive e HD externo: próximas etapas |
 
 ## Controles
 

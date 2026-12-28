@@ -8,6 +8,9 @@ próprias licenças:
 | --- | --- | --- |
 | [miniz](third_party/miniz/) 3.0.0 | Compactação e extração ZIP (deflate/inflate) | Domínio público / Unlicense (declaração nos próprios arquivos) |
 | [stb_truetype](third_party/stb/stb_truetype.h) 1.26 | Rasterização da fonte do sistema | MIT ou domínio público (escolha do usuário; declaração no próprio arquivo) |
+| [Tinfoil](https://github.com/Adubbz/Tinfoil) / [TinWoo](https://github.com/hax4dazy/TinWoo) (arquivos com cabeçalho de Adubbz) | Motor de instalação de jogos NSP/NSZ/XCI/XCZ, em [third_party/tinwoo](third_party/tinwoo/) | MIT (Copyright (c) 2017-2018 Adubbz) — texto em [third_party/tinwoo/LICENSE](third_party/tinwoo/LICENSE) |
+| zstd (portlibs devkitPro, vinculada no build) | Descompressão de NSZ/XCZ | BSD |
+| mbedtls (portlibs devkitPro, vinculada no build) | Conferência RSA-PSS da assinatura dos NCAs | Apache 2.0 |
 | [libnx](https://github.com/switchbrew/libnx) | Biblioteca de sistema do homebrew (vinculada no build) | ISC (permissiva) |
 | devkitPro / devkitA64 | Ferramentas de compilação (não incorporadas ao binário) | Licenças próprias das ferramentas |
 | [UnRAR](https://www.rarlab.com/rar/unrarsrc-7.3.3.tar.gz) 7.3.3 (opcional, `SFM_WITH_RAR`) | Extração RAR local | Licença própria da RARLAB (freeware; uso livre para lidar com arquivos RAR, proibido recriar o algoritmo de compressão) — texto completo em [patches/unrar/LICENSE.txt](patches/unrar/LICENSE.txt); a biblioteca **não** é MIT e não faz parte do código próprio licenciado sob MIT |

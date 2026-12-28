@@ -55,6 +55,7 @@ using namespace sfm::security;
 using namespace sfm::ui;
 #include "gdrive.h"
 #include "zipx.h"
+#include "games/game_install.h"
 #ifdef SFM_WITH_RAR
 #include "rar_preflight.h"
 #include "rar_extract.h"
@@ -461,6 +462,7 @@ struct Pane {
 static Pane panes[2];
 static int active = 0;
 
+static void installGames(const std::vector<std::string>& paths); // seção jogos
 static std::vector<Entry> selection(Pane& p) {
     std::vector<Entry> r;
     if (!p.marks.empty()) {
@@ -2209,6 +2211,8 @@ static void openCur() {
     } else if (!p.drive && endsWithRar(e.name)) {
         openLocalRar(join(p.path, e.name), p.path);
 #endif
+    } else if (!p.drive && sfm::games::isInstallable(e.name)) {
+        installGames({join(p.path, e.name)});
     } else if (!p.drive && endsWithNro(e.name)) {
         const std::string source = join(p.path, e.name);
         const int action = modal("Homebrew (.nro)", e.name + "\nAbrir fecha o Switch File Manager.",
@@ -3163,6 +3167,100 @@ static void clearActiveSelection() {
     p.marks.clear();
     p.contextFocused = false;
 }
+// ---------------------------------------------------------------- jogos
+// Instalação de NSP/NSZ/XCI/XCZ do microSD (motor do Tinfoil/TinWoo isolado em
+// src/install). Um jogo por vez; B cancela entre blocos de 4 MiB.
+static void installGames(const std::vector<std::string>& paths) {
+    if (paths.empty()) return;
+    u64 bytes = 0;
+    for (const auto& path : paths) {
+        struct stat st {};
+        if (stat(path.c_str(), &st) == 0) bytes += u64(st.st_size);
+    }
+    const std::string what = paths.size() == 1 ? "\"" + baseName(paths[0]) + "\"" :
+        std::to_string(paths.size()) + " jogos";
+    const int where = modal("Instalar jogo", what + " · " + fmtSize(bytes) +
+        "\nEscolha onde instalar. O arquivo original no microSD não é apagado.",
+        {"Cancelar", "Cartão microSD", "Memória do console"}, 1);
+    if (where <= 0 || g_quit || g_session.menuPending) return;
+    const auto destination = where == 2 ? sfm::games::Destination::Console : sfm::games::Destination::SdCard;
+    WakeLock wake("instalacao-jogo");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = paths.size() > 1;
+    g_pFilesTotal = paths.size();
+    sfm::games::Options options; // mesmos padrões do TinWoo
+    options.validateNCAs = true;
+    options.fixTicket = true;
+    options.ignoreRequiredFirmware = true;
+    size_t installed = 0;
+    std::vector<std::string> problems;
+    bool cancelled = false;
+    for (const auto& path : paths) {
+        const std::string name = baseName(path);
+        g_pTitle = "Instalando jogo";
+        g_pName = name;
+        g_pDone = 0;
+        g_pTotal = 0;
+        g_pStartMs = progressNowMs();
+        tickProgress(true);
+        sfm::games::Callbacks callbacks;
+        callbacks.progress = [&](const sfm::games::Progress& progress) {
+            g_pDone = progress.done;
+            g_pTotal = progress.total;
+            g_pName = progress.item.empty() ? name : name + "\n" + progress.item;
+            tickProgress();
+            return !g_cancel && !g_quit;
+        };
+        callbacks.confirmInvalidSignature = [&](const std::string&) {
+            g_progressVisible = false;
+            const int choice = modal("Assinatura não confere",
+                "\"" + name + "\" não tem a assinatura oficial da Nintendo.\n"
+                "Isso acontece com arquivos modificados ou corrompidos e pode causar problemas no console.",
+                {"Cancelar", "Instalar mesmo assim"}, 0);
+            g_progressVisible = true;
+            g_lastUI = 0;
+            return choice == 1;
+        };
+        callbacks.ticketMissing = [&]() {
+            problems.push_back(name + ": sem ticket (.tik); o jogo pode não abrir.");
+        };
+        const auto outcome = sfm::games::install(path, destination, options, callbacks);
+        sfm_diag::write("INSTALAR_JOGO", "arquivo=" + name + " destino=" +
+            (where == 2 ? "console" : "microsd") + " resultado=" +
+            (outcome.ok ? "ok" : outcome.cancelled ? "cancelado" : "erro") +
+            (outcome.error.empty() ? "" : " detalhe=" + outcome.error));
+        ++g_pFilesDone;
+        if (outcome.ok) ++installed;
+        else problems.push_back(name + ": " + outcome.error);
+        if (outcome.cancelled) { cancelled = true; break; }
+    }
+    wake.release();
+    g_progressVisible = false;
+    g_cancel = false;
+    refreshSpace();
+    std::string summary = std::to_string(installed) + " de " + std::to_string(paths.size()) +
+        (paths.size() == 1 ? " jogo instalado." : " jogos instalados.");
+    if (installed) summary += "\nO jogo aparece no menu inicial do Switch.";
+    for (const auto& problem : problems) summary += "\n" + problem;
+    message(cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos",
+            wrapText(summary, 52));
+}
+
+static void installSelectedGames() {
+    Pane& pane = panes[active];
+    if (pane.drive) { message("Instalar jogo", "Baixe o jogo para o microSD antes de instalar."); return; }
+    std::vector<std::string> paths;
+    for (const auto& item : selection(pane)) {
+        if (item.dir || !sfm::games::isInstallable(item.name)) {
+            message("Instalar jogo", "Selecione somente arquivos NSP, NSZ, XCI ou XCZ.");
+            return;
+        }
+        paths.push_back(join(pane.path, item.name));
+    }
+    installGames(paths);
+}
+
 static void extractSelectedZips() {
     Pane& p = panes[active];
     if (p.drive) { message("ZIP", "Baixe os arquivos para o microSD antes de extrair."); return; }
@@ -3198,6 +3296,7 @@ static const char* contextualLabel(sfm::ui::actions::Command action) {
         case C::Rename: return "Renomear";
         case C::CompressZip: return "Compactar em ZIP";
         case C::ExtractZip: return "Extrair ZIP";
+        case C::InstallGame: return "Instalar jogo";
     }
     return "Desconhecido";
 }
@@ -3429,6 +3528,9 @@ static void actionsMenu() {
     state.marked = pane.marks.size();
     state.allZip = allZip;
     state.cloud = pane.drive;
+    state.allGames = !selected.empty();
+    for (const auto& item : selected)
+        if (item.dir || !sfm::games::isInstallable(item.name)) { state.allGames = false; break; }
     auto commands = sfm::ui::actions::contextualCommands(state);
     using Cmd=sfm::ui::actions::Command;
     // Selecionar tudo vive nas ações da pasta; Desmarcar tudo fica junto da
@@ -3449,8 +3551,9 @@ static void actionsMenu() {
     for (size_t i = 0; i < commands.size(); ++i) {
         if (selectedMenu && i == propsChoice)
             labels.push_back("Propriedades do item / itens marcados");
-        labels.push_back(commands[i] == Cmd::ExtractZip && state.selected > 1
-            ? "Extrair ZIPs" : contextualLabel(commands[i]));
+        labels.push_back(commands[i] == Cmd::ExtractZip && state.selected > 1 ? "Extrair ZIPs"
+            : commands[i] == Cmd::InstallGame && state.selected > 1 ? "Instalar jogos"
+            : contextualLabel(commands[i]));
     }
     const size_t folderBase = labels.size();
     labels.insert(labels.end(), {"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
@@ -3502,6 +3605,7 @@ static void actionsMenu() {
             break;
         }
         case C::ExtractZip: extractSelectedZips(); break;
+        case C::InstallGame: installSelectedGames(); break;
     }
 }
 

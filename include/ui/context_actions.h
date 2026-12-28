@@ -4,20 +4,24 @@
 #include <vector>
 
 namespace sfm::ui::actions {
-enum class Command { Copy, Move, SelectAll, ClearAll, Delete, Rename, CompressZip, ExtractZip };
+enum class Command { Copy, Move, SelectAll, ClearAll, Delete, Rename, CompressZip, ExtractZip, InstallGame };
 struct Context {
     bool focused = false;      // foco atribuído explicitamente por toque/controle
     std::size_t selected = 0;   // número de arquivos/pastas efetivamente selecionados
     std::size_t marked = 0;     // marcações explícitas do painel ativo
     bool allZip = false;        // todos são arquivos ZIP (não diretórios)
     bool cloud = false;         // ZIP local é indisponível no Drive
+    bool allGames = false;      // todos são jogos instaláveis (.nsp/.nsz/.xci/.xcz)
 };
 
 inline std::vector<Command> contextualCommands(const Context& context) {
     if ((!context.focused && context.marked == 0) || context.selected == 0)
         return {}; // sem alvo; não abrir menu global
     // Ordem por frequência de uso; Excluir (destrutivo) sempre por último.
-    std::vector<Command> commands = {Command::Copy};
+    std::vector<Command> commands;
+    // Jogo no microSD: instalar é a ação principal e vem primeiro.
+    if (context.allGames && !context.cloud) commands.push_back(Command::InstallGame);
+    commands.push_back(Command::Copy);
     if (!context.cloud) commands.push_back(Command::Move);
     if (context.selected == 1)
         commands.push_back(Command::Rename);

@@ -28,7 +28,7 @@ FTP e Drive mantêm posse compartilhada de sockets e threads separadas existente
 
 ## Plataforma e fluxo
 
-O executável usa C++17 sem RTTI/exceções, libnx, devkitA64 e renderização por software em 1280×720. Não houve troca de toolkit, linguagem ou interface. A fonte vem do serviço de fontes do sistema; stb_truetype rasteriza e mantém um cache de glifos, liberado no encerramento.
+O executável usa C++17 sem RTTI/exceções (exceção única: o motor de instalação de jogos em `src/install/` e `third_party/tinwoo/`, isolado; ver [instalação de jogos](INSTALACAO_JOGOS.md)), libnx, devkitA64 e renderização por software em 1280×720. Não houve troca de toolkit, linguagem ou interface. A fonte vem do serviço de fontes do sistema; stb_truetype rasteriza e mantém um cache de glifos, liberado no encerramento.
 
 O loop principal processa botões/toque, atualiza os dois painéis, acompanha alterações do FTP e desenha a interface. Modais e transferências continuam coordenados pela aplicação. O armazenamento recebe um contrato de progresso, sem conhecer libnx ou os painéis.
 

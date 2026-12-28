@@ -43,6 +43,16 @@ int main() {
     auto markedWithCursor = contextualCommands({false, 2, 2, false, false});
     assert(markedWithCursor.size() == 5);
     assert(markedWithCursor[3] == Command::ClearAll);
+
+    // Jogos (NSP/NSZ/XCI/XCZ) no microSD: Instalar vem primeiro.
+    auto game = contextualCommands({true, 1, 0, false, false, true});
+    assert(game.size() == 7 && game[0] == Command::InstallGame && game[1] == Command::Copy);
+    assert(game.back() == Command::Delete);
+    auto games = contextualCommands({true, 3, 3, false, false, true});
+    assert(games[0] == Command::InstallGame && games.back() == Command::Delete);
+    // No Google Drive não há instalação direta.
+    auto driveGame = contextualCommands({true, 1, 0, false, true, true});
+    assert(driveGame[0] == Command::Copy);
 }
 """
 

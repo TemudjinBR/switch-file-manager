@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 — 2026-12-28 (experimental)
+
+- Instalação de jogos `.nsp`, `.nsz`, `.xci` e `.xcz` a partir do microSD, no cartão ou na memória do console: **A** sobre o arquivo ou **X → Instalar jogo** (vários marcados de uma vez). Progresso em bytes, cancelamento com **B**, aviso antes de instalar NCA sem assinatura oficial e resumo no fim. [Guia](docs/INSTALACAO_JOGOS.md).
+- Motor de instalação importado do Tinfoil/TinWoo (código MIT de Adubbz, `third_party/tinwoo/`), isolado com exceções em `src/install/`; leitura do microSD reescrita para interromper a instalação em erro de leitura em vez de ignorá-lo. Criptografia (RSA-PSS, AES-XTS/CTR) reescrita sobre libnx e mbedtls.
+- Compilado e coberto pelos testes de host; **não testado no Switch**.
+
 ## 0.11.0 — 2026-12-20 (fechamento)
 
 - Consolida a linha 0.10.21 + PR #31 (menu X contextual, índice persistente de tamanhos, ordenação de subpastas) como base única de fechamento.
