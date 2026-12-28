@@ -32,10 +32,18 @@ class ReleasePreflightTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 check_digest_line(value, "SwitchFileManager.nro", digest)
 
-    def test_release_preflight_does_not_enable_stable_channel(self):
+    def test_release_preflight_channel_is_explicit_and_limited(self):
+        import inspect
         from release_preflight import verify
-        with self.assertRaisesRegex(ValueError, "experimental"):
-            verify(ROOT / "dist", channel="stable")
+        # Padrão continua experimental; estável só quando pedido; outro canal é recusado.
+        self.assertEqual(inspect.signature(verify).parameters["channel"].default, "experimental")
+        with self.assertRaisesRegex(ValueError, "Canal inválido"):
+            verify(ROOT / "dist", channel="beta")
+        source = (ROOT / "tools/qa/release_preflight.py").read_text()
+        self.assertIn('"consultar_aprovacao_da_release"', source)
+        workflow = (ROOT / ".github/workflows/build.yml").read_text()
+        self.assertIn('--channel "$SFM_CHANNEL"', workflow)
+        self.assertIn("default: experimental", workflow)
 
 
 if __name__ == "__main__":
