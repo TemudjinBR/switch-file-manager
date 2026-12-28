@@ -32,6 +32,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_range(self):
+        match = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range", ""))
+        if not match:
+            return self.send(200, DATA)
+        first, last = int(match.group(1)), min(int(match.group(2)), len(DATA) - 1)
+        return self.send(206, DATA[first:last + 1],
+                         [("Content-Range", f"bytes {first}-{last}/{len(DATA)}"),
+                          ("Content-Type", "application/octet-stream")])
+
     def do_GET(self):
         if self.path.startswith("/range/"):
             match = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range", ""))
@@ -45,6 +54,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, DATA, [("Content-Type", "application/octet-stream")])
         if self.path.startswith("/html/"):
             return self.send(200, b"<html>login</html>", [("Content-Type", "text/html; charset=utf-8")])
+        if self.path.startswith("/drivewarn"):
+            # Imitação da página de aviso de vírus do Google Drive (arquivo grande).
+            if "confirm=t" in self.path and "uuid=abc-123" in self.path:
+                return self.do_range()
+            page = (b'<html><body><form id="download-form" action="/drivewarn/download" method="get">'
+                    b'<input type="submit" value="Download anyway">'
+                    b'<input type="hidden" name="id" value="1AbCdEfGhIjK">'
+                    b'<input type="hidden" name="export" value="download">'
+                    b'<input type="hidden" name="confirm" value="t">'
+                    b'<input type="hidden" name="uuid" value="abc-123"></form></body></html>')
+            return self.send(200, page, [("Content-Type", "text/html; charset=utf-8")])
+        if self.path.startswith("/quota"):
+            return self.send(200, b"<html>Quota exceeded for this file</html>", [("Content-Type", "text/html")])
         if self.path == "/redirect":
             return self.send(302, b"", [("Location", "/range/jogo.nsp")])
         return self.send(404, b"nao", [("Content-Type", "text/plain")])

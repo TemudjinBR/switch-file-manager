@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2 — 2026-12-28 (experimental)
+
+- Link do Google Drive de arquivo grande: o app segue sozinho a página de aviso "não foi possível verificar se há vírus" (botão "Fazer o download mesmo assim") e instala direto.
+- Limite de downloads do Google Drive por link agora tem mensagem própria, com a sugestão de usar o painel do Drive.
+
 ## 0.12.1 — 2026-12-28 (experimental)
 
 - Instalar jogos direto do **Google Drive**: A sobre o jogo no painel do Drive, ou X → Instalar jogo. O jogo é baixado e instalado ao mesmo tempo, sem ocupar espaço extra no microSD.

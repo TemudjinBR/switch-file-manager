@@ -2,6 +2,7 @@
 // do devkitPro, TLS pelo serviço SSL nativo). Sem exceções.
 #include "games/game_install.h"
 
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -23,6 +24,8 @@ struct HttpState {
     bool socketsHeld = false;
     std::uint64_t size = 0;
     char errorBuffer[CURL_ERROR_SIZE] = {};
+    bool confirmed = false; // aviso do Google Drive já confirmado
+    bool probeSize(std::uint64_t& size, std::string& error);
 
     ~HttpState() {
         if (curl) curl_easy_cleanup(curl);
@@ -118,12 +121,131 @@ size_t onHeader(char* data, size_t size, size_t count, void* user) {
     return size * count;
 }
 // O teste de tamanho pede 1 byte; mais que isso é um servidor sem intervalos.
+size_t collectPage(char* data, size_t size, size_t count, void* user) {
+    auto* page = static_cast<std::string*>(user);
+    const size_t length = size * count;
+    if (page->size() + length > 512 * 1024) return 0;
+    page->append(data, length);
+    return length;
+}
+
+std::string decodeEntities(std::string s) {
+    const char* names[][2] = {{"&amp;", "&"}, {"&quot;", "\""}, {"&#39;", "'"}, {"&lt;", "<"}, {"&gt;", ">"}};
+    for (auto& entity : names)
+        for (size_t pos; (pos = s.find(entity[0])) != std::string::npos;) s.replace(pos, strlen(entity[0]), entity[1]);
+    return s;
+}
+std::string attribute(const std::string& tag, const std::string& name) {
+    const std::string key = name + "=\"";
+    const size_t start = tag.find(key);
+    if (start == std::string::npos) return {};
+    const size_t end = tag.find('"', start + key.size());
+    return end == std::string::npos ? std::string() : decodeEntities(tag.substr(start + key.size(), end - start - key.size()));
+}
+std::string encode(const std::string& value) {
+    static const char hex[] = "0123456789ABCDEF";
+    std::string out;
+    for (unsigned char c : value) {
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') out += char(c);
+        else { out += '%'; out += hex[c >> 4]; out += hex[c & 15]; }
+    }
+    return out;
+}
+} // namespace
+
+// Página de aviso do Google Drive para arquivos grandes ("não foi possível
+// verificar se há vírus"): formulário download-form com campos ocultos
+// (id, export, confirm, uuid...). Devolve o endereço que o botão "Fazer o
+// download mesmo assim" abriria, ou vazio se a página não é esse aviso.
+std::string confirmationLink(const std::string& page, const std::string& base) {
+    const size_t form = page.find("id=\"download-form\"");
+    if (form == std::string::npos) return {};
+    const size_t open = page.rfind("<form", form);
+    const size_t close = page.find("</form>", form);
+    if (open == std::string::npos || close == std::string::npos) return {};
+    const std::string formTag = page.substr(open, page.find('>', open) - open);
+    std::string action = attribute(formTag, "action");
+    if (action.empty()) return {};
+    if (action[0] == '/') {
+        const size_t scheme = base.find("://");
+        const size_t pathStart = scheme == std::string::npos ? std::string::npos : base.find('/', scheme + 3);
+        action = (pathStart == std::string::npos ? base : base.substr(0, pathStart)) + action;
+    } else if (action.compare(0, 8, "https://") != 0 && action.compare(0, 7, "http://") != 0) {
+        return {};
+    }
+    std::string query;
+    for (size_t pos = open; (pos = page.find("<input", pos)) != std::string::npos && pos < close; ++pos) {
+        const std::string input = page.substr(pos, page.find('>', pos) - pos);
+        if (attribute(input, "type") != "hidden") continue;
+        const std::string name = attribute(input, "name");
+        if (name.empty()) continue;
+        query += (query.empty() ? "" : "&") + encode(name) + "=" + encode(attribute(input, "value"));
+    }
+    if (query.empty()) return {};
+    return action + (action.find('?') == std::string::npos ? "?" : "&") + query;
+}
+
+namespace {
 size_t discard(char*, size_t size, size_t count, void* user) {
     auto* probe = static_cast<SizeProbe*>(user);
     probe->body += size * count;
     return probe->body > 16 ? 0 : size * count;
 }
 } // namespace
+
+bool HttpState::probeSize(std::uint64_t& size, std::string& error) {
+        if (!this->open(error)) return false;
+        this->prepare(0, 0);
+        SizeProbe probe;
+        curl_easy_setopt(this->curl, CURLOPT_HEADERFUNCTION, onHeader);
+        curl_easy_setopt(this->curl, CURLOPT_HEADERDATA, &probe);
+        curl_easy_setopt(this->curl, CURLOPT_WRITEFUNCTION, discard);
+        curl_easy_setopt(this->curl, CURLOPT_WRITEDATA, &probe);
+        const CURLcode code = curl_easy_perform(this->curl);
+        long status = 0;
+        curl_easy_getinfo(this->curl, CURLINFO_RESPONSE_CODE, &status);
+        if (probe.contentType.find("text/html") != std::string::npos) {
+            // Ler a página: pode ser o aviso de arquivo grande do Google Drive
+            // (seguir o botão de confirmação uma vez) ou o limite de downloads.
+            std::string page;
+            this->prepare(0, 0);
+            curl_easy_setopt(this->curl, CURLOPT_RANGE, nullptr);
+            curl_easy_setopt(this->curl, CURLOPT_WRITEFUNCTION, collectPage);
+            curl_easy_setopt(this->curl, CURLOPT_WRITEDATA, &page);
+            curl_easy_perform(this->curl);
+            char* effective = nullptr;
+            curl_easy_getinfo(this->curl, CURLINFO_EFFECTIVE_URL, &effective);
+            const std::string next = confirmationLink(page, effective ? effective : this->url);
+            if (!next.empty() && !this->confirmed) {
+                this->confirmed = true;
+                this->url = next;
+                return this->probeSize(size, error);
+            }
+            if (page.find("Quota exceeded") != std::string::npos ||
+                page.find("Too many users") != std::string::npos) {
+                error = "O Google Drive bloqueou downloads deste arquivo por hoje (limite de downloads). "
+                        "Tente mais tarde ou use o painel do Drive no app.";
+                return false;
+            }
+            error = "O link abriu uma página, não o arquivo. No Google Drive, compartilhe como \"Qualquer pessoa com o link\".";
+            return false;
+        }
+        if (status == 200) { error = "O servidor do link não permite baixar por partes. Use outro link."; return false; }
+        if (status == 401 || status == 403) { error = "Acesso negado pelo servidor do link."; return false; }
+        if (status == 404) { error = "Arquivo não encontrado no link."; return false; }
+        if (status != 206) {
+            error = code != CURLE_OK && status == 0 ? this->describe(code) : "Resposta inesperada do servidor (HTTP " + std::to_string(status) + ").";
+            return false;
+        }
+        const size_t slashPos = probe.contentRange.find('/');
+        const std::string total = slashPos == std::string::npos ? "" : probe.contentRange.substr(slashPos + 1);
+        char* end = nullptr;
+        const unsigned long long value = strtoull(total.c_str(), &end, 10);
+        if (!value || end == total.c_str()) { error = "O servidor não informou o tamanho do arquivo."; return false; }
+        this->size = value;
+        size = value;
+        return true;
+    }
 
 RemoteSource httpSource(const std::string& url) {
     auto state = std::make_shared<HttpState>();
@@ -135,37 +257,7 @@ RemoteSource httpSource(const std::string& url) {
     if (query != std::string::npos) name = name.substr(0, query);
     source.name = name.empty() || name.size() > 80 ? "Jogo pelo link" : name;
 
-    source.size = [state](std::uint64_t& size, std::string& error) {
-        if (!state->open(error)) return false;
-        state->prepare(0, 0);
-        SizeProbe probe;
-        curl_easy_setopt(state->curl, CURLOPT_HEADERFUNCTION, onHeader);
-        curl_easy_setopt(state->curl, CURLOPT_HEADERDATA, &probe);
-        curl_easy_setopt(state->curl, CURLOPT_WRITEFUNCTION, discard);
-        curl_easy_setopt(state->curl, CURLOPT_WRITEDATA, &probe);
-        const CURLcode code = curl_easy_perform(state->curl);
-        long status = 0;
-        curl_easy_getinfo(state->curl, CURLINFO_RESPONSE_CODE, &status);
-        if (probe.contentType.find("text/html") != std::string::npos) {
-            error = "O link abriu uma página, não o arquivo. No Google Drive, compartilhe como \"Qualquer pessoa com o link\".";
-            return false;
-        }
-        if (status == 200) { error = "O servidor do link não permite baixar por partes. Use outro link."; return false; }
-        if (status == 401 || status == 403) { error = "Acesso negado pelo servidor do link."; return false; }
-        if (status == 404) { error = "Arquivo não encontrado no link."; return false; }
-        if (status != 206) {
-            error = code != CURLE_OK && status == 0 ? state->describe(code) : "Resposta inesperada do servidor (HTTP " + std::to_string(status) + ").";
-            return false;
-        }
-        const size_t slashPos = probe.contentRange.find('/');
-        const std::string total = slashPos == std::string::npos ? "" : probe.contentRange.substr(slashPos + 1);
-        char* end = nullptr;
-        const unsigned long long value = strtoull(total.c_str(), &end, 10);
-        if (!value || end == total.c_str()) { error = "O servidor não informou o tamanho do arquivo."; return false; }
-        state->size = value;
-        size = value;
-        return true;
-    };
+    source.size = [state](std::uint64_t& size, std::string& error) { return state->probeSize(size, error); };
 
     source.read = [state](std::uint64_t first, std::uint64_t last,
                           const std::function<bool(const std::uint8_t*, std::size_t)>& sink, std::string& error) {

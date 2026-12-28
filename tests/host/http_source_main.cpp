@@ -39,5 +39,20 @@ int main(int argc, char** argv) {
     assert(moved.size(size, error) && size == 300000);
     auto missing = sfm::games::httpSource(base + "/missing");
     assert(!missing.size(size, error) && error.find("não encontrado") != std::string::npos);
+    // 6. Aviso de arquivo grande do Google Drive: segue o botão de confirmação.
+    auto warned = sfm::games::httpSource(base + "/drivewarn?id=1AbCdEfGhIjK");
+    assert(warned.size(size, error) && size == 300000);
+    got.clear();
+    assert(warned.read(0, 99, collect, error) && got.size() == 100);
+    // 7. Limite de downloads do Drive tem mensagem própria.
+    auto quota = sfm::games::httpSource(base + "/quota");
+    assert(!quota.size(size, error) && error.find("limite de downloads") != std::string::npos);
+    // 8. Montagem do endereço de confirmação.
+    assert(sfm::games::confirmationLink("<p>nada</p>", "https://x.com/a").empty());
+    assert(sfm::games::confirmationLink(
+        "<form id=\"download-form\" action=\"https://drive.usercontent.google.com/download\">"
+        "<input type=\"hidden\" name=\"id\" value=\"A1\"><input type=\"hidden\" name=\"at\" value=\"x&amp;y\"></form>",
+        "https://drive.usercontent.google.com/download?id=A1") ==
+        "https://drive.usercontent.google.com/download?id=A1&at=x%26y");
     puts("ok");
 }

@@ -62,4 +62,7 @@ Outcome installRemote(const RemoteSource& source, Destination destination, const
 std::string normalizeLink(const std::string& link);
 // Origem HTTP(S) para installRemote (libcurl, segue redirecionamentos).
 RemoteSource httpSource(const std::string& url);
+// Endereço de confirmação da página de aviso do Google Drive para arquivos
+// grandes (formulário download-form). Vazio se a página não é esse aviso.
+std::string confirmationLink(const std::string& page, const std::string& base);
 } // namespace sfm::games

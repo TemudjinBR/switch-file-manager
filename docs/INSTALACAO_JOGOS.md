@@ -45,8 +45,12 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 - Rede local a partir do celular (sem digitar link), HD externo e cabo USB são
   as próximas etapas.
 - Downloads interrompidos não são retomados: instale de novo.
-- Google Drive muito grande por link público pode exigir confirmação de vírus
-  do Google; o app pede o arquivo com `confirm=t`, mas o Google pode mudar isso.
+- Arquivo grande do Google Drive por link: o app segue a página de aviso de
+  vírus do Google uma vez (formulário `download-form`). Se o Google mudar essa
+  página, use o painel do Drive no app, que não passa pelo aviso.
+- O Google Drive limita quantas vezes por dia um arquivo público pode ser
+  baixado; o app mostra a mensagem do limite. Não há limite de 4 GiB: o jogo é
+  gravado direto na área de jogos do console.
 
 ## Implementação
 
