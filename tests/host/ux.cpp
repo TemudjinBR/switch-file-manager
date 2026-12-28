@@ -1,3 +1,4 @@
+#include "ui/theme.h"
 #include "ui/dialog.h"
 #include "ui/directional_input.h"
 #include "ui/guide.h"
@@ -166,6 +167,18 @@ int main(int argc, char **argv) {
         assert(contrast(C_TXT, C_ACCD) >= 4.5);
         assert(contrast(C_TXT, C_PANEL) >= 7);
         assert(contrast(C_READ, C_PANEL) >= 7 && contrast(C_READ, C_PAN2) >= 7);
+        // Temas (0.15.0): todos com o mesmo contraste mínimo do padrão.
+        for (std::size_t i = 0; i < kThemeCount; ++i) {
+            applyTheme(i);
+            assert(contrast(C_TXT, C_ACCD) >= 4.5);
+            assert(contrast(C_TXT, C_PANEL) >= 7 && contrast(C_TXT, C_BG) >= 7);
+            assert(contrast(C_TXT, C_SEL) >= 4.5);
+            assert(contrast(C_READ, C_PANEL) >= 7 && contrast(C_READ, C_PAN2) >= 7);
+            assert(contrast(C_DIM, C_PANEL) >= 3 && contrast(C_ACC, C_PANEL) >= 3);
+            assert(contrast(C_GRN, C_PANEL) >= 3 && contrast(C_RED, C_PANEL) >= 3);
+        }
+        applyTheme(0);
+        assert(themeIndex("Claro") == 1 && themeIndex("desconhecido") == 0);
         std::vector<std::string> descriptions = {help::description("Arquivos", "Excluir")};
         Dialog dialog(
             "Arquivos", "Confirme com cuidado.", {"Excluir"}, 0,

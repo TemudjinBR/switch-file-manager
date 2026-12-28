@@ -2,7 +2,7 @@
 
 ## Entrega corrente — correção dirigida 0.10.16
 
-O relatório atual é [CORRECAO_FTP_ORDENACAO_0_10_16.md](CORRECAO_FTP_ORDENACAO_0_10_16.md), usando o [relato físico da 0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md) e preservando o [contrato histórico dos 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md). Os registros abaixo permanecem como evidência histórica de execuções anteriores, sem reclassificação retroativa.
+O relatório atual é [CORRECAO_FTP_ORDENACAO_0_10_16.md](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md), usando o [relato físico da 0.10.15](historico/VALIDACAO_FISICA_0_10_15_FINAL.md) e preservando o [contrato histórico dos 98 testes](historico/VALIDACAO_FISICA_0_10_14_FINAL.md). Os registros abaixo permanecem como evidência histórica de execuções anteriores, sem reclassificação retroativa.
 
 ## Base, estado remoto e preservação
 
@@ -84,7 +84,7 @@ Logo, terceiros, Commander, FTP, Drive e dados legados preservados. O projeto se
 
 O [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1) registra commits, execução Actions e artefato experimental exatos ao concluir a validação. Não foi acionado workflow de publicação, merge, tag ou Release nesta missão.
 
-O [checklist 3.3](VALIDACAO_SWITCH_LITE_3_3.md) exige TLS GitHub real, worker/controles/toque, instalação no alvo correto, passagem para auxiliar, retorno, backup/rollback, applet/memória completa, FAT32/exFAT e regressões das funções aprovadas. Assinatura independente, retomada do download do atualizador, limpeza automática de áreas antigas e retomada de upload Drive não foram implementadas.
+O [checklist 3.3](historico/VALIDACAO_SWITCH_LITE_3_3.md) exige TLS GitHub real, worker/controles/toque, instalação no alvo correto, passagem para auxiliar, retorno, backup/rollback, applet/memória completa, FAT32/exFAT e regressões das funções aprovadas. Assinatura independente, retomada do download do atualizador, limpeza automática de áreas antigas e retomada de upload Drive não foram implementadas.
 
 ## Entrada manual antes do primeiro merge
 

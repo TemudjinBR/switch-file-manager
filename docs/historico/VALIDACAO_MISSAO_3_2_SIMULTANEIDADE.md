@@ -77,4 +77,4 @@ O cenário grande cria prefixo esparso de 1,2 GiB, lê/confere seu CRC real e ob
 
 O [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1) permanece aberto. A execução específica e o artefato final serão ligados aqui/na descrição do PR após CI. Nenhum merge, alteração direta na main ou Release está autorizado nesta missão.
 
-O [checklist físico com Funcionou / Não funcionou](../VALIDACAO_SWITCH_LITE_3_2.md) é obrigatório para avaliar a candidata. FAT32/exFAT, SSL Google real, applet/memória completa, UI/toque, rendimento/estabilidade, suspensão e queda elétrica não são aprovados por compilação ou testes de host. Não executar testes destrutivos no cartão pessoal.
+O [checklist físico com Funcionou / Não funcionou](VALIDACAO_SWITCH_LITE_3_2.md) é obrigatório para avaliar a candidata. FAT32/exFAT, SSL Google real, applet/memória completa, UI/toque, rendimento/estabilidade, suspensão e queda elétrica não são aprovados por compilação ou testes de host. Não executar testes destrutivos no cartão pessoal.

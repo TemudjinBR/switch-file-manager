@@ -57,7 +57,10 @@ def embedded_icon(data: bytes) -> bytes:
 
 
 def verify(dist: Path, channel: str = "experimental") -> str:
-    require(channel == "experimental", "Esta missão só permite pré-voo experimental")
+    # Estável só quando pedido explicitamente (--channel stable, CI manual
+    # com o canal escolhido); o padrão continua experimental.
+    require(channel in ("experimental", "stable"), "Canal inválido: use experimental ou stable")
+    console = "pendente" if channel == "experimental" else "consultar_aprovacao_da_release"
     dist = dist.resolve()
     require(dist.is_dir(), "Diretório dist não existe")
     # A versão vigente vem de VERSION (formato validado em read_version) e
@@ -100,7 +103,7 @@ def verify(dist: Path, channel: str = "experimental") -> str:
         require(manifest.get("versao") == version and
                 manifest.get("build") == build and
                 manifest.get("canal") == channel and
-                manifest.get("validacao_console") == "pendente" and
+                manifest.get("validacao_console") == console and
                 manifest.get("caminho_instalacao") == SD_PATH and
                 manifest.get("nro_sha256") == digests[NRO_NAME] and
                 manifest.get("helper_sha256") == digests["SfmUpdateHelper.nro"],
@@ -139,7 +142,7 @@ def verify(dist: Path, channel: str = "experimental") -> str:
                 f"Entrada de atualização inválida: {label}")
 
     report = (
-        f"SWITCH FILE MANAGER — PRÉ-VOO {version} EXPERIMENTAL\n"
+        f"SWITCH FILE MANAGER — PRÉ-VOO {version} {channel.upper()}\n"
         "Resultado: APROVADO (SOMENTE EMPACOTAMENTO LOCAL, SEM PUBLICAÇÃO)\n"
         f"Commit validado: {commit}\n"
         f"Identidade binária: {build}\n"
@@ -162,10 +165,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
     parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--channel", choices=("experimental", "stable"), default="experimental")
     args = parser.parse_args()
     if args.report is None:
         args.report = ROOT / f"build/qa/PREFLIGHT_RELEASE_{read_version()}.txt"
-    result = verify(args.dist)
+    result = verify(args.dist, args.channel)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(result, encoding="utf-8")
     print(result, end="")

@@ -6,7 +6,7 @@ O relato físico deste documento foi **retificado pelo anexo posterior**: FTP is
 
 Branch limpa codex/reorganizacao-estabilizacao em d66994c, versao 0.10.10; PR #1 aberto/sem merge, Actions 42135954850 aprovado. Main permaneceu db81e91ff73852a933f8c93a5d4177c3a98de2f0. A base foi reexecutada com o NRO anterior: **106/106 testes passaram**, sem ignorados. Historicos das [missoes 1](../historico/VALIDACAO_MISSAO_1.md), [2](../historico/VALIDACAO_MISSAO_2.md), [3](../historico/VALIDACAO_MISSAO_3.md) e [3.1](../historico/VALIDACAO_MISSAO_3_1.md) preservados.
 
-O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar. Reprovou FTP, FTP apos Drive, versao exibida e download apos perda de internet. Esses resultados sao relato fisico recebido; a equipe nao acessou o console/SD pessoal. **A 3.1 nao esta aprovada para producao.** [Matriz recebida e novo checklist](../VALIDACAO_SWITCH_LITE_3_2.md).
+O proprietario confirmou acesso Drive, Manter conectado e desconectar/reconectar. Reprovou FTP, FTP apos Drive, versao exibida e download apos perda de internet. Esses resultados sao relato fisico recebido; a equipe nao acessou o console/SD pessoal. **A 3.1 nao esta aprovada para producao.** [Matriz recebida e novo checklist](VALIDACAO_SWITCH_LITE_3_2.md).
 
 ## Causas comprovadas e hipoteses
 

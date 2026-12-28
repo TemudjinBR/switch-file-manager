@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.16.0 — 2026-12-28 (estável)
+
+- **Instalar pelo navegador do celular** (− → Instalar jogos): o Switch mostra um endereço (porta 8080) e o celular, no mesmo Wi-Fi, abre esse endereço no navegador e envia um ou vários jogos, sem outro app. Os arquivos vão para `switch/SwitchFileManager/recebidos` e, ao apertar B, o app oferece instalar e apagar os que instalarem. Só NSP, NSZ, XCI e XCZ; recusa nomes com pastas e falta de espaço; envio cortado não deixa arquivo.
+- **Saves: backup e restauração** (− → Instalar jogos, ou pela tela do jogo instalado): backup no cartão em `switch/SwitchFileManager/saves/<Jogo> [ID]/<Usuário>/<data>/` e, nas builds oficiais, também no Google Drive (ZIP na pasta "Saves do Switch" do app). Restaurar pede confirmação e faz antes um backup automático do save atual; grava arquivo por arquivo confirmando cada um no console.
+- **Jogos instalados**: lista com versão do jogo e da atualização, DLCs, tamanho no cartão e na memória do console. Desinstalar (jogo, atualizações e DLCs) só depois da confirmação. Mover entre cartão e memória do console: cada parte é copiada e conferida pelo SHA-256 antes de trocar o registro, e a origem só é apagada no fim; se algo falhar antes, o jogo continua onde estava.
+- **Conferir NSP/XCI antes de instalar**: "Conferir e instalar" ou "Só conferir o arquivo" ao abrir um jogo do microSD ou do HD, e a opção + → Sistema → Conferir jogos antes de instalar. Cada NCA tem o SHA-256 comparado com o ID do próprio nome (não precisa de chaves); arquivo cortado ou corrompido é apontado e não é instalado. NCZ (comprimido) só tem a estrutura conferida.
+- Testes de host: conferência (NSP íntegro, corrompido, cortado, NSZ e XCI), servidor do navegador (página, dois envios do mesmo nome, nome recusado, envio cortado) e backup/restauração de saves em pastas comuns. Telas novas, saves do console, desinstalar e mover: compilados, sem teste no aparelho.
+
+## 0.15.0 — 2026-12-28 (experimental)
+
+- **Fila de instalação:** X → Pôr na fila de instalação (microSD e Google Drive) ou "Pôr na fila" no HD/pendrive; − → Instalar jogos → Fila de instalação instala tudo em sequência. Toda instalação de vários jogos segue a ordem jogo → atualização → DLC; os que falharem continuam na fila (só enquanto o app estiver aberto).
+- **Atualizações e DLCs:** − → Instalar jogos → Atualizações e DLCs da pasta atual (ou a opção no HD) compara os arquivos da pasta (ID e versão no nome, ou o ticket dentro do NSP) com os jogos instalados no console e instala só o que falta.
+- **Liberar espaço** (+ → Organização): os maiores arquivos e pastas do cartão (abre a pasta no painel) e os restos que podem ser apagados — downloads incompletos do app, restos de instalação interrompida (Nintendo/Contents/placehld) e arquivos de sistema do Mac — apagados só depois da confirmação na tela.
+- **Temas e sons** (+ → Sistema): 5 temas de cores (Escuro, Claro, Azul-marinho, Verde, Roxo), todos com o contraste mínimo do padrão; som ao terminar a instalação, ligado por padrão, com toque próprio ou os WAV `sons/sucesso.wav` e `sons/erro.wav` na pasta do app.
+- Testes de host: identificação por nome e ticket, ordem da fila, busca e apagamento de restos, conversão de WAV e contraste dos temas. Telas e som no Switch: compilados, sem teste no aparelho.
+
+## 0.14.0 — 2026-12-28 (experimental)
+
+- **HD e pendrive em NTFS e EXT2/EXT3/EXT4**, só leitura, com leitor próprio do app (`src/storage/rofs/`, MIT, sem código GPL): instala jogos e lê arquivos dessas unidades. FAT32 e exFAT continuam com leitura e gravação. Arquivos comprimidos ou criptografados pelo Windows não são lidos.
+- **RAR em várias partes** (`.part1.rar`, `.part01.rar` ou `.rar` + `.r00`): basta abrir a primeira parte com todas na mesma pasta. O app avisa quando falta uma parte ou quando a parte aberta não é a primeira. Continua com RAR com senha.
+- Testes: imagens EXT2, EXT3, EXT4 e NTFS de verdade (NTFS com arquivo em mais de 500 pedaços e MFT fragmentado) conferidas arquivo por arquivo; RAR5 em 8 partes com a UnRAR oficial (extração completa, parte faltando e abertura pela parte errada). Nada disso testado no Switch.
+
+## 0.13.0 — 2026-12-28 (experimental)
+
+- Novo menu **− → Instalar jogos**, com quatro origens: link da internet, rede local (celular), cabo USB (celular) e HD ou pendrive.
+- **Rede local:** o Switch recebe a lista de jogos do NS-USBloader Mobile (ou NS-USBloader no PC) pelo protocolo de rede do Tinfoil/Awoo (porta 2000) e instala direto do celular. Também abre a pasta de um servidor no celular (endereço digitado, página de listagem de arquivos) e instala um ou todos os jogos.
+- **Cabo USB:** protocolo USB do Tinfoil/Awoo, o mesmo do NS-USBloader e do NS-USBloader Mobile (celular com cabo OTG). Escolha de um ou todos os jogos enviados.
+- **HD ou pendrive** na porta USB-C (libusbhsfs, versão ISC): unidades FAT32 e exFAT, navegação por pastas e instalação de um jogo ou de todos os da pasta. NTFS e EXT4 ficam de fora porque só existem na versão GPL da biblioteca.
+- Teste de host do protocolo de rede (lista, confirmação de 1 byte, cancelamento, listas inválidas) e da leitura de pasta de servidor. Cabo USB e HD: compilados, **sem simulação nem teste no Switch**.
+
+## 0.12.3 — 2026-12-28 (experimental)
+
+- Retomada na instalação direta (link e Google Drive): se a internet cair, a instalação espera até cerca de 3 minutos (8 tentativas, B cancela) e continua do mesmo byte, enquanto o app estiver aberto.
+- **Só baixar para o microSD** no − → Instalar jogo por link: grava na pasta do painel e continua de onde parou mesmo depois de fechar o app ou desligar o Switch (parcial `.sfm-part` e registro `.sfm-link`; usar o mesmo link na mesma pasta retoma). Nome sugerido pelo servidor quando informado.
+- Arquivos acima de 4 GiB (download por link e do Google Drive) são gravados como arquivo de concatenação, que o Switch lê como um arquivo só, inclusive em cartão FAT32.
+
+## 0.12.2 — 2026-12-28 (experimental)
+
+- Link do Google Drive de arquivo grande: o app segue sozinho a página de aviso "não foi possível verificar se há vírus" (botão "Fazer o download mesmo assim") e instala direto.
+- Limite de downloads do Google Drive por link agora tem mensagem própria, com a sugestão de usar o painel do Drive.
+
+## 0.12.1 — 2026-12-28 (experimental)
+
+- Instalar jogos direto do **Google Drive**: A sobre o jogo no painel do Drive, ou X → Instalar jogo. O jogo é baixado e instalado ao mesmo tempo, sem ocupar espaço extra no microSD.
+- Instalar jogos por **link da internet**: − → Instalar jogo por link. Aceita http/https (inclusive servidor na rede local), links de compartilhamento do Google Drive ("Qualquer pessoa com o link") e do Dropbox. O tipo (NSP/NSZ ou XCI/XCZ) é reconhecido pelo conteúdo.
+- Links usam libcurl do devkitPro (TLS nativo); o Drive usa a própria conexão do app. Sem testes no Switch.
+
+## 0.12.0 — 2026-12-28 (experimental)
+
+- Instalação de jogos `.nsp`, `.nsz`, `.xci` e `.xcz` a partir do microSD, no cartão ou na memória do console: **A** sobre o arquivo ou **X → Instalar jogo** (vários marcados de uma vez). Progresso em bytes, cancelamento com **B**, aviso antes de instalar NCA sem assinatura oficial e resumo no fim. [Guia](docs/INSTALACAO_JOGOS.md).
+- Motor de instalação importado do Tinfoil/TinWoo (código MIT de Adubbz, `third_party/tinwoo/`), isolado com exceções em `src/install/`; leitura do microSD reescrita para interromper a instalação em erro de leitura em vez de ignorá-lo. Criptografia (RSA-PSS, AES-XTS/CTR) reescrita sobre libnx e mbedtls.
+- Compilado e coberto pelos testes de host; **não testado no Switch**.
+
 ## 0.11.0 — 2026-12-20 (fechamento)
 
 - Consolida a linha 0.10.21 + PR #31 (menu X contextual, índice persistente de tamanhos, ordenação de subpastas) como base única de fechamento.
@@ -19,21 +72,21 @@
 - Migração segura mantém verificações, logs e originais; sucesso não abre modal. Bloqueio de integridade protege configuração e informa o motivo.
 - Sessão Drive salva é preparada em thread exclusiva, sem tocar na UI ou abrir painel/login automaticamente; uso local permanece livre. Cancelamento cooperativo e revalidação após intervalo de suspensão.
 - Raiz Drive validada e fixada por painel, sem consultar ancestrais ou ampliar escopo OAuth. Entrada/retorno de pasta só publicam estado após listagem válida; B na raiz não pede rede. Erros preservam pasta/seleção/conta; pasta vazia legítima continua válida.
-- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
+- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/historico/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/historico/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
 
 ## 0.10.20 — experimental (08/11/2026)
 
 - Ajuda somente na tela inicial; guia e ajuda contextual aprovados preservados. Menu + com seis entradas, mantendo Sair.
 - Modal compacto, centralizado e dimensionado pelo conteúdo; listagem Drive com textos aprovados, atividade discreta e cancelamento somente quando atendido.
 - Total conhecido com progresso real; sem Página 1/1 ou mensagem técnica de total desconhecido. Desenho e toque compartilham as áreas dos controles.
-- [5/5 verificações da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
+- [5/5 verificações da 0.10.19](docs/historico/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/historico/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
 
 ## 0.10.19 — experimental (08/11/2026)
 
 - Descrições maiores e com mais contraste; ajuda em categorias/cartões e capítulos paginados.
 - Sessão Drive restaurada pelo mesmo caminho nos menus central e rápido, sem OAuth automático em falha e sem reabrir sessão já válida.
 - Progresso/carregamento com texto completo e controles contextuais, sem Y iniciar/parar FTP.
-- Preservado o [relato físico 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
+- Preservado o [relato físico 0.10.18](docs/historico/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/historico/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
 
 ## 0.10.18 — experimental (08/11/2026)
 
@@ -41,7 +94,7 @@
 - Analógico direito/esquerdo e direcional com zona morta/repetição e uma direção por leitura.
 - Migração por fases e sessão completa na interface; Limpar favoritos transacional sem excluir arquivos reais.
 - Transferências separadas e estados de consulta nova/cache/offline/falha explícitos, sem instalação ou canal automático.
-- [Relato 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
+- [Relato 0.10.17](docs/historico/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/historico/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
 
 ## 0.10.17 — experimental (08/11/2026)
 
@@ -49,14 +102,14 @@
 - Par principal/auxiliar atualizado com journal v2, backups e recuperação após saída do app; FTP protege executáveis em uso e áreas privadas.
 - Sessões de log com versão/build/caminho, UTC/offset, duração monotônica, recuperação, mensagens completas e retenção configurável sem excluir evidências.
 - Drive classifica checkpoint ausente/órfão/corrompido/E/S; evita duplicação ENOENT e varreduras imediatas redundantes.
-- [Detalhes, limitações e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
+- [Detalhes, limitações e checklist curto](docs/historico/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
 
 ## 0.10.16 — experimental, correção dirigida de FTP e tamanho
 
 - Preserva o contrato físico da 0.10.15: 16 aprovados, duas falhas, sete não testados; PR #4 intacto.
 - STOR só confirma 226 após reabrir, conferir tamanho/SHA-256 do destino e verificar o backup da substituição. Falhas preservam arquivos e registram caminhos/etapas/errno/Result/rename/resposta; comandos de alteração posteriores são rastreados.
 - Tamanho local consultado por fstat, zero e desconhecido separados, ordenação numérica/inversão/desempate/foco e diagnóstico de metadados. Pastas continuam por nome, sem varredura recursiva.
-- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
+- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/historico/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
 
 ## 0.10.15 — experimental, estabilização final (07/11/2026)
 
@@ -65,7 +118,7 @@
 - B retorna um nível do menu; diálogos medem largura real, paginam UTF-8/opções e mantêm botões alcançáveis. Ordenação conserva foco por chave, seleção avançada também em Organização; Drive passa a fornecer modifiedTime para ordenar por data.
 - FTP preserva parcial/backup, verifica flush/fsync/close antes de 226 e bloqueia STOR relativo após CWD recusado. UI separa pasta remota do cliente dos painéis e mantém último resultado técnico.
 - Atualizador distingue rede, cache, intervalo, consulta/erro e limite HTTP; tentativa sem resposta não consome intervalo de consulta. Notas integrais paginadas, mensagem explícita quando ausentes.
-- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
+- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/historico/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
 
 ## 0.10.14 — experimental, Missão 3.6 (07/11/2026)
 

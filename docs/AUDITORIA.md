@@ -66,7 +66,7 @@ Foi recebido na especificação o relato físico de falha do Google Drive no Lit
 
 A raiz e os módulos foram preservados. O relatório anterior foi movido para `docs/historico/VALIDACAO_MISSAO_1.md`, com links relativos ajustados; não foi apagado. Arquivos de `docs/legacy/` foram identificados como históricos, e seis wrappers de `scripts/legacy/` continuam necessários à compatibilidade/testes e foram mantidos.
 
-O conector GitHub disponível expõe leitura de metadados e escrita de arquivos/PRs, mas não edição de descrição/tópicos. A tentativa de acesso à API pela CLI (`gh api repos/TemudjinBR/switch-file-manager`) devolveu `Forbidden`; a política de rede do executor não libera `api.github.com` na lista HTTP. Não se contornou essa restrição, não foram solicitadas credenciais e não se declarou o campo Sobre alterado. Proposta e estado observado ficam em [MISSAO_2.md](MISSAO_2.md).
+O conector GitHub disponível expõe leitura de metadados e escrita de arquivos/PRs, mas não edição de descrição/tópicos. A tentativa de acesso à API pela CLI (`gh api repos/TemudjinBR/switch-file-manager`) devolveu `Forbidden`; a política de rede do executor não libera `api.github.com` na lista HTTP. Não se contornou essa restrição, não foram solicitadas credenciais e não se declarou o campo Sobre alterado. Proposta e estado observado ficam em [MISSAO_2.md](historico/MISSAO_2.md).
 
 Os testes, build, revisão visual e validação remota dessa etapa são registrados no [relatório da Missão 2](historico/VALIDACAO_MISSAO_2.md). O escopo desta missão não inclui C++, OAuth, ícone do executável, main, merge ou Release.
 

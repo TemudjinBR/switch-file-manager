@@ -24,6 +24,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -55,6 +56,17 @@ using namespace sfm::security;
 using namespace sfm::ui;
 #include "gdrive.h"
 #include "zipx.h"
+#include "games/game_install.h"
+#include "games/installed_titles.h"
+#include "games/package_verify.h"
+#include "games/save_backup.h"
+#include "games/title_manage.h"
+#include "network/web_install.h"
+#include "games/title_info.h"
+#include "storage/space_cleanup.h"
+#include "ui/install_sound.h"
+#include "ui/theme.h"
+#include "storage/big_file.h"
 #ifdef SFM_WITH_RAR
 #include "rar_preflight.h"
 #include "rar_extract.h"
@@ -461,6 +473,18 @@ struct Pane {
 static Pane panes[2];
 static int active = 0;
 
+static void installGames(const std::vector<std::string>& paths); // seção jogos
+// Instalação de jogos (definida na seção jogos).
+struct InstallJob {
+    enum class Kind { Local, Drive, Link, Usb } kind = Kind::Local;
+    std::string name;  // nome mostrado
+    std::string path;  // Local: caminho; Link: URL já normalizada
+    gd::Item item;     // Drive
+    u64 size = 0;      // 0 = desconhecido (link)
+};
+static std::vector<bool> installJobs(const std::vector<InstallJob>& jobs);
+static InstallJob driveJob(const Entry& entry);
+static void installFromLink();
 static std::vector<Entry> selection(Pane& p) {
     std::vector<Entry> r;
     if (!p.marks.empty()) {
@@ -1672,12 +1696,17 @@ static void openLocalRar(const std::string& source, const std::string& current) 
     if (g_quit || g_session.menuPending || info.status == rar::Status::Cancelled) return;
     const bool hidden = info.status == rar::Status::PasswordRequired;
     if (!hidden && info.status != rar::Status::Ok) {
-        message("RAR", info.status == rar::Status::Unsupported ?
+        message("RAR", info.status == rar::Status::NotFirstPart ?
+            "Este RAR está dividido em partes. Abra a primeira parte (\"part1\" ou \"part01\", ou o .rar ao lado dos .r00)." :
+            info.status == rar::Status::MissingPart ?
+            "Falta uma parte deste RAR. Coloque todas as partes na mesma pasta e abra a primeira." :
+            info.status == rar::Status::Unsupported ?
             "Esta variante do RAR não é compatível com esta compilação." :
             "Não foi possível ler o índice do RAR. A proteção por senha não foi confirmada.");
         return;
     }
     const std::string details = hidden ? "Índice protegido por senha." :
+        std::string(info.multipart ? "RAR em várias partes (todas na mesma pasta).\n" : "") +
         (info.encrypted ? "Conteúdo protegido por senha.\n" : "Proteção por senha não detectada no índice.\n") +
         std::string("Tamanho extraído: ") + fmtSize(info.bytes) + "\nArquivos: " + std::to_string(info.files);
     const int action = modal("Arquivo RAR", file + "\n" + details,
@@ -1726,7 +1755,9 @@ static void openLocalRar(const std::string& source, const std::string& current) 
         case sfm::restore::Result::Password:
             message("Senha não aceita", "Confira a senha e tente extrair novamente."); break;
         case sfm::restore::Result::Unsupported:
-            message("RAR não compatível", "Confira a variante, os volumes, o tamanho e o tipo de senha."); break;
+            message("RAR não compatível", "Confira a variante, o tamanho e o tipo de senha. Em RAR dividido, abra a primeira parte."); break;
+        case sfm::restore::Result::MissingPart:
+            message("Falta uma parte", "Coloque todas as partes do RAR na mesma pasta e extraia de novo."); break;
         case sfm::restore::Result::Busy:
             message("Destino já existe", "Nenhuma pasta existente foi substituída."); break;
         case sfm::restore::Result::Io:
@@ -2209,6 +2240,8 @@ static void openCur() {
     } else if (!p.drive && endsWithRar(e.name)) {
         openLocalRar(join(p.path, e.name), p.path);
 #endif
+    } else if (!p.drive && sfm::games::isInstallable(e.name)) {
+        installGames({join(p.path, e.name)});
     } else if (!p.drive && endsWithNro(e.name)) {
         const std::string source = join(p.path, e.name);
         const int action = modal("Homebrew (.nro)", e.name + "\nAbrir fecha o Switch File Manager.",
@@ -2216,6 +2249,8 @@ static void openCur() {
         if (g_quit || g_session.menuPending) return;
         if (action == 1) launchNro(source);
         if (action == 2) installNroFromSd(source, e.name);
+    } else if (p.drive && !e.gdoc && sfm::games::isInstallable(e.name)) {
+        installJobs({driveJob(e)});
     } else if (e.gdoc) {
         message(e.name, "Arquivo nativo do Google (Docs/Planilhas/Slides).\nEle não pode ser baixado por aqui.");
     } else {
@@ -3163,6 +3198,1131 @@ static void clearActiveSelection() {
     p.marks.clear();
     p.contextFocused = false;
 }
+// ---------------------------------------------------------------- jogos
+// Instalação de NSP/NSZ/XCI/XCZ (motor do Tinfoil/TinWoo isolado em
+// src/install). Origens: microSD, Google Drive (painel) e link da internet.
+// Um jogo por vez; B cancela.
+
+static bool installSoundEnabled() {
+    const auto lines = loadLines("som-instalacao.txt");
+    return lines.empty() || lines.front() != "desligado";
+}
+
+static bool verifyBeforeInstallEnabled() {
+    const auto lines = loadLines("conferir-jogos.txt");
+    return !lines.empty() && lines.front() == "ligado";
+}
+static bool g_verifyOnce = false; // "Conferir e instalar" vale só para a próxima instalação
+
+// Confere um jogo local (NSP/NSZ/XCI/XCZ) com a barra de progresso aberta.
+static sfm::games::VerifyResult verifyLocalGame(const std::string& path, const std::string& name, u64 size) {
+    g_pTitle = "Conferindo jogo";
+    g_pName = name;
+    g_pDone = 0;
+    g_pTotal = size;
+    g_pStartMs = progressNowMs();
+    tickProgress(true);
+    return sfm::games::verifyPackage(path, [&](std::uint64_t done, std::uint64_t total) {
+        g_pDone = done;
+        g_pTotal = total;
+        tickProgress();
+        return !g_cancel && !g_quit;
+    });
+}
+
+// Instala em sequência. Ordem: jogos, depois atualizações, depois DLCs.
+// Devolve, na ordem recebida, quais foram instalados.
+static std::vector<bool> installJobs(const std::vector<InstallJob>& received) {
+    std::vector<bool> results(received.size(), false);
+    if (received.empty()) return results;
+    std::vector<sfm::games::TitleRef> refs;
+    for (const auto& job : received)
+        refs.push_back(job.kind == InstallJob::Kind::Local ? sfm::games::identifyPackage(job.path, job.name)
+                                                           : sfm::games::parseTitleName(job.name));
+    const auto order = sfm::games::installOrder(refs);
+    std::vector<InstallJob> jobs;
+    for (size_t index : order) jobs.push_back(received[index]);
+    u64 bytes = 0;
+    bool sizeKnown = true;
+    for (const auto& job : jobs) { bytes += job.size; if (!job.size) sizeKnown = false; }
+    const std::string what = (jobs.size() == 1 ? "\"" + jobs[0].name + "\"" : std::to_string(jobs.size()) + " jogos") +
+        (sizeKnown ? " · " + fmtSize(bytes) : std::string());
+    const bool remote = jobs[0].kind != InstallJob::Kind::Local;
+    const int where = modal("Instalar jogo", what + "\nEscolha onde instalar." +
+        (remote ? "\nO jogo é recebido e instalado direto, sem ocupar espaço extra no microSD."
+                : "\nO arquivo original não é apagado."),
+        {"Cancelar", "Cartão microSD", "Memória do console"}, 1);
+    if (where <= 0 || g_quit || g_session.menuPending) return results;
+    const auto destination = where == 2 ? sfm::games::Destination::Console : sfm::games::Destination::SdCard;
+    WakeLock wake("instalacao-jogo");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = jobs.size() > 1;
+    g_pFilesTotal = jobs.size();
+    sfm::games::Options options; // mesmos padrões do TinWoo
+    options.validateNCAs = true;
+    options.fixTicket = true;
+    options.ignoreRequiredFirmware = true;
+    size_t installed = 0;
+    std::vector<std::string> problems;
+    bool cancelled = false;
+    const bool verify = g_verifyOnce || verifyBeforeInstallEnabled();
+    g_verifyOnce = false;
+    for (size_t position = 0; position < jobs.size(); ++position) {
+        const auto& job = jobs[position];
+        const std::string name = job.name;
+        if (verify && job.kind == InstallJob::Kind::Local) {
+            const auto check = verifyLocalGame(job.path, name, job.size);
+            sfm_diag::write("CONFERIR_JOGO", "arquivo=" + name + " resultado=" +
+                (check.cancelled ? "cancelado" : check.ok ? "ok" : "erro") + " partes=" + std::to_string(check.checked));
+            if (check.cancelled) { cancelled = true; ++g_pFilesDone; break; }
+            if (!check.ok) {
+                problems.push_back(name + ": não instalado. " + (check.problems.empty() ? "" : check.problems.front()));
+                ++g_pFilesDone;
+                continue;
+            }
+        }
+        g_pTitle = remote ? "Baixando e instalando jogo" : "Instalando jogo";
+        g_pName = name;
+        g_pDone = 0;
+        g_pTotal = job.size;
+        g_pStartMs = progressNowMs();
+        tickProgress(true);
+        sfm::games::Callbacks callbacks;
+        callbacks.progress = [&](const sfm::games::Progress& progress) {
+            g_pDone = progress.done;
+            g_pTotal = progress.total;
+            g_pName = progress.item.empty() ? name : name + "\n" + progress.item;
+            tickProgress();
+            return !g_cancel && !g_quit;
+        };
+        callbacks.confirmInvalidSignature = [&](const std::string&) {
+            g_progressVisible = false;
+            const int choice = modal("Assinatura não confere",
+                "\"" + name + "\" não tem a assinatura oficial da Nintendo.\n"
+                "Isso acontece com arquivos modificados ou corrompidos e pode causar problemas no console.",
+                {"Cancelar", "Instalar mesmo assim"}, 0);
+            g_progressVisible = true;
+            g_lastUI = 0;
+            return choice == 1;
+        };
+        callbacks.waiting = [&](const std::string& status) {
+            g_pName = name + "\n" + status;
+            tickProgress();
+            return !g_cancel && !g_quit;
+        };
+        callbacks.ticketMissing = [&]() {
+            problems.push_back(name + ": sem ticket (.tik); o jogo pode não abrir.");
+        };
+        sfm::games::Outcome outcome;
+        if (job.kind == InstallJob::Kind::Local) {
+            outcome = sfm::games::install(job.path, destination, options, callbacks);
+        } else if (job.kind == InstallJob::Kind::Link) {
+            outcome = sfm::games::installRemote(sfm::games::httpSource(job.path), destination, options, callbacks);
+        } else if (job.kind == InstallJob::Kind::Usb) {
+            outcome = sfm::games::installRemote(sfm::games::usbSource(job.path), destination, options, callbacks);
+        } else {
+            sfm::games::RemoteSource source;
+            source.name = name;
+            const gd::Item item = job.item;
+            source.size = [item](std::uint64_t& size, std::string& error) {
+                if (!item.size) { error = "O Drive não informou o tamanho do arquivo."; return false; }
+                size = item.size;
+                return true;
+            };
+            source.read = [item](std::uint64_t first, std::uint64_t last,
+                                 const std::function<bool(const std::uint8_t*, std::size_t)>& sink, std::string& error) {
+                if (gd::readMediaRange(item, item.size, first, last, sink)) return true;
+                error = gd::lastError();
+                return false;
+            };
+            source.retryable = []() { return gd::lastErrorSource() == gd::ErrorSource::Network; };
+            outcome = sfm::games::installRemote(source, destination, options, callbacks);
+        }
+        if (!outcome.ok && !outcome.cancelled && g_cancel) {
+            outcome.cancelled = true;
+            outcome.error = "Instalação cancelada. O jogo pode ter ficado incompleto; instale de novo para corrigir.";
+        }
+        const char* origin = job.kind == InstallJob::Kind::Local ? "local" : job.kind == InstallJob::Kind::Drive ? "drive" :
+                             job.kind == InstallJob::Kind::Usb ? "usb" : "link";
+        sfm_diag::write("INSTALAR_JOGO", "arquivo=" + name + " origem=" + origin + " destino=" +
+            (where == 2 ? "console" : "microsd") + " resultado=" +
+            (outcome.ok ? "ok" : outcome.cancelled ? "cancelado" : "erro") +
+            (outcome.error.empty() ? "" : " detalhe=" + outcome.error));
+        ++g_pFilesDone;
+        if (outcome.ok) { ++installed; results[order[position]] = true; }
+        else problems.push_back(name + ": " + outcome.error);
+        if (outcome.cancelled) { cancelled = true; break; }
+    }
+    wake.release();
+    g_progressVisible = false;
+    g_cancel = false;
+    refreshSpace();
+    std::string summary = std::to_string(installed) + " de " + std::to_string(jobs.size()) +
+        (jobs.size() == 1 ? " jogo instalado." : " jogos instalados.");
+    if (installed) summary += "\nO jogo aparece no menu inicial do Switch.";
+    for (const auto& problem : problems) summary += "\n" + problem;
+    if (installSoundEnabled()) sfm::sound::playInstallResult(!cancelled && installed == jobs.size());
+    message(cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos",
+            wrapText(summary, 52));
+    return results;
+}
+
+static void installGames(const std::vector<std::string>& paths) {
+    std::vector<InstallJob> jobs;
+    for (const auto& path : paths) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Local;
+        job.name = baseName(path);
+        job.path = path;
+        struct stat st {};
+        if (stat(path.c_str(), &st) == 0) job.size = u64(st.st_size);
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+}
+
+static InstallJob driveJob(const Entry& entry) {
+    InstallJob job;
+    job.kind = InstallJob::Kind::Drive;
+    job.name = entry.name;
+    job.item.id = entry.id;
+    job.item.name = entry.name;
+    job.item.size = entry.size;
+    job.size = entry.size;
+    return job;
+}
+
+// Baixar um link para o microSD, com retomada: o parcial "<nome>.sfm-part" e o
+// registro "<nome>.sfm-link" (link e tamanho) ficam na pasta. Usar o mesmo link
+// na mesma pasta continua de onde parou, mesmo depois de fechar o app.
+// Acima de 4 GiB o parcial é um arquivo de concatenação (FAT32 aceita).
+static void downloadLinkToCard(const std::string& url, const std::string& folder) {
+    auto source = sfm::games::httpSource(url);
+    showBusy({"Baixar para o microSD", "Consultando o link...", ""});
+    u64 total = 0;
+    std::string error;
+    if (!source.size(total, error)) { message("Link não aceito", wrapText(error, 52)); return; }
+    std::string suggested = source.fileName ? source.fileName() : std::string();
+    if (suggested.empty()) suggested = source.name;
+    std::string name;
+    if (!askText("Nome do arquivo no microSD", safeName(suggested), name)) return;
+    name = safeName(name);
+    const std::string dest = join(folder, name);
+    const std::string part = dest + ".sfm-part", meta = dest + ".sfm-link";
+    struct stat st {};
+    if (stat(dest.c_str(), &st) == 0) { message("Arquivo já existe", "Já existe \"" + name + "\" nesta pasta. Escolha outro nome."); return; }
+    refreshSpace();
+    // Retomada: só com o mesmo link e o mesmo tamanho.
+    u64 offset = 0;
+    bool resume = false;
+    if (stat(part.c_str(), &st) == 0) {
+        const auto lines = [&]() { std::vector<std::string> out; FILE* f = fopen(meta.c_str(), "r"); char b[2200];
+            while (f && fgets(b, sizeof b, f)) { std::string s = b; while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back(); out.push_back(s); }
+            if (f) fclose(f); return out; }();
+        if (lines.size() < 2 || lines[0] != url || lines[1] != std::to_string(total)) {
+            message("Download diferente", "Já existe um download incompleto com esse nome, de outro link.\nApague \"" + name + ".sfm-part\" ou escolha outro nome.");
+            return;
+        }
+        const u64 have = u64(st.st_size);
+        const int choice = modal("Continuar download", "\"" + name + "\"\nJá baixado: " + fmtSize(have) + " de " + fmtSize(total),
+            {"Cancelar", "Continuar de onde parou"}, 1);
+        if (choice != 1) return;
+        // Refazer o último 1 MiB: pode não ter sido gravado por inteiro antes da queda.
+        offset = have > (1u << 20) ? have - (1u << 20) : 0;
+        resume = true;
+    } else {
+        if (g_total > 0 && total > g_free) {
+            message("Espaço insuficiente", "O arquivo tem " + fmtSize(total) + " e há " + fmtSize(g_free) + " livres no microSD.");
+            return;
+        }
+        FILE* f = fopen(meta.c_str(), "wx");
+        if (!f) { message("Erro", "Não foi possível criar o registro do download na pasta."); return; }
+        fprintf(f, "%s\n%llu\n", url.c_str(), (unsigned long long)total);
+        fclose(f);
+    }
+    int fd = resume ? open(part.c_str(), O_RDWR)
+                    : total > sfm::storage::kSingleFileMax ? sfm::storage::createLargeFile(part.c_str(), O_RDWR)
+                                                           : open(part.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+    if (fd < 0) { message("Erro", "Não foi possível abrir o arquivo parcial (" + std::string(strerror(errno)) + ")."); return; }
+    if (resume && (ftruncate(fd, off_t(offset)) != 0 || lseek(fd, off_t(offset), SEEK_SET) < 0)) {
+        close(fd); message("Erro", "Não foi possível retomar o arquivo parcial."); return;
+    }
+    WakeLock wake("download-link");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = false;
+    g_pTitle = "Baixando para o microSD";
+    g_pName = name;
+    g_pDone = offset;
+    g_pTotal = total;
+    tickProgress(true);
+    bool writeFailed = false, ok = false;
+    u64 sinceSync = 0;
+    static const unsigned delays[] = {5, 10, 15, 20, 30, 30, 30, 30};
+    for (unsigned attempt = 0;;) {
+        const u64 before = g_pDone;
+        ok = source.read(g_pDone, total - 1, [&](const std::uint8_t* data, std::size_t length) {
+            for (size_t done = 0; done < length;) {
+                const ssize_t n = write(fd, data + done, length - done);
+                if (n <= 0) { if (errno == EINTR) continue; writeFailed = true; return false; }
+                done += size_t(n);
+            }
+            g_pDone += length;
+            sinceSync += length;
+            if (sinceSync >= (64u << 20)) { fsync(fd); sinceSync = 0; }
+            tickProgress();
+            return !g_cancel && !g_quit;
+        }, error);
+        if (ok || writeFailed || g_cancel || g_quit) break;
+        if (g_pDone > before) attempt = 0;
+        if (!source.retryable() || ++attempt > sizeof(delays) / sizeof(delays[0])) break;
+        // Esperar a rede voltar, mostrando a contagem; B cancela.
+        const u64 start = progressNowMs();
+        while (!g_cancel && !g_quit && progressNowMs() - start < u64(delays[attempt - 1]) * 1000) {
+            const unsigned left = delays[attempt - 1] - unsigned((progressNowMs() - start) / 1000);
+            g_pName = name + "\nSem conexão. Tentando de novo em " + std::to_string(left) + " s (tentativa " +
+                      std::to_string(attempt) + " de 8). B cancela.";
+            tickProgress();
+            svcSleepThread(100000000ULL);
+        }
+        g_pName = name;
+    }
+    const bool synced = fsync(fd) == 0;
+    close(fd);
+    wake.release();
+    g_progressVisible = false;
+    const bool cancelled = g_cancel || g_quit;
+    g_cancel = false;
+    sfm_diag::write("BAIXAR_LINK", "arquivo=" + name + " bytes=" + std::to_string(g_pDone) + "/" + std::to_string(total) +
+        " resultado=" + (ok && synced ? "ok" : cancelled ? "pausado" : "erro"));
+    if (ok && synced && g_pDone == total) {
+        if (rename(part.c_str(), dest.c_str()) != 0) {
+            message("Erro", "O download terminou, mas não foi possível renomear \"" + name + ".sfm-part\".");
+        } else {
+            remove(meta.c_str());
+            g_treeIndex.clear(); g_index.invalidate(folder);
+            reloadBoth();
+            focusOn(folder, name);
+            message("Download concluído", "\"" + name + "\" (" + fmtSize(total) + ") está no microSD." +
+                    (sfm::games::isInstallable(name) ? "\nAperte A sobre ele para instalar." : ""));
+        }
+        return;
+    }
+    reloadBoth();
+    const std::string how = "Já baixado: " + fmtSize(g_pDone) + " de " + fmtSize(total) +
+        ".\nPara continuar, use o mesmo link de novo e escolha Só baixar, nesta mesma pasta.";
+    if (cancelled) message("Download pausado", wrapText(how, 52));
+    else message("Download interrompido", wrapText((writeFailed ? "Falha ao gravar no microSD (" + std::string(strerror(errno)) + ")." : error) + "\n" + how, 52));
+}
+
+// Menu − → Instalar jogos → Por link da internet: digita o endereço no teclado do Switch.
+static void installFromLink() {
+    std::string typed;
+    if (!askText("Link do jogo (site, Google Drive ou Dropbox)", "https://", typed)) return;
+    const std::string url = sfm::games::normalizeLink(typed);
+    if (url.empty() || url == "https://") {
+        message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
+        return;
+    }
+    Pane* local = !panes[active].drive ? &panes[active] : !panes[1 - active].drive ? &panes[1 - active] : nullptr;
+    const int how = modal("Instalar jogo por link", "Instalar agora baixa e instala ao mesmo tempo, sem ocupar o microSD.\n"
+        "Só baixar guarda o arquivo na pasta do painel" + std::string(local ? ": " + local->path : " (abra uma pasta do microSD)") +
+        "\nOs dois continuam sozinhos se a internet cair.",
+        {"Cancelar", "Instalar agora", "Só baixar para o microSD"}, 1);
+    if (how <= 0 || g_quit || g_session.menuPending) return;
+    if (how == 2) {
+        if (!local) { message("Só baixar", "Abra uma pasta do microSD em um dos painéis."); return; }
+        downloadLinkToCard(url, local->path);
+        return;
+    }
+    InstallJob job;
+    job.kind = InstallJob::Kind::Link;
+    job.path = url;
+    job.name = sfm::games::httpSource(url).name;
+    installJobs({job});
+}
+
+// Espera interativa (rede local, cabo USB, HD): mostra o estado e lê o B.
+static bool installWait(const std::string& title, const std::string& status) {
+    if (!appletMainLoop()) { g_quit = true; return false; }
+    padUpdate(&pad);
+    const u64 down = padGetButtonsDown(&pad);
+    updateTouch();
+    operationTouch();
+    if (down & HidNpadButton_B) g_cancel = true;
+    showBusy({title, status, ""}, true);
+    return !g_cancel && !g_quit;
+}
+
+// Escolha entre instalar todos ou um dos jogos recebidos.
+static std::vector<size_t> pickGames(const std::string& title, const std::vector<std::string>& names) {
+    std::vector<std::string> options = {"Instalar todos (" + std::to_string(names.size()) + ")"};
+    for (const auto& name : names) options.push_back(name);
+    const int choice = modal(title, std::to_string(names.size()) + " jogo(s). Escolha um ou instale todos.", options, 0);
+    std::vector<size_t> picked;
+    if (choice == 0) for (size_t i = 0; i < names.size(); ++i) picked.push_back(i);
+    else if (choice > 0) picked.push_back(size_t(choice - 1));
+    return picked;
+}
+
+static void installFromLocalNetwork() {
+    const int how = modal("Instalar pela rede local",
+        "O Switch e o celular precisam estar no mesmo Wi-Fi.",
+        {"Cancelar", "Receber do NS-USBloader Mobile", "Abrir pasta de um servidor no celular"}, 1);
+    if (how <= 0 || g_quit || g_session.menuPending) return;
+    std::vector<std::string> urls;
+    std::string error;
+    if (how == 1) {
+        g_cancel = false;
+        const bool ok = sfm::games::netWaitUrls(urls, [](const std::string& status) {
+            return installWait("Instalar pela rede local", status);
+        }, error);
+        const bool cancelled = g_cancel;
+        g_cancel = false;
+        if (!ok) { if (!cancelled) message("Rede local", wrapText(error, 52)); return; }
+    } else {
+        std::string typed;
+        if (!askText("Endereço do servidor (ex.: 192.168.0.5:8080)", "", typed)) return;
+        const std::string url = sfm::games::normalizeServerAddress(typed);
+        if (url.empty()) { message("Endereço inválido", "Digite o endereço que o app de servidor mostra no celular."); return; }
+        showBusy({"Instalar pela rede local", "Lendo a pasta do servidor...", ""});
+        if (!sfm::games::fetchListing(url, urls, error)) { message("Rede local", wrapText(error, 52)); return; }
+    }
+    std::vector<std::string> names;
+    for (const auto& url : urls) names.push_back(sfm::games::linkFileName(url));
+    std::vector<InstallJob> jobs;
+    for (size_t index : pickGames("Instalar pela rede local", names)) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Link;
+        job.path = urls[index];
+        job.name = names[index];
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+    sfm::games::netFinish();
+}
+
+static void installFromUsbCable() {
+    std::vector<std::string> names;
+    std::string error;
+    g_cancel = false;
+    const bool ok = sfm::games::usbWaitList(names, [](const std::string& status) {
+        return installWait("Instalar pelo cabo USB", status);
+    }, error);
+    const bool cancelled = g_cancel;
+    g_cancel = false;
+    if (!ok) { if (!cancelled) message("Cabo USB", wrapText(error, 52)); return; }
+    std::vector<std::string> shown;
+    for (const auto& name : names) shown.push_back(sfm::games::usbSource(name).name);
+    std::vector<InstallJob> jobs;
+    for (size_t index : pickGames("Instalar pelo cabo USB", shown)) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Usb;
+        job.path = names[index];
+        job.name = shown[index];
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+    sfm::games::usbFinish();
+}
+
+// ---------------------------------------------------------------- fila de instalação
+
+static std::vector<InstallJob> g_installQueue; // vive até fechar o app
+
+static std::vector<InstallJob> localJobs(const std::vector<std::string>& paths) {
+    std::vector<InstallJob> jobs;
+    for (const auto& path : paths) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Local;
+        job.name = baseName(path);
+        job.path = path;
+        struct stat st {};
+        if (stat(path.c_str(), &st) == 0) job.size = u64(st.st_size);
+        jobs.push_back(job);
+    }
+    return jobs;
+}
+
+static bool sameJob(const InstallJob& a, const InstallJob& b) {
+    if (a.kind != b.kind) return false;
+    return a.kind == InstallJob::Kind::Drive ? a.item.id == b.item.id : a.path == b.path;
+}
+
+static void queueJobs(const std::vector<InstallJob>& jobs) {
+    size_t added = 0;
+    for (const auto& job : jobs) {
+        bool present = false;
+        for (const auto& queued : g_installQueue) if (sameJob(job, queued)) { present = true; break; }
+        if (!present) { g_installQueue.push_back(job); ++added; }
+    }
+    message("Fila de instalação",
+            std::to_string(added) + (added == 1 ? " jogo entrou" : " jogos entraram") + " na fila. Total: " +
+            std::to_string(g_installQueue.size()) + ".\nPara instalar, abra − → Instalar jogos → Fila de instalação.");
+}
+
+static void verifyOnly(const std::vector<InstallJob>& jobs) {
+    WakeLock wake("conferir-jogo");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = jobs.size() > 1;
+    g_pFilesTotal = jobs.size();
+    std::string summary;
+    bool cancelled = false;
+    for (const auto& job : jobs) {
+        const auto check = verifyLocalGame(job.path, job.name, job.size);
+        ++g_pFilesDone;
+        if (check.cancelled) { cancelled = true; break; }
+        if (check.ok) {
+            summary += job.name + ": tudo certo (" + std::to_string(check.checked) +
+                       (check.checked == 1 ? " parte conferida" : " partes conferidas") + ").";
+            if (check.structural)
+                summary += " " + std::to_string(check.structural) + " parte(s) comprimida(s) NCZ: só a estrutura foi conferida.";
+        } else {
+            summary += job.name + ": com problema.";
+            for (const auto& problem : check.problems) summary += "\n- " + problem;
+        }
+        summary += "\n";
+    }
+    wake.release();
+    g_progressVisible = false;
+    g_cancel = false;
+    message(cancelled ? "Conferência cancelada" : "Conferência do jogo", wrapText(cancelled ? "Nada foi alterado." : summary, 52));
+}
+
+static void installOrQueue(const std::vector<InstallJob>& jobs) {
+    if (jobs.empty()) return;
+    bool local = true;
+    for (const auto& job : jobs) if (job.kind != InstallJob::Kind::Local) local = false;
+    std::vector<std::string> options = {"Cancelar", "Instalar agora", "Pôr na fila de instalação"};
+    if (local) { options.push_back("Conferir e instalar"); options.push_back("Só conferir o arquivo"); }
+    const int choice = modal("Instalar jogo", jobs.size() == 1 ? jobs[0].name : std::to_string(jobs.size()) + " jogos",
+                             options, 1);
+    if (choice == 1) installJobs(jobs);
+    else if (choice == 2) queueJobs(jobs);
+    else if (choice == 3) { g_verifyOnce = true; installJobs(jobs); g_verifyOnce = false; }
+    else if (choice == 4) verifyOnly(jobs);
+}
+
+static void runInstallQueue() {
+    if (g_installQueue.empty()) return;
+    bool needsDrive = false;
+    for (const auto& job : g_installQueue)
+        if (job.kind == InstallJob::Kind::Local && job.path.rfind("ums", 0) == 0) needsDrive = true;
+    if (needsDrive) {
+        std::vector<sfm::games::UsbDrive> drives;
+        std::string error;
+        g_cancel = false;
+        const bool ok = sfm::games::usbDrivesOpen(drives, [](const std::string& status) {
+            return installWait("Fila de instalação", "Alguns jogos estão no HD ou pendrive.\n" + status);
+        }, error);
+        g_cancel = false;
+        if (!ok) { sfm::games::usbDrivesClose(); return; }
+    }
+    const auto results = installJobs(g_installQueue);
+    std::vector<InstallJob> remaining;
+    for (size_t i = 0; i < g_installQueue.size(); ++i)
+        if (!results[i]) remaining.push_back(g_installQueue[i]);
+    g_installQueue = remaining;
+    if (needsDrive) sfm::games::usbDrivesClose();
+}
+
+static void installQueueMenu() {
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<std::string> options = {"Voltar"};
+        if (!g_installQueue.empty()) {
+            options.push_back("Instalar a fila agora (" + std::to_string(g_installQueue.size()) + ")");
+            options.push_back("Esvaziar a fila");
+        }
+        for (const auto& job : g_installQueue) options.push_back("Tirar da fila: " + job.name);
+        const std::string text = g_installQueue.empty()
+            ? "A fila está vazia. Marque jogos e use X → Pôr na fila de instalação, ou escolha a fila ao instalar do HD."
+            : "Os jogos são instalados um atrás do outro: primeiro os jogos, depois as atualizações e as DLCs. "
+              "Os que falharem continuam na fila.";
+        const int choice = modal("Fila de instalação", text, options, g_installQueue.empty() ? 0 : 1);
+        if (choice <= 0) return;
+        if (choice == 1) { runInstallQueue(); continue; }
+        if (choice == 2) {
+            if (modal("Esvaziar a fila", "Tirar os " + std::to_string(g_installQueue.size()) + " jogos da fila? Nenhum arquivo é apagado.",
+                      {"Cancelar", "Esvaziar"}, 0) == 1)
+                g_installQueue.clear();
+            continue;
+        }
+        const size_t index = size_t(choice) - 3;
+        if (index < g_installQueue.size()) g_installQueue.erase(g_installQueue.begin() + long(index));
+    }
+}
+
+// ---------------------------------------------------------------- atualizações e DLCs
+
+static void updatesAndDlcScreen(const std::string& folder) {
+    namespace games = sfm::games;
+    showBusy({"Atualizações e DLCs", "Lendo os jogos da pasta...", folder});
+    struct Found { std::string path, name; games::TitleRef ref; };
+    std::vector<Found> found;
+    std::function<void(const std::string&, int)> scanFolder = [&](const std::string& dir, int depth) {
+        for (const auto& name : listNames(dir)) {
+            if (name.empty() || name[0] == '.') continue;
+            const std::string full = join(dir, name);
+            struct stat st {};
+            if (stat(full.c_str(), &st) != 0) continue;
+            if (S_ISDIR(st.st_mode)) { if (depth < 2) scanFolder(full, depth + 1); continue; }
+            if (games::isInstallable(name)) found.push_back({full, name, games::identifyPackage(full, name)});
+        }
+    };
+    scanFolder(folder, 0);
+    if (found.empty()) { message("Atualizações e DLCs", "Nenhum jogo NSP, NSZ, XCI ou XCZ nesta pasta."); return; }
+    std::map<std::uint64_t, games::InstalledGame> installed;
+    std::string error;
+    showBusy({"Atualizações e DLCs", "Lendo os jogos instalados no console...", ""});
+    if (!games::listInstalledGames(installed, error)) { message("Atualizações e DLCs", wrapText(error, 52)); return; }
+    std::vector<std::string> forInstalled, everything;
+    std::vector<std::string> lines;
+    size_t already = 0, unknown = 0;
+    for (const auto& f : found) {
+        const auto game = installed.find(f.ref.baseId);
+        const bool gameInstalled = f.ref.id && game != installed.end();
+        const std::string gameName = gameInstalled && !game->second.name.empty() ? game->second.name : stemOf(f.name);
+        std::string state;
+        bool missing = false;
+        switch (f.ref.kind) {
+            case games::TitleKind::Base:
+                missing = !gameInstalled;
+                state = missing ? "jogo não instalado" : "jogo já instalado";
+                break;
+            case games::TitleKind::Update:
+                if (!gameInstalled) { state = "atualização de jogo não instalado"; missing = true; break; }
+                if (game->second.hasUpdate && f.ref.versionKnown && f.ref.version <= game->second.updateVersion) {
+                    state = "atualização já instalada";
+                } else {
+                    missing = true;
+                    state = f.ref.versionKnown ? "atualização nova (v" + std::to_string(f.ref.version) + ")"
+                                               : "atualização (versão não informada no nome)";
+                }
+                break;
+            case games::TitleKind::Dlc:
+                if (!gameInstalled) { state = "DLC de jogo não instalado"; missing = true; break; }
+                missing = !game->second.dlcs.count(f.ref.id);
+                state = missing ? "DLC nova" : "DLC já instalada";
+                break;
+            default:
+                state = "sem identificação no nome";
+                ++unknown;
+                break;
+        }
+        if (f.ref.kind != games::TitleKind::Unknown && !missing) ++already;
+        if (missing) {
+            everything.push_back(f.path);
+            if (gameInstalled && f.ref.kind != games::TitleKind::Base) forInstalled.push_back(f.path);
+        }
+        lines.push_back(gameName + ": " + state);
+    }
+    std::string list;
+    for (const auto& line : lines) list += "- " + line + "\n";
+    while (!g_quit && !g_session.menuPending) {
+        std::string text = std::to_string(found.size()) + " arquivos. Para os jogos instalados faltam " +
+            std::to_string(forInstalled.size()) + " (atualizações e DLCs). Já instalados: " + std::to_string(already) + ".";
+        if (unknown) text += " Sem identificação: " + std::to_string(unknown) + ".";
+        std::vector<std::string> options = {"Voltar", "Ver a lista"};
+        if (!forInstalled.empty()) options.push_back("Instalar atualizações e DLCs dos jogos instalados (" + std::to_string(forInstalled.size()) + ")");
+        if (!everything.empty()) options.push_back("Instalar tudo o que falta (" + std::to_string(everything.size()) + ")");
+        if (!everything.empty()) options.push_back("Pôr tudo o que falta na fila");
+        const int choice = modal("Atualizações e DLCs", text, options, options.size() > 2 ? 2 : 1);
+        if (choice <= 0) return;
+        const std::string& picked = options[size_t(choice)];
+        if (choice == 1) { message("Atualizações e DLCs", wrapText(list, 60)); continue; }
+        if (picked.rfind("Instalar atualizações", 0) == 0) { installJobs(localJobs(forInstalled)); return; }
+        if (picked.rfind("Instalar tudo", 0) == 0) { installJobs(localJobs(everything)); return; }
+        if (picked.rfind("Pôr tudo", 0) == 0) { queueJobs(localJobs(everything)); return; }
+    }
+}
+
+// Navegador simples do HD/pendrive: pastas e jogos.
+static void installFromUsbDrive() {
+    std::vector<sfm::games::UsbDrive> drives;
+    std::string error;
+    g_cancel = false;
+    const bool ok = sfm::games::usbDrivesOpen(drives, [](const std::string& status) {
+        return installWait("Instalar de HD ou pendrive", status);
+    }, error);
+    const bool cancelled = g_cancel;
+    g_cancel = false;
+    struct Close { ~Close() { sfm::games::usbDrivesClose(); } } close;
+    if (!ok) { if (!cancelled) message("HD ou pendrive", wrapText(error, 52)); return; }
+    size_t which = 0;
+    if (drives.size() > 1) {
+        std::vector<std::string> labels;
+        for (const auto& drive : drives) labels.push_back(drive.label);
+        const int choice = modal("HD ou pendrive", "Escolha a unidade.", labels, 0);
+        if (choice < 0) return;
+        which = size_t(choice);
+    }
+    const std::string root = drives[which].mount;
+    std::string folder = root;
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<std::string> dirs, games;
+        for (const auto& name : listNames(folder)) {
+            if (!name.empty() && name[0] == '.') continue;
+            struct stat st {};
+            const std::string full = join(folder, name);
+            if (stat(full.c_str(), &st) != 0) continue;
+            if (S_ISDIR(st.st_mode)) dirs.push_back(name);
+            else if (sfm::games::isInstallable(name)) games.push_back(name);
+        }
+        std::sort(dirs.begin(), dirs.end());
+        std::sort(games.begin(), games.end());
+        std::vector<std::string> options;
+        const bool atRoot = folder == root;
+        options.push_back(atRoot ? "Sair do HD" : "Voltar uma pasta");
+        if (!games.empty()) options.push_back("Instalar todos os jogos desta pasta (" + std::to_string(games.size()) + ")");
+        const bool extras = !games.empty();
+        if (extras) options.push_back("Atualizações e DLCs desta pasta");
+        for (const auto& dir : dirs) options.push_back("[pasta] " + dir);
+        for (const auto& game : games) options.push_back(game);
+        const int choice = modal(drives[which].label, folder, options, 0);
+        if (choice <= 0) {
+            if (choice < 0 || atRoot) return;
+            folder = folder.substr(0, folder.find_last_of('/', folder.size() - 2) + 1);
+            continue;
+        }
+        size_t index = size_t(choice) - 1;
+        if (!games.empty()) {
+            if (index == 0) {
+                std::vector<std::string> paths;
+                for (const auto& game : games) paths.push_back(join(folder, game));
+                installOrQueue(localJobs(paths));
+                continue;
+            }
+            if (index == 1) { updatesAndDlcScreen(folder); continue; }
+            index -= 2;
+        }
+        if (index < dirs.size()) { folder = join(folder, dirs[index]) + "/"; continue; }
+        installOrQueue(localJobs({join(folder, games[index - dirs.size()])}));
+    }
+}
+
+// ---------------------------------------------------------------- pelo navegador do celular
+
+static void installFromPhoneBrowser() {
+    const std::string folder = std::string(sfm::paths::kAppRoot) + "/recebidos";
+    std::vector<std::string> received;
+    std::string error;
+    g_cancel = false;
+    WakeLock wake("receber-navegador");
+    const bool ok = sfm::web::receiveGames(folder, [](const sfm::web::ReceiveStatus& status) {
+        std::string text = "No celular (mesmo Wi-Fi), abra o navegador e digite:\n" + status.address +
+                           "\nDepois escolha os jogos e toque em Enviar.";
+        std::string detail;
+        if (!status.current.empty())
+            detail = "Recebendo " + status.current + ": " + fmtSize(status.done) + " de " + fmtSize(status.total);
+        else if (!status.received.empty())
+            detail = std::to_string(status.received.size()) + " jogo(s) recebido(s). Envie mais ou aperte B para instalar.";
+        else
+            detail = "Aguardando o celular. B para sair.";
+        return installWait("Instalar pelo navegador do celular", text + "\n\n" + detail);
+    }, received, error);
+    wake.release();
+    g_cancel = false;
+    refreshSpace();
+    if (!ok) { message("Navegador do celular", wrapText(error, 52)); return; }
+    if (received.empty()) return;
+    const auto jobs = localJobs(received);
+    const int choice = modal("Jogos recebidos",
+        std::to_string(received.size()) + " jogo(s) recebido(s) na pasta switch/SwitchFileManager/recebidos.",
+        {"Deixar no cartão", "Instalar agora", "Instalar e apagar os recebidos que instalarem"}, 2);
+    if (choice <= 0) return;
+    const auto results = installJobs(jobs);
+    if (choice == 2) {
+        for (size_t i = 0; i < jobs.size(); ++i)
+            if (results[i]) unlink(jobs[i].path.c_str());
+        refreshSpace();
+        reloadBoth();
+    }
+}
+
+// ---------------------------------------------------------------- jogos instalados
+
+static std::string titleVersionText(std::uint32_t version) {
+    return "v" + std::to_string(version);
+}
+
+static void savesForGame(std::uint64_t appId, const std::string& name);
+
+static void moveInstalledGame(const sfm::games::InstalledGame& game, const std::string& name, bool toSd,
+                              const sfm::games::GamePlacement& where) {
+    const u64 size = toSd ? where.sizeConsole : where.sizeSd;
+    u64 free = 0;
+    const bool knowFree = sfm::games::freeSpace(toSd, free);
+    const std::string dest = toSd ? "cartão microSD" : "memória do console";
+    if (knowFree && free < size + (64ull << 20)) {
+        message("Mover jogo", "Falta espaço: o jogo ocupa " + fmtSize(size) + " e o destino tem " + fmtSize(free) + " livres.");
+        return;
+    }
+    if (modal("Mover jogo", wrapText("Mover \"" + name + "\" (" + fmtSize(size) + ") para o " + dest + "?\n"
+              "Cada parte é copiada e conferida; a origem só é apagada depois que tudo conferir. "
+              "Não desligue o console durante a cópia.", 52),
+              {"Cancelar", "Mover"}, 0) != 1)
+        return;
+    WakeLock wake("mover-jogo");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = false;
+    g_pTitle = "Movendo jogo";
+    g_pName = name;
+    g_pTotal = size;
+    std::string error;
+    const bool ok = sfm::games::moveGame(game.appId, toSd, [&](std::uint64_t done, std::uint64_t total) {
+        g_pDone = done;
+        g_pTotal = total;
+        tickProgress();
+        return !g_cancel && !g_quit;
+    }, error);
+    wake.release();
+    g_progressVisible = false;
+    g_cancel = false;
+    refreshSpace();
+    sfm_diag::write("MOVER_JOGO", "destino=" + std::string(toSd ? "microsd" : "console") + " resultado=" + (ok ? "ok" : "erro") +
+                                  (error.empty() ? "" : " detalhe=" + error));
+    message(ok ? "Jogo movido" : "Mover jogo", wrapText(ok ? "\"" + name + "\" agora está no " + dest + "." : error, 52));
+}
+
+static void installedGamesMenu() {
+    nav::MenuScope level(g_menuStack, "Jogos instalados");
+    while (!g_quit && !g_session.menuPending) {
+        showBusy({"Jogos instalados", "Lendo os jogos do console...", ""});
+        std::map<std::uint64_t, sfm::games::InstalledGame> installed;
+        std::string error;
+        if (!sfm::games::listInstalledGames(installed, error)) { message("Jogos instalados", wrapText(error, 52)); return; }
+        std::vector<const sfm::games::InstalledGame*> games;
+        for (const auto& item : installed) games.push_back(&item.second);
+        auto shown = [](const sfm::games::InstalledGame& g) {
+            return g.name.empty() ? sfm::games::formatTitleId(g.appId) : g.name;
+        };
+        std::sort(games.begin(), games.end(), [&](auto* a, auto* b) { return lower(shown(*a)) < lower(shown(*b)); });
+        std::vector<std::string> options;
+        for (auto* g : games) {
+            std::string line = shown(*g) + " · " + titleVersionText(g->hasUpdate ? g->updateVersion : g->baseVersion);
+            if (!g->dlcs.empty()) line += " · " + std::to_string(g->dlcs.size()) + " DLC";
+            options.push_back(line);
+        }
+        if (options.empty()) { message("Jogos instalados", "Nenhum jogo instalado foi encontrado."); return; }
+        const int choice = modal("Jogos instalados (" + std::to_string(games.size()) + ")",
+                                 "Escolha um jogo para ver tamanho, mover, salvar os saves ou desinstalar.", options,
+                                 std::min<int>(level.selection(), int(options.size()) - 1));
+        if (choice < 0) return;
+        level.selection(choice);
+        const auto& game = *games[size_t(choice)];
+        const std::string name = shown(game);
+        showBusy({"Jogos instalados", "Calculando o tamanho...", name});
+        sfm::games::GamePlacement where;
+        const bool known = sfm::games::gamePlacement(game.appId, where, error);
+        std::string text = name + "\nID " + sfm::games::formatTitleId(game.appId) + " · jogo " + titleVersionText(game.baseVersion);
+        if (game.hasUpdate) text += " · atualização " + titleVersionText(game.updateVersion);
+        text += "\nDLCs instaladas: " + std::to_string(game.dlcs.size());
+        if (known) {
+            text += "\nNo cartão: " + (where.partsSd ? fmtSize(where.sizeSd) : std::string("nada"));
+            text += "\nNa memória do console: " + (where.partsConsole ? fmtSize(where.sizeConsole) : std::string("nada"));
+        } else {
+            text += "\nTamanho indisponível: " + error;
+        }
+        std::vector<std::string> actions = {"Voltar", "Backup e restauração dos saves", "Desinstalar"};
+        const bool canToSd = known && where.partsConsole, canToConsole = known && where.partsSd;
+        if (canToSd) actions.push_back("Mover para o cartão microSD");
+        if (canToConsole) actions.push_back("Mover para a memória do console");
+        const int action = modal("Jogo instalado", wrapText(text, 52), actions, 0);
+        if (action == 1) savesForGame(game.appId, name);
+        else if (action == 2) {
+            if (modal("Desinstalar jogo", wrapText("Desinstalar \"" + name + "\"? Apaga do console o jogo, as atualizações e as DLCs. "
+                      "Esta opção não apaga os saves, mas faça o backup antes por segurança.", 52),
+                      {"Cancelar", "Desinstalar"}, 0) == 1) {
+                showBusy({"Desinstalar jogo", name, ""});
+                const bool ok = sfm::games::uninstallGame(game.appId, error);
+                sfm_diag::write("DESINSTALAR_JOGO", std::string("resultado=") + (ok ? "ok" : "erro"));
+                refreshSpace();
+                message(ok ? "Jogo desinstalado" : "Desinstalar jogo", wrapText(ok ? "\"" + name + "\" foi desinstalado." : error, 52));
+            }
+        } else if (action >= 3) {
+            const bool toSd = actions[size_t(action)] == "Mover para o cartão microSD";
+            moveInstalledGame(game, name, toSd, where);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- saves
+
+static const char* kSaveDevice = "sfmsave";
+
+static std::string savesRoot() { return std::string(sfm::paths::kAppRoot) + "/saves"; }
+
+static bool copySaveTree(const std::string& title, const std::string& src, const std::string& dst, bool toConsole,
+                         std::string& error) {
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = false;
+    g_pTitle = title;
+    const bool ok = sfm::games::copyTree(src, dst, [&](std::uint64_t done, std::uint64_t total, const std::string& file) {
+        g_pDone = done;
+        g_pTotal = total;
+        g_pName = file;
+        tickProgress();
+        return !g_cancel && !g_quit;
+    }, toConsole ? std::function<bool()>([] { return sfm::games::commitSave(kSaveDevice); }) : std::function<bool()>(), error);
+    g_progressVisible = false;
+    g_cancel = false;
+    return ok;
+}
+
+static void removeSaveTree(const std::string& dir) {
+    std::string ignored;
+    sfm::games::clearTree(dir, ignored);
+    rmdir(dir.c_str());
+}
+
+// Faz backup no cartão; devolve a pasta criada (vazia se falhou).
+static std::string backupSaveToCard(const sfm::games::SaveEntry& save, const std::string& gameName, bool quiet) {
+    std::string error;
+    if (!sfm::games::mountSave(save, false, kSaveDevice, error)) { message("Backup do save", wrapText(error, 52)); return {}; }
+    const std::string dst = savesRoot() + "/" + sfm::games::backupGameFolder(gameName, save.appId) + "/" +
+                            sfm::games::safeFolderName(save.userName) + "/" + sfm::games::backupStamp(std::time(nullptr));
+    WakeLock wake("backup-save");
+    const bool ok = copySaveTree("Backup do save", std::string(kSaveDevice) + ":/", dst, false, error);
+    sfm::games::unmountSave(kSaveDevice);
+    wake.release();
+    sfm_diag::write("BACKUP_SAVE", std::string("resultado=") + (ok ? "ok" : "erro"));
+    if (!ok) { removeSaveTree(dst); message("Backup do save", wrapText(error, 52)); return {}; }
+    if (!quiet) message("Backup do save", wrapText("Backup salvo no cartão em switch/SwitchFileManager/saves.", 52));
+    return dst;
+}
+
+static bool restoreSaveFrom(const sfm::games::SaveEntry& save, const std::string& gameName, const std::string& src,
+                            const std::string& label) {
+    if (modal("Restaurar save", wrapText("Trocar o save de \"" + gameName + "\" (" + save.userName + ") pelo backup " + label +
+              "?\nO save atual é apagado. Antes disso, o app faz um backup automático dele no cartão. Feche o jogo antes.", 52),
+              {"Cancelar", "Restaurar"}, 0) != 1)
+        return false;
+    if (backupSaveToCard(save, gameName, true).empty()) return false;
+    std::string error;
+    if (!sfm::games::mountSave(save, true, kSaveDevice, error)) { message("Restaurar save", wrapText(error, 52)); return false; }
+    WakeLock wake("restaurar-save");
+    const std::string root = std::string(kSaveDevice) + ":/";
+    bool ok = sfm::games::clearTree(root, error) && sfm::games::commitSave(kSaveDevice);
+    if (ok) ok = copySaveTree("Restaurando save", src, root, true, error);
+    if (ok && !sfm::games::commitSave(kSaveDevice)) { ok = false; error = "O console recusou gravar o save."; }
+    sfm::games::unmountSave(kSaveDevice);
+    wake.release();
+    sfm_diag::write("RESTAURAR_SAVE", std::string("resultado=") + (ok ? "ok" : "erro"));
+    message(ok ? "Save restaurado" : "Restaurar save",
+            wrapText(ok ? "Pronto. Abra o jogo para conferir." :
+                     error + "\nO backup automático do save anterior está em switch/SwitchFileManager/saves.", 52));
+    return ok;
+}
+
+static bool driveSavesFolder(std::string& folderId) {
+    if (!ensureDriveLoginSimple()) return false;
+    std::string appFolder;
+    if (!gd::ensureAppFolder(appFolder)) { message("Google Drive", wrapText(gd::lastError(), 52)); return false; }
+    std::vector<gd::Item> items;
+    if (gd::listFolder(appFolder, items))
+        for (const auto& item : items)
+            if (item.dir && item.name == "Saves do Switch") { folderId = item.id; return true; }
+    if (!gd::createFolder(appFolder, "Saves do Switch", folderId)) { message("Google Drive", wrapText(gd::lastError(), 52)); return false; }
+    return true;
+}
+
+static void uploadSaveBackup(const std::string& folder, const sfm::games::SaveEntry& save, const std::string& gameName) {
+    std::string driveFolder;
+    if (!driveSavesFolder(driveFolder)) return;
+    const std::string zipName = sfm::games::backupGameFolder(gameName, save.appId) + " " +
+                                sfm::games::safeFolderName(save.userName) + " " + baseName(folder) + ".zip";
+    const std::string temp = savesRoot() + "/.envio";
+    mkdir(temp.c_str(), 0777);
+    const std::string zipPath = temp + "/" + zipName;
+    unlink(zipPath.c_str());
+    std::vector<std::string> children;
+    for (const auto& name : listNames(folder)) children.push_back(join(folder, name));
+    beginTransferProgress();
+    g_pTitle = "Enviando save ao Google Drive";
+    g_pName = zipName;
+    bool ok = !children.empty() && zx::compress(children, zipPath, 6, &g_zbridge);
+    std::string error = ok ? "" : children.empty() ? "O save está vazio." : zx::lastError();
+    if (ok) {
+        struct stat st {};
+        stat(zipPath.c_str(), &st);
+        g_pDone = 0;
+        g_pTotal = u64(st.st_size);
+        ok = gd::uploadFile(zipPath, driveFolder, zipName, &g_bridge);
+        if (!ok) error = gd::lastError();
+    }
+    unlink(zipPath.c_str());
+    g_progressVisible = false;
+    g_cancel = false;
+    message(ok ? "Save no Google Drive" : "Google Drive",
+            wrapText(ok ? "Enviado para a pasta \"Saves do Switch\" do app no seu Drive." : error, 52));
+}
+
+static void restoreFromDrive(const sfm::games::SaveEntry& save, const std::string& gameName) {
+    std::string driveFolder;
+    if (!driveSavesFolder(driveFolder)) return;
+    showBusy({"Saves no Google Drive", "Lendo a pasta...", ""});
+    std::vector<gd::Item> items, matches;
+    if (!gd::listFolder(driveFolder, items)) { message("Google Drive", wrapText(gd::lastError(), 52)); return; }
+    char id[24];
+    std::snprintf(id, sizeof id, "[%016llX]", static_cast<unsigned long long>(save.appId));
+    for (const auto& item : items)
+        if (!item.dir && item.name.find(id) != std::string::npos && endsWithZip(item.name)) matches.push_back(item);
+    std::sort(matches.begin(), matches.end(), [](const gd::Item& a, const gd::Item& b) { return a.name > b.name; });
+    if (matches.empty()) { message("Saves no Google Drive", "Nenhum backup deste jogo no Drive."); return; }
+    std::vector<std::string> names = {"Cancelar"};
+    for (const auto& item : matches) names.push_back(item.name);
+    const int pick = modal("Restaurar do Google Drive", "Escolha o backup.", names, 1);
+    if (pick <= 0) return;
+    const gd::Item item = matches[size_t(pick - 1)];
+    const std::string temp = savesRoot() + "/.baixado";
+    removeSaveTree(temp);
+    mkdir(savesRoot().c_str(), 0777);
+    mkdir(temp.c_str(), 0777);
+    const std::string zipPath = temp + "/save.zip", dir = temp + "/conteudo";
+    beginTransferProgress();
+    g_pTitle = "Baixando save do Google Drive";
+    g_pName = item.name;
+    g_pTotal = item.size;
+    bool ok = gd::downloadFile(item, zipPath, &g_bridge);
+    std::string error = ok ? "" : gd::lastError();
+    int skipped = 0;
+    if (ok) { ok = zx::extract(zipPath, dir, &g_zbridge, skipped); if (!ok) error = zx::lastError(); }
+    g_progressVisible = false;
+    g_cancel = false;
+    if (ok) restoreSaveFrom(save, gameName, dir, "do Drive " + item.name);
+    else message("Google Drive", wrapText(error, 52));
+    removeSaveTree(temp);
+}
+
+static void saveActions(const sfm::games::SaveEntry& save, const std::string& gameName) {
+    const std::string gameFolder = savesRoot() + "/" + sfm::games::backupGameFolder(gameName, save.appId);
+    while (!g_quit && !g_session.menuPending) {
+        const auto backups = sfm::games::listBackups(gameFolder);
+        const int choice = modal("Save: " + gameName, wrapText("Usuário: " + save.userName + " · " + fmtSize(save.size) +
+                                 "\nBackups no cartão: " + std::to_string(backups.size()), 52),
+                                 {"Voltar", "Fazer backup no cartão", "Fazer backup no cartão e no Google Drive",
+                                  "Restaurar um backup do cartão", "Restaurar do Google Drive"}, 1);
+        if (choice <= 0) return;
+        if (choice == 1) backupSaveToCard(save, gameName, false);
+        else if (choice == 2) {
+            const std::string folder = backupSaveToCard(save, gameName, true);
+            if (!folder.empty()) uploadSaveBackup(folder, save, gameName);
+        } else if (choice == 3) {
+            if (backups.empty()) { message("Restaurar save", "Nenhum backup deste jogo no cartão."); continue; }
+            std::vector<std::string> names = {"Cancelar"};
+            for (const auto& b : backups) names.push_back(b);
+            const int pick = modal("Restaurar do cartão", "Escolha o backup (usuário/data).", names, 1);
+            if (pick > 0) restoreSaveFrom(save, gameName, gameFolder + "/" + backups[size_t(pick - 1)], backups[size_t(pick - 1)]);
+        } else if (choice == 4) restoreFromDrive(save, gameName);
+    }
+}
+
+static void savesMenuFiltered(std::uint64_t onlyApp, const std::string& onlyName) {
+    showBusy({"Saves", "Lendo os saves do console...", ""});
+    std::vector<sfm::games::SaveEntry> saves;
+    std::string error;
+    if (!sfm::games::listSaves(saves, error)) { message("Saves", wrapText(error, 52)); return; }
+    if (onlyApp) {
+        std::vector<sfm::games::SaveEntry> keep;
+        for (const auto& s : saves) if (s.appId == onlyApp) keep.push_back(s);
+        saves = keep;
+    }
+    auto gameOf = [&](const sfm::games::SaveEntry& s) {
+        if (!s.gameName.empty()) return s.gameName;
+        return onlyName.empty() ? sfm::games::formatTitleId(s.appId) : onlyName;
+    };
+    std::sort(saves.begin(), saves.end(), [&](const auto& a, const auto& b) {
+        return lower(gameOf(a) + a.userName) < lower(gameOf(b) + b.userName);
+    });
+    if (saves.empty()) { message("Saves", "Nenhum save encontrado."); return; }
+    if (saves.size() == 1 && onlyApp) { saveActions(saves[0], gameOf(saves[0])); return; }
+    int selected = 0;
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<std::string> options;
+        for (const auto& s : saves) options.push_back(gameOf(s) + " · " + s.userName);
+        const int choice = modal("Saves (" + std::to_string(saves.size()) + ")",
+                                 "Backup e restauração. Feche o jogo antes de restaurar.", options, selected);
+        if (choice < 0) return;
+        selected = choice;
+        saveActions(saves[size_t(choice)], gameOf(saves[size_t(choice)]));
+    }
+}
+
+static void savesForGame(std::uint64_t appId, const std::string& name) { savesMenuFiltered(appId, name); }
+
+static void installMenu() {
+    nav::MenuScope level(g_menuStack, "Instalar jogos");
+    while (!g_quit && !g_session.menuPending) {
+        const int choice = modal("Instalar jogos",
+            "Jogos no microSD ou no Google Drive: aperte A sobre o arquivo.",
+            {"Por link da internet", "Pela rede local (celular)", "Pelo cabo USB (celular)", "De HD ou pendrive (USB)",
+             "Fila de instalação (" + std::to_string(g_installQueue.size()) + ")", "Atualizações e DLCs da pasta atual",
+             "Pelo navegador do celular (sem outro app)", "Jogos instalados", "Saves: backup e restauração"},
+            level.selection());
+        if (choice < 0) return;
+        level.selection(choice);
+        if (choice == 0) installFromLink();
+        else if (choice == 1) installFromLocalNetwork();
+        else if (choice == 2) installFromUsbCable();
+        else if (choice == 3) installFromUsbDrive();
+        else if (choice == 4) installQueueMenu();
+        else if (choice == 5) {
+            const Pane& pane = panes[active];
+            if (pane.drive) message("Atualizações e DLCs", "Abra no painel ativo uma pasta do microSD com os jogos.");
+            else updatesAndDlcScreen(pane.path);
+        } else if (choice == 6) installFromPhoneBrowser();
+        else if (choice == 7) installedGamesMenu();
+        else if (choice == 8) savesMenuFiltered(0, "");
+    }
+}
+
+static std::vector<InstallJob> selectedGameJobs() {
+    Pane& pane = panes[active];
+    std::vector<InstallJob> jobs;
+    for (const auto& item : selection(pane)) {
+        if (item.dir || item.gdoc || !sfm::games::isInstallable(item.name)) return {};
+        if (pane.drive) jobs.push_back(driveJob(item));
+        else {
+            InstallJob job;
+            job.name = item.name;
+            job.path = join(pane.path, item.name);
+            job.size = item.size;
+            jobs.push_back(job);
+        }
+    }
+    return jobs;
+}
+
+static void queueSelectedGames() {
+    const auto jobs = selectedGameJobs();
+    if (jobs.empty()) { message("Fila de instalação", "Selecione somente arquivos NSP, NSZ, XCI ou XCZ."); return; }
+    queueJobs(jobs);
+}
+
+static void installSelectedGames() {
+    Pane& pane = panes[active];
+    std::vector<InstallJob> jobs;
+    for (const auto& item : selection(pane)) {
+        if (item.dir || item.gdoc || !sfm::games::isInstallable(item.name)) {
+            message("Instalar jogo", "Selecione somente arquivos NSP, NSZ, XCI ou XCZ.");
+            return;
+        }
+        if (pane.drive) jobs.push_back(driveJob(item));
+        else {
+            InstallJob job;
+            job.name = item.name;
+            job.path = join(pane.path, item.name);
+            job.size = item.size;
+            jobs.push_back(job);
+        }
+    }
+    installJobs(jobs);
+}
+
 static void extractSelectedZips() {
     Pane& p = panes[active];
     if (p.drive) { message("ZIP", "Baixe os arquivos para o microSD antes de extrair."); return; }
@@ -3198,6 +4358,8 @@ static const char* contextualLabel(sfm::ui::actions::Command action) {
         case C::Rename: return "Renomear";
         case C::CompressZip: return "Compactar em ZIP";
         case C::ExtractZip: return "Extrair ZIP";
+        case C::InstallGame: return "Instalar jogo";
+        case C::QueueInstall: return "Pôr na fila de instalação";
     }
     return "Desconhecido";
 }
@@ -3293,7 +4455,8 @@ static void quickMenu(bool operationActive) {
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
                                            : "Escolha um serviço. Para sair, use o menu +.",
                            {driveMenuLabel(),
-                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")"},
+                            "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
+                            "Instalar jogos (link, rede, cabo USB, HD)"},
                            level.selection());
         if (choice < 0)
             return;
@@ -3307,14 +4470,102 @@ static void quickMenu(bool operationActive) {
                 cloudMenu();
         } else if (choice == 1)
             wifiMenu();
+        else if (choice == 2) {
+            if (operationActive)
+                message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
+            else
+                installMenu();
+        }
     }
 }
+// ---------------------------------------------------------------- liberar espaço
+
+static void freeSpaceMenu() {
+    namespace cleanup = sfm::cleanup;
+    g_cancel = false;
+    const cleanup::Report report = cleanup::scan("sdmc:/", 15, [](std::uint64_t files) {
+        return installWait("Liberar espaço", std::to_string(files) + " arquivos lidos no cartão...\nB cancela.");
+    });
+    const bool cancelled = report.cancelled || g_cancel;
+    g_cancel = false;
+    if (cancelled || g_quit || g_session.menuPending) return;
+    std::uint64_t leftoverBytes = 0;
+    bool placeholders = false;
+    for (const auto& item : report.leftovers) {
+        leftoverBytes += item.bytes;
+        if (item.kind == cleanup::Leftover::InstallPlaceholder) placeholders = true;
+    }
+    auto shortPath = [](const std::string& path) { return path.rfind("sdmc:", 0) == 0 ? path.substr(5) : path; };
+    while (!g_quit && !g_session.menuPending) {
+        const std::string text = std::to_string(report.files) + " arquivos, " + fmtSize(report.bytes) + " no cartão.\n" +
+            (report.leftovers.empty() ? std::string("Nenhum resto para apagar.")
+                                      : std::to_string(report.leftovers.size()) + " restos que podem ser apagados: " + fmtSize(leftoverBytes) + ".");
+        std::vector<std::string> options = {"Voltar", "Ver os maiores arquivos", "Ver as maiores pastas"};
+        if (!report.leftovers.empty()) {
+            options.push_back("Ver os restos");
+            options.push_back("Apagar os restos (" + fmtSize(leftoverBytes) + ")");
+        }
+        const int choice = modal("Liberar espaço", text, options, report.leftovers.empty() ? 1 : 4);
+        if (choice <= 0) return;
+        if (choice == 1 || choice == 2) {
+            const auto& list = choice == 1 ? report.largestFiles : report.largestFolders;
+            std::vector<std::string> labels = {"Voltar"};
+            for (const auto& item : list) labels.push_back(fmtSize(item.bytes) + "  " + shortPath(item.path));
+            const int pick = modal(choice == 1 ? "Maiores arquivos" : "Maiores pastas",
+                                   "Escolha um item para abrir a pasta dele no painel. Apague pelo menu X, com confirmação.\n"
+                                   "Jogos instalados ficam em Nintendo: apague pelo menu de dados do Switch.", labels, 0);
+            if (pick > 0) {
+                const std::string& path = list[size_t(pick) - 1].path;
+                const size_t slash = path.find_last_of('/');
+                Pane& pane = panes[active];
+                if (pane.drive) { message("Liberar espaço", "Troque o painel ativo para o cartão (R3) e escolha de novo."); continue; }
+                focusOn(path.substr(0, slash + 1), path.substr(slash + 1));
+                return;
+            }
+            continue;
+        }
+        if (choice == 3) {
+            std::string list;
+            for (const auto& item : report.leftovers)
+                list += "- " + std::string(cleanup::describe(item.kind)) + ": " + shortPath(item.path) + " (" + fmtSize(item.bytes) + ")\n";
+            message("Restos", wrapText(list, 60));
+            continue;
+        }
+        std::map<cleanup::Leftover, std::pair<size_t, std::uint64_t>> kinds;
+        for (const auto& item : report.leftovers) { kinds[item.kind].first++; kinds[item.kind].second += item.bytes; }
+        std::string detail;
+        for (const auto& [kind, info] : kinds)
+            detail += "- " + std::string(cleanup::describe(kind)) + ": " + std::to_string(info.first) + " (" + fmtSize(info.second) + ")\n";
+        if (placeholders) detail += "Se o Switch estiver baixando algo do eShop, esse download recomeça do zero.\n";
+        const int confirm = modal("Apagar os restos?", detail + "Jogos, saves e seus arquivos não são tocados. Não dá para desfazer.",
+                                  {"Cancelar", "Apagar " + std::to_string(report.leftovers.size()) + " restos"}, 0);
+        if (confirm != 1) continue;
+        size_t removed = 0;
+        std::uint64_t freed = 0;
+        std::vector<std::string> failures;
+        for (const auto& item : report.leftovers) {
+            showBusy({"Liberar espaço", "Apagando restos...", shortPath(item.path)});
+            std::string error;
+            if (cleanup::removeLeftover(item, error)) { ++removed; freed += item.bytes; }
+            else failures.push_back(error);
+        }
+        sfm_diag::write("LIBERAR_ESPACO", "apagados=" + std::to_string(removed) + " bytes=" + std::to_string(freed) +
+                                          " falhas=" + std::to_string(failures.size()));
+        refreshSpace();
+        reloadBoth();
+        std::string summary = std::to_string(removed) + " restos apagados, " + fmtSize(freed) + " liberados.";
+        for (const auto& failure : failures) summary += "\n" + failure;
+        message("Liberar espaço", wrapText(summary, 52));
+        return;
+    }
+}
+
 static void organizationMenu() {
     nav::MenuScope level(g_menuStack, "Organização");
     while (!g_quit && !g_session.menuPending) {
         const int choice =
             modal("Organização", "",
-                  {"Ordenar e buscar", "Favoritos e histórico", "Opções de seleção", "Atualizar painéis"},
+                  {"Ordenar e buscar", "Favoritos e histórico", "Opções de seleção", "Atualizar painéis", "Liberar espaço"},
                   level.selection());
         if (choice < 0)
             return;
@@ -3327,6 +4578,8 @@ static void organizationMenu() {
             reloadBoth();
         else if (choice == 2)
             selectionMenu();
+        else if (choice == 4)
+            freeSpaceMenu();
     }
 }
 static void aboutScreen() {
@@ -3361,10 +4614,17 @@ static void systemMenu() {
     nav::MenuScope level(g_menuStack, "Sistema");
     while (!g_quit && !g_session.menuPending) {
         const bool suppressed = largeFileWarningSuppressed();
+        const auto themeLines = loadLines("tema.txt");
+        const size_t theme = sfm::ui::themeIndex(themeLines.empty() ? "" : themeLines.front());
+        const bool sound = installSoundEnabled();
+        const bool verify = verifyBeforeInstallEnabled();
         const int choice = modal("Sistema", "",
                                  {"Atualizações", "Versão e diagnósticos", "Migração e logs",
                                   std::string("Aviso de arquivo maior que 4 GiB: ") +
-                                      (suppressed ? "desativado" : "ativado")},
+                                      (suppressed ? "desativado" : "ativado"),
+                                  std::string("Tema: ") + sfm::ui::kThemes[theme].name,
+                                  std::string("Som ao terminar a instalação: ") + (sound ? "ligado" : "desligado"),
+                                  std::string("Conferir jogos antes de instalar: ") + (verify ? "ligado" : "desligado")},
                                  level.selection());
         if (choice < 0)
             return;
@@ -3377,6 +4637,23 @@ static void systemMenu() {
             logsMenu();
         else if (choice == 3)
             setLargeFileWarningSuppressed(!suppressed);
+        else if (choice == 4) {
+            std::vector<std::string> names;
+            for (const auto& item : sfm::ui::kThemes) names.push_back(item.name);
+            const int pick = modal("Tema", "As cores mudam na hora.", names, int(theme));
+            if (pick >= 0) {
+                sfm::ui::applyTheme(size_t(pick));
+                saveLines("tema.txt", {sfm::ui::kThemes[pick].name});
+            }
+        } else if (choice == 5) {
+            saveLines("som-instalacao.txt", {sound ? "desligado" : "ligado"});
+            if (!sound) sfm::sound::playInstallResult(true); // amostra do som
+        } else if (choice == 6) {
+            saveLines("conferir-jogos.txt", {verify ? "desligado" : "ligado"});
+            if (!verify)
+                message("Conferir jogos", wrapText("Antes de instalar um arquivo do microSD ou do HD, o app confere cada parte do "
+                        "jogo. Arquivos grandes levam alguns minutos a mais.", 52));
+        }
     }
 }
 static void globalMenu() {
@@ -3429,6 +4706,9 @@ static void actionsMenu() {
     state.marked = pane.marks.size();
     state.allZip = allZip;
     state.cloud = pane.drive;
+    state.allGames = !selected.empty();
+    for (const auto& item : selected)
+        if (item.dir || !sfm::games::isInstallable(item.name)) { state.allGames = false; break; }
     auto commands = sfm::ui::actions::contextualCommands(state);
     using Cmd=sfm::ui::actions::Command;
     // Selecionar tudo vive nas ações da pasta; Desmarcar tudo fica junto da
@@ -3449,8 +4729,9 @@ static void actionsMenu() {
     for (size_t i = 0; i < commands.size(); ++i) {
         if (selectedMenu && i == propsChoice)
             labels.push_back("Propriedades do item / itens marcados");
-        labels.push_back(commands[i] == Cmd::ExtractZip && state.selected > 1
-            ? "Extrair ZIPs" : contextualLabel(commands[i]));
+        labels.push_back(commands[i] == Cmd::ExtractZip && state.selected > 1 ? "Extrair ZIPs"
+            : commands[i] == Cmd::InstallGame && state.selected > 1 ? "Instalar jogos"
+            : contextualLabel(commands[i]));
     }
     const size_t folderBase = labels.size();
     labels.insert(labels.end(), {"Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual",
@@ -3502,6 +4783,8 @@ static void actionsMenu() {
             break;
         }
         case C::ExtractZip: extractSelectedZips(); break;
+        case C::InstallGame: installSelectedGames(); break;
+        case C::QueueInstall: queueSelectedGames(); break;
     }
 }
 
@@ -3641,6 +4924,10 @@ static void initializeLocalUi() {
         drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Pronto para usar":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
     }
     g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
+    {
+        const auto themeLines = loadLines("tema.txt");
+        if (!themeLines.empty()) sfm::ui::applyTheme(sfm::ui::themeIndex(themeLines.front()));
+    }
     refreshSpace(); panes[0].reload(); panes[1].reload();
     g_startupBusy = false;
     drawMain(); present();

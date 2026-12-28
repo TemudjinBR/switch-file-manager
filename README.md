@@ -5,70 +5,82 @@
 <h1 align="center">Switch File Manager</h1>
 
 <p align="center">
-  <strong>Gerenciador de arquivos homebrew para Nintendo Switch, em português.</strong><br>
-  Dois painéis lado a lado para organizar o microSD, baixar do Google Drive,
-  transferir por FTP, compactar/extrair ZIP e extrair RAR — com Google
-  Drive só em Acesso simplificado (login por código no celular, sem
-  criar projeto). Tudo no console, sem PC.
+  <strong>Gerenciador de arquivos e instalador de jogos para Nintendo Switch, em português.</strong><br>
+  Dois painéis para organizar o microSD, Google Drive, FTP, ZIP e RAR, e
+  instalação de jogos de qualquer origem: microSD, Drive, link, celular
+  (Wi-Fi, navegador ou cabo) e HD. Tudo no console, sem PC.
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.11.0</strong> (homologada no Switch Lite) ·
+  Canal estável: v0.16.0 ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
   <a href="LICENSE">Licença MIT</a>
 </p>
 
-> ⚠️ **Use por sua conta e risco e mantenha backup do cartão.** Operações de
-> apagar, mover e sobrescrever são reais. O projeto é homebrew, sem qualquer
-> vínculo com a Nintendo.
+> ⚠️ **Use por sua conta e risco e mantenha backup do cartão.** Apagar,
+> mover, desinstalar e restaurar saves são operações reais. O projeto é
+> homebrew, sem qualquer vínculo com a Nintendo.
 
 ## Instalação
 
 Requisitos: Nintendo Switch desbloqueado com Atmosphère e um launcher de
 homebrew (Homebrew Menu, Sphaira ou equivalente).
 
-1. Baixe o ZIP de distribuição na página de
+1. Baixe `SwitchFileManager-v0.16.0.zip` na página de
    [Releases](https://github.com/TemudjinBR/switch-file-manager/releases)
-   e confira o SHA-256 antes de instalar:
-   - `SwitchFileManager-v0.11.0.zip`: `8ed178a6d5d32ca4fd116a4c728e4263f46947d810eaec442b8e1d2f3c2c4b93`
-   - `SwitchFileManager.nro` (dentro do ZIP): `6a95f2e371acdb9df746ff642dab4578514fba7c64bc542485006f2e6acd9dcb`
+   e confira o SHA-256 publicado nas notas da versão.
+2. Extraia o ZIP na raiz do microSD. Ficam
+   `sdmc:/switch/SwitchFileManager/SwitchFileManager.nro` e, na mesma pasta,
+   `SfmUpdateHelper.nro` (usado pela atualização dentro do app; não abra ele
+   direto).
+3. Abra o **Switch File Manager** pelo launcher de homebrew.
 
-   O ZIP já traz os dois executáveis e as licenças (`LICENSE` e
-   `THIRD_PARTY_LICENSES.md`).
-2. Extraia o ZIP na raiz do microSD: ficam
-   `sdmc:/switch/SwitchFileManager/SwitchFileManager.nro` e, na mesma
-   pasta, `SfmUpdateHelper.nro` (auxiliar da atualização pelo próprio
-   app — não abra ele direto, quem chama é o aplicativo). Se preferir
-   baixar os `.nro` avulsos, copie os **dois** para essa mesma pasta.
-3. Abra o **Switch File Manager** pelo seu launcher de homebrew.
-
+Quem já tem o app pode atualizar em **+ → Sistema → Atualizações**.
 Configurações, favoritos, logs e downloads ficam em
-`sdmc:/switch/SwitchFileManager/` e são preservados entre atualizações.
+`sdmc:/switch/SwitchFileManager/` e são preservados.
 
-## Funcionalidades
+## O que o app faz
 
-**Resumo honesto:** ✅ ZIP sem senha (compactar e extrair) · ✅ RAR com e
-sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
-❌ instalação de jogos `.nsp`/`.xci`/`.nsz` (fora de escopo).
+**Arquivos**
 
-| Recurso | Estado |
+- Dois painéis (microSD e/ou Google Drive), botões e toque.
+- Copiar, mover, renomear, apagar e criar pastas, em lote, com progresso e cancelamento.
+- Busca, ordenação, favoritos, histórico e fila de transferências.
+- Compactar e extrair ZIP; extrair RAR, com e sem senha e em várias partes.
+- Liberar espaço: maiores arquivos e pastas e restos de instalação.
+- Abrir e instalar homebrew `.nro`.
+
+**Jogos** ([guia](docs/INSTALACAO_JOGOS.md))
+
+- Instalar `.nsp`, `.nsz`, `.xci` e `.xcz` no cartão ou na memória do console, a partir de:
+  microSD, Google Drive, link da internet, rede local (NS-USBloader Mobile ou
+  pasta de servidor), navegador do celular (sem outro app), cabo USB e HD ou
+  pendrive (FAT32, exFAT; NTFS e EXT2/3/4 só leitura).
+- Conferir o arquivo antes de instalar, fila de instalação (jogo → atualização → DLC)
+  e atualizações e DLCs que faltam aos jogos instalados.
+- Jogos instalados: versão, tamanho, desinstalar e mover entre cartão e console.
+- Backup e restauração de saves no cartão e no Google Drive.
+
+**Rede e aparência**
+
+- Google Drive em Acesso simplificado, FTP na rede local.
+- Atualização pelo próprio app.
+- 5 temas de cores e som ao terminar a instalação.
+
+**Não suportados:** 7z e ZIP com senha.
+
+## Estado dos testes
+
+| O que | Estado |
 | --- | --- |
-| Dois painéis (microSD e/ou Google Drive), navegação por botões e toque | Funcional |
-| Copiar, mover, renomear, apagar, criar pastas, seleção múltipla em lote | Funcional, com progresso e cancelamento |
-| Busca por nome, ordenação, favoritos, histórico, índice persistente de tamanhos | Funcional |
-| Fila local de transferências (até 20 tarefas, só microSD) | Funcional; não persiste ao fechar o app |
-| Google Drive (só Acesso simplificado, `drive.file` + Google Picker): pasta do aplicativo e arquivos escolhidos, baixar com retomada e progresso, enviar, renomear, lixeira | Funcional; depende da cota da credencial embutida (ver abaixo) |
-| FTP na rede local (porta 2121, anônimo, sem TLS) | Funcional; use só em rede confiável |
-| Compactar e extrair ZIP, com inspeção prévia (itens, tamanho, senha) | Funcional; itens com senha são ignorados, sem extração com senha |
-| Abrir outros homebrew `.nro` pelo gerenciador | Funcional, quando o launcher oferece o mecanismo |
-| Instalar homebrew `.nro` do microSD para o Sphaira (`/switch/<nome>/`) | Funcional, sem sobrescrever; cópia verificada byte a byte |
-| Extrair RAR local (inclusive com senha ASCII) | Funcional nos builds com UnRAR (CI oficial); sem multipartes/links |
-| Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
-| Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
-| 7z e outros formatos compactados | **Não suportados** |
-| Instalação de jogos (`.nsp`, `.xci`, `.nsz`) | **Fora de escopo** — não implementada nem planejada |
+| Arquivos, Google Drive, FTP, ZIP, RAR com senha, homebrew | Testado no Switch Lite do autor (0.11.0) |
+| Instalar jogo do microSD | Testado no Switch Lite do autor (0.12.0) |
+| Rede local, link da internet, navegador do celular, leitura de NTFS/EXT, RAR em partes, conferência de jogos, cópia de saves | Testado em simulação no computador; ainda não testado no Switch |
+| Google Drive como origem de instalação, cabo USB, HD real pela porta USB, saves do console, desinstalar e mover jogos, fila, temas e som | Só compilado; ainda não testado no Switch |
+
+Os testes automáticos (mais de 500) rodam no GitHub a cada envio.
 
 ## Controles
 
@@ -78,15 +90,14 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Y | Marcar/desmarcar item |
 | X | Ações do item/seleção e da pasta (um menu só) |
 | ZL + Y / ZL + X | Opções de seleção / propriedades |
-| L / R | Alternar o painel ativo ([L]/[R] no cabeçalho dos painéis) |
+| L / R | Alternar o painel ativo |
 | R3 | Alternar o painel ativo entre Google Drive e cartão SD |
 | ZL / ZR | Página acima / abaixo |
-| + | Menu global (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
-| − | Conexões (Google Drive, FTP; sair fica no +) |
+| + | Menu principal (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
+| − | Conexões (Google Drive, FTP, Instalar jogos) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 
-O mapa completo está em [docs/CONTROLES.md](docs/CONTROLES.md) e no guia
-interno do aplicativo ("Ajuda e atalhos" na tela inicial).
+Mapa completo em [docs/CONTROLES.md](docs/CONTROLES.md).
 
 ## Google Drive
 
@@ -110,16 +121,9 @@ sem baixar JSON e sem credencial própria:
    desenho do Google, e o aplicativo não navega o resto do seu Drive.
 
 Com o Drive conectado, **R3 alterna o painel ativo entre Google Drive
-e cartão SD**, sem abrir menu. O painel do Drive avisa que arquivos
-enviados pelo site ou app do Drive não aparecem sozinhos: é preciso
-liberá-los em **Liberar novos arquivos**. Na primeira conexão o
-aplicativo oferece liberar arquivos; depois, a opção fica no menu de
-conexão. Durante download, envio, cópia e com o FTP ativo, o console
-não entra em descanso; as telas de código, conexão e progresso
-redesenham só quando o conteúdo muda, sem piscar, e os diálogos cabem
-na tela com o texto quebrado em linhas. A autorização fica guardada apenas no
-seu cartão, em `switch/SwitchFileManager/config/`; nunca compartilhe
-tokens nem a URL de retorno do Picker.
+e cartão SD**. A autorização fica guardada apenas no seu cartão, em
+`switch/SwitchFileManager/config/`; nunca compartilhe tokens nem a URL
+de retorno do Picker.
 
 > **Transparência sobre a credencial embutida e a cota:** o Acesso
 > simplificado usa uma credencial OAuth do projeto, embutida no binário
@@ -131,11 +135,6 @@ tokens nem a URL de retorno do Picker.
 > projeto do autor**: se a cota estourar ou a credencial for revogada
 > pelo Google, o acesso ao Drive pode parar de funcionar. As funções
 > locais (microSD, FTP, ZIP/RAR) não dependem dessa credencial.
-
-> **Migração:** o antigo acesso completo foi removido. Se você o usava,
-> a sessão antiga é invalidada ao atualizar e o aplicativo pede um
-> novo login pelo Acesso simplificado. **Nenhum arquivo é apagado**
-> nessa migração — nem os do seu Drive, nem os do microSD.
 
 Passo a passo detalhado, segurança e solução de erros em
 [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
@@ -149,28 +148,18 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 
 ## Limitações conhecidas
 
-- Recomenda-se cartão em **FAT32**: exFAT e ZIP64 não foram homologados
-  neste aplicativo. Arquivo único acima de 4 GiB pede confirmação: seguro em exFAT, pode
-  falhar ou corromper em FAT32. Dá para desativar o aviso (reative em
-  Sistema); o registro no log continua sempre.
-- ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
-  não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
-  sem multipartes/links/redirecionamentos); 7z não é suportado.
-- Não há aviso de senha **antes de baixar** do Google Drive; a proteção é
-  detectada ao abrir o arquivo já no cartão.
+- Arquivo único acima de 4 GiB pede confirmação: seguro em exFAT, pode
+  falhar em FAT32. Downloads e instalações de jogos grandes já são
+  gravados do jeito que o FAT32 aceita.
+- ZIP com senha: itens protegidos são ignorados com aviso. 7z não é suportado.
+- HD ou pendrive em NTFS e EXT: só leitura; arquivos comprimidos ou
+  criptografados pelo Windows não são lidos.
+- Retomada de download do Drive acima de 2 GiB não é garantida.
+- A fila de transferências e a fila de instalação somem ao fechar o app.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.
-- **Retomada de download interrompido de arquivos grandes (acima de
-  2 GiB) não é garantida** nesta versão: se a conexão cair no meio de um
-  arquivo desse tamanho, pode ser necessário baixar do zero.
-- A fila de transferências é só em memória e some ao fechar o aplicativo.
-- Avisos técnicos do índice persistente de tamanhos ficam **só no log**
-  (`switch/SwitchFileManager/logs/sfm.log`), sem aparecer como avisos
-  na tela; ao investigar o índice, consulte o log.
-- A 0.11.0 foi homologada e aprovada no Switch Lite do autor antes da
-  publicação; mesmo assim, mantenha backup do cartão.
+- O envio pelo navegador do celular e o FTP não têm senha: use só em rede de casa.
 - Histórico: a mensagem "Falha ao salvar login no cartão SD." foi um relato
-  da 0.10.8; a persistência do login foi corrigida e aprovada depois
-  ([detalhes](docs/PROBLEMAS_CONHECIDOS.md)).
+  da 0.10.8, já corrigido ([detalhes](docs/PROBLEMAS_CONHECIDOS.md)).
 
 ## Compilar
 
@@ -182,8 +171,9 @@ python3 tests/run.py   # suíte de testes no host
 bash scripts/build.sh  # compila o .nro e valida o pacote
 ```
 
-Estrutura: `src/` (aplicação, UI, armazenamento, rede, nuvem, ZIP),
-`include/`, `third_party/`, `scripts/`, `tests/` e `docs/`. A versão vive em
+Estrutura: `src/` (aplicação, UI, armazenamento, rede, nuvem, arquivos
+compactados e instalação de jogos), `include/`, `third_party/`, `scripts/`,
+`tests/` e `docs/`. A versão vive em
 `VERSION` e alimenta os metadados do `.nro`.
 
 ## Reportar problemas
@@ -217,8 +207,9 @@ coleta de dados e sem analytics. Detalhes em
 Código próprio sob licença [MIT](LICENSE) © 2026 Flávio (TemudjinBR).
 Bibliotecas de terceiros e suas licenças em
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): miniz (domínio
-público/Unlicense), stb_truetype (MIT/domínio público) e libnx (ISC), com
-devkitPro/devkitA64 como ferramentas de build. A extração RAR usa a
+público/Unlicense), stb_truetype (MIT/domínio público), libnx (ISC), motor
+de instalação do Tinfoil/TinWoo (MIT), libusbhsfs com FatFs (ISC) e
+libcurl, com devkitPro/devkitA64 como ferramentas de build. A extração RAR usa a
 biblioteca UnRAR da RARLAB, sob licença própria (não é MIT); ela só entra
 nos builds oficiais do CI, que baixam o código-fonte da RARLAB — nenhum
 código-fonte da UnRAR é redistribuído neste repositório.

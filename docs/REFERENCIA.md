@@ -1,22 +1,39 @@
 # Referência do Switch File Manager
 
+## Estado atual — 0.16.0
+
+Trabalho da instalação de jogos (0.12.0 a 0.16.0) na branch
+`claude/instalar-jogos-sd`, PR #34. Funções: instalação de jogos de todas as
+origens do TinWoo e mais (navegador do celular), HD NTFS/EXT só leitura, RAR
+em partes, fila, atualizações e DLCs, conferência de NSP/XCI, jogos
+instalados (desinstalar e mover), saves, Liberar espaço, temas e som. Mapa do
+código em [Funcionalidades](FUNCIONALIDADES.md#versão-atual--0160); guia de uso em
+[Instalação de jogos](INSTALACAO_JOGOS.md); publicação em
+[Versões e publicação](PROMOCAO_E_RELEASES.md).
+
+Regras que continuam valendo: nenhum workflow escreve no repositório; o
+build local não tem o Google Drive (a credencial só existe nos segredos do
+CI); Release só com autorização do dono a cada versão. O que foi testado só
+em simulação está no README, em "Estado dos testes". As seções abaixo são
+históricas.
+
 ## Referência corrente — 0.10.21 experimental
 
-Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](historico/INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](historico/RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](historico/CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
-Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](historico/ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
 
 ## Continuação corrente — 0.10.16
 
-Base física b80ac25/PR #4, branch `codex/correcao-ftp-ordenacao-0-10-16`, PR dependente com base `codex/estabilizacao-final-0-10-15`. Não modificar os PRs #1–#4 nem main. Leia [correção dirigida](CORRECAO_FTP_ORDENACAO_0_10_16.md) e [contrato físico 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md) antes dos históricos.
+Base física b80ac25/PR #4, branch `codex/correcao-ftp-ordenacao-0-10-16`, PR dependente com base `codex/estabilizacao-final-0-10-15`. Não modificar os PRs #1–#4 nem main. Leia [correção dirigida](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md) e [contrato físico 16/2/7](historico/VALIDACAO_FISICA_0_10_15_FINAL.md) antes dos históricos.
 
 FTP: finalizeUpload/proveFile verificam anterior/backup/destino por tamanho e SHA antes de 226; falha preserva todos os caminhos. Diagnóstico diferencia recebimento, publicação e resposta enviada, com origem/errno/Result. `include/security/sha256.h` compartilha o algoritmo incremental existente; updater usa alias, sem mudança de algoritmo. Ordenação: refreshSizes lê fstat, preserva desconhecido, desempata e mostra fonte/bytes via sizeSummary. Nenhuma alteração em OAuth/Drive, ícone ou hierarquia B. Repetir somente os testes físicos 6/19 após CI e NROs verificados.
 
 ## Ponto de continuação — 0.10.15 experimental
 
-Branch `codex/estabilizacao-final-0-10-15`, base exata `46a2f1b96665160c5e38d856ef11a516b281beec` do PR #3. Novo PR deve ter como base `codex/menu-global-sobre-0-10-14`; não usar main nem alterar PRs #1/#2/#3. [Relatório de entrega](ESTABILIZACAO_0_10_15.md) e [contrato físico](VALIDACAO_FISICA_0_10_14_FINAL.md) prevalecem sobre relatos históricos mais abaixo.
+Branch `codex/estabilizacao-final-0-10-15`, base exata `46a2f1b96665160c5e38d856ef11a516b281beec` do PR #3. Novo PR deve ter como base `codex/menu-global-sobre-0-10-14`; não usar main nem alterar PRs #1/#2/#3. [Relatório de entrega](historico/ESTABILIZACAO_0_10_15.md) e [contrato físico](historico/VALIDACAO_FISICA_0_10_14_FINAL.md) prevalecem sobre relatos históricos mais abaixo.
 
 - `src/ui/dialog.cpp` / `include/ui/dialog.h`: texto e opções paginados com largura medida; `navigation.h`: pilha de níveis e atalhos. `main.cpp`: callbacks reais, resort por chave e detalhes completos por ZR.
 - `src/cloud/download_manager.cpp`: SFMDL2 mantido; fstat no parcial aberto, checkpoint inicial, prefixo CRC, recuperação de cópia validada somente leitura, lista de Issues sem apagar material. Persistência de credenciais não foi reescrita.
@@ -116,7 +133,7 @@ Resultados reproduzíveis: `docs/RELATORIO_VALIDACAO.md`, logs de Actions e arte
 - Há relato do proprietário de falha física na v0.10.8 no Switch Lite: **“Falha ao salvar login no cartão SD.”**. A causa exata da persistência não está confirmada; não atribuir a rejeição ao Google nem anunciar OAuth corrigido. A Missão 2 não altera esse fluxo.
 - Não há capturas autênticas disponíveis nesta missão. `docs/screenshots/README.md` orienta sua futura inclusão sem criar links para arquivos inexistentes.
 - Resultados anteriores: [validação da Missão 1](historico/VALIDACAO_MISSAO_1.md). Resultados atuais: [relatório de validação](RELATORIO_VALIDACAO.md). As 37 aprovações antigas não devem ser reutilizadas como teste de uma revisão nova.
-- Descrição/tópicos administrativos: conferir o estado observado e a limitação de acesso em [MISSAO_2.md](MISSAO_2.md). Alterar README não equivale a alterar o campo Sobre.
+- Descrição/tópicos administrativos: conferir o estado observado e a limitação de acesso em [MISSAO_2.md](historico/MISSAO_2.md). Alterar README não equivale a alterar o campo Sobre.
 - PR #1 permanece o local de trabalho; não fazer merge, force-push, publicação de Release ou modificação direta da main nesta missão.
 
 ## Continuidade após a Missão 3
@@ -153,6 +170,6 @@ Base da Missão 3.3: **0.10.13 experimental**, preservando 7116e34 e o PR #1; ca
 
 ## Continuação na Missão 3.6
 
-Candidata atual de interface: **0.10.14 experimental**, branch `codex/menu-global-sobre-0-10-14`, derivada do PR #2/02d6b06; PR #1/84e3f76 preservado. Não misturar artefatos 0.10.13 com esta correção. [Relatório](MISSAO_3_6.md), [controles](CONTROLES.md), [mapa antes/depois](MENU_CONTEXTUAL.md), [instalação Android](VERSAO_E_INSTALACAO.md). + Menu global, X contextual, − saída confirmada; Sobre na quinta entrada.
+Candidata atual de interface: **0.10.14 experimental**, branch `codex/menu-global-sobre-0-10-14`, derivada do PR #2/02d6b06; PR #1/84e3f76 preservado. Não misturar artefatos 0.10.13 com esta correção. [Relatório](historico/MISSAO_3_6.md), [controles](CONTROLES.md), [mapa antes/depois](MENU_CONTEXTUAL.md), [instalação Android](VERSAO_E_INSTALACAO.md). + Menu global, X contextual, − saída confirmada; Sobre na quinta entrada.
 
 `include/ui/navigation.h` contém a política de entrada e rodapé compartilhada com testes; `src/ui/about_view.cpp` desenha o Sobre. `scripts/generate_about_icon.py` deriva RGB888 do JPEG oficial com Pillow apenas na preparação de arte; header rastreado permite compilar sem Pillow. Não regenerar QR/beneficiário. O renderer tem backend HOST_TEST para prévia com fonte substituta; não é captura do Switch nem teste de latência/memória no aparelho.

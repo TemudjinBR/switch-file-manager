@@ -1,36 +1,30 @@
 # Inventário completo de funcionalidades
 
-## Atualização 0.11.0 — Google Drive só em Acesso simplificado
+## Versão atual — 0.16.0
 
-Na 0.11.0 o Google Drive funciona **somente pelo Acesso simplificado**
-(`drive.file` + Google Picker, credencial do projeto embutida): pasta
-própria do aplicativo para envios e arquivos escolhidos no Picker para
-baixar, sem projeto/credencial do usuário e sem navegar o Drive
-inteiro. O antigo acesso completo foi removido: a sessão antiga é
-invalidada, o aplicativo pede novo login simplificado e nenhum arquivo
-é apagado na migração (Drive nem microSD). **R3 alterna o painel ativo
-entre Google Drive e cartão SD.** Avisos técnicos do índice persistente
-de tamanhos ficam só no log. As seções abaixo preservam o histórico das
-versões 0.10.x; onde elas divergirem desta nota, vale esta nota para a
-0.11.0. Detalhes em [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
+O [catálogo para o usuário](../README.md#o-que-o-app-faz) apresenta os
+recursos; este documento permite conferi-los no código. As seções sobre
+versões 0.10.x e 0.11.0 abaixo são históricas: onde divergirem desta,
+vale esta.
 
-## Referência corrente — 0.10.19 experimental
+| Recurso | Onde está no código |
+| --- | --- |
+| Instalar jogos (microSD, Drive, link, rede local, cabo USB, HD) | `src/install/game_install.cpp`, `remote_package.cpp`, `http_source.cpp`, `net_install.cpp`, `usb_install.cpp`, `usb_drive.cpp`; motor em `third_party/tinwoo/` |
+| Envio pelo navegador do celular | `src/network/web_install.cpp` |
+| Conferir NSP/NSZ/XCI/XCZ | `src/install/package_verify.cpp` |
+| Fila, atualizações e DLCs | `src/install/title_info.cpp`, `installed_titles.cpp`; telas em `src/app/main.cpp` |
+| Jogos instalados: tamanho, desinstalar, mover | `src/install/title_manage.cpp` |
+| Backup e restauração de saves | `src/install/save_backup.cpp`, `save_data.cpp` |
+| HD/pendrive NTFS e EXT (só leitura) | `src/storage/rofs/` |
+| Liberar espaço | `src/storage/space_cleanup.cpp` |
+| Temas e som | `include/ui/theme.h`, `src/ui/install_sound.cpp` |
+| Google Drive (Acesso simplificado) | `src/cloud/gdrive.cpp`, `credential_store.cpp` |
+| FTP | `src/network/wifi_transfer.cpp` |
+| ZIP e RAR | `src/archives/` |
 
-Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
-
-## Candidata 0.10.16
-
-**Detalhes de tamanhos (somente leitura)**, em Organização → Ordenar e buscar, mostra bytes do catálogo/descritor, origem dos valores e errno/Result, sem somar pastas recursivamente.
-
-Correção dirigida de confirmação FTP e tamanho; [relatório atual](CORRECAO_FTP_ORDENACAO_0_10_16.md), com contrato físico 16/2/7 da 0.10.15. B e downloads/pausa/cancelamento aprovados preservados. O restante do inventário descreve recursos existentes e históricos.
-
-## Estado atual — 0.10.15 experimental
-
-O [relatório físico da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md) registra 81 aprovações; os resultados históricos nas tabelas abaixo não substituem esse consolidado. Correções da candidata: downloads/checkpoints/diagnósticos, menu hierárquico e páginas integrais, ordenação preservando foco, data remota, seleção avançada acessível também por Organização, FTP com destino/resultado explícito e estado offline/cache/notas do atualizador.
-
-O [inventário de todos os pontos reais da UI](INVENTARIO_MENUS.md) é regenerado e verificado automaticamente. Testes de main.cpp/renderer/dados temporários constituem validação host, não homologação no Lite. [Entrega e limites](ESTABILIZACAO_0_10_15.md). Nenhuma nova função de acentuação de teclado, retomada de upload ou instalador de jogos.
-
-O inventário de menus foi consolidado na **0.10.8 experimental**, revisão `97382fc` da Missão 2 no PR #1. A Missão 3 acrescentou persistência recuperável. Na **0.10.10 experimental**, a Missão 3.1 acrescenta gerenciamento de contas, sockets compartilhados e identificação de versão, preservando as demais categorias. O [catálogo para o usuário](../README.md#funcionalidades) apresenta os recursos; este documento permite conferi-los no código.
+**Detalhes de tamanhos (somente leitura)**, em Organização → Ordenar e buscar,
+mostra bytes do catálogo/descritor, origem dos valores e errno/Result, sem
+somar pastas recursivamente.
 
 ## Como ler os estados
 

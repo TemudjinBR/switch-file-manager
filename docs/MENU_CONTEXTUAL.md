@@ -4,7 +4,7 @@
 
 Otimização de comandos em 19/12/2026: **X é um menu único** — ações do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, **Excluir por último**) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes, sem modo oculto. Duplicidades removidas: conta do Drive sem itens repetidos nem “Voltar”; `propsMenu` morto apagado; Nova pasta/analisador só no X; “Atualizar as listas” fora de Ordenar; “Atividades e direções” removido de Transferências (Drive primeiro, depois Downloads, FTP, Fila); Sistema com Atualizações, Versão e diagnósticos e Migração e logs; rótulos únicos (“Ordenar e buscar”, “Opções de seleção”); diálogos de escolha (extrair/compactar) respeitam o foco inicial pedido, confirmações destrutivas continuam com Cancelar focado. Mapa completo antes/depois em `mapa-menus.md` no registro do projeto.
 
-+ mantém **Painel atual**, **Transferências**, **Organização**, **Sistema**, **Sobre** e **Sair do aplicativo**. Ajuda e atalhos permanece somente no botão inicial; guia e ajuda contextual preservados. − é **Conexões** (Drive e FTP, sem Sair — sair fica no +); B retorna um nível. Cancelar continua padrão. [Acabamento visual](ACABAMENTO_VISUAL_0_10_20.md) · [Relato físico 0.10.19](RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](CHECKLIST_UX_0_10_20.md). Testes físicos antigos 6/19 suspensos; roteiros históricos abaixo não são pedidos de reteste.
++ mantém **Painel atual**, **Transferências**, **Organização**, **Sistema**, **Sobre** e **Sair do aplicativo**. Ajuda e atalhos permanece somente no botão inicial; guia e ajuda contextual preservados. − é **Conexões** (Drive e FTP, sem Sair — sair fica no +); B retorna um nível. Cancelar continua padrão. [Acabamento visual](historico/ACABAMENTO_VISUAL_0_10_20.md) · [Relato físico 0.10.19](historico/RESULTADOS_FISICOS_0_10_19.md) · [Checklist mínimo](historico/CHECKLIST_UX_0_10_20.md). Testes físicos antigos 6/19 suspensos; roteiros históricos abaixo não são pedidos de reteste.
 
 ## Matriz de entrada
 
@@ -47,7 +47,7 @@ A/B/Y/L/R, direção, toque, ZL+Y e ZL+X são mantidos. ZIP usa os motores exist
 
 ## Checklist no Switch Lite
 
-O checklist completo abaixo é histórico da Missão 3.6. Para esta correção usar a [lista curta dirigida](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), preservando as 81 aprovações existentes.
+O checklist completo abaixo é histórico da Missão 3.6. Para esta correção usar a [lista curta dirigida](historico/ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), preservando as 81 aprovações existentes.
 
 **Todos os itens abaixo: PENDENTE DE TESTE FÍSICO.** Instalar conforme [guia Android](VERSAO_E_INSTALACAO.md).
 
@@ -68,4 +68,4 @@ O checklist completo abaixo é histórico da Missão 3.6. Para esta correção u
 + [Política de entrada](../include/ui/navigation.h), [contexto](../include/ui/context_actions.h), [integração](../src/app/main.cpp).
 + [Desenho do Sobre](../src/ui/about_view.cpp), [renderer](../src/ui/renderer.cpp), [gerador RGB](../scripts/generate_about_icon.py).
 + [Arte original](../assets/icon.jpg), [QR original](../assets/pix_doacoes.svg), [matriz embarcada](../include/ui/pix_qr.h).
-+ [Testes executáveis](../tests/test_navigation.py), [contexto](../tests/test_context_menu.py), [relatório e prévia host](MISSAO_3_6.md).
++ [Testes executáveis](../tests/test_navigation.py), [contexto](../tests/test_context_menu.py), [relatório e prévia host](historico/MISSAO_3_6.md).

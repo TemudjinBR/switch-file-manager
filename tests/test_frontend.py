@@ -63,7 +63,7 @@ class FrontendTests(unittest.TestCase):
             "src/network/wifi_transfer.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
-            "src/cloud/download_manager.cpp",
+            "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",
             "src/cloud/credential_store.cpp",
             "src/diagnostics/logger.cpp",
             "tests/host/download_fsdev.cpp",
@@ -72,6 +72,12 @@ class FrontendTests(unittest.TestCase):
             "src/updates/update_core.cpp",
             "src/updates/update_service.cpp",
             "src/network/update_http.cpp",
+            "tests/host/game_install_host.cpp",
+            "src/install/install_link.cpp",
+            "src/install/title_info.cpp",
+            "src/storage/space_cleanup.cpp",
+            "src/install/package_verify.cpp",
+            "src/install/save_backup.cpp",
         ]
         if os.environ.get("SFM_FRONTEND_BASE"):
             baseline = subprocess.check_output(

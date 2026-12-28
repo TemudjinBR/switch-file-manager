@@ -15,7 +15,7 @@
 
 namespace sfm::restore {
 namespace fs = std::filesystem;
-enum class Result { Ok, Cancelled, Format, Io, Busy, Password, Unsupported };
+enum class Result { Ok, Cancelled, Format, Io, Busy, Password, Unsupported, MissingPart };
 using Count = uint64_t;
 using Tick = Count (*)();
 using Show = bool (*)(ui::ExtractionStatus, void*);

@@ -1,6 +1,6 @@
 # Versão, NACP e instalação — 0.10.16 experimental
 
-> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
+> Na 0.10.17 a raiz canônica é `sdmc:/switch/SwitchFileManager/`, com migração preservando originais. [Política e limites atuais](historico/ORGANIZACAO_E_LOGS_0_10_17.md). Não seguir caminhos antigos de instalação de relatórios históricos.
 
 ## Identificar o executável real
 
@@ -20,7 +20,7 @@ A ferramenta percorre nomes `.nro`/`.NRO`, inclusive diretórios ocultos, sem se
 
 ## Instalação pelo Android
 
-1. Baixar **SwitchFileManager-validado** em Artifacts da execução verde da branch **codex/correcao-ftp-ordenacao-0-10-16**, identificada no [relatório de entrega](CORRECAO_FTP_ORDENACAO_0_10_16.md), conferindo SHA da execução. Os artefatos antigos dos PRs #1/#2/#3/#4 não contêm esta correção. GitHub pode exigir login normal para baixar; não criar/fornecer token pessoal.
+1. Baixar **SwitchFileManager-validado** em Artifacts da execução verde da branch **codex/correcao-ftp-ordenacao-0-10-16**, identificada no [relatório de entrega](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md), conferindo SHA da execução. Os artefatos antigos dos PRs #1/#2/#3/#4 não contêm esta correção. GitHub pode exigir login normal para baixar; não criar/fornecer token pessoal.
 2. Extrair o ZIP externo de Artifacts e depois **SwitchFileManager-v0.10.16.zip**. Ler LEIA-ME, manifest.json e SHA256SUMS. O NRO avulso é idêntico ao incorporado no ZIP.
 3. Fechar o aplicativo. Fazer backup somente dos executáveis anteriores identificados. Copiar a pasta `switch` do pacote para a **raiz do microSD** usando o gerenciador Android e leitor SD. Não copiar a pasta externa do ZIP nem criar um nível extra de diretório.
 4. Conferir os dois destinos exatos:
@@ -41,4 +41,4 @@ A candidata é experimental, sem homologação física. Atualização automátic
 
 A instalação automática segue bloqueada quando argv[0] não corresponde ao destino oficial ou o NRO nesse caminho difere do build em execução. Sobre mostra explicitamente **Canal de atualizações**, separado da versão experimental.
 
-[Reteste físico curto](CORRECAO_FTP_ORDENACAO_0_10_16.md#reteste-físico-mínimo) · [Atualizador](ATUALIZACOES.md) · [Histórico de validação](RELATORIO_VALIDACAO.md).
+[Reteste físico curto](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md#reteste-físico-mínimo) · [Atualizador](ATUALIZACOES.md) · [Histórico de validação](RELATORIO_VALIDACAO.md).

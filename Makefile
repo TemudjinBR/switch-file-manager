@@ -9,9 +9,14 @@ include $(DEVKITPRO)/libnx/switch_rules
 
 TARGET := SwitchFileManager
 BUILD := build
-SOURCES := src/app src/core src/ui src/storage src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz
+SOURCES := src/app src/core src/ui src/storage src/storage/rofs src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz \
+           src/install third_party/tinwoo/source/install third_party/tinwoo/source/nx third_party/tinwoo/source/nx/ipc \
+           third_party/tinwoo/source/data third_party/tinwoo/source/util third_party/usbcomms \
+           third_party/libusbhsfs/source third_party/libusbhsfs/source/fatfs third_party/libusbhsfs/source/sxos
 DATA := data
-INCLUDES := include include/archives third_party/miniz third_party/stb
+INCLUDES := include include/archives third_party/miniz third_party/stb \
+            include/install_compat third_party/tinwoo/include third_party/tinwoo/include/util \
+            third_party/usbcomms third_party/libusbhsfs/include
 
 APP_TITLE := Switch File Manager
 APP_AUTHOR := TemudjinBR
@@ -26,13 +31,13 @@ CFLAGS += $(INCLUDE) -D__SWITCH__
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS := -lnx
+LIBS := -lcurl -lz -lzstd -lmbedcrypto -lnx
 export SFM_UNRAR_DIR
 ifneq ($(strip $(SFM_UNRAR_DIR)),)
 RAR_ARCHIVE := $(SFM_UNRAR_DIR)/libunrar.a
 CFLAGS += -DSFM_WITH_RAR
 INCLUDES += $(SFM_UNRAR_DIR)
-LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lnx
+LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lcurl -lz -lzstd -lmbedcrypto -lnx
 endif
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
@@ -77,6 +82,22 @@ clean:
 else
 .PHONY: all
 DEPENDS := $(OFILES:.o=.d)
+# Motor de instalação de jogos (Tinfoil/TinWoo) usa exceções e RTTI; fica isolado
+# nestes objetos e src/install/game_install.cpp converte tudo em resultado simples.
+INSTALL_ENGINE_OFILES := game_install.o install_crypto.o sdmc_package.o remote_package.o install.o install_nsp.o \
+    install_xci.o nsp.o xci.o simple_filesystem.o ncm.o content_meta.o nca_writer.o fs.o \
+    buffered_placeholder_writer.o byte_buffer.o byte_stream.o title_util.o file_util.o
+# libnx atual não define mais PACKED, usado pelos cabeçalhos importados.
+$(INSTALL_ENGINE_OFILES): CXXFLAGS += -fexceptions -frtti -include $(TOPDIR)/include/install_compat/packed_compat.h
+es.o ns_ext.o: CFLAGS += -include $(TOPDIR)/include/install_compat/packed_compat.h
+# libusbhsfs (versão ISC: FAT/exFAT), com as opções do próprio projeto.
+USBHSFS_OFILES := usbhsfs_drive.o usbhsfs_log.o usbhsfs_manager.o usbhsfs_mount.o usbhsfs_request.o \
+    usbhsfs_scsi.o usbhsfs_utils.o diskio.o ff.o ff_dev.o ffsystem.o ffunicode.o usbfs.o usbfs_dev.o
+# EXT/NTFS só leitura: leitor próprio do SFM (src/storage/rofs, MIT) ligado à
+# libusbhsfs ISC por SFM_ROFS; nenhuma parte GPL entra no build.
+USBHSFS_OFILES += rofs_dev.o
+$(USBHSFS_OFILES): CFLAGS += -std=c23 -D_GNU_SOURCE -DLIB_TITLE=\"libusbhsfs\" -DBUILD_TIMESTAMP=\"SFM\" -Wno-implicit-fallthrough -Wno-unused-function \
+    -DSFM_ROFS -I$(TOPDIR)/src/storage/rofs -I$(TOPDIR)/third_party/libusbhsfs/source
 all: $(OUTPUT).nro
 $(OUTPUT).nro: $(OUTPUT).elf $(OUTPUT).nacp
 $(OUTPUT).elf: $(OFILES) $(RAR_ARCHIVE)

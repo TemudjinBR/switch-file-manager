@@ -57,5 +57,9 @@ python3 scripts/ci_report.py --log build/qa/tests.log --output build/qa/RELATORI
 git diff --exit-code
 
 # Preparação offline apenas; sem upload ou autorização de distribuição.
-python3 tools/qa/private_homologation.py prepare --dist dist --output build/qa/homologacao-privada
+# O kit privado é só para homologação experimental; o pacote estável vai
+# direto para a Release, autorizada pelo dono a cada versão.
+if [ "${SFM_CHANNEL:-experimental}" = "experimental" ]; then
+  python3 tools/qa/private_homologation.py prepare --dist dist --output build/qa/homologacao-privada
+fi
 git diff --exit-code

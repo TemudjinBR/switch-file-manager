@@ -1,5 +1,20 @@
 # Problemas conhecidos
 
+## Versão atual — 0.16.0
+
+- Fora a instalação pelo microSD, as funções de jogos (0.12.1 a 0.16.0)
+  ainda não foram testadas no Switch; ver "Estado dos testes" no
+  [README](../README.md#estado-dos-testes).
+- HD/pendrive em NTFS e EXT: só leitura; arquivos comprimidos ou
+  criptografados pelo Windows não são lidos.
+- Envio pelo navegador do celular e FTP sem senha: use só em rede de casa.
+- Mover jogo entre cartão e console usa cópia própria do app (o atalho do
+  sistema só existe até o firmware 9.2.0) e confere cada parte; ainda sem
+  teste no aparelho.
+- Fila de instalação e fila de transferências somem ao fechar o app.
+
+As seções abaixo descrevem a 0.11.0 e versões anteriores.
+
 ## Referência corrente — 0.11.0
 
 Estado da v0.11.0 publicada: dois painéis
@@ -47,21 +62,21 @@ ao Sphaira. As seções abaixo são históricas (0.10.x).
 
 ## Referência corrente — 0.10.21 experimental
 
-Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](historico/INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](historico/RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](historico/CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
-Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](historico/ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
 
 ## Histórico físico — 0.10.15 (não corrente)
 
-[0.10.15: 16 aprovados, duas falhas e sete não testados](VALIDACAO_FISICA_0_10_15_FINAL.md). B em quatro níveis e downloads Drive/pausa/cancelamento foram aprovados pelo proprietário; não reabrir essas falhas antigas. Pendências desta missão: **6, tamanho; 19, FTP 226 sem arquivo visível**. A 0.10.16 tem proteção de publicação e metadados/diagnósticos reforçados, ainda sem reteste físico. O comportamento normal não falha no host; simulações não demonstram a causa exclusiva no Lite.
+[0.10.15: 16 aprovados, duas falhas e sete não testados](historico/VALIDACAO_FISICA_0_10_15_FINAL.md). B em quatro níveis e downloads Drive/pausa/cancelamento foram aprovados pelo proprietário; não reabrir essas falhas antigas. Pendências desta missão: **6, tamanho; 19, FTP 226 sem arquivo visível**. A 0.10.16 tem proteção de publicação e metadados/diagnósticos reforçados, ainda sem reteste físico. O comportamento normal não falha no host; simulações não demonstram a causa exclusiva no Lite.
 
-Após erro de publicação, novos bytes podem estar no parcial ou no destino, e o anterior no backup. Nenhum deles é apagado/rollback especulativo. Verificação integral adiciona E/S proporcional ao tamanho, sem garantia contra falha elétrica ou alterações externas posteriores. Pastas permanecem agrupadas por nome; sem soma recursiva para ordenação. [Limites, resultados e checklist mínimo](CORRECAO_FTP_ORDENACAO_0_10_16.md). Estados da 0.10.14/0.10.15 descritos abaixo são históricos, preservados como contrato.
+Após erro de publicação, novos bytes podem estar no parcial ou no destino, e o anterior no backup. Nenhum deles é apagado/rollback especulativo. Verificação integral adiciona E/S proporcional ao tamanho, sem garantia contra falha elétrica ou alterações externas posteriores. Pastas permanecem agrupadas por nome; sem soma recursiva para ordenação. [Limites, resultados e checklist mínimo](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md). Estados da 0.10.14/0.10.15 descritos abaixo são históricos, preservados como contrato.
 
 ## Referência física e estado da candidata
 
-A [0.10.14 tem relatório final de 98 testes](VALIDACAO_FISICA_0_10_14_FINAL.md): 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados. Esse contrato não é reclassificado pelos testes de host. A candidata 0.10.15 exige [reteste físico dirigido](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido); não está aprovada para produção. 83/95 estão dispensados definitivamente, 5 aprovado; 42 (FTP + upload) não equivale a 34 (FTP + download).
+A [0.10.14 tem relatório final de 98 testes](historico/VALIDACAO_FISICA_0_10_14_FINAL.md): 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados. Esse contrato não é reclassificado pelos testes de host. A candidata 0.10.15 exige [reteste físico dirigido](historico/ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido); não está aprovada para produção. 83/95 estão dispensados definitivamente, 5 aprovado; 42 (FTP + upload) não equivale a 34 (FTP + download).
 
 Acesso Drive, manter conectado, desconectar/reconectar, FTP isolado e outras funções aprovadas permanecem preservados. **“Falha ao salvar login no cartão SD.”** é o relato histórico da 0.10.8, não um novo defeito de login. A chamada original não foi capturada no aparelho; a persistência candidata foi aprovada posteriormente pelo proprietário. Ver [OAuth e compatibilidade](GOOGLE_DRIVE_PERSISTENCIA.md).
 
@@ -95,4 +110,4 @@ Atalho direto microSD↔Drive no painel ativo era requisito futuro neste bloco h
 - Atualizador não tem homologação física nem assinatura independente do manifesto. Sem Release compatível não há versão instalável; Actions exige cópia Android. Cancelamento, auxiliar/next-load e rollback no console precisam de validação própria antes de produção. Esta missão não instalou/recuperou/publicou atualização nem mudou canal do proprietário.
 - Não há instalador NSP/XCI/NSZ, indicador de bateria/relógio nem visualizador universal. O aplicativo é licenciado sob MIT; licenças dos terceiros (incl. UnRAR/RARLAB) permanecem preservadas.
 
-[Evidências de execução e checklist curto](ESTABILIZACAO_0_10_15.md) · [Testes reproduzíveis](TESTES.md).
+[Evidências de execução e checklist curto](historico/ESTABILIZACAO_0_10_15.md) · [Testes reproduzíveis](TESTES.md).

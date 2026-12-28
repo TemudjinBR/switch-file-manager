@@ -2,9 +2,9 @@
 
 ## Correção dirigida do 226 sem arquivo visível
 
-O [relato físico da 0.10.15](VALIDACAO_FISICA_0_10_15_FINAL.md) reprova o teste 19: RS File Manager recebeu 226 para 44.678.682 bytes, mas o arquivo não apareceu no SD/FTP. Backup no diagnóstico não era prova de preservação. A candidata exige releitura integral do destino final, tamanho/SHA-256 dos bytes recebidos e verificação do backup antes de confirmar 226. Se não comprovar publicação, responde erro e mantém os arquivos encontrados, sem limpeza/rollback especulativo.
+O [relato físico da 0.10.15](historico/VALIDACAO_FISICA_0_10_15_FINAL.md) reprova o teste 19: RS File Manager recebeu 226 para 44.678.682 bytes, mas o arquivo não apareceu no SD/FTP. Backup no diagnóstico não era prova de preservação. A candidata exige releitura integral do destino final, tamanho/SHA-256 dos bytes recebidos e verificação do backup antes de confirmar 226. Se não comprovar publicação, responde erro e mantém os arquivos encontrados, sem limpeza/rollback especulativo.
 
-O diagnóstico mostra origem, caminhos virtual/real, tamanhos, estados de parcial/backup, rename/errno/Result e envio da resposta. RNTO/DELE e outros comandos de alteração posteriores são rastreados; LIST não apaga a última transferência nem o último comando no diagnóstico. Pode haver latência adicional para conferir arquivos grandes. O teste realista passa no host, mas a causa exclusiva no Lite continua desconhecida. [Implementação, provas e reteste somente 19](CORRECAO_FTP_ORDENACAO_0_10_16.md). Os relatos anteriores abaixo são históricos.
+O diagnóstico mostra origem, caminhos virtual/real, tamanhos, estados de parcial/backup, rename/errno/Result e envio da resposta. RNTO/DELE e outros comandos de alteração posteriores são rastreados; LIST não apaga a última transferência nem o último comando no diagnóstico. Pode haver latência adicional para conferir arquivos grandes. O teste realista passa no host, mas a causa exclusiva no Lite continua desconhecida. [Implementação, provas e reteste somente 19](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md). Os relatos anteriores abaixo são históricos.
 
 ## Destino, integridade e diagnóstico do teste 69
 
@@ -16,7 +16,7 @@ O servidor escreve em `.sfm-part` exclusivo; não remove parcial ao interromper.
 
 A tela FTP mostra última atividade e **último resultado de transferência separado**, com destino, bytes e etapa/código; mensagens longas são paginadas. Comandos auxiliares não suportados são identificados sem registrar argumentos sensíveis nem sobrescrever o resultado final. Conferir esse resultado se o Android ainda acusar não autorizado; não remover dados nem ampliar permissões.
 
-[Testes e limitações físicas](ESTABILIZACAO_0_10_15.md). FTP isolado e FTP + upload Drive estavam aprovados na 0.10.14; FTP + download Drive precisa de reteste. Os detalhes de sockets abaixo permanecem válidos.
+[Testes e limitações físicas](historico/ESTABILIZACAO_0_10_15.md). FTP isolado e FTP + upload Drive estavam aprovados na 0.10.14; FTP + download Drive precisa de reteste. Os detalhes de sockets abaixo permanecem válidos.
 
 Estado: **implementado**, com testes de integração no host. Desempenho e estabilidade prolongada no Switch continuam pendentes. A autoridade de implementação é [wifi_transfer.cpp](../src/network/wifi_transfer.cpp); a UI está em `wifiMenu`, `modal` e `drawMain` de [main.cpp](../src/app/main.cpp).
 
@@ -76,7 +76,7 @@ Falhas agora aparecem na propria tela com etapa e codigo: sockets-inicializar/Re
 
 O dialogo de erro oferece diagnostico detalhado; o dialogo ativo tambem permite consulta. Result, errno e pthread sao codigos de origens distintas. O contexto mostra applet/memoria e donos FTP/Drive. Nao se reinicia globalmente sockets enquanto o Drive os possui. Parada/reinicio libera somente os descritores e a posse do FTP.
 
-O worker registra erro de select, e uma nova inicializacao recolhe threads/descritores terminados. Testes simulam queda/retorno de Wi-Fi e falhas em cada etapa, com transferencias FTP reais em loopback. NIFM, Wi-Fi, recursos/threads e modos applet/memoria completa continuam dependentes do Lite. [Checklist](VALIDACAO_SWITCH_LITE_3_2.md).
+O worker registra erro de select, e uma nova inicializacao recolhe threads/descritores terminados. Testes simulam queda/retorno de Wi-Fi e falhas em cada etapa, com transferencias FTP reais em loopback. NIFM, Wi-Fi, recursos/threads e modos applet/memoria completa continuam dependentes do Lite. [Checklist](historico/VALIDACAO_SWITCH_LITE_3_2.md).
 
 ## Simultaneidade FTP + Drive — 0.10.12
 
@@ -88,4 +88,4 @@ Navegação/envio/download Drive consultam a UI durante espera TCP/TLS. **Y** in
 
 O diagnóstico FTP é paginado para não ocultar códigos fora da tela e inclui contexto Drive: etapa TCP/SSL, Result, errno, requisições em andamento, parada solicitada, sessões BSD efetivas, donos, tipo de applet/memória quando disponíveis. Não contém autorização ou tokens. Falha real de recursos permanece visível; não se força reinicialização global.
 
-`test_concurrent_network` executa ambos os serviços de produção no **mesmo processo**, mantém a resposta HTTP Drive pendente e só a libera depois de terminar/verificar FTP. Cobre download, upload em múltiplos PUTs, navegação, quatro clientes, parada/reinício FTP e parada Drive durante requisição. Isso prova sobreposição no host POSIX, sem TLS, e não desempenho/estabilidade no libnx. O [checklist físico](VALIDACAO_SWITCH_LITE_3_2.md) testa as duas ordens e modos disponíveis.
+`test_concurrent_network` executa ambos os serviços de produção no **mesmo processo**, mantém a resposta HTTP Drive pendente e só a libera depois de terminar/verificar FTP. Cobre download, upload em múltiplos PUTs, navegação, quatro clientes, parada/reinício FTP e parada Drive durante requisição. Isso prova sobreposição no host POSIX, sem TLS, e não desempenho/estabilidade no libnx. O [checklist físico](historico/VALIDACAO_SWITCH_LITE_3_2.md) testa as duas ordens e modos disponíveis.

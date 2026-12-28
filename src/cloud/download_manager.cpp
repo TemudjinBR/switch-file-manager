@@ -1,5 +1,6 @@
 #include "cloud/download_manager.h"
 #include "cloud/credential_store.h"
+#include "storage/big_file.h"
 #include "security/oauth.h"
 #include "sfm_diag.h"
 #include <algorithm>
@@ -389,6 +390,7 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
     }
     Descriptor file;
     Status status; status.maxAttempts = policy.maxRetries + 1;
+    const bool largeFile = policy.largeFile;
     Action action = Action::Continue;
     auto notify = [&](State state, const std::string& reason = "") {
         status.state = state; status.current = job.offset; status.total = job.remote.size; status.reason = reason;
@@ -425,7 +427,8 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
 #ifdef O_NOFOLLOW
             flags |= O_NOFOLLOW;
 #endif
-            file.value = open(partial(dir, job.generation).c_str(), flags, 0600);
+            file.value = create && largeFile ? sfm::storage::createLargeFile(partial(dir, job.generation).c_str(), flags)
+                                             : open(partial(dir, job.generation).c_str(), flags, 0600);
             if (file.value >= 0 || !create || errno != EEXIST)
                 break;
             if (job.generation == UINT64_MAX)
@@ -463,7 +466,8 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
                 if (generation == UINT64_MAX)
                     return sd(error, "reservar-recuperacao", EOVERFLOW, path);
                 candidate = partial(dir, ++generation);
-                recovered.value = open(candidate.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+                recovered.value = largeFile ? sfm::storage::createLargeFile(candidate.c_str(), O_RDWR)
+                                            : open(candidate.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
                 if (recovered.value >= 0 || errno != EEXIST)
                     break;
             }

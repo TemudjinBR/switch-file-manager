@@ -1,8 +1,8 @@
 # Controles e navegação — 0.11.0
 
-B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
+B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](historico/RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
-Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Preparação Drive ocorre em segundo plano; ao abrir Drive durante essa preparação, B cancela a espera cooperativamente sem apagar a conta. B na raiz Drive permanece nela, sem requisição de pasta ancestral; falhas de listagem conservam a pasta anterior. [Detalhes](INICIALIZACAO_E_DRIVE_0_10_21.md).
+Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Preparação Drive ocorre em segundo plano; ao abrir Drive durante essa preparação, B cancela a espera cooperativamente sem apagar a conta. B na raiz Drive permanece nela, sem requisição de pasta ancestral; falhas de listagem conservam a pasta anterior. [Detalhes](historico/INICIALIZACAO_E_DRIVE_0_10_21.md).
 
 ## Tela principal
 
@@ -46,7 +46,7 @@ A fila local é somente em memória e a saída avisa que tarefas ainda não exec
 
 ## Ajuda e direção
 
-Ajuda e atalhos é tocável somente na tela inicial, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Acabamento da revisão](ACABAMENTO_VISUAL_0_10_20.md).
+Ajuda e atalhos é tocável somente na tela inicial, com guia interno de nove assuntos. Ambos analógicos funcionam em listas/modais, sem soma de movimentos. Zona morta 11000/32767, atraso inicial 300 ms e repetição 75 ms. O direcional tem prioridade. Descrições curtas acompanham o foco; páginas preservam textos extensos. [Acabamento da revisão](historico/ACABAMENTO_VISUAL_0_10_20.md).
 
 A ajuda atual usa cartões e capítulos. B volta do capítulo ao índice antes de fechar; toque e dois analógicos navegam. Painéis de operação usam ←/→ ou setas tocáveis para textos longos; X pausa somente downloads Drive, e B cancela apenas quando indicado. Não há comando Y/FTP nessas telas.
 
