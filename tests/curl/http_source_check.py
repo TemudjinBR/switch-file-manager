@@ -1,4 +1,9 @@
-"""Origem HTTP da instalação por link (0.12.1) contra um servidor local."""
+"""Origem HTTP da instalação por link (0.12.1) contra um servidor local.
+
+Fora da descoberta automática (o contêiner devkitPro não tem libcurl de
+desenvolvimento e a suíte nativa não aceita dispensas). Roda no job de
+testes do CI, que instala libcurl4-openssl-dev: python3 tests/curl/http_source_check.py
+"""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
@@ -8,7 +13,7 @@ import tempfile
 import threading
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA = bytes(i % 251 for i in range(300000))
 CURL_HEADER = any(Path(p).is_file() for p in ("/usr/include/curl/curl.h", "/usr/include/x86_64-linux-gnu/curl/curl.h"))
 
@@ -45,9 +50,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(404, b"nao", [("Content-Type", "text/plain")])
 
 
-@unittest.skipUnless(CURL_HEADER and shutil.which("g++"), "libcurl de desenvolvimento ausente no host")
 class HttpSourceTests(unittest.TestCase):
     def test_http_source_against_local_server(self):
+        self.assertTrue(CURL_HEADER, "instale libcurl4-openssl-dev")
+        self.assertIsNotNone(shutil.which("g++"))
         subprocess.run(["python3", str(ROOT / "scripts/prepare.py")], check=True, capture_output=True)
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)

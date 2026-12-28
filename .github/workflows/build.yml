@@ -55,6 +55,11 @@ jobs:
           persist-credentials: false
       - name: Testes automatizados no host
         run: python3 tests/run.py
+      - name: Instalação por link contra servidor local (libcurl)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libcurl4-openssl-dev
+          python3 tests/curl/http_source_check.py
 
   build:
     needs: [security, tests]
