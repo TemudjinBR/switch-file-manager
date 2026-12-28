@@ -105,6 +105,23 @@ void reportBytes(std::uint64_t bytes, const std::string& item) {
     p.done = std::min(p.total, p.done + bytes);
     if (g_session->callbacks->progress && !g_session->callbacks->progress(p)) throw CancelledError();
 }
+bool waitToRetry(unsigned attempt, const std::string& error) {
+    // Cerca de 3 minutos no total: 5, 10, 15, 20, 30, 30, 30, 30 s.
+    static const unsigned delays[] = {5, 10, 15, 20, 30, 30, 30, 30};
+    if (!g_session || attempt == 0 || attempt > sizeof(delays) / sizeof(delays[0])) return false;
+    const unsigned seconds = delays[attempt - 1];
+    const u64 start = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+    for (;;) {
+        const u64 elapsed = armTicksToNs(armGetSystemTick()) / 1000000ULL - start;
+        if (elapsed >= u64(seconds) * 1000) return true;
+        const unsigned left = seconds - unsigned(elapsed / 1000);
+        const std::string text = "Sem conexão (" + error + ").\nTentando de novo em " + std::to_string(left) +
+            " s (tentativa " + std::to_string(attempt) + " de " + std::to_string(sizeof(delays) / sizeof(delays[0])) +
+            "). B cancela.";
+        if (g_session->callbacks->waiting && !g_session->callbacks->waiting(text)) throw CancelledError();
+        svcSleepThread(100000000ULL);
+    }
+}
 } // namespace sfm::install::hooks
 
 namespace sfm::games {

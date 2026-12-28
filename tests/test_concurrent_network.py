@@ -22,7 +22,7 @@ class ConcurrentNetworkTests(unittest.TestCase):
         cls.build = tempfile.TemporaryDirectory(prefix='sfm-concurrent-build-')
         cls.binary = Path(cls.build.name) / 'concurrent'
         files = ['tests/host/concurrent.cpp', 'src/network/socket_runtime.cpp', 'src/network/wifi_transfer.cpp',
-                 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/security/oauth.cpp',
+                 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/storage/big_file.cpp', 'src/security/oauth.cpp',
                  'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp','tests/host/download_fsdev.cpp']
         sanitizer = ['-fsanitize=thread', '-g', '-fno-omit-frame-pointer'] if os.environ.get('SFM_TEST_TSAN') else []
         result = subprocess.run(['g++', *sanitizer, '-std=c++17', '-O2', '-pthread', '-DHOST_TEST',

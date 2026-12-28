@@ -63,7 +63,7 @@ class FrontendTests(unittest.TestCase):
             "src/network/wifi_transfer.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
-            "src/cloud/download_manager.cpp",
+            "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",
             "src/cloud/credential_store.cpp",
             "src/diagnostics/logger.cpp",
             "tests/host/download_fsdev.cpp",

@@ -47,7 +47,20 @@ int main(int argc, char** argv) {
     // 7. Limite de downloads do Drive tem mensagem própria.
     auto quota = sfm::games::httpSource(base + "/quota");
     assert(!quota.size(size, error) && error.find("limite de downloads") != std::string::npos);
-    // 8. Montagem do endereço de confirmação.
+    // 8. Queda de rede no meio: falha marcada para nova tentativa e retomada
+    //    do mesmo byte completa o arquivo sem repetir dados.
+    auto flaky = sfm::games::httpSource(base + "/flaky/jogo.nsp");
+    assert(flaky.size(size, error) && size == 300000);
+    got.clear();
+    assert(!flaky.read(0, size - 1, collect, error));
+    assert(flaky.retryable() && got.size() > 0 && got.size() < size);
+    assert(flaky.read(got.size(), size - 1, collect, error) && got.size() == size);
+    for (size_t i = 0; i < got.size(); i += 4999) assert((unsigned char)got[i] == i % 251);
+    // 9. Nome do arquivo vem do servidor quando informado.
+    assert(flaky.fileName().empty());
+    auto named = sfm::games::httpSource(base + "/named?id=1");
+    assert(named.size(size, error) && named.fileName() == "Jogo Teste [v0].nsp");
+    // 10. Montagem do endereço de confirmação.
     assert(sfm::games::confirmationLink("<p>nada</p>", "https://x.com/a").empty());
     assert(sfm::games::confirmationLink(
         "<form id=\"download-form\" action=\"https://drive.usercontent.google.com/download\">"

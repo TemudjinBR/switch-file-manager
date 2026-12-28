@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.12.2</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
+  Versão atual: <strong>0.12.3</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·

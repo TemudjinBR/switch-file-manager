@@ -41,7 +41,10 @@ struct Transport {
     virtual bool inspect(const std::string& id, Remote& remote, Error& error) = 0;
     virtual Fetch fetch(const Remote& remote, uint64_t first, uint64_t last, const Writer& write, Error& error) = 0;
 };
-struct Policy { unsigned maxRetries = 5, baseDelayMs = 1000, maxDelayMs = 10000; uint64_t chunkBytes = 8u << 20; };
+struct Policy {
+    unsigned maxRetries = 5, baseDelayMs = 1000, maxDelayMs = 10000; uint64_t chunkBytes = 8u << 20;
+    bool largeFile = false; // arquivo > 4 GiB: parcial criado como arquivo de concatenação
+};
 struct Job {
     std::string key, owner, id, destination;
     std::string recoveredFrom; // diagnóstico transitório; formato SFMDL2 permanece igual

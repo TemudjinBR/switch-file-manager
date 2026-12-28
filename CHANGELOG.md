@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.3 — 2026-12-28 (experimental)
+
+- Retomada na instalação direta (link e Google Drive): se a internet cair, a instalação espera até cerca de 3 minutos (8 tentativas, B cancela) e continua do mesmo byte, enquanto o app estiver aberto.
+- **Só baixar para o microSD** no − → Instalar jogo por link: grava na pasta do painel e continua de onde parou mesmo depois de fechar o app ou desligar o Switch (parcial `.sfm-part` e registro `.sfm-link`; usar o mesmo link na mesma pasta retoma). Nome sugerido pelo servidor quando informado.
+- Arquivos acima de 4 GiB (download por link e do Google Drive) são gravados como arquivo de concatenação, que o Switch lê como um arquivo só, inclusive em cartão FAT32.
+
 ## 0.12.2 — 2026-12-28 (experimental)
 
 - Link do Google Drive de arquivo grande: o app segue sozinho a página de aviso "não foi possível verificar se há vírus" (botão "Fazer o download mesmo assim") e instala direto.

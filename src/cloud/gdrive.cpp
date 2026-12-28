@@ -1815,6 +1815,8 @@ bool downloadFile(const Item& it, const std::string& dstPath, Progress* progress
         transport.bearer = g_pickerAccess;
     } DownloadObserver observer(progress); downloads::Error error;
     downloads::Policy policy;
+    // Acima de 4 GiB: parcial como arquivo de concatenação (FAT32 aceita).
+    policy.largeFile = it.size > 0xFFFFFFFFull;
 #ifdef HOST_TEST
     policy.baseDelayMs = 1; policy.maxDelayMs = 4;
 #endif

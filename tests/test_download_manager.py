@@ -20,7 +20,7 @@ class DownloadManagerTests(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix='sfm-download-build-')
         cls.binary = Path(cls.build.name) / 'downloads'
-        files = ['tests/host/downloads.cpp', 'src/cloud/download_manager.cpp', 'src/cloud/credential_store.cpp',
+        files = ['tests/host/downloads.cpp', 'src/cloud/download_manager.cpp', 'src/storage/big_file.cpp', 'src/cloud/credential_store.cpp',
                  'src/diagnostics/logger.cpp', 'src/security/oauth.cpp', 'tests/host/fsdev_rename.cpp', 'tests/host/download_fsdev.cpp']
         subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wextra','-pthread','-DHOST_TEST','-I'+str(ROOT/'include'),
                         *[str(ROOT/p) for p in files],'-Wl,--wrap=rename,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat','-o',str(cls.binary)],check=True,capture_output=True)

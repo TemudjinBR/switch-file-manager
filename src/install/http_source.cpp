@@ -25,6 +25,8 @@ struct HttpState {
     std::uint64_t size = 0;
     char errorBuffer[CURL_ERROR_SIZE] = {};
     bool confirmed = false; // aviso do Google Drive já confirmado
+    bool lastRetryable = false; // última falha foi de rede (vale tentar de novo)
+    std::string fileName;       // nome informado pelo servidor (Content-Disposition)
     bool probeSize(std::uint64_t& size, std::string& error);
 
     ~HttpState() {
@@ -36,6 +38,7 @@ struct HttpState {
         if (curl) return true;
         if (!sfm::net::acquire(sfm::net::Client::Install, error)) {
             error = "Sem rede. Confira o Wi-Fi do Switch.";
+            lastRetryable = true;
             return false;
         }
         socketsHeld = true;
@@ -108,6 +111,7 @@ size_t onData(char* data, size_t size, size_t count, void* user) {
 struct SizeProbe {
     std::string contentRange;
     std::string contentType;
+    std::string disposition;
     size_t body = 0;
 };
 size_t onHeader(char* data, size_t size, size_t count, void* user) {
@@ -115,9 +119,10 @@ size_t onHeader(char* data, size_t size, size_t count, void* user) {
     std::string line(data, size * count);
     std::string lower = line;
     for (auto& c : lower) c = char(std::tolower(static_cast<unsigned char>(c)));
-    if (lower.compare(0, 5, "http/") == 0) { probe->contentRange.clear(); probe->contentType.clear(); }
+    if (lower.compare(0, 5, "http/") == 0) { probe->contentRange.clear(); probe->contentType.clear(); probe->disposition.clear(); }
     if (lower.compare(0, 14, "content-range:") == 0) probe->contentRange = line.substr(14);
     if (lower.compare(0, 13, "content-type:") == 0) probe->contentType = lower.substr(13);
+    if (lower.compare(0, 20, "content-disposition:") == 0) probe->disposition = line.substr(20);
     return size * count;
 }
 // O teste de tamanho pede 1 byte; mais que isso é um servidor sem intervalos.
@@ -186,6 +191,36 @@ std::string confirmationLink(const std::string& page, const std::string& base) {
 }
 
 namespace {
+// Nome do arquivo em Content-Disposition (filename*=UTF-8''... ou filename="...").
+std::string dispositionName(const std::string& header) {
+    std::string name;
+    size_t pos = header.find("filename*=");
+    if (pos != std::string::npos) {
+        std::string value = header.substr(pos + 10);
+        const size_t quote = value.find("''");
+        if (quote != std::string::npos) value = value.substr(quote + 2);
+        value = value.substr(0, value.find_first_of("; \r\n"));
+        for (size_t i = 0; i < value.size(); ++i) {
+            if (value[i] == '%' && i + 2 < value.size() && std::isxdigit((unsigned char)value[i + 1]) &&
+                std::isxdigit((unsigned char)value[i + 2])) {
+                name += char(strtol(value.substr(i + 1, 2).c_str(), nullptr, 16));
+                i += 2;
+            } else name += value[i];
+        }
+    } else if ((pos = header.find("filename=")) != std::string::npos) {
+        std::string value = header.substr(pos + 9);
+        if (!value.empty() && value[0] == '"') value = value.substr(1, value.find('"', 1) - 1);
+        else value = value.substr(0, value.find_first_of("; \r\n"));
+        name = value;
+    }
+    // Só o nome, sem pastas nem caracteres de controle.
+    const size_t slash = name.find_last_of("/\\");
+    if (slash != std::string::npos) name = name.substr(slash + 1);
+    std::string clean;
+    for (unsigned char c : name) if (c >= 0x20 && c != 0x7f) clean += char(c);
+    return clean.size() > 200 ? std::string() : clean;
+}
+
 size_t discard(char*, size_t size, size_t count, void* user) {
     auto* probe = static_cast<SizeProbe*>(user);
     probe->body += size * count;
@@ -244,6 +279,8 @@ bool HttpState::probeSize(std::uint64_t& size, std::string& error) {
         if (!value || end == total.c_str()) { error = "O servidor não informou o tamanho do arquivo."; return false; }
         this->size = value;
         size = value;
+        const std::string fromHeader = dispositionName(probe.disposition);
+        if (!fromHeader.empty()) fileName = fromHeader;
         return true;
     }
 
@@ -269,13 +306,21 @@ RemoteSource httpSource(const std::string& url) {
         curl_easy_setopt(state->curl, CURLOPT_WRITEFUNCTION, onData);
         curl_easy_setopt(state->curl, CURLOPT_WRITEDATA, &transfer);
         const CURLcode code = curl_easy_perform(state->curl);
+        state->lastRetryable = false;
         if (transfer.stopped) { error = "Interrompido."; return false; }
         if (transfer.html) { error = "O link abriu uma página, não o arquivo."; return false; }
         if (transfer.badResponse) { error = "O servidor respondeu de forma inesperada durante o download."; return false; }
-        if (code != CURLE_OK) { error = state->describe(code); return false; }
-        if (transfer.received != transfer.expected) { error = "Download incompleto."; return false; }
+        if (code != CURLE_OK) {
+            error = state->describe(code);
+            state->lastRetryable = code != CURLE_SSL_CACERT && code != CURLE_PEER_FAILED_VERIFICATION &&
+                                   code != CURLE_URL_MALFORMAT && code != CURLE_UNSUPPORTED_PROTOCOL;
+            return false;
+        }
+        if (transfer.received != transfer.expected) { error = "Download incompleto."; state->lastRetryable = true; return false; }
         return true;
     };
+    source.retryable = [state]() { return state->lastRetryable; };
+    source.fileName = [state]() { return state->fileName; };
     return source;
 }
 } // namespace sfm::games

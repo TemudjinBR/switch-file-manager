@@ -20,7 +20,7 @@ class DriveSimpleTests(unittest.TestCase):
         common = ['g++', '-std=c++17', '-O2', '-pthread', '-DHOST_TEST',
                   '-I' + str(ROOT / 'include'), '-I' + str(ROOT / 'tests/stubs')]
         sources = ('tests/host/drive.cpp', 'src/cloud/gdrive.cpp',
-                   'src/cloud/download_manager.cpp', 'src/security/oauth.cpp',
+                   'src/cloud/download_manager.cpp', 'src/storage/big_file.cpp', 'src/security/oauth.cpp',
                    'src/network/socket_runtime.cpp', 'src/cloud/credential_store.cpp',
                    'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp')
         subprocess.run([*common, *[str(ROOT / p) for p in sources],

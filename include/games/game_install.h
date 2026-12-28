@@ -21,6 +21,8 @@ struct Callbacks {
     std::function<bool(const Progress&)> progress;                 // false = cancelar
     std::function<bool(const std::string& ncaId)> confirmInvalidSignature; // true = instalar mesmo assim
     std::function<void()> ticketMissing;
+    // Origem remota sem conexão: mostra o texto e espera. false = cancelar.
+    std::function<bool(const std::string& status)> waiting;
 };
 
 struct Options {
@@ -45,6 +47,10 @@ struct RemoteSource {
     // O sink devolve false para interromper; read então devolve false.
     std::function<bool(std::uint64_t first, std::uint64_t last,
                        const std::function<bool(const std::uint8_t*, std::size_t)>& sink, std::string& error)> read;
+    // A última falha de read pode passar tentando de novo (queda de rede)? Vazio = sim.
+    std::function<bool()> retryable;
+    // Nome do arquivo informado pela origem depois de size() (vazio = desconhecido).
+    std::function<std::string()> fileName;
 };
 
 inline bool isInstallable(const std::string& name) {

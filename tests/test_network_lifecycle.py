@@ -15,7 +15,7 @@ class NetworkLifecycleTests(unittest.TestCase):
         cls.build = tempfile.TemporaryDirectory(prefix='sfm-lifecycle-')
         cls.binary = Path(cls.build.name) / 'network-lifecycle'
         sources = ['tests/host/network_lifecycle.cpp', 'src/network/socket_runtime.cpp',
-                   'src/network/wifi_transfer.cpp', 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/security/oauth.cpp',
+                   'src/network/wifi_transfer.cpp', 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/storage/big_file.cpp', 'src/security/oauth.cpp',
                    'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp']
         subprocess.run(['g++', '-std=c++17', '-O2', '-pthread', '-DHOST_TEST',
                         '-I' + str(ROOT / 'include'), '-I' + str(ROOT / 'tests/stubs'),

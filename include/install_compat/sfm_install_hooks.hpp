@@ -16,4 +16,8 @@ bool confirmInvalidSignature(const std::string& ncaId);
 void warnTicketMissing();
 // Bytes lidos do arquivo de origem. Lança exceção se o usuário cancelou.
 void reportBytes(std::uint64_t bytes, const std::string& item);
+// Depois de uma falha de leitura remota: espera a rede e devolve true para
+// tentar de novo do mesmo ponto; false quando as tentativas acabaram.
+// Lança exceção se o usuário cancelou durante a espera.
+bool waitToRetry(unsigned attempt, const std::string& error);
 } // namespace sfm::install::hooks

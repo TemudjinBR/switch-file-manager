@@ -31,6 +31,21 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
    do jogo é reconhecido pelo conteúdo, então o link não precisa terminar em
    `.nsp`.
 
+## Queda de internet e arquivos grandes
+
+- **Instalação direta** (link ou Drive): se a conexão cair, o app espera e tenta
+  de novo 8 vezes (5 a 30 s entre elas, cerca de 3 minutos; **B** cancela) e
+  continua do mesmo byte. Se o app for fechado, a instalação precisa recomeçar.
+- **Só baixar para o microSD** (− → Instalar jogo por link → Só baixar): o
+  arquivo fica como `<nome>.sfm-part`, com o registro `<nome>.sfm-link` (link e
+  tamanho). Usar o mesmo link na mesma pasta oferece **Continuar de onde parou**,
+  mesmo depois de fechar o app ou desligar o console; o último 1 MiB é baixado de
+  novo por segurança. Ao terminar, o parcial vira o arquivo final.
+- Acima de 4 GiB, downloads por link e do Google Drive são criados como
+  **arquivo de concatenação** (pasta com o bit de arquivo e partes de até
+  4 GiB), que o Switch e os apps leem como um arquivo só, também em FAT32.
+  Cópias locais e extração ZIP continuam com o aviso de 4 GiB.
+
 ## Segurança
 
 - Cada NCA tem o cabeçalho conferido contra a assinatura oficial da Nintendo.
@@ -44,7 +59,6 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 
 - Rede local a partir do celular (sem digitar link), HD externo e cabo USB são
   as próximas etapas.
-- Downloads interrompidos não são retomados: instale de novo.
 - Arquivo grande do Google Drive por link: o app segue a página de aviso de
   vírus do Google uma vez (formulário `download-form`). Se o Google mudar essa
   página, use o painel do Drive no app, que não passa pelo aviso.

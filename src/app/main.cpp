@@ -56,6 +56,7 @@ using namespace sfm::ui;
 #include "gdrive.h"
 #include "zipx.h"
 #include "games/game_install.h"
+#include "storage/big_file.h"
 #ifdef SFM_WITH_RAR
 #include "rar_preflight.h"
 #include "rar_extract.h"
@@ -3237,6 +3238,11 @@ static void installJobs(const std::vector<InstallJob>& jobs) {
             g_lastUI = 0;
             return choice == 1;
         };
+        callbacks.waiting = [&](const std::string& status) {
+            g_pName = name + "\n" + status;
+            tickProgress();
+            return !g_cancel && !g_quit;
+        };
         callbacks.ticketMissing = [&]() {
             problems.push_back(name + ": sem ticket (.tik); o jogo pode não abrir.");
         };
@@ -3260,6 +3266,7 @@ static void installJobs(const std::vector<InstallJob>& jobs) {
                 error = gd::lastError();
                 return false;
             };
+            source.retryable = []() { return gd::lastErrorSource() == gd::ErrorSource::Network; };
             outcome = sfm::games::installRemote(source, destination, options, callbacks);
         }
         if (!outcome.ok && !outcome.cancelled && g_cancel) {
@@ -3313,6 +3320,129 @@ static InstallJob driveJob(const Entry& entry) {
     return job;
 }
 
+// Baixar um link para o microSD, com retomada: o parcial "<nome>.sfm-part" e o
+// registro "<nome>.sfm-link" (link e tamanho) ficam na pasta. Usar o mesmo link
+// na mesma pasta continua de onde parou, mesmo depois de fechar o app.
+// Acima de 4 GiB o parcial é um arquivo de concatenação (FAT32 aceita).
+static void downloadLinkToCard(const std::string& url, const std::string& folder) {
+    auto source = sfm::games::httpSource(url);
+    showBusy({"Baixar para o microSD", "Consultando o link...", ""});
+    u64 total = 0;
+    std::string error;
+    if (!source.size(total, error)) { message("Link não aceito", wrapText(error, 52)); return; }
+    std::string suggested = source.fileName ? source.fileName() : std::string();
+    if (suggested.empty()) suggested = source.name;
+    std::string name;
+    if (!askText("Nome do arquivo no microSD", safeName(suggested), name)) return;
+    name = safeName(name);
+    const std::string dest = join(folder, name);
+    const std::string part = dest + ".sfm-part", meta = dest + ".sfm-link";
+    struct stat st {};
+    if (stat(dest.c_str(), &st) == 0) { message("Arquivo já existe", "Já existe \"" + name + "\" nesta pasta. Escolha outro nome."); return; }
+    refreshSpace();
+    // Retomada: só com o mesmo link e o mesmo tamanho.
+    u64 offset = 0;
+    bool resume = false;
+    if (stat(part.c_str(), &st) == 0) {
+        const auto lines = [&]() { std::vector<std::string> out; FILE* f = fopen(meta.c_str(), "r"); char b[2200];
+            while (f && fgets(b, sizeof b, f)) { std::string s = b; while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back(); out.push_back(s); }
+            if (f) fclose(f); return out; }();
+        if (lines.size() < 2 || lines[0] != url || lines[1] != std::to_string(total)) {
+            message("Download diferente", "Já existe um download incompleto com esse nome, de outro link.\nApague \"" + name + ".sfm-part\" ou escolha outro nome.");
+            return;
+        }
+        const u64 have = u64(st.st_size);
+        const int choice = modal("Continuar download", "\"" + name + "\"\nJá baixado: " + fmtSize(have) + " de " + fmtSize(total),
+            {"Cancelar", "Continuar de onde parou"}, 1);
+        if (choice != 1) return;
+        // Refazer o último 1 MiB: pode não ter sido gravado por inteiro antes da queda.
+        offset = have > (1u << 20) ? have - (1u << 20) : 0;
+        resume = true;
+    } else {
+        if (g_total > 0 && total > g_free) {
+            message("Espaço insuficiente", "O arquivo tem " + fmtSize(total) + " e há " + fmtSize(g_free) + " livres no microSD.");
+            return;
+        }
+        FILE* f = fopen(meta.c_str(), "wx");
+        if (!f) { message("Erro", "Não foi possível criar o registro do download na pasta."); return; }
+        fprintf(f, "%s\n%llu\n", url.c_str(), (unsigned long long)total);
+        fclose(f);
+    }
+    int fd = resume ? open(part.c_str(), O_RDWR)
+                    : total > sfm::storage::kSingleFileMax ? sfm::storage::createLargeFile(part.c_str(), O_RDWR)
+                                                           : open(part.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+    if (fd < 0) { message("Erro", "Não foi possível abrir o arquivo parcial (" + std::string(strerror(errno)) + ")."); return; }
+    if (resume && (ftruncate(fd, off_t(offset)) != 0 || lseek(fd, off_t(offset), SEEK_SET) < 0)) {
+        close(fd); message("Erro", "Não foi possível retomar o arquivo parcial."); return;
+    }
+    WakeLock wake("download-link");
+    g_cancel = false;
+    beginTransferProgress();
+    g_pCountFiles = false;
+    g_pTitle = "Baixando para o microSD";
+    g_pName = name;
+    g_pDone = offset;
+    g_pTotal = total;
+    tickProgress(true);
+    bool writeFailed = false, ok = false;
+    u64 sinceSync = 0;
+    static const unsigned delays[] = {5, 10, 15, 20, 30, 30, 30, 30};
+    for (unsigned attempt = 0;;) {
+        const u64 before = g_pDone;
+        ok = source.read(g_pDone, total - 1, [&](const std::uint8_t* data, std::size_t length) {
+            for (size_t done = 0; done < length;) {
+                const ssize_t n = write(fd, data + done, length - done);
+                if (n <= 0) { if (errno == EINTR) continue; writeFailed = true; return false; }
+                done += size_t(n);
+            }
+            g_pDone += length;
+            sinceSync += length;
+            if (sinceSync >= (64u << 20)) { fsync(fd); sinceSync = 0; }
+            tickProgress();
+            return !g_cancel && !g_quit;
+        }, error);
+        if (ok || writeFailed || g_cancel || g_quit) break;
+        if (g_pDone > before) attempt = 0;
+        if (!source.retryable() || ++attempt > sizeof(delays) / sizeof(delays[0])) break;
+        // Esperar a rede voltar, mostrando a contagem; B cancela.
+        const u64 start = progressNowMs();
+        while (!g_cancel && !g_quit && progressNowMs() - start < u64(delays[attempt - 1]) * 1000) {
+            const unsigned left = delays[attempt - 1] - unsigned((progressNowMs() - start) / 1000);
+            g_pName = name + "\nSem conexão. Tentando de novo em " + std::to_string(left) + " s (tentativa " +
+                      std::to_string(attempt) + " de 8). B cancela.";
+            tickProgress();
+            svcSleepThread(100000000ULL);
+        }
+        g_pName = name;
+    }
+    const bool synced = fsync(fd) == 0;
+    close(fd);
+    wake.release();
+    g_progressVisible = false;
+    const bool cancelled = g_cancel || g_quit;
+    g_cancel = false;
+    sfm_diag::write("BAIXAR_LINK", "arquivo=" + name + " bytes=" + std::to_string(g_pDone) + "/" + std::to_string(total) +
+        " resultado=" + (ok && synced ? "ok" : cancelled ? "pausado" : "erro"));
+    if (ok && synced && g_pDone == total) {
+        if (rename(part.c_str(), dest.c_str()) != 0) {
+            message("Erro", "O download terminou, mas não foi possível renomear \"" + name + ".sfm-part\".");
+        } else {
+            remove(meta.c_str());
+            g_treeIndex.clear(); g_index.invalidate(folder);
+            reloadBoth();
+            focusOn(folder, name);
+            message("Download concluído", "\"" + name + "\" (" + fmtSize(total) + ") está no microSD." +
+                    (sfm::games::isInstallable(name) ? "\nAperte A sobre ele para instalar." : ""));
+        }
+        return;
+    }
+    reloadBoth();
+    const std::string how = "Já baixado: " + fmtSize(g_pDone) + " de " + fmtSize(total) +
+        ".\nPara continuar, use o mesmo link de novo e escolha Só baixar, nesta mesma pasta.";
+    if (cancelled) message("Download pausado", wrapText(how, 52));
+    else message("Download interrompido", wrapText((writeFailed ? "Falha ao gravar no microSD (" + std::string(strerror(errno)) + ")." : error) + "\n" + how, 52));
+}
+
 // Menu − → Instalar jogo por link: digita o endereço no teclado do Switch.
 static void installFromLink() {
     std::string typed;
@@ -3320,6 +3450,17 @@ static void installFromLink() {
     const std::string url = sfm::games::normalizeLink(typed);
     if (url.empty() || url == "https://") {
         message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
+        return;
+    }
+    Pane* local = !panes[active].drive ? &panes[active] : !panes[1 - active].drive ? &panes[1 - active] : nullptr;
+    const int how = modal("Instalar jogo por link", "Instalar agora baixa e instala ao mesmo tempo, sem ocupar o microSD.\n"
+        "Só baixar guarda o arquivo na pasta do painel" + std::string(local ? ": " + local->path : " (abra uma pasta do microSD)") +
+        "\nOs dois continuam sozinhos se a internet cair.",
+        {"Cancelar", "Instalar agora", "Só baixar para o microSD"}, 1);
+    if (how <= 0 || g_quit || g_session.menuPending) return;
+    if (how == 2) {
+        if (!local) { message("Só baixar", "Abra uma pasta do microSD em um dos painéis."); return; }
+        downloadLinkToCard(url, local->path);
         return;
     }
     InstallJob job;

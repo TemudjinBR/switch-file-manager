@@ -33,7 +33,7 @@ class NetworkTests(unittest.TestCase):
                         *[str(ROOT / p) for p in ('tests/host/ftp.cpp', 'src/network/wifi_transfer.cpp', 'src/network/socket_runtime.cpp',
                                                   'src/diagnostics/logger.cpp')], '-o', str(cls.ftp_binary)],
                        check=True, capture_output=True)
-        subprocess.run([*common, '-I' + str(ROOT / 'tests/stubs'), *[str(ROOT / p) for p in ('tests/host/drive.cpp', 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/security/oauth.cpp', 'src/network/socket_runtime.cpp', 'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp')],
+        subprocess.run([*common, '-I' + str(ROOT / 'tests/stubs'), *[str(ROOT / p) for p in ('tests/host/drive.cpp', 'src/cloud/gdrive.cpp', 'src/cloud/download_manager.cpp', 'src/storage/big_file.cpp', 'src/security/oauth.cpp', 'src/network/socket_runtime.cpp', 'src/cloud/credential_store.cpp', 'src/diagnostics/logger.cpp', 'tests/host/fsdev_rename.cpp')],
                         '-Wl,--wrap=rename', '-o', str(cls.drive_binary)], check=True, capture_output=True)
 
     @classmethod

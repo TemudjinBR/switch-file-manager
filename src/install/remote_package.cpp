@@ -26,8 +26,7 @@ void streamEntry(Package& package, const sfm::games::RemoteSource& source, const
     std::exception_ptr failure;
     u64 received = 0, pending = 0;
     sfm::install::hooks::reportBytes(0, name);
-    std::string error;
-    const bool ok = source.read(start, start + size - 1, [&](const std::uint8_t* data, std::size_t length) {
+    auto sink = [&](const std::uint8_t* data, std::size_t length) {
         try {
             if (length > size - received) THROW_FORMAT("Servidor enviou mais dados que o esperado");
             writer.write(data, length);
@@ -42,9 +41,19 @@ void streamEntry(Package& package, const sfm::games::RemoteSource& source, const
             failure = std::current_exception();
             return false;
         }
-    }, error);
-    if (failure) std::rethrow_exception(failure);
-    if (!ok) THROW_FORMAT("%s", error.empty() ? "Falha ao baixar o jogo" : error.c_str());
+    };
+    // Queda de rede: continua do byte em que parou (o gravador mantém o estado).
+    for (unsigned attempt = 0;;) {
+        std::string error;
+        const u64 before = received;
+        const bool ok = source.read(start + received, start + size - 1, sink, error);
+        if (failure) std::rethrow_exception(failure);
+        if (ok) break;
+        if (received > before) attempt = 0; // houve progresso: recomeça a contagem
+        const bool retry = !source.retryable || source.retryable();
+        if (!retry || !sfm::install::hooks::waitToRetry(++attempt, error))
+            THROW_FORMAT("%s", error.empty() ? "Falha ao baixar o jogo" : error.c_str());
+    }
     if (received != size) THROW_FORMAT("Download incompleto de %s", name.c_str());
     sfm::install::hooks::reportBytes(pending, name);
     if (!writer.close()) THROW_FORMAT("Falha ao concluir a gravação de %s", name.c_str());
@@ -55,14 +64,19 @@ void remoteRead(const sfm::games::RemoteSource& source, void* buf, uint64_t offs
     if (size == 0) return;
     u8* out = static_cast<u8*>(buf);
     size_t received = 0;
-    std::string error;
-    const bool ok = source.read(offset, offset + size - 1, [&](const std::uint8_t* data, std::size_t length) {
-        if (length > size - received) return false;
-        memcpy(out + received, data, length);
-        received += length;
-        return true;
-    }, error);
-    if (!ok || received != size) THROW_FORMAT("%s", error.empty() ? "Falha ao ler o cabeçalho do jogo" : error.c_str());
+    for (unsigned attempt = 0;;) {
+        std::string error;
+        const bool ok = source.read(offset + received, offset + size - 1, [&](const std::uint8_t* data, std::size_t length) {
+            if (length > size - received) return false;
+            memcpy(out + received, data, length);
+            received += length;
+            return true;
+        }, error);
+        if (ok && received == size) return;
+        const bool retry = !source.retryable || source.retryable();
+        if (!retry || !sfm::install::hooks::waitToRetry(++attempt, error))
+            THROW_FORMAT("%s", error.empty() ? "Falha ao ler o cabeçalho do jogo" : error.c_str());
+    }
 }
 
 void RemoteNSP::StreamToPlaceholder(std::shared_ptr<nx::ncm::ContentStorage>& storage, NcmContentId ncaId) {
