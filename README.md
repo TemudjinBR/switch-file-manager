@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.14.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
+  Versão atual: <strong>0.15.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -67,6 +67,9 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Extrair RAR local (inclusive com senha ASCII e em várias partes) | Funcional nos builds com UnRAR (CI oficial); várias partes desde a 0.14.0 (ainda não testado no Switch); sem links |
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
+| Fila de instalação (jogo → atualização → DLC), atualizações e DLCs que faltam aos jogos instalados | Implementado na 0.15.0, **ainda não testado no Switch** |
+| Liberar espaço: maiores arquivos/pastas e restos de instalação (apaga só com confirmação) | Implementado na 0.15.0, **ainda não testado no Switch** |
+| Temas de cores e som ao terminar a instalação | Implementado na 0.15.0, **ainda não testado no Switch** |
 | 7z e outros formatos compactados | **Não suportados** |
 | Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD, do Google Drive, por link, pela rede local, pelo cabo USB ou de HD/pendrive (FAT32/exFAT; NTFS e EXT2/3/4 só leitura) no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | microSD: funcional (testado no Switch Lite do autor na 0.12.0). Google Drive e links: 0.12.1. Rede local, cabo USB e HD/pendrive: 0.13.0; NTFS/EXT: 0.14.0. Esses **ainda não foram testados no Switch** |
 

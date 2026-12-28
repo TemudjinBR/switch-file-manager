@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 — 2026-12-28 (experimental)
+
+- **Fila de instalação:** X → Pôr na fila de instalação (microSD e Google Drive) ou "Pôr na fila" no HD/pendrive; − → Instalar jogos → Fila de instalação instala tudo em sequência. Toda instalação de vários jogos segue a ordem jogo → atualização → DLC; os que falharem continuam na fila (só enquanto o app estiver aberto).
+- **Atualizações e DLCs:** − → Instalar jogos → Atualizações e DLCs da pasta atual (ou a opção no HD) compara os arquivos da pasta (ID e versão no nome, ou o ticket dentro do NSP) com os jogos instalados no console e instala só o que falta.
+- **Liberar espaço** (+ → Organização): os maiores arquivos e pastas do cartão (abre a pasta no painel) e os restos que podem ser apagados — downloads incompletos do app, restos de instalação interrompida (Nintendo/Contents/placehld) e arquivos de sistema do Mac — apagados só depois da confirmação na tela.
+- **Temas e sons** (+ → Sistema): 5 temas de cores (Escuro, Claro, Azul-marinho, Verde, Roxo), todos com o contraste mínimo do padrão; som ao terminar a instalação, ligado por padrão, com toque próprio ou os WAV `sons/sucesso.wav` e `sons/erro.wav` na pasta do app.
+- Testes de host: identificação por nome e ticket, ordem da fila, busca e apagamento de restos, conversão de WAV e contraste dos temas. Telas e som no Switch: compilados, sem teste no aparelho.
+
 ## 0.14.0 — 2026-12-28 (experimental)
 
 - **HD e pendrive em NTFS e EXT2/EXT3/EXT4**, só leitura, com leitor próprio do app (`src/storage/rofs/`, MIT, sem código GPL): instala jogos e lê arquivos dessas unidades. FAT32 e exFAT continuam com leitura e gravação. Arquivos comprimidos ou criptografados pelo Windows não são lidos.

@@ -74,6 +74,8 @@ class FrontendTests(unittest.TestCase):
             "src/network/update_http.cpp",
             "tests/host/game_install_host.cpp",
             "src/install/install_link.cpp",
+            "src/install/title_info.cpp",
+            "src/storage/space_cleanup.cpp",
         ]
         if os.environ.get("SFM_FRONTEND_BASE"):
             baseline = subprocess.check_output(

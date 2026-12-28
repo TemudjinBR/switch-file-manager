@@ -86,6 +86,32 @@ criptografados pelo Windows não são lidos (desative a compressão da pasta no
 Windows). O journal do EXT3/EXT4 não é reaplicado: se o disco foi desligado sem
 desmontar, ligue-o antes num Linux.
 
+## Fila de instalação
+
+- No microSD ou no Google Drive: marque os jogos e use **X → Pôr na fila de
+  instalação**. No HD ou pendrive, escolha **Pôr na fila** ao tocar no jogo.
+- **− → Instalar jogos → Fila de instalação** mostra a fila, tira itens e
+  instala tudo. O destino é escolhido uma vez para a fila inteira.
+- Qualquer instalação de vários jogos segue a ordem: jogos, depois
+  atualizações, depois DLCs. Os que falharem continuam na fila.
+- A fila vive enquanto o app estiver aberto. Jogos do HD fazem o app pedir a
+  unidade de novo, se ela não estiver ligada.
+
+## Atualizações e DLCs
+
+**− → Instalar jogos → Atualizações e DLCs da pasta atual** (pasta do painel
+ativo) ou a mesma opção dentro do HD lê os jogos da pasta e de até duas
+subpastas e compara com o que está instalado no console:
+
+- o ID vem do nome (`[0100ABCD12340800]`) ou do ticket dentro do NSP/NSZ; a
+  versão vem do nome (`[v393216]`);
+- atualização com versão igual ou menor que a instalada aparece como já
+  instalada; sem versão no nome, ela entra como possível novidade;
+- opções: instalar só atualizações e DLCs dos jogos instalados, instalar tudo
+  o que falta (inclusive jogos) ou pôr tudo na fila.
+
+XCI e XCZ sem o ID no nome aparecem como "sem identificação".
+
 ## Arquivos divididos
 
 Jogos acima de 4 GiB no microSD FAT32 costumam vir como pasta com o bit de
@@ -150,3 +176,7 @@ o app instala normalmente, como o TinWoo.
 - `src/storage/rofs/`: leitores só leitura de EXT2/3/4 e NTFS (MIT) e o
   devoptab `umsN:` ligado à libusbhsfs por `SFM_ROFS`. Testes com imagens em
   `tests/fixtures/rofs` (geradas por `scripts/make_rofs_fixtures.sh`).
+- `src/install/title_info.cpp`: ID/versão pelo nome e pelo ticket, ordem da
+  fila. `src/install/installed_titles.cpp`: jogos instalados (serviço `ns`).
+- `src/storage/space_cleanup.cpp`: Liberar espaço. `include/ui/theme.h` e
+  `src/ui/install_sound.cpp`: temas e som de fim de instalação.

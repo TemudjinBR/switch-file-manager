@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace sfm::ui::actions {
-enum class Command { Copy, Move, SelectAll, ClearAll, Delete, Rename, CompressZip, ExtractZip, InstallGame };
+enum class Command { Copy, Move, SelectAll, ClearAll, Delete, Rename, CompressZip, ExtractZip, InstallGame, QueueInstall };
 struct Context {
     bool focused = false;      // foco atribuído explicitamente por toque/controle
     std::size_t selected = 0;   // número de arquivos/pastas efetivamente selecionados
@@ -20,7 +20,10 @@ inline std::vector<Command> contextualCommands(const Context& context) {
     // Ordem por frequência de uso; Excluir (destrutivo) sempre por último.
     std::vector<Command> commands;
     // Jogo (microSD ou Drive): instalar é a ação principal e vem primeiro.
-    if (context.allGames) commands.push_back(Command::InstallGame);
+    if (context.allGames) {
+        commands.push_back(Command::InstallGame);
+        commands.push_back(Command::QueueInstall); // fila: vários jogos, um atrás do outro
+    }
     commands.push_back(Command::Copy);
     if (!context.cloud) commands.push_back(Command::Move);
     if (context.selected == 1)

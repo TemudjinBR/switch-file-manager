@@ -46,13 +46,13 @@ int main() {
 
     // Jogos (NSP/NSZ/XCI/XCZ) no microSD: Instalar vem primeiro.
     auto game = contextualCommands({true, 1, 0, false, false, true});
-    assert(game.size() == 7 && game[0] == Command::InstallGame && game[1] == Command::Copy);
+    assert(game.size() == 8 && game[0] == Command::InstallGame && game[1] == Command::QueueInstall && game[2] == Command::Copy);
     assert(game.back() == Command::Delete);
     auto games = contextualCommands({true, 3, 3, false, false, true});
     assert(games[0] == Command::InstallGame && games.back() == Command::Delete);
     // No Google Drive também instala direto (baixa e instala sem ocupar o microSD).
     auto driveGame = contextualCommands({true, 1, 0, false, true, true});
-    assert(driveGame[0] == Command::InstallGame && driveGame[1] == Command::Copy);
+    assert(driveGame[0] == Command::InstallGame && driveGame[1] == Command::QueueInstall && driveGame[2] == Command::Copy);
 }
 """
 
