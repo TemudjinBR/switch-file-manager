@@ -75,257 +75,258 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 67 | src/app/main.cpp:1646 | showZipInfo | message | "ZIP" |
 | 68 | src/app/main.cpp:1647 | showZipInfo | message | baseName(zipPath) |
 | 69 | src/app/main.cpp:1689 | openLocalRar | message | "RAR" |
-| 70 | src/app/main.cpp:1697 | openLocalRar | modal | "Arquivo RAR" |
-| 71 | src/app/main.cpp:1704 | openLocalRar | message | "RAR" |
-| 72 | src/app/main.cpp:1726 | openLocalRar | drawProgressOverlay |  |
-| 73 | src/app/main.cpp:1737 | openLocalRar | message | "Extração concluída" |
-| 74 | src/app/main.cpp:1739 | openLocalRar | message | "Cancelado" |
-| 75 | src/app/main.cpp:1741 | openLocalRar | message | "Senha não aceita" |
-| 76 | src/app/main.cpp:1743 | openLocalRar | message | "RAR não compatível" |
-| 77 | src/app/main.cpp:1745 | openLocalRar | message | "Destino já existe" |
-| 78 | src/app/main.cpp:1747 | openLocalRar | message | "Erro ao gravar" |
-| 79 | src/app/main.cpp:1749 | openLocalRar | message | "Erro ao extrair" |
-| 80 | src/app/main.cpp:1819 | doProperties | message | title |
-| 81 | src/app/main.cpp:1821 | doProperties | message | title |
-| 82 | src/app/main.cpp:1833 | doProperties | message | "Cálculo não concluído" |
-| 83 | src/app/main.cpp:1837 | doProperties | message | title |
-| 84 | src/app/main.cpp:1842 | doSpaceAnalyzer | message | "Espaço ocupado" |
-| 85 | src/app/main.cpp:1849 | doSpaceAnalyzer | message | "Índice não concluído" |
-| 86 | src/app/main.cpp:1855 | doSpaceAnalyzer | message | "Análise não concluída" |
-| 87 | src/app/main.cpp:1859 | doSpaceAnalyzer | message | "Análise não concluída" |
-| 88 | src/app/main.cpp:1863 | doSpaceAnalyzer | message | "Erro" |
-| 89 | src/app/main.cpp:1866 | doSpaceAnalyzer | message | "Espaço ocupado" |
-| 90 | src/app/main.cpp:1874 | std::sort | modal | "Maiores itens" |
-| 91 | src/app/main.cpp:1891 | doCopyMove | message | "Aviso" |
-| 92 | src/app/main.cpp:1895 | doCopyMove | message | "Movimentação protegida" |
-| 93 | src/app/main.cpp:1899 | doCopyMove | message | "Aviso" |
-| 94 | src/app/main.cpp:1916 | doCopyMove | showBusy | {"Google Drive", "Calculando a transferência", "Conferindo pastas e arquivos selecionados..."} |
-| 95 | src/app/main.cpp:1923 | doCopyMove | message | "Google Drive" |
-| 96 | src/app/main.cpp:1938 | doCopyMove | message | "Cancelado" |
-| 97 | src/app/main.cpp:2003 | doCopyMove | message | "Cancelado" |
-| 98 | src/app/main.cpp:2007 | doCopyMove | message | "Atenção" |
-| 99 | src/app/main.cpp:2009 | doCopyMove | message | "Concluído" |
-| 100 | src/app/main.cpp:2034 | doDelete | modal | "Apagar" |
-| 101 | src/app/main.cpp:2035 | doDelete | showBusy | {"Exclusão", "Excluindo os itens selecionados", "Aguarde a conclusão da operação..."} |
-| 102 | src/app/main.cpp:2040 | doDelete | message | "Atenção" |
-| 103 | src/app/main.cpp:2043 | doDelete | modal | "Apagar" |
-| 104 | src/app/main.cpp:2046 | doDelete | modal | "Pasta importante" |
-| 105 | src/app/main.cpp:2057 | doDelete | message | "Exclusão incompleta" |
-| 106 | src/app/main.cpp:2070 | doRename | message | "Nome inválido" |
-| 107 | src/app/main.cpp:2073 | doRename | showBusy | {"Renomear", "Aplicando o novo nome", "Atualizando as informações do item..."} |
-| 108 | src/app/main.cpp:2074 | doRename | message | "Erro" |
-| 109 | src/app/main.cpp:2076 | doRename | message | "Já existe" |
-| 110 | src/app/main.cpp:2078 | doRename | message | "Erro" |
-| 111 | src/app/main.cpp:2092 | doMkdir | message | "Nome inválido" |
-| 112 | src/app/main.cpp:2094 | doMkdir | showBusy | {"Nova pasta", "Criando a pasta solicitada", "Aguarde a conclusão da operação..."} |
-| 113 | src/app/main.cpp:2096 | doMkdir | message | "Erro" |
-| 114 | src/app/main.cpp:2098 | doMkdir | message | "Erro" |
-| 115 | src/app/main.cpp:2112 | launchNro | message | "Não disponível" |
-| 116 | src/app/main.cpp:2120 | launchNro | message | "Não foi possível abrir" |
-| 117 | src/app/main.cpp:2134 | installNroFromSd | message | "Nome inválido" |
-| 118 | src/app/main.cpp:2138 | installNroFromSd | modal | "Instalar homebrew para o Sphaira" |
-| 119 | src/app/main.cpp:2164 | installNroFromSd | drawProgressOverlay |  |
-| 120 | src/app/main.cpp:2174 | installNroFromSd | message | "Homebrew instalado" |
-| 121 | src/app/main.cpp:2179 | installNroFromSd | message | "Instalação cancelada" |
-| 122 | src/app/main.cpp:2181 | installNroFromSd | message | "Nome em uso" |
-| 123 | src/app/main.cpp:2183 | installNroFromSd | message | "NRO inválido" |
-| 124 | src/app/main.cpp:2186 | installNroFromSd | message | "Falha de leitura" |
-| 125 | src/app/main.cpp:2188 | installNroFromSd | message | "Não foi possível instalar" |
-| 126 | src/app/main.cpp:2199 | openCur | message | "Limite da navegação" |
-| 127 | src/app/main.cpp:2215 | openCur | modal | "Arquivo ZIP" |
-| 128 | src/app/main.cpp:2219 | openCur | message | "ZIP" |
-| 129 | src/app/main.cpp:2230 | openCur | modal | "Homebrew (.nro)" |
-| 130 | src/app/main.cpp:2238 | openCur | message | e.name |
-| 131 | src/app/main.cpp:2240 | openCur | message | e.name |
-| 132 | src/app/main.cpp:2286 | openFreshDrivePanel | message | "Google Drive" |
-| 133 | src/app/main.cpp:2299 | logoutAll | message | "Google Drive" |
-| 134 | src/app/main.cpp:2309 | restoreDriveForMenu | showBusy | {"Google Drive", "Verificando a conexão", "Restaurando a sessão salva..."} |
-| 135 | src/app/main.cpp:2361 | cloudMenu | modal | "Google Drive e conta" |
-| 136 | src/app/main.cpp:2368 | cloudMenu | message | "Conta preservada" |
-| 137 | src/app/main.cpp:2375 | cloudMenu | showBusy | {"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."} |
-| 138 | src/app/main.cpp:2377 | cloudMenu | message | "Google Drive" |
-| 139 | src/app/main.cpp:2382 | cloudMenu | modal | "Conectar" |
-| 140 | src/app/main.cpp:2401 | cloudMenu | modal | "Remover da lista de liberados" |
-| 141 | src/app/main.cpp:2407 | cloudMenu | message | "Google Drive" |
-| 142 | src/app/main.cpp:2415 | cloudMenu | message | "Google Drive" |
-| 143 | src/app/main.cpp:2418 | cloudMenu | modal | "Desconectar conta" |
-| 144 | src/app/main.cpp:2421 | cloudMenu | modal | "Trocar de conta" |
-| 145 | src/app/main.cpp:2426 | cloudMenu | modal | "Esquecer esta conta" |
-| 146 | src/app/main.cpp:2428 | cloudMenu | message | "Google Drive" |
-| 147 | src/app/main.cpp:2437 | goToPath | message | "Pasta não encontrada" |
-| 148 | src/app/main.cpp:2452 | clearFavorites | modal | "Limpar favoritos" |
-| 149 | src/app/main.cpp:2457 | clearFavorites | message | "Favoritos preservados" |
-| 150 | src/app/main.cpp:2463 | clearFavorites | message | "Favoritos preservados" |
-| 151 | src/app/main.cpp:2469 | clearFavorites | message | "Favoritos" |
-| 152 | src/app/main.cpp:2475 | favoritesList | message | "Favoritos" |
-| 153 | src/app/main.cpp:2479 | favoritesList | modal | "Favoritos" |
-| 154 | src/app/main.cpp:2483 | favoritesList | modal | baseName(g_favs\[r\]) |
-| 155 | src/app/main.cpp:2496 | historyList | message | "Pastas recentes" |
-| 156 | src/app/main.cpp:2501 | historyList | modal | "Pastas recentes" |
-| 157 | src/app/main.cpp:2508 | historyList | modal | "Limpar o histórico" |
-| 158 | src/app/main.cpp:2527 | favMenu | modal | "Favoritos e histórico" |
-| 159 | src/app/main.cpp:2534 | favMenu | message | "Favoritos" |
-| 160 | src/app/main.cpp:2538 | favMenu | message | "Favoritos" |
-| 161 | src/app/main.cpp:2543 | favMenu | message | "Favoritos" |
-| 162 | src/app/main.cpp:2561 | sortMenu | modal | "Ordenar e buscar" |
-| 163 | src/app/main.cpp:2587 | sortMenu | message | "Diagnóstico de tamanhos" |
-| 164 | src/app/main.cpp:2609 | selectionMenu | modal | "Opções de seleção" |
-| 165 | src/app/main.cpp:2652 | enqueueTransfer | message | "Fila local" |
-| 166 | src/app/main.cpp:2656 | enqueueTransfer | message | "Fila" |
-| 167 | src/app/main.cpp:2658 | enqueueTransfer | message | "Fila" |
-| 168 | src/app/main.cpp:2661 | enqueueTransfer | message | "Fila cheia" |
-| 169 | src/app/main.cpp:2669 | enqueueTransfer | message | "Adicionado à fila" |
-| 170 | src/app/main.cpp:2673 | runTransferQueue | message | "Fila vazia" |
-| 171 | src/app/main.cpp:2702 | runTransferQueue | message | "Fila interrompida" |
-| 172 | src/app/main.cpp:2704 | runTransferQueue | message | "Fila concluída" |
-| 173 | src/app/main.cpp:2714 | transferQueueMenu | modal | "Fila de transferências" |
-| 174 | src/app/main.cpp:2728 | transferQueueMenu | message | "Fila vazia" |
-| 175 | src/app/main.cpp:2737 | transferQueueMenu | modal | "Tarefas pendentes" |
-| 176 | src/app/main.cpp:2740 | transferQueueMenu | modal | "Limpar fila" |
-| 177 | src/app/main.cpp:2743 | transferQueueMenu | message | "Fila limpa" |
-| 178 | src/app/main.cpp:2750 | networkDiagnostic | message | "Diagnóstico de rede" |
-| 179 | src/app/main.cpp:2752 | networkDiagnostic | message | "Diagnóstico FTP / Drive" |
-| 180 | src/app/main.cpp:2763 | wifiMenu | modal | "Servidor FTP" |
-| 181 | src/app/main.cpp:2774 | wifiMenu | modal | "Autorizar FTP" |
-| 182 | src/app/main.cpp:2781 | wifiMenu | message | "FTP indisponível" |
-| 183 | src/app/main.cpp:2786 | wifiMenu | modal | "Servidor FTP ativo" |
-| 184 | src/app/main.cpp:2792 | wifiMenu | modal | "Parar servidor FTP" |
-| 185 | src/app/main.cpp:2812 | downloadsMenu | message | "Downloads do Drive" |
-| 186 | src/app/main.cpp:2820 | downloadsMenu | message | "Downloads do Drive" |
-| 187 | src/app/main.cpp:2829 | downloadsMenu | modal | "Downloads do Drive" |
-| 188 | src/app/main.cpp:2838 | downloadsMenu | message | "Diagnóstico dos downloads" |
-| 189 | src/app/main.cpp:2843 | downloadsMenu | modal | "Download do Google Drive" |
-| 190 | src/app/main.cpp:2868 | downloadsMenu | message | "Downloads do Drive" |
-| 191 | src/app/main.cpp:2872 | downloadsMenu | message | "Downloads do Drive" |
-| 192 | src/app/main.cpp:2925 | logsMenu | modal | "Migração e logs" |
-| 193 | src/app/main.cpp:2931 | logsMenu | message | "Detalhes técnicos" |
-| 194 | src/app/main.cpp:2937 | logsMenu | message | "Verificação adiada" |
-| 195 | src/app/main.cpp:2961 | logsMenu | message | "Verificação da migração" |
-| 196 | src/app/main.cpp:2965 | executablePath | message | "Caminho do NRO em execução" |
-| 197 | src/app/main.cpp:2969 | buildMenu | modal | "Versão e diagnósticos" |
-| 198 | src/app/main.cpp:2979 | buildMenu | showBusy | {"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."} |
-| 199 | src/app/main.cpp:2985 | buildMenu | message | "Cópias do aplicativo" |
-| 200 | src/app/main.cpp:2997 | buildMenu | modal | "Cópias do aplicativo" |
-| 201 | src/app/main.cpp:3009 | buildMenu | message | "Metadados da cópia" |
-| 202 | src/app/main.cpp:3055 | performUpdateAction | message | "Consulta não executada" |
-| 203 | src/app/main.cpp:3061 | performUpdateAction | modal | "Verificar atualizações" |
-| 204 | src/app/main.cpp:3071 | performUpdateAction | message | "Notas da versão" |
-| 205 | src/app/main.cpp:3073 | performUpdateAction | modal | "Baixar atualização" |
-| 206 | src/app/main.cpp:3077 | performUpdateAction | message | "Atualizações" |
-| 207 | src/app/main.cpp:3084 | performUpdateAction | message | "Instalação bloqueada" |
-| 208 | src/app/main.cpp:3087 | performUpdateAction | message | "Atualizações" |
-| 209 | src/app/main.cpp:3089 | performUpdateAction | message | "Canal diferente" |
-| 210 | src/app/main.cpp:3090 | performUpdateAction | modal | choice == 4 ? "Recuperar versão anterior" : "Instalar atualização" |
-| 211 | src/app/main.cpp:3097 | performUpdateAction | message | "Auxiliar inválido" |
-| 212 | src/app/main.cpp:3111 | performUpdateAction | message | "Rollback" |
-| 213 | src/app/main.cpp:3120 | performUpdateAction | message | "Atualizações" |
-| 214 | src/app/main.cpp:3122 | performUpdateAction | modal | "Canal de atualização" |
-| 215 | src/app/main.cpp:3128 | performUpdateAction | message | "Atualizações" |
-| 216 | src/app/main.cpp:3138 | updatesMenu | modal | "Atualizações" |
-| 217 | src/app/main.cpp:3156 | updatesMenu | message | "Informações técnicas" |
-| 218 | src/app/main.cpp:3160 | updatesMenu | modal | "Download e instalação" |
-| 219 | src/app/main.cpp:3197 | installJobs | modal | "Instalar jogo" |
-| 220 | src/app/main.cpp:3233 | installJobs | modal | "Assinatura não confere" |
-| 221 | src/app/main.cpp:3297 | installJobs | message | cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos" |
-| 222 | src/app/main.cpp:3332 | downloadLinkToCard | showBusy | {"Baixar para o microSD", "Consultando o link...", ""} |
-| 223 | src/app/main.cpp:3335 | downloadLinkToCard | message | "Link não aceito" |
-| 224 | src/app/main.cpp:3344 | downloadLinkToCard | message | "Arquivo já existe" |
-| 225 | src/app/main.cpp:3354 | downloadLinkToCard | message | "Download diferente" |
-| 226 | src/app/main.cpp:3358 | downloadLinkToCard | modal | "Continuar download" |
-| 227 | src/app/main.cpp:3366 | downloadLinkToCard | message | "Espaço insuficiente" |
-| 228 | src/app/main.cpp:3370 | downloadLinkToCard | message | "Erro" |
+| 70 | src/app/main.cpp:1702 | openLocalRar | modal | "Arquivo RAR" |
+| 71 | src/app/main.cpp:1709 | openLocalRar | message | "RAR" |
+| 72 | src/app/main.cpp:1731 | openLocalRar | drawProgressOverlay |  |
+| 73 | src/app/main.cpp:1742 | openLocalRar | message | "Extração concluída" |
+| 74 | src/app/main.cpp:1744 | openLocalRar | message | "Cancelado" |
+| 75 | src/app/main.cpp:1746 | openLocalRar | message | "Senha não aceita" |
+| 76 | src/app/main.cpp:1748 | openLocalRar | message | "RAR não compatível" |
+| 77 | src/app/main.cpp:1750 | openLocalRar | message | "Falta uma parte" |
+| 78 | src/app/main.cpp:1752 | openLocalRar | message | "Destino já existe" |
+| 79 | src/app/main.cpp:1754 | openLocalRar | message | "Erro ao gravar" |
+| 80 | src/app/main.cpp:1756 | openLocalRar | message | "Erro ao extrair" |
+| 81 | src/app/main.cpp:1826 | doProperties | message | title |
+| 82 | src/app/main.cpp:1828 | doProperties | message | title |
+| 83 | src/app/main.cpp:1840 | doProperties | message | "Cálculo não concluído" |
+| 84 | src/app/main.cpp:1844 | doProperties | message | title |
+| 85 | src/app/main.cpp:1849 | doSpaceAnalyzer | message | "Espaço ocupado" |
+| 86 | src/app/main.cpp:1856 | doSpaceAnalyzer | message | "Índice não concluído" |
+| 87 | src/app/main.cpp:1862 | doSpaceAnalyzer | message | "Análise não concluída" |
+| 88 | src/app/main.cpp:1866 | doSpaceAnalyzer | message | "Análise não concluída" |
+| 89 | src/app/main.cpp:1870 | doSpaceAnalyzer | message | "Erro" |
+| 90 | src/app/main.cpp:1873 | doSpaceAnalyzer | message | "Espaço ocupado" |
+| 91 | src/app/main.cpp:1881 | std::sort | modal | "Maiores itens" |
+| 92 | src/app/main.cpp:1898 | doCopyMove | message | "Aviso" |
+| 93 | src/app/main.cpp:1902 | doCopyMove | message | "Movimentação protegida" |
+| 94 | src/app/main.cpp:1906 | doCopyMove | message | "Aviso" |
+| 95 | src/app/main.cpp:1923 | doCopyMove | showBusy | {"Google Drive", "Calculando a transferência", "Conferindo pastas e arquivos selecionados..."} |
+| 96 | src/app/main.cpp:1930 | doCopyMove | message | "Google Drive" |
+| 97 | src/app/main.cpp:1945 | doCopyMove | message | "Cancelado" |
+| 98 | src/app/main.cpp:2010 | doCopyMove | message | "Cancelado" |
+| 99 | src/app/main.cpp:2014 | doCopyMove | message | "Atenção" |
+| 100 | src/app/main.cpp:2016 | doCopyMove | message | "Concluído" |
+| 101 | src/app/main.cpp:2041 | doDelete | modal | "Apagar" |
+| 102 | src/app/main.cpp:2042 | doDelete | showBusy | {"Exclusão", "Excluindo os itens selecionados", "Aguarde a conclusão da operação..."} |
+| 103 | src/app/main.cpp:2047 | doDelete | message | "Atenção" |
+| 104 | src/app/main.cpp:2050 | doDelete | modal | "Apagar" |
+| 105 | src/app/main.cpp:2053 | doDelete | modal | "Pasta importante" |
+| 106 | src/app/main.cpp:2064 | doDelete | message | "Exclusão incompleta" |
+| 107 | src/app/main.cpp:2077 | doRename | message | "Nome inválido" |
+| 108 | src/app/main.cpp:2080 | doRename | showBusy | {"Renomear", "Aplicando o novo nome", "Atualizando as informações do item..."} |
+| 109 | src/app/main.cpp:2081 | doRename | message | "Erro" |
+| 110 | src/app/main.cpp:2083 | doRename | message | "Já existe" |
+| 111 | src/app/main.cpp:2085 | doRename | message | "Erro" |
+| 112 | src/app/main.cpp:2099 | doMkdir | message | "Nome inválido" |
+| 113 | src/app/main.cpp:2101 | doMkdir | showBusy | {"Nova pasta", "Criando a pasta solicitada", "Aguarde a conclusão da operação..."} |
+| 114 | src/app/main.cpp:2103 | doMkdir | message | "Erro" |
+| 115 | src/app/main.cpp:2105 | doMkdir | message | "Erro" |
+| 116 | src/app/main.cpp:2119 | launchNro | message | "Não disponível" |
+| 117 | src/app/main.cpp:2127 | launchNro | message | "Não foi possível abrir" |
+| 118 | src/app/main.cpp:2141 | installNroFromSd | message | "Nome inválido" |
+| 119 | src/app/main.cpp:2145 | installNroFromSd | modal | "Instalar homebrew para o Sphaira" |
+| 120 | src/app/main.cpp:2171 | installNroFromSd | drawProgressOverlay |  |
+| 121 | src/app/main.cpp:2181 | installNroFromSd | message | "Homebrew instalado" |
+| 122 | src/app/main.cpp:2186 | installNroFromSd | message | "Instalação cancelada" |
+| 123 | src/app/main.cpp:2188 | installNroFromSd | message | "Nome em uso" |
+| 124 | src/app/main.cpp:2190 | installNroFromSd | message | "NRO inválido" |
+| 125 | src/app/main.cpp:2193 | installNroFromSd | message | "Falha de leitura" |
+| 126 | src/app/main.cpp:2195 | installNroFromSd | message | "Não foi possível instalar" |
+| 127 | src/app/main.cpp:2206 | openCur | message | "Limite da navegação" |
+| 128 | src/app/main.cpp:2222 | openCur | modal | "Arquivo ZIP" |
+| 129 | src/app/main.cpp:2226 | openCur | message | "ZIP" |
+| 130 | src/app/main.cpp:2237 | openCur | modal | "Homebrew (.nro)" |
+| 131 | src/app/main.cpp:2245 | openCur | message | e.name |
+| 132 | src/app/main.cpp:2247 | openCur | message | e.name |
+| 133 | src/app/main.cpp:2293 | openFreshDrivePanel | message | "Google Drive" |
+| 134 | src/app/main.cpp:2306 | logoutAll | message | "Google Drive" |
+| 135 | src/app/main.cpp:2316 | restoreDriveForMenu | showBusy | {"Google Drive", "Verificando a conexão", "Restaurando a sessão salva..."} |
+| 136 | src/app/main.cpp:2368 | cloudMenu | modal | "Google Drive e conta" |
+| 137 | src/app/main.cpp:2375 | cloudMenu | message | "Conta preservada" |
+| 138 | src/app/main.cpp:2382 | cloudMenu | showBusy | {"Google Drive", "Verificando a conexão", "Reconectando a sessão salva..."} |
+| 139 | src/app/main.cpp:2384 | cloudMenu | message | "Google Drive" |
+| 140 | src/app/main.cpp:2389 | cloudMenu | modal | "Conectar" |
+| 141 | src/app/main.cpp:2408 | cloudMenu | modal | "Remover da lista de liberados" |
+| 142 | src/app/main.cpp:2414 | cloudMenu | message | "Google Drive" |
+| 143 | src/app/main.cpp:2422 | cloudMenu | message | "Google Drive" |
+| 144 | src/app/main.cpp:2425 | cloudMenu | modal | "Desconectar conta" |
+| 145 | src/app/main.cpp:2428 | cloudMenu | modal | "Trocar de conta" |
+| 146 | src/app/main.cpp:2433 | cloudMenu | modal | "Esquecer esta conta" |
+| 147 | src/app/main.cpp:2435 | cloudMenu | message | "Google Drive" |
+| 148 | src/app/main.cpp:2444 | goToPath | message | "Pasta não encontrada" |
+| 149 | src/app/main.cpp:2459 | clearFavorites | modal | "Limpar favoritos" |
+| 150 | src/app/main.cpp:2464 | clearFavorites | message | "Favoritos preservados" |
+| 151 | src/app/main.cpp:2470 | clearFavorites | message | "Favoritos preservados" |
+| 152 | src/app/main.cpp:2476 | clearFavorites | message | "Favoritos" |
+| 153 | src/app/main.cpp:2482 | favoritesList | message | "Favoritos" |
+| 154 | src/app/main.cpp:2486 | favoritesList | modal | "Favoritos" |
+| 155 | src/app/main.cpp:2490 | favoritesList | modal | baseName(g_favs\[r\]) |
+| 156 | src/app/main.cpp:2503 | historyList | message | "Pastas recentes" |
+| 157 | src/app/main.cpp:2508 | historyList | modal | "Pastas recentes" |
+| 158 | src/app/main.cpp:2515 | historyList | modal | "Limpar o histórico" |
+| 159 | src/app/main.cpp:2534 | favMenu | modal | "Favoritos e histórico" |
+| 160 | src/app/main.cpp:2541 | favMenu | message | "Favoritos" |
+| 161 | src/app/main.cpp:2545 | favMenu | message | "Favoritos" |
+| 162 | src/app/main.cpp:2550 | favMenu | message | "Favoritos" |
+| 163 | src/app/main.cpp:2568 | sortMenu | modal | "Ordenar e buscar" |
+| 164 | src/app/main.cpp:2594 | sortMenu | message | "Diagnóstico de tamanhos" |
+| 165 | src/app/main.cpp:2616 | selectionMenu | modal | "Opções de seleção" |
+| 166 | src/app/main.cpp:2659 | enqueueTransfer | message | "Fila local" |
+| 167 | src/app/main.cpp:2663 | enqueueTransfer | message | "Fila" |
+| 168 | src/app/main.cpp:2665 | enqueueTransfer | message | "Fila" |
+| 169 | src/app/main.cpp:2668 | enqueueTransfer | message | "Fila cheia" |
+| 170 | src/app/main.cpp:2676 | enqueueTransfer | message | "Adicionado à fila" |
+| 171 | src/app/main.cpp:2680 | runTransferQueue | message | "Fila vazia" |
+| 172 | src/app/main.cpp:2709 | runTransferQueue | message | "Fila interrompida" |
+| 173 | src/app/main.cpp:2711 | runTransferQueue | message | "Fila concluída" |
+| 174 | src/app/main.cpp:2721 | transferQueueMenu | modal | "Fila de transferências" |
+| 175 | src/app/main.cpp:2735 | transferQueueMenu | message | "Fila vazia" |
+| 176 | src/app/main.cpp:2744 | transferQueueMenu | modal | "Tarefas pendentes" |
+| 177 | src/app/main.cpp:2747 | transferQueueMenu | modal | "Limpar fila" |
+| 178 | src/app/main.cpp:2750 | transferQueueMenu | message | "Fila limpa" |
+| 179 | src/app/main.cpp:2757 | networkDiagnostic | message | "Diagnóstico de rede" |
+| 180 | src/app/main.cpp:2759 | networkDiagnostic | message | "Diagnóstico FTP / Drive" |
+| 181 | src/app/main.cpp:2770 | wifiMenu | modal | "Servidor FTP" |
+| 182 | src/app/main.cpp:2781 | wifiMenu | modal | "Autorizar FTP" |
+| 183 | src/app/main.cpp:2788 | wifiMenu | message | "FTP indisponível" |
+| 184 | src/app/main.cpp:2793 | wifiMenu | modal | "Servidor FTP ativo" |
+| 185 | src/app/main.cpp:2799 | wifiMenu | modal | "Parar servidor FTP" |
+| 186 | src/app/main.cpp:2819 | downloadsMenu | message | "Downloads do Drive" |
+| 187 | src/app/main.cpp:2827 | downloadsMenu | message | "Downloads do Drive" |
+| 188 | src/app/main.cpp:2836 | downloadsMenu | modal | "Downloads do Drive" |
+| 189 | src/app/main.cpp:2845 | downloadsMenu | message | "Diagnóstico dos downloads" |
+| 190 | src/app/main.cpp:2850 | downloadsMenu | modal | "Download do Google Drive" |
+| 191 | src/app/main.cpp:2875 | downloadsMenu | message | "Downloads do Drive" |
+| 192 | src/app/main.cpp:2879 | downloadsMenu | message | "Downloads do Drive" |
+| 193 | src/app/main.cpp:2932 | logsMenu | modal | "Migração e logs" |
+| 194 | src/app/main.cpp:2938 | logsMenu | message | "Detalhes técnicos" |
+| 195 | src/app/main.cpp:2944 | logsMenu | message | "Verificação adiada" |
+| 196 | src/app/main.cpp:2968 | logsMenu | message | "Verificação da migração" |
+| 197 | src/app/main.cpp:2972 | executablePath | message | "Caminho do NRO em execução" |
+| 198 | src/app/main.cpp:2976 | buildMenu | modal | "Versão e diagnósticos" |
+| 199 | src/app/main.cpp:2986 | buildMenu | showBusy | {"Verificação de executáveis", "Conferindo as cópias encontradas", "Esta etapa apenas lê os arquivos."} |
+| 200 | src/app/main.cpp:2992 | buildMenu | message | "Cópias do aplicativo" |
+| 201 | src/app/main.cpp:3004 | buildMenu | modal | "Cópias do aplicativo" |
+| 202 | src/app/main.cpp:3016 | buildMenu | message | "Metadados da cópia" |
+| 203 | src/app/main.cpp:3062 | performUpdateAction | message | "Consulta não executada" |
+| 204 | src/app/main.cpp:3068 | performUpdateAction | modal | "Verificar atualizações" |
+| 205 | src/app/main.cpp:3078 | performUpdateAction | message | "Notas da versão" |
+| 206 | src/app/main.cpp:3080 | performUpdateAction | modal | "Baixar atualização" |
+| 207 | src/app/main.cpp:3084 | performUpdateAction | message | "Atualizações" |
+| 208 | src/app/main.cpp:3091 | performUpdateAction | message | "Instalação bloqueada" |
+| 209 | src/app/main.cpp:3094 | performUpdateAction | message | "Atualizações" |
+| 210 | src/app/main.cpp:3096 | performUpdateAction | message | "Canal diferente" |
+| 211 | src/app/main.cpp:3097 | performUpdateAction | modal | choice == 4 ? "Recuperar versão anterior" : "Instalar atualização" |
+| 212 | src/app/main.cpp:3104 | performUpdateAction | message | "Auxiliar inválido" |
+| 213 | src/app/main.cpp:3118 | performUpdateAction | message | "Rollback" |
+| 214 | src/app/main.cpp:3127 | performUpdateAction | message | "Atualizações" |
+| 215 | src/app/main.cpp:3129 | performUpdateAction | modal | "Canal de atualização" |
+| 216 | src/app/main.cpp:3135 | performUpdateAction | message | "Atualizações" |
+| 217 | src/app/main.cpp:3145 | updatesMenu | modal | "Atualizações" |
+| 218 | src/app/main.cpp:3163 | updatesMenu | message | "Informações técnicas" |
+| 219 | src/app/main.cpp:3167 | updatesMenu | modal | "Download e instalação" |
+| 220 | src/app/main.cpp:3204 | installJobs | modal | "Instalar jogo" |
+| 221 | src/app/main.cpp:3240 | installJobs | modal | "Assinatura não confere" |
+| 222 | src/app/main.cpp:3304 | installJobs | message | cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos" |
+| 223 | src/app/main.cpp:3339 | downloadLinkToCard | showBusy | {"Baixar para o microSD", "Consultando o link...", ""} |
+| 224 | src/app/main.cpp:3342 | downloadLinkToCard | message | "Link não aceito" |
+| 225 | src/app/main.cpp:3351 | downloadLinkToCard | message | "Arquivo já existe" |
+| 226 | src/app/main.cpp:3361 | downloadLinkToCard | message | "Download diferente" |
+| 227 | src/app/main.cpp:3365 | downloadLinkToCard | modal | "Continuar download" |
+| 228 | src/app/main.cpp:3373 | downloadLinkToCard | message | "Espaço insuficiente" |
 | 229 | src/app/main.cpp:3377 | downloadLinkToCard | message | "Erro" |
-| 230 | src/app/main.cpp:3379 | downloadLinkToCard | message | "Erro" |
-| 231 | src/app/main.cpp:3431 | downloadLinkToCard | message | "Erro" |
-| 232 | src/app/main.cpp:3437 | downloadLinkToCard | message | "Download concluído" |
-| 233 | src/app/main.cpp:3445 | downloadLinkToCard | message | "Download pausado" |
-| 234 | src/app/main.cpp:3446 | downloadLinkToCard | message | "Download interrompido" |
-| 235 | src/app/main.cpp:3455 | installFromLink | message | "Link inválido" |
-| 236 | src/app/main.cpp:3459 | installFromLink | modal | "Instalar jogo por link" |
-| 237 | src/app/main.cpp:3465 | installFromLink | message | "Só baixar" |
-| 238 | src/app/main.cpp:3484 | installWait | showBusy | {title, status, ""} |
-| 239 | src/app/main.cpp:3492 | pickGames | modal | title |
-| 240 | src/app/main.cpp:3500 | installFromLocalNetwork | modal | "Instalar pela rede local" |
-| 241 | src/app/main.cpp:3513 | installFromLocalNetwork | message | "Rede local" |
-| 242 | src/app/main.cpp:3518 | installFromLocalNetwork | message | "Endereço inválido" |
-| 243 | src/app/main.cpp:3519 | installFromLocalNetwork | showBusy | {"Instalar pela rede local", "Lendo a pasta do servidor...", ""} |
-| 244 | src/app/main.cpp:3520 | installFromLocalNetwork | message | "Rede local" |
-| 245 | src/app/main.cpp:3545 | installFromUsbCable | message | "Cabo USB" |
-| 246 | src/app/main.cpp:3571 | installFromUsbDrive | message | "HD ou pendrive" |
-| 247 | src/app/main.cpp:3576 | installFromUsbDrive | modal | "HD ou pendrive" |
-| 248 | src/app/main.cpp:3600 | installFromUsbDrive | modal | drives\[which\].label |
-| 249 | src/app/main.cpp:3624 | installMenu | modal | "Instalar jogos" |
-| 250 | src/app/main.cpp:3642 | installSelectedGames | message | "Instalar jogo" |
-| 251 | src/app/main.cpp:3659 | extractSelectedZips | message | "ZIP" |
-| 252 | src/app/main.cpp:3665 | extractSelectedZips | message | "ZIP" |
-| 253 | src/app/main.cpp:3670 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
-| 254 | src/app/main.cpp:3675 | extractSelectedZips | message | "ZIP" |
-| 255 | src/app/main.cpp:3700 | filesAndFoldersMenu | modal | "Painel atual" |
-| 256 | src/app/main.cpp:3711 | filesAndFoldersMenu | message | "Espaço do microSD" |
-| 257 | src/app/main.cpp:3715 | filesAndFoldersMenu | message | "Pasta atual" |
-| 258 | src/app/main.cpp:3730 | transfersMenu | modal | "Transferências" |
-| 259 | src/app/main.cpp:3784 | ~Reset | modal | "Conexões" |
-| 260 | src/app/main.cpp:3796 | ~Reset | message | "Operação em andamento" |
-| 261 | src/app/main.cpp:3805 | ~Reset | message | "Operação em andamento" |
-| 262 | src/app/main.cpp:3815 | organizationMenu | modal | "Organização" |
-| 263 | src/app/main.cpp:3851 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,                 g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
-| 264 | src/app/main.cpp:3863 | systemMenu | modal | "Sistema" |
-| 265 | src/app/main.cpp:3887 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 266 | src/app/main.cpp:3967 | actionsMenu | modal | "Ações" |
-| 267 | src/app/main.cpp:3970 | actionsMenu | modal | "Índice do microSD" |
-| 268 | src/app/main.cpp:3986 | actionsMenu | message | "Seleção alterada" |
-| 269 | src/app/main.cpp:4002 | actionsMenu | modal | "Compactar em ZIP" |
-| 270 | src/app/main.cpp:4120 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 271 | src/app/main.cpp:4122 | initializeLocalUi | message | "Detalhes técnicos" |
-| 272 | src/app/main.cpp:4206 | main | message | "Auxiliar nao iniciado" |
-| 273 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
-| 274 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
-| 275 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |
-| 276 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
-| 277 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
-| 278 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version + " (experimental)" |
-| 279 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
-| 280 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
-| 281 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
-| 282 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
-| 283 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
-| 284 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
-| 285 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
-| 286 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
-| 287 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
-| 288 | src/ui/dialog.cpp:166 | Dialog::draw | drawText | textWidth(fL, title_) > width - 56 ? "Detalhes" : title_ |
-| 289 | src/ui/dialog.cpp:167 | Dialog::draw | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 290 | src/ui/dialog.cpp:177 | Dialog::draw | drawText | row.text |
-| 291 | src/ui/dialog.cpp:181 | Dialog::draw | drawText | "O QUE ESTA OPÇÃO FAZ" |
-| 292 | src/ui/dialog.cpp:189 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
-| 293 | src/ui/dialog.cpp:192 | Dialog::draw | drawText | "↑/↓ opções \| ←/→ ou ZL/ZR páginas \| A confirmar/avançar" |
-| 294 | src/ui/dialog.cpp:194 | Dialog::draw | drawText | "B  Voltar" |
-| 295 | src/ui/dialog.cpp:196 | Dialog::draw | drawText | "← Anterior" |
-| 296 | src/ui/dialog.cpp:198 | Dialog::draw | drawText | "Próxima →" |
-| 297 | src/ui/guide.cpp:91 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
-| 298 | src/ui/guide.cpp:92 | Guide::draw | drawWrapped | fM |
-| 299 | src/ui/guide.cpp:101 | Guide::draw | drawText | topics\[i\] |
-| 300 | src/ui/guide.cpp:105 | wrapMeasured | drawText | lines\[row\] |
-| 301 | src/ui/guide.cpp:112 | wrapMeasured | drawText | section.heading |
-| 302 | src/ui/guide.cpp:114 | wrapMeasured | drawText | section.lines\[i\] |
-| 303 | src/ui/guide.cpp:117 | wrapMeasured | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 304 | src/ui/guide.cpp:121 | wrapMeasured | drawText | "← Anterior" |
-| 305 | src/ui/guide.cpp:122 | wrapMeasured | drawText | "Próxima →" |
-| 306 | src/ui/guide.cpp:125 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
-| 307 | src/ui/guide.cpp:126 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
-| 308 | src/ui/menu_view.cpp:9 | drawFooter | drawText | "?" |
-| 309 | src/ui/menu_view.cpp:10 | drawFooter | drawText | "Ajuda e atalhos" |
-| 310 | src/ui/menu_view.cpp:15 | drawFooter | drawText | navigation::footer\[i\].key |
-| 311 | src/ui/menu_view.cpp:16 | drawFooter | drawText | navigation::footer\[i\].label |
-| 312 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
-| 313 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
-| 314 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
-| 315 | src/ui/operation_panel.cpp:130 | OperationPanel::draw | drawText | text |
-| 316 | src/ui/operation_panel.cpp:137 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 317 | src/ui/operation_panel.cpp:141 | OperationPanel::draw | drawText | "ZR — Detalhes" |
-| 318 | src/ui/renderer.cpp:230 | drawWrapped | drawText | lines\[i\] |
-| 319 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
-| 320 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
-| 321 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
-| 322 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
-| 323 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |
+| 230 | src/app/main.cpp:3384 | downloadLinkToCard | message | "Erro" |
+| 231 | src/app/main.cpp:3386 | downloadLinkToCard | message | "Erro" |
+| 232 | src/app/main.cpp:3438 | downloadLinkToCard | message | "Erro" |
+| 233 | src/app/main.cpp:3444 | downloadLinkToCard | message | "Download concluído" |
+| 234 | src/app/main.cpp:3452 | downloadLinkToCard | message | "Download pausado" |
+| 235 | src/app/main.cpp:3453 | downloadLinkToCard | message | "Download interrompido" |
+| 236 | src/app/main.cpp:3462 | installFromLink | message | "Link inválido" |
+| 237 | src/app/main.cpp:3466 | installFromLink | modal | "Instalar jogo por link" |
+| 238 | src/app/main.cpp:3472 | installFromLink | message | "Só baixar" |
+| 239 | src/app/main.cpp:3491 | installWait | showBusy | {title, status, ""} |
+| 240 | src/app/main.cpp:3499 | pickGames | modal | title |
+| 241 | src/app/main.cpp:3507 | installFromLocalNetwork | modal | "Instalar pela rede local" |
+| 242 | src/app/main.cpp:3520 | installFromLocalNetwork | message | "Rede local" |
+| 243 | src/app/main.cpp:3525 | installFromLocalNetwork | message | "Endereço inválido" |
+| 244 | src/app/main.cpp:3526 | installFromLocalNetwork | showBusy | {"Instalar pela rede local", "Lendo a pasta do servidor...", ""} |
+| 245 | src/app/main.cpp:3527 | installFromLocalNetwork | message | "Rede local" |
+| 246 | src/app/main.cpp:3552 | installFromUsbCable | message | "Cabo USB" |
+| 247 | src/app/main.cpp:3578 | installFromUsbDrive | message | "HD ou pendrive" |
+| 248 | src/app/main.cpp:3583 | installFromUsbDrive | modal | "HD ou pendrive" |
+| 249 | src/app/main.cpp:3607 | installFromUsbDrive | modal | drives\[which\].label |
+| 250 | src/app/main.cpp:3631 | installMenu | modal | "Instalar jogos" |
+| 251 | src/app/main.cpp:3649 | installSelectedGames | message | "Instalar jogo" |
+| 252 | src/app/main.cpp:3666 | extractSelectedZips | message | "ZIP" |
+| 253 | src/app/main.cpp:3672 | extractSelectedZips | message | "ZIP" |
+| 254 | src/app/main.cpp:3677 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
+| 255 | src/app/main.cpp:3682 | extractSelectedZips | message | "ZIP" |
+| 256 | src/app/main.cpp:3707 | filesAndFoldersMenu | modal | "Painel atual" |
+| 257 | src/app/main.cpp:3718 | filesAndFoldersMenu | message | "Espaço do microSD" |
+| 258 | src/app/main.cpp:3722 | filesAndFoldersMenu | message | "Pasta atual" |
+| 259 | src/app/main.cpp:3737 | transfersMenu | modal | "Transferências" |
+| 260 | src/app/main.cpp:3791 | ~Reset | modal | "Conexões" |
+| 261 | src/app/main.cpp:3803 | ~Reset | message | "Operação em andamento" |
+| 262 | src/app/main.cpp:3812 | ~Reset | message | "Operação em andamento" |
+| 263 | src/app/main.cpp:3822 | organizationMenu | modal | "Organização" |
+| 264 | src/app/main.cpp:3858 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,                 g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
+| 265 | src/app/main.cpp:3870 | systemMenu | modal | "Sistema" |
+| 266 | src/app/main.cpp:3894 | globalMenu | modal | "Menu — v" SFM_VERSION |
+| 267 | src/app/main.cpp:3974 | actionsMenu | modal | "Ações" |
+| 268 | src/app/main.cpp:3977 | actionsMenu | modal | "Índice do microSD" |
+| 269 | src/app/main.cpp:3993 | actionsMenu | message | "Seleção alterada" |
+| 270 | src/app/main.cpp:4009 | actionsMenu | modal | "Compactar em ZIP" |
+| 271 | src/app/main.cpp:4127 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 272 | src/app/main.cpp:4129 | initializeLocalUi | message | "Detalhes técnicos" |
+| 273 | src/app/main.cpp:4213 | main | message | "Auxiliar nao iniciado" |
+| 274 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
+| 275 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
+| 276 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |
+| 277 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
+| 278 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
+| 279 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version + " (experimental)" |
+| 280 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
+| 281 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
+| 282 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
+| 283 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
+| 284 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
+| 285 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
+| 286 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
+| 287 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
+| 288 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
+| 289 | src/ui/dialog.cpp:166 | Dialog::draw | drawText | textWidth(fL, title_) > width - 56 ? "Detalhes" : title_ |
+| 290 | src/ui/dialog.cpp:167 | Dialog::draw | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 291 | src/ui/dialog.cpp:177 | Dialog::draw | drawText | row.text |
+| 292 | src/ui/dialog.cpp:181 | Dialog::draw | drawText | "O QUE ESTA OPÇÃO FAZ" |
+| 293 | src/ui/dialog.cpp:189 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
+| 294 | src/ui/dialog.cpp:192 | Dialog::draw | drawText | "↑/↓ opções \| ←/→ ou ZL/ZR páginas \| A confirmar/avançar" |
+| 295 | src/ui/dialog.cpp:194 | Dialog::draw | drawText | "B  Voltar" |
+| 296 | src/ui/dialog.cpp:196 | Dialog::draw | drawText | "← Anterior" |
+| 297 | src/ui/dialog.cpp:198 | Dialog::draw | drawText | "Próxima →" |
+| 298 | src/ui/guide.cpp:91 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
+| 299 | src/ui/guide.cpp:92 | Guide::draw | drawWrapped | fM |
+| 300 | src/ui/guide.cpp:101 | Guide::draw | drawText | topics\[i\] |
+| 301 | src/ui/guide.cpp:105 | wrapMeasured | drawText | lines\[row\] |
+| 302 | src/ui/guide.cpp:112 | wrapMeasured | drawText | section.heading |
+| 303 | src/ui/guide.cpp:114 | wrapMeasured | drawText | section.lines\[i\] |
+| 304 | src/ui/guide.cpp:117 | wrapMeasured | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 305 | src/ui/guide.cpp:121 | wrapMeasured | drawText | "← Anterior" |
+| 306 | src/ui/guide.cpp:122 | wrapMeasured | drawText | "Próxima →" |
+| 307 | src/ui/guide.cpp:125 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
+| 308 | src/ui/guide.cpp:126 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
+| 309 | src/ui/menu_view.cpp:9 | drawFooter | drawText | "?" |
+| 310 | src/ui/menu_view.cpp:10 | drawFooter | drawText | "Ajuda e atalhos" |
+| 311 | src/ui/menu_view.cpp:15 | drawFooter | drawText | navigation::footer\[i\].key |
+| 312 | src/ui/menu_view.cpp:16 | drawFooter | drawText | navigation::footer\[i\].label |
+| 313 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
+| 314 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
+| 315 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
+| 316 | src/ui/operation_panel.cpp:130 | OperationPanel::draw | drawText | text |
+| 317 | src/ui/operation_panel.cpp:137 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 318 | src/ui/operation_panel.cpp:141 | OperationPanel::draw | drawText | "ZR — Detalhes" |
+| 319 | src/ui/renderer.cpp:230 | drawWrapped | drawText | lines\[i\] |
+| 320 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
+| 321 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
+| 322 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
+| 323 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
+| 324 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |

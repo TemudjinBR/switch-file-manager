@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 — 2026-12-28 (experimental)
+
+- **HD e pendrive em NTFS e EXT2/EXT3/EXT4**, só leitura, com leitor próprio do app (`src/storage/rofs/`, MIT, sem código GPL): instala jogos e lê arquivos dessas unidades. FAT32 e exFAT continuam com leitura e gravação. Arquivos comprimidos ou criptografados pelo Windows não são lidos.
+- **RAR em várias partes** (`.part1.rar`, `.part01.rar` ou `.rar` + `.r00`): basta abrir a primeira parte com todas na mesma pasta. O app avisa quando falta uma parte ou quando a parte aberta não é a primeira. Continua com RAR com senha.
+- Testes: imagens EXT2, EXT3, EXT4 e NTFS de verdade (NTFS com arquivo em mais de 500 pedaços e MFT fragmentado) conferidas arquivo por arquivo; RAR5 em 8 partes com a UnRAR oficial (extração completa, parte faltando e abertura pela parte errada). Nada disso testado no Switch.
+
 ## 0.13.0 — 2026-12-28 (experimental)
 
 - Novo menu **− → Instalar jogos**, com quatro origens: link da internet, rede local (celular), cabo USB (celular) e HD ou pendrive.

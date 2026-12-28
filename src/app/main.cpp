@@ -1686,12 +1686,17 @@ static void openLocalRar(const std::string& source, const std::string& current) 
     if (g_quit || g_session.menuPending || info.status == rar::Status::Cancelled) return;
     const bool hidden = info.status == rar::Status::PasswordRequired;
     if (!hidden && info.status != rar::Status::Ok) {
-        message("RAR", info.status == rar::Status::Unsupported ?
+        message("RAR", info.status == rar::Status::NotFirstPart ?
+            "Este RAR está dividido em partes. Abra a primeira parte (\"part1\" ou \"part01\", ou o .rar ao lado dos .r00)." :
+            info.status == rar::Status::MissingPart ?
+            "Falta uma parte deste RAR. Coloque todas as partes na mesma pasta e abra a primeira." :
+            info.status == rar::Status::Unsupported ?
             "Esta variante do RAR não é compatível com esta compilação." :
             "Não foi possível ler o índice do RAR. A proteção por senha não foi confirmada.");
         return;
     }
     const std::string details = hidden ? "Índice protegido por senha." :
+        std::string(info.multipart ? "RAR em várias partes (todas na mesma pasta).\n" : "") +
         (info.encrypted ? "Conteúdo protegido por senha.\n" : "Proteção por senha não detectada no índice.\n") +
         std::string("Tamanho extraído: ") + fmtSize(info.bytes) + "\nArquivos: " + std::to_string(info.files);
     const int action = modal("Arquivo RAR", file + "\n" + details,
@@ -1740,7 +1745,9 @@ static void openLocalRar(const std::string& source, const std::string& current) 
         case sfm::restore::Result::Password:
             message("Senha não aceita", "Confira a senha e tente extrair novamente."); break;
         case sfm::restore::Result::Unsupported:
-            message("RAR não compatível", "Confira a variante, os volumes, o tamanho e o tipo de senha."); break;
+            message("RAR não compatível", "Confira a variante, o tamanho e o tipo de senha. Em RAR dividido, abra a primeira parte."); break;
+        case sfm::restore::Result::MissingPart:
+            message("Falta uma parte", "Coloque todas as partes do RAR na mesma pasta e extraia de novo."); break;
         case sfm::restore::Result::Busy:
             message("Destino já existe", "Nenhuma pasta existente foi substituída."); break;
         case sfm::restore::Result::Io:

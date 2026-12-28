@@ -10,12 +10,18 @@ using namespace sfm::restore;
 struct Context {
     Stage& stage;
     const char* password;
-    bool unsupported = false, passwordNeeded = false;
+    bool unsupported = false, passwordNeeded = false, missingPart = false;
 };
 static int CALLBACK callback(UINT msg,LPARAM user,LPARAM data,LPARAM len) {
     auto& c=*reinterpret_cast<Context*>(user);
     if (!c.stage.poll()) return -1;
-    if (msg==UCM_CHANGEVOLUME || msg==UCM_CHANGEVOLUMEW || msg==UCM_LARGEDICT) {
+    if (msg==UCM_CHANGEVOLUME || msg==UCM_CHANGEVOLUMEW) {
+        // RAR em várias partes: segue quando a próxima parte está na pasta.
+        if (len==RAR_VOL_NOTIFY) return 1;
+        c.missingPart = true;
+        return -1;
+    }
+    if (msg==UCM_LARGEDICT) {
         c.unsupported = true;
         return -1;
     }
@@ -54,12 +60,14 @@ sfm::restore::Result restoreRar(const fs::path& archive, const fs::path& folder,
     auto a=RAROpenArchiveEx(&open);
     const auto error = [&](int code) {
         if (stage.cancelled()) return sfm::restore::Result::Cancelled;
+        if (ctx.missingPart) return sfm::restore::Result::MissingPart;
         if (ctx.unsupported || code == ERAR_LARGE_DICT || code == ERAR_USER_LIMIT) return sfm::restore::Result::Unsupported;
         if (ctx.passwordNeeded || code == ERAR_MISSING_PASSWORD || code == ERAR_BAD_PASSWORD) return sfm::restore::Result::Password;
         return sfm::restore::Result::Format;
     };
     if (!a) return error(open.OpenResult);
-    if (open.Flags & ROADF_VOLUME) {
+    if ((open.Flags & ROADF_VOLUME) && !(open.Flags & ROADF_FIRSTVOLUME)) {
+        // Várias partes: só pela primeira.
         RARCloseArchive(a);
         return sfm::restore::Result::Unsupported;
     }
@@ -78,7 +86,7 @@ sfm::restore::Result restoreRar(const fs::path& archive, const fs::path& folder,
     while (stage.poll() && (rc=RARReadHeaderEx(a,&h))==0) {
         const auto size=(Count(h.UnpSizeHigh)<<32)|h.UnpSize;
         const bool dir=(h.Flags & RHDF_DIRECTORY)!=0;
-        if (++entries>4096 || h.RedirType || (h.Flags&(RHDF_SPLITBEFORE|RHDF_SPLITAFTER))) {
+        if (++entries>4096 || h.RedirType) {
             ended = false;
             ctx.unsupported = true;
             break;

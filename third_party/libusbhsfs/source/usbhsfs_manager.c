@@ -11,6 +11,10 @@
 #include "usbhsfs_drive.h"
 #include "usbhsfs_mount.h"
 
+#ifdef SFM_ROFS
+#include "rofs_dev.h"
+#endif
+
 #include "fatfs/ff.h"
 #include "sxos/usbfs_dev.h"
 
@@ -1108,6 +1112,16 @@ static void usbHsFsManagerFillDeviceElement(UsbHsFsDriveContext *drive_ctx, UsbH
         case UsbHsFsDriveLogicalUnitFileSystemType_EXT:
             device->fs_type = ((ext_vd*)(lun_fs_ctx->fs_ctx))->version;
             break;
+#elif defined(SFM_ROFS)
+        case UsbHsFsDriveLogicalUnitFileSystemType_NTFS:
+            device->fs_type = UsbHsFsDeviceFileSystemType_NTFS;
+            break;
+        case UsbHsFsDriveLogicalUnitFileSystemType_EXT:
+        {
+            const int version = sfm_rofsdev_ext_version(lun_fs_ctx->fs_ctx);
+            device->fs_type = (version == 2 ? UsbHsFsDeviceFileSystemType_EXT2 : (version == 3 ? UsbHsFsDeviceFileSystemType_EXT3 : UsbHsFsDeviceFileSystemType_EXT4));
+            break;
+        }
 #endif
 
         /* TODO: populate this after adding support for additional filesystems. */

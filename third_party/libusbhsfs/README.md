@@ -170,3 +170,10 @@ Thanks to
 * [ITotalJustice](https://github.com/ITotalJustice), for testing the partition table parsing algorithm.
 * [FennecTECH](https://github.com/fennectech), for breaking stuff on a regular basis.
 * All the Alpha Testers and Super Users from the nxdumptool Discord server, for being a constant source of ideas (and memes).
+
+---
+
+**Switch File Manager:** cópia só da versão ISC. Os blocos `#ifdef SFM_ROFS`
+em `source/usbhsfs_mount.c` e `source/usbhsfs_manager.c` foram acrescentados
+pelo Switch File Manager para montar EXT2/3/4 e NTFS em só leitura com o
+leitor próprio do app (`src/storage/rofs`, licença MIT). Nenhum código GPL.

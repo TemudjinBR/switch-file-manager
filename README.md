@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.13.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
+  Versão atual: <strong>0.14.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -51,7 +51,7 @@ Configurações, favoritos, logs e downloads ficam em
 
 **Resumo honesto:** ✅ ZIP sem senha (compactar e extrair) · ✅ RAR com e
 sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
-✅ instalação de jogos `.nsp`/`.nsz`/`.xci`/`.xcz` do microSD (testada no Switch), do Google Drive, por link, pela rede local, pelo cabo USB e de HD/pendrive (esses ainda não testado no Switch).
+✅ instalação de jogos `.nsp`/`.nsz`/`.xci`/`.xcz` do microSD (testada no Switch), do Google Drive, por link, pela rede local, pelo cabo USB e de HD/pendrive FAT32, exFAT, NTFS ou EXT4 (esses ainda não testado no Switch).
 
 | Recurso | Estado |
 | --- | --- |
@@ -64,11 +64,11 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Compactar e extrair ZIP, com inspeção prévia (itens, tamanho, senha) | Funcional; itens com senha são ignorados, sem extração com senha |
 | Abrir outros homebrew `.nro` pelo gerenciador | Funcional, quando o launcher oferece o mecanismo |
 | Instalar homebrew `.nro` do microSD para o Sphaira (`/switch/<nome>/`) | Funcional, sem sobrescrever; cópia verificada byte a byte |
-| Extrair RAR local (inclusive com senha ASCII) | Funcional nos builds com UnRAR (CI oficial); sem multipartes/links |
+| Extrair RAR local (inclusive com senha ASCII e em várias partes) | Funcional nos builds com UnRAR (CI oficial); várias partes desde a 0.14.0 (ainda não testado no Switch); sem links |
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
 | 7z e outros formatos compactados | **Não suportados** |
-| Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD, do Google Drive, por link, pela rede local, pelo cabo USB ou de HD/pendrive (FAT32/exFAT) no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | microSD: funcional (testado no Switch Lite do autor na 0.12.0). Google Drive e links: 0.12.1. Rede local, cabo USB e HD/pendrive: 0.13.0. Esses **ainda não foram testados no Switch** |
+| Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD, do Google Drive, por link, pela rede local, pelo cabo USB ou de HD/pendrive (FAT32/exFAT; NTFS e EXT2/3/4 só leitura) no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | microSD: funcional (testado no Switch Lite do autor na 0.12.0). Google Drive e links: 0.12.1. Rede local, cabo USB e HD/pendrive: 0.13.0; NTFS/EXT: 0.14.0. Esses **ainda não foram testados no Switch** |
 
 ## Controles
 
@@ -155,7 +155,7 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
   Sistema); o registro no log continua sempre.
 - ZIP com senha: os itens protegidos são detectados e ignorados com aviso;
   não há extração ZIP com senha. RAR com senha é suportado (senha ASCII,
-  sem multipartes/links/redirecionamentos); 7z não é suportado.
+  sem links/redirecionamentos; RAR em várias partes desde a 0.14.0, abrindo a primeira parte); 7z não é suportado.
 - Não há aviso de senha **antes de baixar** do Google Drive; a proteção é
   detectada ao abrir o arquivo já no cartão.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.

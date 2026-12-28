@@ -60,6 +60,14 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libcurl4-openssl-dev
           python3 tests/curl/http_source_check.py
+      - name: RAR em várias partes (UnRAR oficial)
+        run: |
+          curl -fsSL --retry 3 -o /tmp/unrarsrc-7.3.3.tar.gz https://www.rarlab.com/rar/unrarsrc-7.3.3.tar.gz
+          echo "d4221a218c58be33154e0aba4249b6f5eb022e9f72fa7ba3d61906f63be8c970  /tmp/unrarsrc-7.3.3.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/unrar-host
+          tar xzf /tmp/unrarsrc-7.3.3.tar.gz -C /tmp/unrar-host
+          make -C /tmp/unrar-host/unrar lib -j4 > /dev/null
+          SFM_UNRAR_HOST_DIR=/tmp/unrar-host/unrar python3 tests/rar/rar_multipart_check.py
 
   build:
     needs: [security, tests]

@@ -1,6 +1,6 @@
 # Instalação de jogos
 
-microSD desde a 0.12.0 (testado no Switch Lite do autor). Google Drive e links desde a 0.12.1; rede local, cabo USB e HD/pendrive desde a 0.13.0 (ainda sem teste no Switch).
+microSD desde a 0.12.0 (testado no Switch Lite do autor). Google Drive e links desde a 0.12.1; rede local, cabo USB e HD/pendrive desde a 0.13.0; HD em NTFS e EXT desde a 0.14.0 (ainda sem teste no Switch).
 
 As origens que não são o microSD nem o Drive ficam em **− → Instalar jogos**.
 
@@ -78,8 +78,13 @@ Cancelar no meio deixa o celular esperando; feche o envio no app do celular.
 3. Navegue pelas pastas e escolha um jogo ou **Instalar todos os jogos desta
    pasta**.
 
-Lê **FAT32 e exFAT**. NTFS e EXT4 não: o suporte a eles só existe na versão
-GPL da libusbhsfs, que não pode ser misturada à UnRAR usada no app.
+Lê **FAT32, exFAT, NTFS e EXT2/EXT3/EXT4**. NTFS e EXT são só leitura: dá
+para instalar e copiar do HD para o cartão, mas não gravar no HD. O leitor de
+NTFS e EXT é código próprio do app (`src/storage/rofs/`, MIT), sem a parte GPL
+da libusbhsfs, para conviver com a UnRAR. Arquivos comprimidos ou
+criptografados pelo Windows não são lidos (desative a compressão da pasta no
+Windows). O journal do EXT3/EXT4 não é reaplicado: se o disco foi desligado sem
+desmontar, ligue-o antes num Linux.
 
 ## Arquivos divididos
 
@@ -115,7 +120,8 @@ o app instala normalmente, como o TinWoo.
 
 - Rede local foi testada só em simulação no computador; cabo USB e HD foram
   só compilados. Nenhum dos três foi testado no Switch.
-- HD em NTFS/EXT4 e temas/sons de instalação do TinWoo não foram incluídos.
+- Leitura de NTFS e EXT testada só com imagens de disco no computador.
+- Temas e sons de instalação do TinWoo não foram incluídos.
 - Arquivo grande do Google Drive por link: o app segue a página de aviso de
   vírus do Google uma vez (formulário `download-form`). Se o Google mudar essa
   página, use o painel do Drive no app, que não passa pelo aviso.
@@ -141,3 +147,6 @@ o app instala normalmente, como o TinWoo.
 - `src/install/usb_install.cpp`: protocolo USB do Tinfoil sobre
   `third_party/usbcomms` (ISC do libnx).
 - `src/install/usb_drive.cpp`: HD/pendrive com `third_party/libusbhsfs` (ISC).
+- `src/storage/rofs/`: leitores só leitura de EXT2/3/4 e NTFS (MIT) e o
+  devoptab `umsN:` ligado à libusbhsfs por `SFM_ROFS`. Testes com imagens em
+  `tests/fixtures/rofs` (geradas por `scripts/make_rofs_fixtures.sh`).

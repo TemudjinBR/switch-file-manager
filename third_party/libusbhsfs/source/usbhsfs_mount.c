@@ -22,6 +22,12 @@
 #include "lwext4/ext_dev.h"
 #endif
 
+#ifdef SFM_ROFS
+/* Switch File Manager: leitor próprio só leitura de EXT/NTFS (MIT, sem GPL). */
+#include "rofs.h"
+#include "rofs_dev.h"
+#endif
+
 #define BOOT_SIGNATURE                      0xAA55
 
 #define MBR_PARTITION_COUNT                 4
@@ -221,8 +227,12 @@ __thread char __usbhsfs_dev_path_buf[LIBUSBHSFS_MAX_PATH] = {0};
 
 static UsbHsFsDriveLogicalUnitFileSystemType usbHsFsMountInspectVolumeBootRecord(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block, u64 block_addr);
 
-#ifdef GPL_BUILD
+#if defined(GPL_BUILD) || defined(SFM_ROFS)
 static UsbHsFsDriveLogicalUnitFileSystemType usbHsFsMountInspectExtSuperBlock(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block, u64 block_addr);
+#endif
+#ifdef SFM_ROFS
+static bool usbHsFsMountRegisterRofsVolume(UsbHsFsDriveLogicalUnitFileSystemContext *lun_fs_ctx, u64 block_addr, u64 block_count);
+static void usbHsFsMountUnregisterRofsVolume(UsbHsFsDriveLogicalUnitFileSystemContext *lun_fs_ctx);
 #endif
 
 static bool usbHsFsMountParseMasterBootRecord(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block);
@@ -286,7 +296,7 @@ bool usbHsFsMountInitializeLogicalUnitFileSystemContexts(UsbHsFsDriveLogicalUnit
         /* Parse MBR. */
         ret = usbHsFsMountParseMasterBootRecord(lun_ctx, block);
     } else {
-#ifdef GPL_BUILD
+#if defined(GPL_BUILD) || defined(SFM_ROFS)
         /* We may be dealing with an EXT volume at LBA 0. */
         fs_type = usbHsFsMountInspectExtSuperBlock(lun_ctx, block, 0);
         if (fs_type == UsbHsFsDriveLogicalUnitFileSystemType_EXT)
@@ -501,6 +511,35 @@ end:
 
 #endif  /* GPL_BUILD */
 
+#if defined(SFM_ROFS) && !defined(GPL_BUILD)
+
+/* Switch File Manager: reconhece o superbloco EXT (byte 1024 do volume). */
+static UsbHsFsDriveLogicalUnitFileSystemType usbHsFsMountInspectExtSuperBlock(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block, u64 block_addr)
+{
+    NX_IGNORE_ARG(block);
+    u32 block_length = lun_ctx->block_length;
+    u8 *head = NULL;
+    UsbHsFsDriveLogicalUnitFileSystemType ret = UsbHsFsDriveLogicalUnitFileSystemType_Invalid;
+    u32 count = (4096 + block_length - 1) / block_length;
+
+    head = calloc(1, (size_t)count * block_length < 4096 ? 4096 : (size_t)count * block_length);
+    if (!head) goto end;
+
+    if (!usbHsFsScsiReadLogicalUnitBlocks(lun_ctx, head, block_addr, count))
+    {
+        USBHSFS_LOG_MSG("Failed to read EXT superblock at LBA 0x%lX! (interface %d, LUN %u).", block_addr, lun_ctx->usb_if_id, lun_ctx->lun);
+        goto end;
+    }
+
+    if (rofs_probe_ext(head)) ret = UsbHsFsDriveLogicalUnitFileSystemType_EXT;
+
+end:
+    if (head) free(head);
+    return ret;
+}
+
+#endif
+
 static bool usbHsFsMountParseMasterBootRecord(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block)
 {
     MasterBootRecord mbr = {0};
@@ -543,7 +582,7 @@ static void usbHsFsMountParseMasterBootRecordPartitionEntry(UsbHsFsDriveLogicalU
         case MasterBootRecordPartitionType_LinuxFileSystem:
             USBHSFS_LOG_MSG("Found Linux partition entry with type 0x%02X at LBA 0x%lX (interface %d, LUN %u).", partition->type, part_lba, lun_ctx->usb_if_id, lun_ctx->lun);
 
-#ifdef GPL_BUILD
+#if defined(GPL_BUILD) || defined(SFM_ROFS)
             /* Inspect EXT superblock. */
             fs_type = usbHsFsMountInspectExtSuperBlock(lun_ctx, block, part_lba);
 #endif
@@ -721,7 +760,7 @@ static void usbHsFsMountParseGuidPartitionTableEntry(UsbHsFsDriveLogicalUnitCont
 
         /* Inspect Microsoft VBR. Register the volume if we detect a supported VBR. */
         fs_type = usbHsFsMountInspectVolumeBootRecord(lun_ctx, block, entry_lba);
-#ifdef GPL_BUILD
+#if defined(GPL_BUILD) || defined(SFM_ROFS)
         if (fs_type == UsbHsFsDriveLogicalUnitFileSystemType_Invalid)
         {
             /* We may be dealing with a EXT volume. Check if we can find a valid EXT superblock. */
@@ -735,7 +774,7 @@ static void usbHsFsMountParseGuidPartitionTableEntry(UsbHsFsDriveLogicalUnitCont
         /* We're dealing with a Linux Filesystem Data entry. */
         USBHSFS_LOG_MSG("Found Linux Filesystem Data entry at LBA 0x%lX (interface %d, LUN %u).", entry_lba, lun_ctx->usb_if_id, lun_ctx->lun);
 
-#ifdef GPL_BUILD
+#if defined(GPL_BUILD) || defined(SFM_ROFS)
         /* Check if this LBA points to a valid EXT superblock. Register the EXT volume if so. */
         fs_type = usbHsFsMountInspectExtSuperBlock(lun_ctx, block, entry_lba);
 #endif
@@ -750,7 +789,7 @@ static void usbHsFsMountParseGuidPartitionTableEntry(UsbHsFsDriveLogicalUnitCont
 
 static bool usbHsFsMountInitializeLogicalUnitFileSystemContext(UsbHsFsDriveLogicalUnitContext *lun_ctx, u8 *block, u64 fs_lba, u64 fs_size_in_blocks, UsbHsFsDriveLogicalUnitFileSystemType fs_type)
 {
-#ifndef GPL_BUILD
+#if !defined(GPL_BUILD) && !defined(SFM_ROFS)
     NX_IGNORE_ARG(fs_size_in_blocks);
 #endif
 
@@ -797,6 +836,11 @@ static bool usbHsFsMountInitializeLogicalUnitFileSystemContext(UsbHsFsDriveLogic
             break;
         case UsbHsFsDriveLogicalUnitFileSystemType_EXT:     /* EXT2/3/4. */
             ret = usbHsFsMountRegisterExtVolume(lun_fs_ctx, fs_lba, fs_size_in_blocks);
+            break;
+#elif defined(SFM_ROFS)
+        case UsbHsFsDriveLogicalUnitFileSystemType_NTFS:    /* NTFS, só leitura. */
+        case UsbHsFsDriveLogicalUnitFileSystemType_EXT:     /* EXT2/3/4, só leitura. */
+            ret = usbHsFsMountRegisterRofsVolume(lun_fs_ctx, fs_lba, fs_size_in_blocks);
             break;
 #endif
 
@@ -859,6 +903,11 @@ static void usbHsFsMountDestroyLogicalUnitFileSystemContext(UsbHsFsDriveLogicalU
             break;
         case UsbHsFsDriveLogicalUnitFileSystemType_EXT:     /* EXT2/3/4. */
             usbHsFsMountUnregisterExtVolume(lun_fs_ctx_ptr);
+            break;
+#elif defined(SFM_ROFS)
+        case UsbHsFsDriveLogicalUnitFileSystemType_NTFS:
+        case UsbHsFsDriveLogicalUnitFileSystemType_EXT:
+            usbHsFsMountUnregisterRofsVolume(lun_fs_ctx_ptr);
             break;
 #endif
 
@@ -1130,6 +1179,39 @@ static void usbHsFsMountUnregisterExtVolume(UsbHsFsDriveLogicalUnitFileSystemCon
 }
 
 #endif  /* GPL_BUILD */
+
+#ifdef SFM_ROFS
+
+static bool usbHsFsMountRegisterRofsVolume(UsbHsFsDriveLogicalUnitFileSystemContext *lun_fs_ctx, u64 block_addr, u64 block_count)
+{
+    const int type = (lun_fs_ctx->fs_type == UsbHsFsDriveLogicalUnitFileSystemType_NTFS ? ROFS_TYPE_NTFS : ROFS_TYPE_EXT);
+
+    lun_fs_ctx->fs_ctx = sfm_rofsdev_mount(lun_fs_ctx->lun_ctx, block_addr, block_count, type);
+    if (!lun_fs_ctx->fs_ctx)
+    {
+        USBHSFS_LOG_MSG("Failed to mount read-only volume at LBA 0x%lX!", block_addr);
+        return false;
+    }
+
+    lun_fs_ctx->flags |= UsbHsFsMountFlags_ReadOnly;
+
+    if (!usbHsFsMountRegisterDevoptabDevice(lun_fs_ctx, sfm_rofsdev_get_devoptab()))
+    {
+        usbHsFsMountUnregisterRofsVolume(lun_fs_ctx);
+        return false;
+    }
+
+    return true;
+}
+
+static void usbHsFsMountUnregisterRofsVolume(UsbHsFsDriveLogicalUnitFileSystemContext *lun_fs_ctx)
+{
+    if (!lun_fs_ctx || !lun_fs_ctx->fs_ctx) return;
+    sfm_rofsdev_umount(lun_fs_ctx->fs_ctx);
+    lun_fs_ctx->fs_ctx = NULL;
+}
+
+#endif  /* SFM_ROFS */
 
 static bool usbHsFsMountRegisterDevoptabDevice(UsbHsFsDriveLogicalUnitFileSystemContext *lun_fs_ctx, const devoptab_t *dev_op_intf)
 {
