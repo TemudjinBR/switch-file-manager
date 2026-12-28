@@ -102,7 +102,7 @@ void reportBytes(std::uint64_t bytes, const std::string& item) {
     if (!g_session) return;
     auto& p = g_session->progress;
     p.item = item;
-    p.done = std::min(p.total, p.done + bytes);
+    p.done = p.total ? std::min(p.total, p.done + bytes) : p.done + bytes; // 0 = tamanho desconhecido (USB)
     if (g_session->callbacks->progress && !g_session->callbacks->progress(p)) throw CancelledError();
 }
 bool waitToRetry(unsigned attempt, const std::string& error) {
@@ -192,7 +192,7 @@ Outcome installRemote(const RemoteSource& source, Destination destination, const
         if (outcome.error.empty()) outcome.error = "Não foi possível consultar o tamanho do arquivo.";
         return outcome;
     }
-    if (total < 0x200) { outcome.error = "O arquivo é pequeno demais para ser um jogo."; return outcome; }
+    if (total && total < 0x200) { outcome.error = "O arquivo é pequeno demais para ser um jogo."; return outcome; }
     return run(total, destination, options, callbacks, [&](NcmStorageId storage, bool ignoreFirmware) {
         // Reconhecer pelo conteúdo: NSP/NSZ começam com "PFS0"; XCI/XCZ têm "HEAD" em 0x100.
         u8 head[0x104] = {};

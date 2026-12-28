@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace sfm::games {
 enum class Destination { SdCard, Console };
@@ -66,8 +67,37 @@ Outcome installRemote(const RemoteSource& source, Destination destination, const
 // Link para instalação: aceita http/https; links de compartilhamento do Google
 // Drive e do Dropbox viram links de download direto. Vazio = link inválido.
 std::string normalizeLink(const std::string& link);
+// Endereço de servidor na rede local: sem protocolo, usa o comum (sem cadeado).
+std::string normalizeServerAddress(const std::string& raw);
 // Origem HTTP(S) para installRemote (libcurl, segue redirecionamentos).
 RemoteSource httpSource(const std::string& url);
+// ---- Rede local
+// Links de jogos (.nsp/.nsz/.xci/.xcz) numa página de listagem de pasta de um
+// servidor HTTP (ex.: app de servidor no celular), já como endereços completos.
+std::vector<std::string> parseListing(const std::string& html, const std::string& base);
+// Último trecho do caminho do link, decodificado (%20 vira espaço).
+std::string linkFileName(const std::string& url);
+// Baixa a página do endereço e devolve os links de jogos dela.
+bool fetchListing(const std::string& url, std::vector<std::string>& links, std::string& error);
+// Protocolo de rede do Tinfoil/Awoo (porta 2000), usado pelo NS-USBloader e
+// pelo NS-USBloader Mobile: espera o celular/PC mandar a lista de links.
+// keepWaiting recebe o texto de estado (com o IP do Switch); false = cancelar.
+bool netWaitUrls(std::vector<std::string>& urls, const std::function<bool(const std::string&)>& keepWaiting,
+                 std::string& error);
+void netFinish(); // avisa o remetente que terminou e fecha a conexão
+
+// ---- Cabo USB (protocolo USB do Tinfoil/Awoo, NS-USBloader Mobile no Android)
+bool usbWaitList(std::vector<std::string>& names, const std::function<bool(const std::string&)>& keepWaiting,
+                 std::string& error);
+RemoteSource usbSource(const std::string& name);
+void usbFinish(); // avisa o remetente que terminou e libera o USB
+
+// ---- HD externo (libusbhsfs, FAT32/exFAT)
+struct UsbDrive { std::string mount, label; };
+bool usbDrivesOpen(std::vector<UsbDrive>& drives, const std::function<bool(const std::string&)>& keepWaiting,
+                   std::string& error);
+void usbDrivesClose();
+
 // Endereço de confirmação da página de aviso do Google Drive para arquivos
 // grandes (formulário download-form). Vazio se a página não é esse aviso.
 std::string confirmationLink(const std::string& page, const std::string& base);

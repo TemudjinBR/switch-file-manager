@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 — 2026-12-28 (experimental)
+
+- Novo menu **− → Instalar jogos**, com quatro origens: link da internet, rede local (celular), cabo USB (celular) e HD ou pendrive.
+- **Rede local:** o Switch recebe a lista de jogos do NS-USBloader Mobile (ou NS-USBloader no PC) pelo protocolo de rede do Tinfoil/Awoo (porta 2000) e instala direto do celular. Também abre a pasta de um servidor no celular (endereço digitado, página de listagem de arquivos) e instala um ou todos os jogos.
+- **Cabo USB:** protocolo USB do Tinfoil/Awoo, o mesmo do NS-USBloader e do NS-USBloader Mobile (celular com cabo OTG). Escolha de um ou todos os jogos enviados.
+- **HD ou pendrive** na porta USB-C (libusbhsfs, versão ISC): unidades FAT32 e exFAT, navegação por pastas e instalação de um jogo ou de todos os da pasta. NTFS e EXT4 ficam de fora porque só existem na versão GPL da biblioteca.
+- Teste de host do protocolo de rede (lista, confirmação de 1 byte, cancelamento, listas inválidas) e da leitura de pasta de servidor. Cabo USB e HD: compilados, **sem simulação nem teste no Switch**.
+
 ## 0.12.3 — 2026-12-28 (experimental)
 
 - Retomada na instalação direta (link e Google Drive): se a internet cair, a instalação espera até cerca de 3 minutos (8 tentativas, B cancela) e continua do mesmo byte, enquanto o app estiver aberto.

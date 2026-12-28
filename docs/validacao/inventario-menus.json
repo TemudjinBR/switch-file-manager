@@ -3356,12 +3356,12 @@
     "funcao": "installJobs",
     "tipo": "modal",
     "titulo_expr": "\"Instalar jogo\"",
-    "corpo_expr": "what + \"\\nEscolha onde instalar.\" +\n        (remote ? \"\\nO jogo é baixado e instalado direto, sem ocupar espaço extra no microSD.\"\n                : \"\\nO arquivo original no microSD não é apagado.\")",
+    "corpo_expr": "what + \"\\nEscolha onde instalar.\" +\n        (remote ? \"\\nO jogo é recebido e instalado direto, sem ocupar espaço extra no microSD.\"\n                : \"\\nO arquivo original não é apagado.\")",
     "textos_estaticos": [
       "Instalar jogo",
       "\nEscolha onde instalar.",
-      "\nO jogo é baixado e instalado direto, sem ocupar espaço extra no microSD.",
-      "\nO arquivo original no microSD não é apagado."
+      "\nO jogo é recebido e instalado direto, sem ocupar espaço extra no microSD.",
+      "\nO arquivo original não é apagado."
     ],
     "opcoes_estaticas": [
       "Cancelar",
@@ -3393,7 +3393,7 @@
   {
     "id": 221,
     "arquivo": "src/app/main.cpp",
-    "linha": 3294,
+    "linha": 3297,
     "funcao": "installJobs",
     "tipo": "message",
     "titulo_expr": "cancelled ? \"Instalação cancelada\" : problems.empty() ? \"Instalação concluída\" : \"Instalação com avisos\"",
@@ -3409,7 +3409,7 @@
   {
     "id": 222,
     "arquivo": "src/app/main.cpp",
-    "linha": 3329,
+    "linha": 3332,
     "funcao": "downloadLinkToCard",
     "tipo": "showBusy",
     "titulo_expr": "{\"Baixar para o microSD\", \"Consultando o link...\", \"\"}",
@@ -3425,7 +3425,7 @@
   {
     "id": 223,
     "arquivo": "src/app/main.cpp",
-    "linha": 3332,
+    "linha": 3335,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Link não aceito\"",
@@ -3439,7 +3439,7 @@
   {
     "id": 224,
     "arquivo": "src/app/main.cpp",
-    "linha": 3341,
+    "linha": 3344,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Arquivo já existe\"",
@@ -3455,7 +3455,7 @@
   {
     "id": 225,
     "arquivo": "src/app/main.cpp",
-    "linha": 3351,
+    "linha": 3354,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Download diferente\"",
@@ -3471,7 +3471,7 @@
   {
     "id": 226,
     "arquivo": "src/app/main.cpp",
-    "linha": 3355,
+    "linha": 3358,
     "funcao": "downloadLinkToCard",
     "tipo": "modal",
     "titulo_expr": "\"Continuar download\"",
@@ -3491,7 +3491,7 @@
   {
     "id": 227,
     "arquivo": "src/app/main.cpp",
-    "linha": 3363,
+    "linha": 3366,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Espaço insuficiente\"",
@@ -3508,7 +3508,7 @@
   {
     "id": 228,
     "arquivo": "src/app/main.cpp",
-    "linha": 3367,
+    "linha": 3370,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Erro\"",
@@ -3523,7 +3523,7 @@
   {
     "id": 229,
     "arquivo": "src/app/main.cpp",
-    "linha": 3374,
+    "linha": 3377,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Erro\"",
@@ -3539,7 +3539,7 @@
   {
     "id": 230,
     "arquivo": "src/app/main.cpp",
-    "linha": 3376,
+    "linha": 3379,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Erro\"",
@@ -3554,7 +3554,7 @@
   {
     "id": 231,
     "arquivo": "src/app/main.cpp",
-    "linha": 3428,
+    "linha": 3431,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Erro\"",
@@ -3570,7 +3570,7 @@
   {
     "id": 232,
     "arquivo": "src/app/main.cpp",
-    "linha": 3434,
+    "linha": 3437,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Download concluído\"",
@@ -3589,7 +3589,7 @@
   {
     "id": 233,
     "arquivo": "src/app/main.cpp",
-    "linha": 3442,
+    "linha": 3445,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Download pausado\"",
@@ -3603,7 +3603,7 @@
   {
     "id": 234,
     "arquivo": "src/app/main.cpp",
-    "linha": 3443,
+    "linha": 3446,
     "funcao": "downloadLinkToCard",
     "tipo": "message",
     "titulo_expr": "\"Download interrompido\"",
@@ -3620,7 +3620,7 @@
   {
     "id": 235,
     "arquivo": "src/app/main.cpp",
-    "linha": 3452,
+    "linha": 3455,
     "funcao": "installFromLink",
     "tipo": "message",
     "titulo_expr": "\"Link inválido\"",
@@ -3635,7 +3635,7 @@
   {
     "id": 236,
     "arquivo": "src/app/main.cpp",
-    "linha": 3456,
+    "linha": 3459,
     "funcao": "installFromLink",
     "tipo": "modal",
     "titulo_expr": "\"Instalar jogo por link\"",
@@ -3658,7 +3658,7 @@
   {
     "id": 237,
     "arquivo": "src/app/main.cpp",
-    "linha": 3462,
+    "linha": 3465,
     "funcao": "installFromLink",
     "tipo": "message",
     "titulo_expr": "\"Só baixar\"",
@@ -3673,7 +3673,191 @@
   {
     "id": 238,
     "arquivo": "src/app/main.cpp",
-    "linha": 3478,
+    "linha": 3484,
+    "funcao": "installWait",
+    "tipo": "showBusy",
+    "titulo_expr": "{title, status, \"\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      ""
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 239,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3492,
+    "funcao": "pickGames",
+    "tipo": "modal",
+    "titulo_expr": "title",
+    "corpo_expr": "std::to_string(names.size()) + \" jogo(s). Escolha um ou instale todos.\"",
+    "textos_estaticos": [
+      " jogo(s). Escolha um ou instale todos."
+    ],
+    "opcoes_estaticas": [
+      "Instalar todos (",
+      ")"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 240,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3500,
+    "funcao": "installFromLocalNetwork",
+    "tipo": "modal",
+    "titulo_expr": "\"Instalar pela rede local\"",
+    "corpo_expr": "\"O Switch e o celular precisam estar no mesmo Wi-Fi.\"",
+    "textos_estaticos": [
+      "Instalar pela rede local",
+      "O Switch e o celular precisam estar no mesmo Wi-Fi."
+    ],
+    "opcoes_estaticas": [
+      "Cancelar",
+      "Receber do NS-USBloader Mobile",
+      "Abrir pasta de um servidor no celular"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 241,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3513,
+    "funcao": "installFromLocalNetwork",
+    "tipo": "message",
+    "titulo_expr": "\"Rede local\"",
+    "corpo_expr": "wrapText(error, 52)",
+    "textos_estaticos": [
+      "Rede local"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 242,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3518,
+    "funcao": "installFromLocalNetwork",
+    "tipo": "message",
+    "titulo_expr": "\"Endereço inválido\"",
+    "corpo_expr": "\"Digite o endereço que o app de servidor mostra no celular.\"",
+    "textos_estaticos": [
+      "Endereço inválido",
+      "Digite o endereço que o app de servidor mostra no celular."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 243,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3519,
+    "funcao": "installFromLocalNetwork",
+    "tipo": "showBusy",
+    "titulo_expr": "{\"Instalar pela rede local\", \"Lendo a pasta do servidor...\", \"\"}",
+    "corpo_expr": "",
+    "textos_estaticos": [
+      "Instalar pela rede local",
+      "Lendo a pasta do servidor...",
+      ""
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 244,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3520,
+    "funcao": "installFromLocalNetwork",
+    "tipo": "message",
+    "titulo_expr": "\"Rede local\"",
+    "corpo_expr": "wrapText(error, 52)",
+    "textos_estaticos": [
+      "Rede local"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 245,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3545,
+    "funcao": "installFromUsbCable",
+    "tipo": "message",
+    "titulo_expr": "\"Cabo USB\"",
+    "corpo_expr": "wrapText(error, 52)",
+    "textos_estaticos": [
+      "Cabo USB"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 246,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3571,
+    "funcao": "installFromUsbDrive",
+    "tipo": "message",
+    "titulo_expr": "\"HD ou pendrive\"",
+    "corpo_expr": "wrapText(error, 52)",
+    "textos_estaticos": [
+      "HD ou pendrive"
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 247,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3576,
+    "funcao": "installFromUsbDrive",
+    "tipo": "modal",
+    "titulo_expr": "\"HD ou pendrive\"",
+    "corpo_expr": "\"Escolha a unidade.\"",
+    "textos_estaticos": [
+      "HD ou pendrive",
+      "Escolha a unidade."
+    ],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 248,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3600,
+    "funcao": "installFromUsbDrive",
+    "tipo": "modal",
+    "titulo_expr": "drives[which].label",
+    "corpo_expr": "folder",
+    "textos_estaticos": [],
+    "opcoes_estaticas": [],
+    "conteudo_dinamico": true
+  },
+  {
+    "id": 249,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3624,
+    "funcao": "installMenu",
+    "tipo": "modal",
+    "titulo_expr": "\"Instalar jogos\"",
+    "corpo_expr": "\"Jogos no microSD ou no Google Drive: aperte A sobre o arquivo.\"",
+    "textos_estaticos": [
+      "Instalar jogos",
+      "Jogos no microSD ou no Google Drive: aperte A sobre o arquivo."
+    ],
+    "opcoes_estaticas": [
+      "Por link da internet",
+      "Pela rede local (celular)",
+      "Pelo cabo USB (celular)",
+      "De HD ou pendrive (USB)"
+    ],
+    "conteudo_dinamico": false
+  },
+  {
+    "id": 250,
+    "arquivo": "src/app/main.cpp",
+    "linha": 3642,
     "funcao": "installSelectedGames",
     "tipo": "message",
     "titulo_expr": "\"Instalar jogo\"",
@@ -3686,9 +3870,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 239,
+    "id": 251,
     "arquivo": "src/app/main.cpp",
-    "linha": 3495,
+    "linha": 3659,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -3701,9 +3885,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 240,
+    "id": 252,
     "arquivo": "src/app/main.cpp",
-    "linha": 3501,
+    "linha": 3665,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -3716,9 +3900,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 241,
+    "id": 253,
     "arquivo": "src/app/main.cpp",
-    "linha": 3506,
+    "linha": 3670,
     "funcao": "extractSelectedZips",
     "tipo": "modal",
     "titulo_expr": "\"Extrair ZIP\" + std::string(sources.size() > 1 ? \"s\" : \"\")",
@@ -3737,9 +3921,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 242,
+    "id": 254,
     "arquivo": "src/app/main.cpp",
-    "linha": 3511,
+    "linha": 3675,
     "funcao": "extractSelectedZips",
     "tipo": "message",
     "titulo_expr": "\"ZIP\"",
@@ -3752,9 +3936,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 243,
+    "id": 255,
     "arquivo": "src/app/main.cpp",
-    "linha": 3536,
+    "linha": 3700,
     "funcao": "filesAndFoldersMenu",
     "tipo": "modal",
     "titulo_expr": "\"Painel atual\"",
@@ -3771,9 +3955,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 244,
+    "id": 256,
     "arquivo": "src/app/main.cpp",
-    "linha": 3547,
+    "linha": 3711,
     "funcao": "filesAndFoldersMenu",
     "tipo": "message",
     "titulo_expr": "\"Espaço do microSD\"",
@@ -3788,9 +3972,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 245,
+    "id": 257,
     "arquivo": "src/app/main.cpp",
-    "linha": 3551,
+    "linha": 3715,
     "funcao": "filesAndFoldersMenu",
     "tipo": "message",
     "titulo_expr": "\"Pasta atual\"",
@@ -3802,9 +3986,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 246,
+    "id": 258,
     "arquivo": "src/app/main.cpp",
-    "linha": 3566,
+    "linha": 3730,
     "funcao": "transfersMenu",
     "tipo": "modal",
     "titulo_expr": "\"Transferências\"",
@@ -3821,9 +4005,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 247,
+    "id": 259,
     "arquivo": "src/app/main.cpp",
-    "linha": 3620,
+    "linha": 3784,
     "funcao": "~Reset",
     "tipo": "modal",
     "titulo_expr": "\"Conexões\"",
@@ -3838,14 +4022,14 @@
       "ativo",
       "desligado",
       ")",
-      "Instalar jogo por link"
+      "Instalar jogos (link, rede, cabo USB, HD)"
     ],
     "conteudo_dinamico": false
   },
   {
-    "id": 248,
+    "id": 260,
     "arquivo": "src/app/main.cpp",
-    "linha": 3632,
+    "linha": 3796,
     "funcao": "~Reset",
     "tipo": "message",
     "titulo_expr": "\"Operação em andamento\"",
@@ -3859,9 +4043,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 249,
+    "id": 261,
     "arquivo": "src/app/main.cpp",
-    "linha": 3641,
+    "linha": 3805,
     "funcao": "~Reset",
     "tipo": "message",
     "titulo_expr": "\"Operação em andamento\"",
@@ -3874,9 +4058,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 250,
+    "id": 262,
     "arquivo": "src/app/main.cpp",
-    "linha": 3651,
+    "linha": 3815,
     "funcao": "organizationMenu",
     "tipo": "modal",
     "titulo_expr": "\"Organização\"",
@@ -3894,9 +4078,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 251,
+    "id": 263,
     "arquivo": "src/app/main.cpp",
-    "linha": 3687,
+    "linha": 3851,
     "funcao": "aboutScreen",
     "tipo": "drawAbout",
     "titulo_expr": "{SFM_VERSION, SFM_BUILD_ID,\n                g_updates.prefs().channel == \"stable\" ? \"ESTÁVEL\" : \"EXPERIMENTAL\"}",
@@ -3910,9 +4094,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 252,
+    "id": 264,
     "arquivo": "src/app/main.cpp",
-    "linha": 3699,
+    "linha": 3863,
     "funcao": "systemMenu",
     "tipo": "modal",
     "titulo_expr": "\"Sistema\"",
@@ -3932,9 +4116,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 253,
+    "id": 265,
     "arquivo": "src/app/main.cpp",
-    "linha": 3723,
+    "linha": 3887,
     "funcao": "globalMenu",
     "tipo": "modal",
     "titulo_expr": "\"Menu — v\" SFM_VERSION",
@@ -3954,9 +4138,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 254,
+    "id": 266,
     "arquivo": "src/app/main.cpp",
-    "linha": 3803,
+    "linha": 3967,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Ações\"",
@@ -3968,9 +4152,9 @@
     "conteudo_dinamico": true
   },
   {
-    "id": 255,
+    "id": 267,
     "arquivo": "src/app/main.cpp",
-    "linha": 3806,
+    "linha": 3970,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Índice do microSD\"",
@@ -3992,9 +4176,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 256,
+    "id": 268,
     "arquivo": "src/app/main.cpp",
-    "linha": 3822,
+    "linha": 3986,
     "funcao": "actionsMenu",
     "tipo": "message",
     "titulo_expr": "\"Seleção alterada\"",
@@ -4007,9 +4191,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 257,
+    "id": 269,
     "arquivo": "src/app/main.cpp",
-    "linha": 3838,
+    "linha": 4002,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Compactar em ZIP\"",
@@ -4026,9 +4210,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 258,
+    "id": 270,
     "arquivo": "src/app/main.cpp",
-    "linha": 3956,
+    "linha": 4120,
     "funcao": "initializeLocalUi",
     "tipo": "modal",
     "titulo_expr": "\"Preparação dos dados não concluída\"",
@@ -4043,9 +4227,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 259,
+    "id": 271,
     "arquivo": "src/app/main.cpp",
-    "linha": 3958,
+    "linha": 4122,
     "funcao": "initializeLocalUi",
     "tipo": "message",
     "titulo_expr": "\"Detalhes técnicos\"",
@@ -4060,9 +4244,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 260,
+    "id": 272,
     "arquivo": "src/app/main.cpp",
-    "linha": 4042,
+    "linha": 4206,
     "funcao": "main",
     "tipo": "message",
     "titulo_expr": "\"Auxiliar nao iniciado\"",
@@ -4075,7 +4259,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 261,
+    "id": 273,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 32,
     "funcao": "drawAbout",
@@ -4089,7 +4273,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 262,
+    "id": 274,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 35,
     "funcao": "drawAbout",
@@ -4103,7 +4287,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 263,
+    "id": 275,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 37,
     "funcao": "drawAbout",
@@ -4117,7 +4301,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 264,
+    "id": 276,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 38,
     "funcao": "drawAbout",
@@ -4131,7 +4315,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 265,
+    "id": 277,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 39,
     "funcao": "drawAbout",
@@ -4145,7 +4329,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 266,
+    "id": 278,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 40,
     "funcao": "drawAbout",
@@ -4160,7 +4344,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 267,
+    "id": 279,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 41,
     "funcao": "drawAbout",
@@ -4174,7 +4358,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 268,
+    "id": 280,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 42,
     "funcao": "drawAbout",
@@ -4188,7 +4372,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 269,
+    "id": 281,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 43,
     "funcao": "drawAbout",
@@ -4202,7 +4386,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 270,
+    "id": 282,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 47,
     "funcao": "drawAbout",
@@ -4216,7 +4400,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 271,
+    "id": 283,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 48,
     "funcao": "drawAbout",
@@ -4230,7 +4414,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 272,
+    "id": 284,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 50,
     "funcao": "drawAbout",
@@ -4244,7 +4428,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 273,
+    "id": 285,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 52,
     "funcao": "drawAbout",
@@ -4258,7 +4442,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 274,
+    "id": 286,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 53,
     "funcao": "drawAbout",
@@ -4272,7 +4456,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 275,
+    "id": 287,
     "arquivo": "src/ui/about_view.cpp",
     "linha": 56,
     "funcao": "drawAbout",
@@ -4286,7 +4470,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 276,
+    "id": 288,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 166,
     "funcao": "Dialog::draw",
@@ -4300,7 +4484,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 277,
+    "id": 289,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 167,
     "funcao": "Dialog::draw",
@@ -4315,7 +4499,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 278,
+    "id": 290,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 177,
     "funcao": "Dialog::draw",
@@ -4327,7 +4511,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 279,
+    "id": 291,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 181,
     "funcao": "Dialog::draw",
@@ -4341,7 +4525,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 280,
+    "id": 292,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 189,
     "funcao": "Dialog::draw",
@@ -4355,7 +4539,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 281,
+    "id": 293,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 192,
     "funcao": "Dialog::draw",
@@ -4369,7 +4553,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 282,
+    "id": 294,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 194,
     "funcao": "Dialog::draw",
@@ -4383,7 +4567,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 283,
+    "id": 295,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 196,
     "funcao": "Dialog::draw",
@@ -4397,7 +4581,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 284,
+    "id": 296,
     "arquivo": "src/ui/dialog.cpp",
     "linha": 198,
     "funcao": "Dialog::draw",
@@ -4411,7 +4595,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 285,
+    "id": 297,
     "arquivo": "src/ui/guide.cpp",
     "linha": 91,
     "funcao": "Guide::draw",
@@ -4425,7 +4609,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 286,
+    "id": 298,
     "arquivo": "src/ui/guide.cpp",
     "linha": 92,
     "funcao": "Guide::draw",
@@ -4437,7 +4621,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 287,
+    "id": 299,
     "arquivo": "src/ui/guide.cpp",
     "linha": 101,
     "funcao": "Guide::draw",
@@ -4449,7 +4633,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 288,
+    "id": 300,
     "arquivo": "src/ui/guide.cpp",
     "linha": 105,
     "funcao": "wrapMeasured",
@@ -4461,7 +4645,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 289,
+    "id": 301,
     "arquivo": "src/ui/guide.cpp",
     "linha": 112,
     "funcao": "wrapMeasured",
@@ -4473,7 +4657,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 290,
+    "id": 302,
     "arquivo": "src/ui/guide.cpp",
     "linha": 114,
     "funcao": "wrapMeasured",
@@ -4485,7 +4669,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 291,
+    "id": 303,
     "arquivo": "src/ui/guide.cpp",
     "linha": 117,
     "funcao": "wrapMeasured",
@@ -4500,7 +4684,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 292,
+    "id": 304,
     "arquivo": "src/ui/guide.cpp",
     "linha": 121,
     "funcao": "wrapMeasured",
@@ -4514,7 +4698,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 293,
+    "id": 305,
     "arquivo": "src/ui/guide.cpp",
     "linha": 122,
     "funcao": "wrapMeasured",
@@ -4528,7 +4712,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 294,
+    "id": 306,
     "arquivo": "src/ui/guide.cpp",
     "linha": 125,
     "funcao": "wrapMeasured",
@@ -4543,7 +4727,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 295,
+    "id": 307,
     "arquivo": "src/ui/guide.cpp",
     "linha": 126,
     "funcao": "wrapMeasured",
@@ -4558,7 +4742,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 296,
+    "id": 308,
     "arquivo": "src/ui/menu_view.cpp",
     "linha": 9,
     "funcao": "drawFooter",
@@ -4572,7 +4756,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 297,
+    "id": 309,
     "arquivo": "src/ui/menu_view.cpp",
     "linha": 10,
     "funcao": "drawFooter",
@@ -4586,7 +4770,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 298,
+    "id": 310,
     "arquivo": "src/ui/menu_view.cpp",
     "linha": 15,
     "funcao": "drawFooter",
@@ -4598,7 +4782,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 299,
+    "id": 311,
     "arquivo": "src/ui/menu_view.cpp",
     "linha": 16,
     "funcao": "drawFooter",
@@ -4610,7 +4794,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 300,
+    "id": 312,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 107,
     "funcao": "OperationPanel::draw",
@@ -4622,7 +4806,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 301,
+    "id": 313,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 112,
     "funcao": "OperationPanel::draw",
@@ -4634,7 +4818,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 302,
+    "id": 314,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 120,
     "funcao": "OperationPanel::draw",
@@ -4648,7 +4832,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 303,
+    "id": 315,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 130,
     "funcao": "OperationPanel::draw",
@@ -4660,7 +4844,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 304,
+    "id": 316,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 137,
     "funcao": "OperationPanel::draw",
@@ -4674,7 +4858,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 305,
+    "id": 317,
     "arquivo": "src/ui/operation_panel.cpp",
     "linha": 141,
     "funcao": "OperationPanel::draw",
@@ -4688,7 +4872,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 306,
+    "id": 318,
     "arquivo": "src/ui/renderer.cpp",
     "linha": 230,
     "funcao": "drawWrapped",
@@ -4700,7 +4884,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 307,
+    "id": 319,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 10,
     "funcao": "drawSplash",
@@ -4714,7 +4898,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 308,
+    "id": 320,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 11,
     "funcao": "drawSplash",
@@ -4726,7 +4910,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 309,
+    "id": 321,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 14,
     "funcao": "drawSplash",
@@ -4743,7 +4927,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 310,
+    "id": 322,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 15,
     "funcao": "drawSplash",
@@ -4759,7 +4943,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 311,
+    "id": 323,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 16,
     "funcao": "drawSplash",

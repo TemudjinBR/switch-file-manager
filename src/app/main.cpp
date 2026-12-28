@@ -466,7 +466,7 @@ static int active = 0;
 static void installGames(const std::vector<std::string>& paths); // seção jogos
 // Instalação de jogos (definida na seção jogos).
 struct InstallJob {
-    enum class Kind { Local, Drive, Link } kind = Kind::Local;
+    enum class Kind { Local, Drive, Link, Usb } kind = Kind::Local;
     std::string name;  // nome mostrado
     std::string path;  // Local: caminho; Link: URL já normalizada
     gd::Item item;     // Drive
@@ -3195,8 +3195,8 @@ static void installJobs(const std::vector<InstallJob>& jobs) {
         (sizeKnown ? " · " + fmtSize(bytes) : std::string());
     const bool remote = jobs[0].kind != InstallJob::Kind::Local;
     const int where = modal("Instalar jogo", what + "\nEscolha onde instalar." +
-        (remote ? "\nO jogo é baixado e instalado direto, sem ocupar espaço extra no microSD."
-                : "\nO arquivo original no microSD não é apagado."),
+        (remote ? "\nO jogo é recebido e instalado direto, sem ocupar espaço extra no microSD."
+                : "\nO arquivo original não é apagado."),
         {"Cancelar", "Cartão microSD", "Memória do console"}, 1);
     if (where <= 0 || g_quit || g_session.menuPending) return;
     const auto destination = where == 2 ? sfm::games::Destination::Console : sfm::games::Destination::SdCard;
@@ -3251,6 +3251,8 @@ static void installJobs(const std::vector<InstallJob>& jobs) {
             outcome = sfm::games::install(job.path, destination, options, callbacks);
         } else if (job.kind == InstallJob::Kind::Link) {
             outcome = sfm::games::installRemote(sfm::games::httpSource(job.path), destination, options, callbacks);
+        } else if (job.kind == InstallJob::Kind::Usb) {
+            outcome = sfm::games::installRemote(sfm::games::usbSource(job.path), destination, options, callbacks);
         } else {
             sfm::games::RemoteSource source;
             source.name = name;
@@ -3273,7 +3275,8 @@ static void installJobs(const std::vector<InstallJob>& jobs) {
             outcome.cancelled = true;
             outcome.error = "Instalação cancelada. O jogo pode ter ficado incompleto; instale de novo para corrigir.";
         }
-        const char* origin = job.kind == InstallJob::Kind::Local ? "microsd" : job.kind == InstallJob::Kind::Drive ? "drive" : "link";
+        const char* origin = job.kind == InstallJob::Kind::Local ? "local" : job.kind == InstallJob::Kind::Drive ? "drive" :
+                             job.kind == InstallJob::Kind::Usb ? "usb" : "link";
         sfm_diag::write("INSTALAR_JOGO", "arquivo=" + name + " origem=" + origin + " destino=" +
             (where == 2 ? "console" : "microsd") + " resultado=" +
             (outcome.ok ? "ok" : outcome.cancelled ? "cancelado" : "erro") +
@@ -3443,7 +3446,7 @@ static void downloadLinkToCard(const std::string& url, const std::string& folder
     else message("Download interrompido", wrapText((writeFailed ? "Falha ao gravar no microSD (" + std::string(strerror(errno)) + ")." : error) + "\n" + how, 52));
 }
 
-// Menu − → Instalar jogo por link: digita o endereço no teclado do Switch.
+// Menu − → Instalar jogos → Por link da internet: digita o endereço no teclado do Switch.
 static void installFromLink() {
     std::string typed;
     if (!askText("Link do jogo (site, Google Drive ou Dropbox)", "https://", typed)) return;
@@ -3468,6 +3471,167 @@ static void installFromLink() {
     job.path = url;
     job.name = sfm::games::httpSource(url).name;
     installJobs({job});
+}
+
+// Espera interativa (rede local, cabo USB, HD): mostra o estado e lê o B.
+static bool installWait(const std::string& title, const std::string& status) {
+    if (!appletMainLoop()) { g_quit = true; return false; }
+    padUpdate(&pad);
+    const u64 down = padGetButtonsDown(&pad);
+    updateTouch();
+    operationTouch();
+    if (down & HidNpadButton_B) g_cancel = true;
+    showBusy({title, status, ""}, true);
+    return !g_cancel && !g_quit;
+}
+
+// Escolha entre instalar todos ou um dos jogos recebidos.
+static std::vector<size_t> pickGames(const std::string& title, const std::vector<std::string>& names) {
+    std::vector<std::string> options = {"Instalar todos (" + std::to_string(names.size()) + ")"};
+    for (const auto& name : names) options.push_back(name);
+    const int choice = modal(title, std::to_string(names.size()) + " jogo(s). Escolha um ou instale todos.", options, 0);
+    std::vector<size_t> picked;
+    if (choice == 0) for (size_t i = 0; i < names.size(); ++i) picked.push_back(i);
+    else if (choice > 0) picked.push_back(size_t(choice - 1));
+    return picked;
+}
+
+static void installFromLocalNetwork() {
+    const int how = modal("Instalar pela rede local",
+        "O Switch e o celular precisam estar no mesmo Wi-Fi.",
+        {"Cancelar", "Receber do NS-USBloader Mobile", "Abrir pasta de um servidor no celular"}, 1);
+    if (how <= 0 || g_quit || g_session.menuPending) return;
+    std::vector<std::string> urls;
+    std::string error;
+    if (how == 1) {
+        g_cancel = false;
+        const bool ok = sfm::games::netWaitUrls(urls, [](const std::string& status) {
+            return installWait("Instalar pela rede local", status);
+        }, error);
+        const bool cancelled = g_cancel;
+        g_cancel = false;
+        if (!ok) { if (!cancelled) message("Rede local", wrapText(error, 52)); return; }
+    } else {
+        std::string typed;
+        if (!askText("Endereço do servidor (ex.: 192.168.0.5:8080)", "", typed)) return;
+        const std::string url = sfm::games::normalizeServerAddress(typed);
+        if (url.empty()) { message("Endereço inválido", "Digite o endereço que o app de servidor mostra no celular."); return; }
+        showBusy({"Instalar pela rede local", "Lendo a pasta do servidor...", ""});
+        if (!sfm::games::fetchListing(url, urls, error)) { message("Rede local", wrapText(error, 52)); return; }
+    }
+    std::vector<std::string> names;
+    for (const auto& url : urls) names.push_back(sfm::games::linkFileName(url));
+    std::vector<InstallJob> jobs;
+    for (size_t index : pickGames("Instalar pela rede local", names)) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Link;
+        job.path = urls[index];
+        job.name = names[index];
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+    sfm::games::netFinish();
+}
+
+static void installFromUsbCable() {
+    std::vector<std::string> names;
+    std::string error;
+    g_cancel = false;
+    const bool ok = sfm::games::usbWaitList(names, [](const std::string& status) {
+        return installWait("Instalar pelo cabo USB", status);
+    }, error);
+    const bool cancelled = g_cancel;
+    g_cancel = false;
+    if (!ok) { if (!cancelled) message("Cabo USB", wrapText(error, 52)); return; }
+    std::vector<std::string> shown;
+    for (const auto& name : names) shown.push_back(sfm::games::usbSource(name).name);
+    std::vector<InstallJob> jobs;
+    for (size_t index : pickGames("Instalar pelo cabo USB", shown)) {
+        InstallJob job;
+        job.kind = InstallJob::Kind::Usb;
+        job.path = names[index];
+        job.name = shown[index];
+        jobs.push_back(job);
+    }
+    installJobs(jobs);
+    sfm::games::usbFinish();
+}
+
+// Navegador simples do HD/pendrive: pastas e jogos.
+static void installFromUsbDrive() {
+    std::vector<sfm::games::UsbDrive> drives;
+    std::string error;
+    g_cancel = false;
+    const bool ok = sfm::games::usbDrivesOpen(drives, [](const std::string& status) {
+        return installWait("Instalar de HD ou pendrive", status);
+    }, error);
+    const bool cancelled = g_cancel;
+    g_cancel = false;
+    struct Close { ~Close() { sfm::games::usbDrivesClose(); } } close;
+    if (!ok) { if (!cancelled) message("HD ou pendrive", wrapText(error, 52)); return; }
+    size_t which = 0;
+    if (drives.size() > 1) {
+        std::vector<std::string> labels;
+        for (const auto& drive : drives) labels.push_back(drive.label);
+        const int choice = modal("HD ou pendrive", "Escolha a unidade.", labels, 0);
+        if (choice < 0) return;
+        which = size_t(choice);
+    }
+    const std::string root = drives[which].mount;
+    std::string folder = root;
+    while (!g_quit && !g_session.menuPending) {
+        std::vector<std::string> dirs, games;
+        for (const auto& name : listNames(folder)) {
+            if (!name.empty() && name[0] == '.') continue;
+            struct stat st {};
+            const std::string full = join(folder, name);
+            if (stat(full.c_str(), &st) != 0) continue;
+            if (S_ISDIR(st.st_mode)) dirs.push_back(name);
+            else if (sfm::games::isInstallable(name)) games.push_back(name);
+        }
+        std::sort(dirs.begin(), dirs.end());
+        std::sort(games.begin(), games.end());
+        std::vector<std::string> options;
+        const bool atRoot = folder == root;
+        options.push_back(atRoot ? "Sair do HD" : "Voltar uma pasta");
+        if (!games.empty()) options.push_back("Instalar todos os jogos desta pasta (" + std::to_string(games.size()) + ")");
+        for (const auto& dir : dirs) options.push_back("[pasta] " + dir);
+        for (const auto& game : games) options.push_back(game);
+        const int choice = modal(drives[which].label, folder, options, 0);
+        if (choice <= 0) {
+            if (choice < 0 || atRoot) return;
+            folder = folder.substr(0, folder.find_last_of('/', folder.size() - 2) + 1);
+            continue;
+        }
+        size_t index = size_t(choice) - 1;
+        if (!games.empty()) {
+            if (index == 0) {
+                std::vector<std::string> paths;
+                for (const auto& game : games) paths.push_back(join(folder, game));
+                installGames(paths);
+                continue;
+            }
+            --index;
+        }
+        if (index < dirs.size()) { folder = join(folder, dirs[index]) + "/"; continue; }
+        installGames({join(folder, games[index - dirs.size()])});
+    }
+}
+
+static void installMenu() {
+    nav::MenuScope level(g_menuStack, "Instalar jogos");
+    while (!g_quit && !g_session.menuPending) {
+        const int choice = modal("Instalar jogos",
+            "Jogos no microSD ou no Google Drive: aperte A sobre o arquivo.",
+            {"Por link da internet", "Pela rede local (celular)", "Pelo cabo USB (celular)", "De HD ou pendrive (USB)"},
+            level.selection());
+        if (choice < 0) return;
+        level.selection(choice);
+        if (choice == 0) installFromLink();
+        else if (choice == 1) installFromLocalNetwork();
+        else if (choice == 2) installFromUsbCable();
+        else if (choice == 3) installFromUsbDrive();
+    }
 }
 
 static void installSelectedGames() {
@@ -3622,7 +3786,7 @@ static void quickMenu(bool operationActive) {
                                            : "Escolha um serviço. Para sair, use o menu +.",
                            {driveMenuLabel(),
                             "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
-                            "Instalar jogo por link"},
+                            "Instalar jogos (link, rede, cabo USB, HD)"},
                            level.selection());
         if (choice < 0)
             return;
@@ -3640,7 +3804,7 @@ static void quickMenu(bool operationActive) {
             if (operationActive)
                 message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
             else
-                installFromLink();
+                installMenu();
         }
     }
 }

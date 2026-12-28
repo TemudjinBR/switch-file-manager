@@ -18,4 +18,28 @@ RemoteSource httpSource(const std::string& url) {
     source.name = url;
     return source;
 }
+bool fetchListing(const std::string&, std::vector<std::string>&, std::string& error) {
+    error = "Rede indisponível no teste de host.";
+    return false;
+}
+bool netWaitUrls(std::vector<std::string>&, const std::function<bool(const std::string&)>&, std::string& error) {
+    error = "Rede indisponível no teste de host.";
+    return false;
+}
+void netFinish() {}
+bool usbWaitList(std::vector<std::string>&, const std::function<bool(const std::string&)>&, std::string& error) {
+    error = "USB indisponível no teste de host.";
+    return false;
+}
+RemoteSource usbSource(const std::string& name) {
+    RemoteSource source;
+    source.name = name;
+    return source;
+}
+void usbFinish() {}
+bool usbDrivesOpen(std::vector<UsbDrive>&, const std::function<bool(const std::string&)>&, std::string& error) {
+    error = "USB indisponível no teste de host.";
+    return false;
+}
+void usbDrivesClose() {}
 } // namespace sfm::games

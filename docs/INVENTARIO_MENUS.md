@@ -226,94 +226,106 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 218 | src/app/main.cpp:3160 | updatesMenu | modal | "Download e instalação" |
 | 219 | src/app/main.cpp:3197 | installJobs | modal | "Instalar jogo" |
 | 220 | src/app/main.cpp:3233 | installJobs | modal | "Assinatura não confere" |
-| 221 | src/app/main.cpp:3294 | installJobs | message | cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos" |
-| 222 | src/app/main.cpp:3329 | downloadLinkToCard | showBusy | {"Baixar para o microSD", "Consultando o link...", ""} |
-| 223 | src/app/main.cpp:3332 | downloadLinkToCard | message | "Link não aceito" |
-| 224 | src/app/main.cpp:3341 | downloadLinkToCard | message | "Arquivo já existe" |
-| 225 | src/app/main.cpp:3351 | downloadLinkToCard | message | "Download diferente" |
-| 226 | src/app/main.cpp:3355 | downloadLinkToCard | modal | "Continuar download" |
-| 227 | src/app/main.cpp:3363 | downloadLinkToCard | message | "Espaço insuficiente" |
-| 228 | src/app/main.cpp:3367 | downloadLinkToCard | message | "Erro" |
-| 229 | src/app/main.cpp:3374 | downloadLinkToCard | message | "Erro" |
-| 230 | src/app/main.cpp:3376 | downloadLinkToCard | message | "Erro" |
-| 231 | src/app/main.cpp:3428 | downloadLinkToCard | message | "Erro" |
-| 232 | src/app/main.cpp:3434 | downloadLinkToCard | message | "Download concluído" |
-| 233 | src/app/main.cpp:3442 | downloadLinkToCard | message | "Download pausado" |
-| 234 | src/app/main.cpp:3443 | downloadLinkToCard | message | "Download interrompido" |
-| 235 | src/app/main.cpp:3452 | installFromLink | message | "Link inválido" |
-| 236 | src/app/main.cpp:3456 | installFromLink | modal | "Instalar jogo por link" |
-| 237 | src/app/main.cpp:3462 | installFromLink | message | "Só baixar" |
-| 238 | src/app/main.cpp:3478 | installSelectedGames | message | "Instalar jogo" |
-| 239 | src/app/main.cpp:3495 | extractSelectedZips | message | "ZIP" |
-| 240 | src/app/main.cpp:3501 | extractSelectedZips | message | "ZIP" |
-| 241 | src/app/main.cpp:3506 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
-| 242 | src/app/main.cpp:3511 | extractSelectedZips | message | "ZIP" |
-| 243 | src/app/main.cpp:3536 | filesAndFoldersMenu | modal | "Painel atual" |
-| 244 | src/app/main.cpp:3547 | filesAndFoldersMenu | message | "Espaço do microSD" |
-| 245 | src/app/main.cpp:3551 | filesAndFoldersMenu | message | "Pasta atual" |
-| 246 | src/app/main.cpp:3566 | transfersMenu | modal | "Transferências" |
-| 247 | src/app/main.cpp:3620 | ~Reset | modal | "Conexões" |
-| 248 | src/app/main.cpp:3632 | ~Reset | message | "Operação em andamento" |
-| 249 | src/app/main.cpp:3641 | ~Reset | message | "Operação em andamento" |
-| 250 | src/app/main.cpp:3651 | organizationMenu | modal | "Organização" |
-| 251 | src/app/main.cpp:3687 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,                 g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
-| 252 | src/app/main.cpp:3699 | systemMenu | modal | "Sistema" |
-| 253 | src/app/main.cpp:3723 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 254 | src/app/main.cpp:3803 | actionsMenu | modal | "Ações" |
-| 255 | src/app/main.cpp:3806 | actionsMenu | modal | "Índice do microSD" |
-| 256 | src/app/main.cpp:3822 | actionsMenu | message | "Seleção alterada" |
-| 257 | src/app/main.cpp:3838 | actionsMenu | modal | "Compactar em ZIP" |
-| 258 | src/app/main.cpp:3956 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 259 | src/app/main.cpp:3958 | initializeLocalUi | message | "Detalhes técnicos" |
-| 260 | src/app/main.cpp:4042 | main | message | "Auxiliar nao iniciado" |
-| 261 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
-| 262 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
-| 263 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |
-| 264 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
-| 265 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
-| 266 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version + " (experimental)" |
-| 267 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
-| 268 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
-| 269 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
-| 270 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
-| 271 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
-| 272 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
-| 273 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
-| 274 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
-| 275 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
-| 276 | src/ui/dialog.cpp:166 | Dialog::draw | drawText | textWidth(fL, title_) > width - 56 ? "Detalhes" : title_ |
-| 277 | src/ui/dialog.cpp:167 | Dialog::draw | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 278 | src/ui/dialog.cpp:177 | Dialog::draw | drawText | row.text |
-| 279 | src/ui/dialog.cpp:181 | Dialog::draw | drawText | "O QUE ESTA OPÇÃO FAZ" |
-| 280 | src/ui/dialog.cpp:189 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
-| 281 | src/ui/dialog.cpp:192 | Dialog::draw | drawText | "↑/↓ opções \| ←/→ ou ZL/ZR páginas \| A confirmar/avançar" |
-| 282 | src/ui/dialog.cpp:194 | Dialog::draw | drawText | "B  Voltar" |
-| 283 | src/ui/dialog.cpp:196 | Dialog::draw | drawText | "← Anterior" |
-| 284 | src/ui/dialog.cpp:198 | Dialog::draw | drawText | "Próxima →" |
-| 285 | src/ui/guide.cpp:91 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
-| 286 | src/ui/guide.cpp:92 | Guide::draw | drawWrapped | fM |
-| 287 | src/ui/guide.cpp:101 | Guide::draw | drawText | topics\[i\] |
-| 288 | src/ui/guide.cpp:105 | wrapMeasured | drawText | lines\[row\] |
-| 289 | src/ui/guide.cpp:112 | wrapMeasured | drawText | section.heading |
-| 290 | src/ui/guide.cpp:114 | wrapMeasured | drawText | section.lines\[i\] |
-| 291 | src/ui/guide.cpp:117 | wrapMeasured | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 292 | src/ui/guide.cpp:121 | wrapMeasured | drawText | "← Anterior" |
-| 293 | src/ui/guide.cpp:122 | wrapMeasured | drawText | "Próxima →" |
-| 294 | src/ui/guide.cpp:125 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
-| 295 | src/ui/guide.cpp:126 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
-| 296 | src/ui/menu_view.cpp:9 | drawFooter | drawText | "?" |
-| 297 | src/ui/menu_view.cpp:10 | drawFooter | drawText | "Ajuda e atalhos" |
-| 298 | src/ui/menu_view.cpp:15 | drawFooter | drawText | navigation::footer\[i\].key |
-| 299 | src/ui/menu_view.cpp:16 | drawFooter | drawText | navigation::footer\[i\].label |
-| 300 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
-| 301 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
-| 302 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
-| 303 | src/ui/operation_panel.cpp:130 | OperationPanel::draw | drawText | text |
-| 304 | src/ui/operation_panel.cpp:137 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 305 | src/ui/operation_panel.cpp:141 | OperationPanel::draw | drawText | "ZR — Detalhes" |
-| 306 | src/ui/renderer.cpp:230 | drawWrapped | drawText | lines\[i\] |
-| 307 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
-| 308 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
-| 309 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
-| 310 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
-| 311 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |
+| 221 | src/app/main.cpp:3297 | installJobs | message | cancelled ? "Instalação cancelada" : problems.empty() ? "Instalação concluída" : "Instalação com avisos" |
+| 222 | src/app/main.cpp:3332 | downloadLinkToCard | showBusy | {"Baixar para o microSD", "Consultando o link...", ""} |
+| 223 | src/app/main.cpp:3335 | downloadLinkToCard | message | "Link não aceito" |
+| 224 | src/app/main.cpp:3344 | downloadLinkToCard | message | "Arquivo já existe" |
+| 225 | src/app/main.cpp:3354 | downloadLinkToCard | message | "Download diferente" |
+| 226 | src/app/main.cpp:3358 | downloadLinkToCard | modal | "Continuar download" |
+| 227 | src/app/main.cpp:3366 | downloadLinkToCard | message | "Espaço insuficiente" |
+| 228 | src/app/main.cpp:3370 | downloadLinkToCard | message | "Erro" |
+| 229 | src/app/main.cpp:3377 | downloadLinkToCard | message | "Erro" |
+| 230 | src/app/main.cpp:3379 | downloadLinkToCard | message | "Erro" |
+| 231 | src/app/main.cpp:3431 | downloadLinkToCard | message | "Erro" |
+| 232 | src/app/main.cpp:3437 | downloadLinkToCard | message | "Download concluído" |
+| 233 | src/app/main.cpp:3445 | downloadLinkToCard | message | "Download pausado" |
+| 234 | src/app/main.cpp:3446 | downloadLinkToCard | message | "Download interrompido" |
+| 235 | src/app/main.cpp:3455 | installFromLink | message | "Link inválido" |
+| 236 | src/app/main.cpp:3459 | installFromLink | modal | "Instalar jogo por link" |
+| 237 | src/app/main.cpp:3465 | installFromLink | message | "Só baixar" |
+| 238 | src/app/main.cpp:3484 | installWait | showBusy | {title, status, ""} |
+| 239 | src/app/main.cpp:3492 | pickGames | modal | title |
+| 240 | src/app/main.cpp:3500 | installFromLocalNetwork | modal | "Instalar pela rede local" |
+| 241 | src/app/main.cpp:3513 | installFromLocalNetwork | message | "Rede local" |
+| 242 | src/app/main.cpp:3518 | installFromLocalNetwork | message | "Endereço inválido" |
+| 243 | src/app/main.cpp:3519 | installFromLocalNetwork | showBusy | {"Instalar pela rede local", "Lendo a pasta do servidor...", ""} |
+| 244 | src/app/main.cpp:3520 | installFromLocalNetwork | message | "Rede local" |
+| 245 | src/app/main.cpp:3545 | installFromUsbCable | message | "Cabo USB" |
+| 246 | src/app/main.cpp:3571 | installFromUsbDrive | message | "HD ou pendrive" |
+| 247 | src/app/main.cpp:3576 | installFromUsbDrive | modal | "HD ou pendrive" |
+| 248 | src/app/main.cpp:3600 | installFromUsbDrive | modal | drives\[which\].label |
+| 249 | src/app/main.cpp:3624 | installMenu | modal | "Instalar jogos" |
+| 250 | src/app/main.cpp:3642 | installSelectedGames | message | "Instalar jogo" |
+| 251 | src/app/main.cpp:3659 | extractSelectedZips | message | "ZIP" |
+| 252 | src/app/main.cpp:3665 | extractSelectedZips | message | "ZIP" |
+| 253 | src/app/main.cpp:3670 | extractSelectedZips | modal | "Extrair ZIP" + std::string(sources.size() > 1 ? "s" : "") |
+| 254 | src/app/main.cpp:3675 | extractSelectedZips | message | "ZIP" |
+| 255 | src/app/main.cpp:3700 | filesAndFoldersMenu | modal | "Painel atual" |
+| 256 | src/app/main.cpp:3711 | filesAndFoldersMenu | message | "Espaço do microSD" |
+| 257 | src/app/main.cpp:3715 | filesAndFoldersMenu | message | "Pasta atual" |
+| 258 | src/app/main.cpp:3730 | transfersMenu | modal | "Transferências" |
+| 259 | src/app/main.cpp:3784 | ~Reset | modal | "Conexões" |
+| 260 | src/app/main.cpp:3796 | ~Reset | message | "Operação em andamento" |
+| 261 | src/app/main.cpp:3805 | ~Reset | message | "Operação em andamento" |
+| 262 | src/app/main.cpp:3815 | organizationMenu | modal | "Organização" |
+| 263 | src/app/main.cpp:3851 | aboutScreen | drawAbout | {SFM_VERSION, SFM_BUILD_ID,                 g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"} |
+| 264 | src/app/main.cpp:3863 | systemMenu | modal | "Sistema" |
+| 265 | src/app/main.cpp:3887 | globalMenu | modal | "Menu — v" SFM_VERSION |
+| 266 | src/app/main.cpp:3967 | actionsMenu | modal | "Ações" |
+| 267 | src/app/main.cpp:3970 | actionsMenu | modal | "Índice do microSD" |
+| 268 | src/app/main.cpp:3986 | actionsMenu | message | "Seleção alterada" |
+| 269 | src/app/main.cpp:4002 | actionsMenu | modal | "Compactar em ZIP" |
+| 270 | src/app/main.cpp:4120 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 271 | src/app/main.cpp:4122 | initializeLocalUi | message | "Detalhes técnicos" |
+| 272 | src/app/main.cpp:4206 | main | message | "Auxiliar nao iniciado" |
+| 273 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
+| 274 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
+| 275 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |
+| 276 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
+| 277 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
+| 278 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version + " (experimental)" |
+| 279 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
+| 280 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
+| 281 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
+| 282 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
+| 283 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
+| 284 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
+| 285 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
+| 286 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
+| 287 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
+| 288 | src/ui/dialog.cpp:166 | Dialog::draw | drawText | textWidth(fL, title_) > width - 56 ? "Detalhes" : title_ |
+| 289 | src/ui/dialog.cpp:167 | Dialog::draw | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 290 | src/ui/dialog.cpp:177 | Dialog::draw | drawText | row.text |
+| 291 | src/ui/dialog.cpp:181 | Dialog::draw | drawText | "O QUE ESTA OPÇÃO FAZ" |
+| 292 | src/ui/dialog.cpp:189 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
+| 293 | src/ui/dialog.cpp:192 | Dialog::draw | drawText | "↑/↓ opções \| ←/→ ou ZL/ZR páginas \| A confirmar/avançar" |
+| 294 | src/ui/dialog.cpp:194 | Dialog::draw | drawText | "B  Voltar" |
+| 295 | src/ui/dialog.cpp:196 | Dialog::draw | drawText | "← Anterior" |
+| 296 | src/ui/dialog.cpp:198 | Dialog::draw | drawText | "Próxima →" |
+| 297 | src/ui/guide.cpp:91 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
+| 298 | src/ui/guide.cpp:92 | Guide::draw | drawWrapped | fM |
+| 299 | src/ui/guide.cpp:101 | Guide::draw | drawText | topics\[i\] |
+| 300 | src/ui/guide.cpp:105 | wrapMeasured | drawText | lines\[row\] |
+| 301 | src/ui/guide.cpp:112 | wrapMeasured | drawText | section.heading |
+| 302 | src/ui/guide.cpp:114 | wrapMeasured | drawText | section.lines\[i\] |
+| 303 | src/ui/guide.cpp:117 | wrapMeasured | drawText | "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 304 | src/ui/guide.cpp:121 | wrapMeasured | drawText | "← Anterior" |
+| 305 | src/ui/guide.cpp:122 | wrapMeasured | drawText | "Próxima →" |
+| 306 | src/ui/guide.cpp:125 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
+| 307 | src/ui/guide.cpp:126 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
+| 308 | src/ui/menu_view.cpp:9 | drawFooter | drawText | "?" |
+| 309 | src/ui/menu_view.cpp:10 | drawFooter | drawText | "Ajuda e atalhos" |
+| 310 | src/ui/menu_view.cpp:15 | drawFooter | drawText | navigation::footer\[i\].key |
+| 311 | src/ui/menu_view.cpp:16 | drawFooter | drawText | navigation::footer\[i\].label |
+| 312 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
+| 313 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
+| 314 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
+| 315 | src/ui/operation_panel.cpp:130 | OperationPanel::draw | drawText | text |
+| 316 | src/ui/operation_panel.cpp:137 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 317 | src/ui/operation_panel.cpp:141 | OperationPanel::draw | drawText | "ZR — Detalhes" |
+| 318 | src/ui/renderer.cpp:230 | drawWrapped | drawText | lines\[i\] |
+| 319 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
+| 320 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
+| 321 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
+| 322 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
+| 323 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |

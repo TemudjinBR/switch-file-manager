@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Versão atual: <strong>0.12.3</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
+  Versão atual: <strong>0.13.0</strong> (experimental; a 0.11.0 é a homologada no Switch Lite) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -51,7 +51,7 @@ Configurações, favoritos, logs e downloads ficam em
 
 **Resumo honesto:** ✅ ZIP sem senha (compactar e extrair) · ✅ RAR com e
 sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
-✅ instalação de jogos `.nsp`/`.nsz`/`.xci`/`.xcz` do microSD (testada no Switch), do Google Drive e por link (ainda não testado no Switch).
+✅ instalação de jogos `.nsp`/`.nsz`/`.xci`/`.xcz` do microSD (testada no Switch), do Google Drive, por link, pela rede local, pelo cabo USB e de HD/pendrive (esses ainda não testado no Switch).
 
 | Recurso | Estado |
 | --- | --- |
@@ -68,7 +68,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | Progresso de extração (bytes, %, tempo restante, verificação) | Funcional |
 | Atualização pelo próprio app (canais estável/experimental) | Implementado; canal estável é o padrão, experimental é opcional |
 | 7z e outros formatos compactados | **Não suportados** |
-| Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD, do Google Drive ou por link no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | microSD: funcional (testado no Switch Lite do autor na 0.12.0). Google Drive e links da internet: implementados na 0.12.1, **ainda não testado no Switch**. Rede local, HD externo e cabo USB: próximas etapas |
+| Instalar jogos `.nsp`, `.nsz`, `.xci` e `.xcz` do microSD, do Google Drive, por link, pela rede local, pelo cabo USB ou de HD/pendrive (FAT32/exFAT) no cartão ou na memória do console, com conferência da assinatura dos NCAs ([guia](docs/INSTALACAO_JOGOS.md)) | microSD: funcional (testado no Switch Lite do autor na 0.12.0). Google Drive e links: 0.12.1. Rede local, cabo USB e HD/pendrive: 0.13.0. Esses **ainda não foram testados no Switch** |
 
 ## Controles
 
@@ -82,7 +82,7 @@ sem senha · ❌ ZIP com senha (itens ignorados com aviso) · ❌ 7z ·
 | R3 | Alternar o painel ativo entre Google Drive e cartão SD |
 | ZL / ZR | Página acima / abaixo |
 | + | Menu global (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
-| − | Conexões (Google Drive, FTP; sair fica no +) |
+| − | Conexões (Google Drive, FTP, Instalar jogos; sair fica no +) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 
 O mapa completo está em [docs/CONTROLES.md](docs/CONTROLES.md) e no guia

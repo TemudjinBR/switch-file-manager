@@ -1,6 +1,8 @@
 # Instalação de jogos
 
-microSD desde a 0.12.0 (testado no Switch Lite do autor). Google Drive e links desde a 0.12.1 (ainda sem teste no Switch).
+microSD desde a 0.12.0 (testado no Switch Lite do autor). Google Drive e links desde a 0.12.1; rede local, cabo USB e HD/pendrive desde a 0.13.0 (ainda sem teste no Switch).
+
+As origens que não são o microSD nem o Drive ficam em **− → Instalar jogos**.
 
 ## Como usar
 
@@ -23,7 +25,7 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 
 ## Por link
 
-1. **− → Instalar jogo por link** e digite o endereço.
+1. **− → Instalar jogos → Por link da internet** e digite o endereço.
 2. Aceita `http://` e `https://` (inclusive um servidor na rede local, como
    `http://192.168.0.10:8000/jogo.nsp`), links de compartilhamento do Google
    Drive marcados como "Qualquer pessoa com o link" e do Dropbox.
@@ -31,12 +33,66 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
    do jogo é reconhecido pelo conteúdo, então o link não precisa terminar em
    `.nsp`.
 
+## Pela rede local (celular no mesmo Wi-Fi)
+
+**Com o NS-USBloader Mobile** (Android, F-Droid ou IzzyOnDroid):
+
+1. No Switch: **− → Instalar jogos → Pela rede local (celular) → Receber do
+   NS-USBloader Mobile**. A tela mostra o endereço do Switch (ex.:
+   `192.168.0.20`).
+2. No celular, abra o NS-USBloader Mobile, escolha o modo de rede do
+   Tinfoil/Awoo, digite o endereço do Switch, adicione os jogos e envie.
+3. No Switch, escolha **Instalar todos** ou um jogo, depois o destino.
+
+O Switch escuta a porta 2000; o celular manda a lista de links (tamanho em
+4 bytes big-endian e links separados por quebra de linha) e serve os arquivos
+por HTTP com suporte a partes. No fim, o Switch manda 1 byte de confirmação.
+
+**Com um app de servidor de arquivos no celular** (qualquer um que mostre uma
+página com a lista de arquivos e aceite download por partes):
+
+1. Ligue o servidor no celular apontando para a pasta dos jogos e anote o
+   endereço (ex.: `192.168.0.5:8080`).
+2. No Switch: **Pela rede local (celular) → Abrir pasta de um servidor no
+   celular** e digite o endereço. Sem `http://`, o app usa conexão comum (sem
+   cadeado), como esses apps esperam.
+3. Escolha um jogo ou **Instalar todos**.
+
+## Pelo cabo USB (celular)
+
+1. Ligue o Switch ao celular com um cabo USB-C para USB-C ou com o cabo do
+   Switch e um adaptador OTG.
+2. No Switch: **− → Instalar jogos → Pelo cabo USB (celular)**.
+3. No NS-USBloader Mobile, escolha o modo USB do Tinfoil/Awoo, adicione os
+   jogos e envie. O Android pode pedir permissão para o app usar o USB.
+4. No Switch, escolha **Instalar todos** ou um jogo e o destino.
+
+O protocolo não informa o tamanho do jogo: a barra mostra os bytes recebidos.
+Cancelar no meio deixa o celular esperando; feche o envio no app do celular.
+
+## De HD ou pendrive (USB)
+
+1. Ligue a unidade na porta USB-C do Switch (adaptador OTG se o conector for
+   USB-A). HDs de 2,5" sem fonte própria podem precisar de um hub com energia.
+2. **− → Instalar jogos → De HD ou pendrive (USB)**.
+3. Navegue pelas pastas e escolha um jogo ou **Instalar todos os jogos desta
+   pasta**.
+
+Lê **FAT32 e exFAT**. NTFS e EXT4 não: o suporte a eles só existe na versão
+GPL da libusbhsfs, que não pode ser misturada à UnRAR usada no app.
+
+## Arquivos divididos
+
+Jogos acima de 4 GiB no microSD FAT32 costumam vir como pasta com o bit de
+arquivo (partes `00`, `01`...). O Switch lê essa pasta como um arquivo só, e
+o app instala normalmente, como o TinWoo.
+
 ## Queda de internet e arquivos grandes
 
 - **Instalação direta** (link ou Drive): se a conexão cair, o app espera e tenta
   de novo 8 vezes (5 a 30 s entre elas, cerca de 3 minutos; **B** cancela) e
   continua do mesmo byte. Se o app for fechado, a instalação precisa recomeçar.
-- **Só baixar para o microSD** (− → Instalar jogo por link → Só baixar): o
+- **Só baixar para o microSD** (− → Instalar jogos → Por link da internet → Só baixar): o
   arquivo fica como `<nome>.sfm-part`, com o registro `<nome>.sfm-link` (link e
   tamanho). Usar o mesmo link na mesma pasta oferece **Continuar de onde parou**,
   mesmo depois de fechar o app ou desligar o console; o último 1 MiB é baixado de
@@ -57,8 +113,9 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 
 ## Limites desta etapa
 
-- Rede local a partir do celular (sem digitar link), HD externo e cabo USB são
-  as próximas etapas.
+- Rede local foi testada só em simulação no computador; cabo USB e HD foram
+  só compilados. Nenhum dos três foi testado no Switch.
+- HD em NTFS/EXT4 e temas/sons de instalação do TinWoo não foram incluídos.
 - Arquivo grande do Google Drive por link: o app segue a página de aviso de
   vírus do Google uma vez (formulário `download-form`). Se o Google mudar essa
   página, use o painel do Drive no app, que não passa pelo aviso.
@@ -78,4 +135,9 @@ O arquivo de origem continua no microSD; apague-o depois, se quiser.
 - `src/install/remote_package.cpp`: NSP/XCI de origem remota; exceções do motor
   são guardadas dentro do callback e relançadas fora do código sem exceções.
 - `src/install/http_source.cpp` (libcurl) e `gd::readMediaRange` (Drive): leitura
-  por intervalos. `src/install/install_link.cpp`: normalização dos links.
+  por intervalos. `src/install/install_link.cpp`: normalização dos links e
+  leitura de páginas de listagem.
+- `src/install/net_install.cpp`: protocolo de rede do Tinfoil (porta 2000).
+- `src/install/usb_install.cpp`: protocolo USB do Tinfoil sobre
+  `third_party/usbcomms` (ISC do libnx).
+- `src/install/usb_drive.cpp`: HD/pendrive com `third_party/libusbhsfs` (ISC).

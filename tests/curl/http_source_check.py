@@ -42,6 +42,12 @@ class Handler(BaseHTTPRequestHandler):
                           ("Content-Type", "application/octet-stream")])
 
     def do_GET(self):
+        if self.path.startswith("/lista/"):
+            page = (b'<html><body><a href="../">..</a><a href="Jogo%20A.nsp">Jogo A.nsp</a>'
+                    b'<a href="foto.png">foto</a><a href="/range/b.xci">b</a></body></html>')
+            return self.send(200, page, [("Content-Type", "text/html")])
+        if self.path.startswith("/vazia/"):
+            return self.send(200, b"<html><a href='x.txt'>x</a></html>", [("Content-Type", "text/html")])
         if self.path.startswith("/named"):
             match = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range", ""))
             first, last = int(match.group(1)), min(int(match.group(2)), len(DATA) - 1)
@@ -110,7 +116,8 @@ class HttpSourceTests(unittest.TestCase):
                 subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-I", str(ROOT / "include"),
                                 "-I", str(ROOT / "build/generated"),
                                 str(ROOT / "tests/host/http_source_main.cpp"),
-                                str(ROOT / "src/install/http_source.cpp"), "-lcurl", "-o", str(binary)],
+                                str(ROOT / "src/install/http_source.cpp"),
+                    str(ROOT / "src/install/install_link.cpp"), "-lcurl", "-o", str(binary)],
                                check=True, capture_output=True, text=True)
                 result = subprocess.run([str(binary), f"http://127.0.0.1:{server.server_address[1]}"],
                                         capture_output=True, text=True, timeout=60)

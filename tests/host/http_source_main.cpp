@@ -67,5 +67,11 @@ int main(int argc, char** argv) {
         "<input type=\"hidden\" name=\"id\" value=\"A1\"><input type=\"hidden\" name=\"at\" value=\"x&amp;y\"></form>",
         "https://drive.usercontent.google.com/download?id=A1") ==
         "https://drive.usercontent.google.com/download?id=A1&at=x%26y");
+    // 11. Pasta de um servidor na rede local: lista só os jogos.
+    std::vector<std::string> links;
+    assert(sfm::games::fetchListing(base + "/lista/", links, error) && links.size() == 2);
+    assert(links[0] == base + "/lista/Jogo%20A.nsp" && links[1] == base + "/range/b.xci");
+    assert(!sfm::games::fetchListing(base + "/vazia/", links, error) && error.find("Nenhum jogo") != std::string::npos);
+    assert(!sfm::games::fetchListing(base + "/missing", links, error) && error.find("404") != std::string::npos);
     puts("ok");
 }

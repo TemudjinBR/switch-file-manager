@@ -84,4 +84,62 @@ std::string normalizeLink(const std::string& raw) {
     }
     return url;
 }
+
+std::string normalizeServerAddress(const std::string& raw) {
+    const std::string typed = trim(raw);
+    if (typed.empty() || typed.find("://") != std::string::npos) return normalizeLink(typed);
+    return normalizeLink("http://" + typed);
+}
+
+std::string linkFileName(const std::string& url) {
+    std::string path = url.substr(0, url.find_first_of("?#"));
+    const size_t slash = path.find_last_of('/');
+    std::string raw = slash == std::string::npos ? path : path.substr(slash + 1), out;
+    for (size_t i = 0; i < raw.size(); ++i) {
+        if (raw[i] == '%' && i + 2 < raw.size() && std::isxdigit(static_cast<unsigned char>(raw[i + 1])) &&
+            std::isxdigit(static_cast<unsigned char>(raw[i + 2]))) {
+            out += char(std::stoi(raw.substr(i + 1, 2), nullptr, 16));
+            i += 2;
+        } else if (raw[i] == '+') {
+            out += ' ';
+        } else {
+            out += raw[i];
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> parseListing(const std::string& html, const std::string& base) {
+    std::vector<std::string> links;
+    const size_t schemeEnd = base.find("://");
+    if (schemeEnd == std::string::npos) return links;
+    const size_t hostEnd = base.find('/', schemeEnd + 3);
+    const std::string origin = hostEnd == std::string::npos ? base : base.substr(0, hostEnd);
+    std::string folder = base.substr(0, base.find_first_of("?#"));
+    if (folder.size() <= origin.size()) folder = origin + "/";
+    else if (folder.back() != '/') folder = folder.substr(0, folder.find_last_of('/') + 1);
+    for (size_t pos = 0; (pos = html.find("href=", pos)) != std::string::npos;) {
+        pos += 5;
+        if (pos >= html.size()) break;
+        const char quote = html[pos];
+        size_t start = pos, end;
+        if (quote == '"' || quote == '\'') { start = pos + 1; end = html.find(quote, start); }
+        else end = html.find_first_of(" >\t\r\n", start);
+        if (end == std::string::npos) break;
+        std::string href = html.substr(start, end - start);
+        pos = end;
+        for (size_t amp; (amp = href.find("&amp;")) != std::string::npos;) href.replace(amp, 5, "&");
+        if (href.empty() || href[0] == '#' || href.compare(0, 7, "mailto:") == 0 || href.compare(0, 11, "javascript:") == 0) continue;
+        std::string absolute;
+        if (href.compare(0, 7, "http://") == 0 || href.compare(0, 8, "https://") == 0) absolute = href;
+        else if (href.compare(0, 2, "//") == 0) absolute = base.substr(0, schemeEnd + 1) + href;
+        else if (href[0] == '/') absolute = origin + href;
+        else absolute = folder + href;
+        if (!isInstallable(linkFileName(absolute))) continue;
+        bool seen = false;
+        for (const auto& link : links) if (link == absolute) { seen = true; break; }
+        if (!seen) links.push_back(absolute);
+    }
+    return links;
+}
 } // namespace sfm::games

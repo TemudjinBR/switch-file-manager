@@ -323,4 +323,26 @@ RemoteSource httpSource(const std::string& url) {
     source.fileName = [state]() { return state->fileName; };
     return source;
 }
+
+bool fetchListing(const std::string& url, std::vector<std::string>& links, std::string& error) {
+    links.clear();
+    HttpState state;
+    state.url = url;
+    if (!state.open(error)) return false;
+    state.prepare(0, 0);
+    curl_easy_setopt(state.curl, CURLOPT_RANGE, nullptr);
+    std::string page;
+    curl_easy_setopt(state.curl, CURLOPT_WRITEFUNCTION, collectPage);
+    curl_easy_setopt(state.curl, CURLOPT_WRITEDATA, &page);
+    const CURLcode code = curl_easy_perform(state.curl);
+    long status = 0;
+    curl_easy_getinfo(state.curl, CURLINFO_RESPONSE_CODE, &status);
+    if (code != CURLE_OK && page.empty()) { error = state.describe(code); return false; }
+    if (status != 200) { error = "O servidor recusou o pedido (código " + std::to_string(status) + ")."; return false; }
+    char* effective = nullptr;
+    curl_easy_getinfo(state.curl, CURLINFO_EFFECTIVE_URL, &effective);
+    links = parseListing(page, effective ? effective : url);
+    if (links.empty()) { error = "Nenhum jogo NSP, NSZ, XCI ou XCZ nesse endereço."; return false; }
+    return true;
+}
 } // namespace sfm::games

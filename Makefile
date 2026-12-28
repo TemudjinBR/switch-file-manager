@@ -11,10 +11,12 @@ TARGET := SwitchFileManager
 BUILD := build
 SOURCES := src/app src/core src/ui src/storage src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz \
            src/install third_party/tinwoo/source/install third_party/tinwoo/source/nx third_party/tinwoo/source/nx/ipc \
-           third_party/tinwoo/source/data third_party/tinwoo/source/util
+           third_party/tinwoo/source/data third_party/tinwoo/source/util third_party/usbcomms \
+           third_party/libusbhsfs/source third_party/libusbhsfs/source/fatfs third_party/libusbhsfs/source/sxos
 DATA := data
 INCLUDES := include include/archives third_party/miniz third_party/stb \
-            include/install_compat third_party/tinwoo/include third_party/tinwoo/include/util
+            include/install_compat third_party/tinwoo/include third_party/tinwoo/include/util \
+            third_party/usbcomms third_party/libusbhsfs/include
 
 APP_TITLE := Switch File Manager
 APP_AUTHOR := TemudjinBR
@@ -88,6 +90,10 @@ INSTALL_ENGINE_OFILES := game_install.o install_crypto.o sdmc_package.o remote_p
 # libnx atual não define mais PACKED, usado pelos cabeçalhos importados.
 $(INSTALL_ENGINE_OFILES): CXXFLAGS += -fexceptions -frtti -include $(TOPDIR)/include/install_compat/packed_compat.h
 es.o ns_ext.o: CFLAGS += -include $(TOPDIR)/include/install_compat/packed_compat.h
+# libusbhsfs (versão ISC: FAT/exFAT), com as opções do próprio projeto.
+USBHSFS_OFILES := usbhsfs_drive.o usbhsfs_log.o usbhsfs_manager.o usbhsfs_mount.o usbhsfs_request.o \
+    usbhsfs_scsi.o usbhsfs_utils.o diskio.o ff.o ff_dev.o ffsystem.o ffunicode.o usbfs.o usbfs_dev.o
+$(USBHSFS_OFILES): CFLAGS += -std=c23 -D_GNU_SOURCE -DLIB_TITLE=\"libusbhsfs\" -DBUILD_TIMESTAMP=\"SFM\" -Wno-implicit-fallthrough -Wno-unused-function
 all: $(OUTPUT).nro
 $(OUTPUT).nro: $(OUTPUT).elf $(OUTPUT).nacp
 $(OUTPUT).elf: $(OFILES) $(RAR_ARCHIVE)
