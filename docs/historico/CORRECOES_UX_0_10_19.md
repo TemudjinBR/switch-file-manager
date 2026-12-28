@@ -46,12 +46,12 @@ A futura publicação definitiva e eventual retirada de Releases experimentais n
 
 Renderização em 1280×720 com dados fictícios; não são capturas do Switch nem homologação do display físico.
 
-![Categorias da ajuda](validacao/ux19/preview-help.png)
+![Categorias da ajuda](../validacao/ux19/preview-help.png)
 
-![Capítulo do Drive com seções](validacao/ux19/preview-help-chapter.png)
+![Capítulo do Drive com seções](../validacao/ux19/preview-help-chapter.png)
 
-![Descrição contextual ampliada](validacao/ux19/preview-menu.png)
+![Descrição contextual ampliada](../validacao/ux19/preview-menu.png)
 
-![Progresso com controles próprios](validacao/ux19/preview-progress.png)
+![Progresso com controles próprios](../validacao/ux19/preview-progress.png)
 
-![Carregamento sem atalhos FTP](validacao/ux19/preview-busy.png)
+![Carregamento sem atalhos FTP](../validacao/ux19/preview-busy.png)

@@ -2,17 +2,17 @@
 
 ## Referência corrente — 0.10.21 experimental
 
-Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](historico/INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](historico/RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](historico/CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
-Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](historico/ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
 
 ## Ajustes dirigidos — 0.10.16
 
 A estrutura permanece. FTP calcula digest dos bytes recebidos, verifica arquivo anterior/backup na substituição e reabre o destino final para prova de tipo/tamanho/SHA-256 antes de 226. Publicações FTP são serializadas; rede de recepção/Drive permanece independente. Erros não apagam nem promovem material desconhecido. O último comando FTP de alteração é diagnóstico separado da última listagem/transferência.
 
-O SHA incremental existente do updater foi extraído para `include/security/sha256.h`; o algoritmo e os testes de vetores permanecem. Pane mantém tamanho conhecido/desconhecido, catálogo e leitura do descritor; refreshSizes só consulta metadados locais em modo tamanho. Drive conserva metadados de API, sem chamadas novas. [Provas e limites](CORRECAO_FTP_ORDENACAO_0_10_16.md).
+O SHA incremental existente do updater foi extraído para `include/security/sha256.h`; o algoritmo e os testes de vetores permanecem. Pane mantém tamanho conhecido/desconhecido, catálogo e leitura do descritor; refreshSizes só consulta metadados locais em modo tamanho. Drive conserva metadados de API, sem chamadas novas. [Provas e limites](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md).
 
 ## Alterações da estabilização 0.10.15
 
@@ -24,7 +24,7 @@ O gerenciador Drive reaproveita o formato SFMDL2 e a persistência de escrita ex
 
 FTP e Drive mantêm posse compartilhada de sockets e threads separadas existentes. FTP publica apenas após flush/sync/close e preserva backup/temporário; após falha CWD não aceita destino relativo ambíguo. O atualizador usa consulta NIFM própria sem tratar um IP em cache como prova de internet; cache e estado de consulta são campos distintos.
 
-[Contrato e testes](ESTABILIZACAO_0_10_15.md) · [Inventário da UI](INVENTARIO_MENUS.md). O restante do mapa abaixo descreve os módulos preservados.
+[Contrato e testes](historico/ESTABILIZACAO_0_10_15.md) · [Inventário da UI](INVENTARIO_MENUS.md). O restante do mapa abaixo descreve os módulos preservados.
 
 ## Plataforma e fluxo
 

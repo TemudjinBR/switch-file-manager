@@ -21,4 +21,4 @@ Registrar versão/build/SHA-256 do NRO e auxiliar, caminho argv[0] exibido, Atmo
 15. Revalidar Drive, Manter conectado, desconectar/reconectar, retomada Drive, ZIP, dois painéis, toque e favoritos/histórico. **[ ] Funcionou / [ ] Não funcionou**
 16. Conferir configurações OAuth legadas e arquivos pessoais preservados após instalação/rollback. **[ ] Funcionou / [ ] Não funcionou**
 
-Deixar ambos vazios se não executado, com justificativa. Não compartilhar tokens, credenciais ou o diretório de dados. Erros devem registrar etapa/código, estado, canal e identidade dos binários. Aprovação estável só depois de todos os testes aplicáveis aprovados e registro estruturado para o commit exato, conforme [promoção](PROMOCAO_E_RELEASES.md). A primeira promoção continua bloqueada.
+Deixar ambos vazios se não executado, com justificativa. Não compartilhar tokens, credenciais ou o diretório de dados. Erros devem registrar etapa/código, estado, canal e identidade dos binários. Aprovação estável só depois de todos os testes aplicáveis aprovados e registro estruturado para o commit exato, conforme [promoção](../PROMOCAO_E_RELEASES.md). A primeira promoção continua bloqueada.

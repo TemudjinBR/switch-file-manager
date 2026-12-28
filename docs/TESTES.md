@@ -2,15 +2,15 @@
 
 ## Referência corrente — 0.10.21 experimental
 
-Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
+Base PR #9 (`33ae8958616436fdb1135db49a0f64e5e34fe028`), branch `codex/inicializacao-drive-0-10-21`. [Inicialização e raiz Drive](historico/INICIALIZACAO_E_DRIVE_0_10_21.md) · [Relato recebido da 0.10.20](historico/RESULTADOS_FISICOS_0_10_20.md) · [Cinco verificações físicas](historico/CHECKLIST_UX_0_10_21.md). Splash com ícone oficial nativo, migração normal silenciosa e preparação Drive em segundo plano; navegação só publica listagens válidas e mantém a raiz autorizada. Testes físicos antigos 6/19 PENDENTES/SUSPENSOS. Sem merge ou Release. Cinco cenários físicos da 0.10.21 **aprovados por relato do proprietário (5/5)**; ver [registro e limites](validacao-console/v0.10.21.md). Não equivale a homologação integral. Testes antigos 6/19 suspensos, sem solicitar execução. Seções anteriores são históricas.
 
 ## Histórico — 0.10.19 experimental
 
-Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
+Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](historico/CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](historico/RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](historico/CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
 
 ## Continuação prioritária — 0.10.17 experimental
 
-Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
+Base PR #5 (`0ce57a0164bb3759a1a12609bd853ec8012cf2ab`), branch `codex/organizacao-logs-atualizacao-0-10-17`. Leia primeiro [organização, migração, atualizador e logs](historico/ORGANIZACAO_E_LOGS_0_10_17.md). A raiz ativa é `sdmc:/switch/SwitchFileManager/`; caminhos legados citados nas etapas históricas abaixo são origens preservadas, não destinos de nova instalação. Não usar main, mesclar PRs ou publicar Release. OAuth e demais funções aprovadas permanecem; retestes físicos 6/19 ainda pendentes. A validação automática não equivale a homologação do Switch Lite.
 
 ## Casos novos e binários da 0.10.17
 
@@ -25,13 +25,13 @@ Todos usam fixtures; nenhuma credencial ou arquivo do proprietário é acessado.
 
 ## Rodada corrente — 0.10.16
 
-A [correção dirigida](CORRECAO_FTP_ORDENACAO_0_10_16.md) parte de b80ac25/PR #4 e do [relato físico 16/2/7](VALIDACAO_FISICA_0_10_15_FINAL.md). `test_ftp_publication` usa FTP real com fixture de 44.678.682 bytes, novo/substituição, LIST/MLSD/RETR/SD, reinício/reconexão e shims de rename sem efeito/corrompido, falhas de verificação e flush/sync/close. `test_frontend` acrescenta tamanhos reais 1/9/10/1024/2097152 bytes, zero, empates, pastas, inversão/foco e falhas de metadados explicitamente simuladas. O teste normal passou na base; não confundir injeção com causa física.
+A [correção dirigida](historico/CORRECAO_FTP_ORDENACAO_0_10_16.md) parte de b80ac25/PR #4 e do [relato físico 16/2/7](historico/VALIDACAO_FISICA_0_10_15_FINAL.md). `test_ftp_publication` usa FTP real com fixture de 44.678.682 bytes, novo/substituição, LIST/MLSD/RETR/SD, reinício/reconexão e shims de rename sem efeito/corrompido, falhas de verificação e flush/sync/close. `test_frontend` acrescenta tamanhos reais 1/9/10/1024/2097152 bytes, zero, empates, pastas, inversão/foco e falhas de metadados explicitamente simuladas. O teste normal passou na base; não confundir injeção com causa física.
 
 SHA-256 incremental foi compartilhado a partir do algoritmo já testado do atualizador. Regressões de Drive, B, sockets, UI e updater continuam obrigatórias. O [contrato de 25 testes](validacao/contrato-25-0.10.15.json) e os 98 históricos não são reclassificados pelo CI. Fonte de verdade desta entrega e contagens finais no relatório corrente; procedimentos anteriores abaixo permanecem aplicáveis/históricos.
 
 ## Fonte de verdade e limites
 
-O [consolidado dos 98 testes físicos da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md) permanece: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados. A [entrega da 0.10.15](ESTABILIZACAO_0_10_15.md) identifica comandos, resultados, binários e CI desta execução. Relatos e contagens em missões anteriores são históricos; não substituem o consolidado. A aprovação do login pelo proprietário não é invalidada pelo relato histórico “Falha ao salvar login no cartão SD.”.
+O [consolidado dos 98 testes físicos da 0.10.14](historico/VALIDACAO_FISICA_0_10_14_FINAL.md) permanece: 81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados. A [entrega da 0.10.15](historico/ESTABILIZACAO_0_10_15.md) identifica comandos, resultados, binários e CI desta execução. Relatos e contagens em missões anteriores são históricos; não substituem o consolidado. A aprovação do login pelo proprietário não é invalidada pelo relato histórico “Falha ao salvar login no cartão SD.”.
 
 ## Execução reproduzível
 
@@ -78,7 +78,7 @@ Testes anteriores de operações/cópia/movimento, fila/seleção/contextual, ZI
 
 ## Evidência vermelho → verde
 
-Os casos foram executados antes e depois de cada grupo: download que reabria parcial e mascarava errno; sufixo descartado; B/layout; foco trocado e modifiedTime ausente; backup/parcial FTP descartado e CWD recusado seguido de STOR relativo; consulta offline; recuperação de backup CRC e material desconhecido. O [relatório](ESTABILIZACAO_0_10_15.md) registra resultados por grupo e aponta arquivos de evidência. Não considerar uma asserção estática isolada prova de funcionalidade no console.
+Os casos foram executados antes e depois de cada grupo: download que reabria parcial e mascarava errno; sufixo descartado; B/layout; foco trocado e modifiedTime ausente; backup/parcial FTP descartado e CWD recusado seguido de STOR relativo; consulta offline; recuperação de backup CRC e material desconhecido. O [relatório](historico/ESTABILIZACAO_0_10_15.md) registra resultados por grupo e aponta arquivos de evidência. Não considerar uma asserção estática isolada prova de funcionalidade no console.
 
 ## Revisão visual e documentação
 
@@ -99,12 +99,12 @@ Pillow é opcional para converter PPM em PNG, não dependência do CI/teste. Os 
 
 ## Próxima validação física e Release
 
-Usar somente a [lista curta de reteste](ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), não repetir os 98 testes nem todos os menus. Não reabrir 5, 83/95 ou confundir 34 com 42. Registrar versão/build/caminho, modo applet/memória completa e FAT32/exFAT quando conhecidos, sem inventá-los. Não provocar falhas destrutivas no cartão pessoal.
+Usar somente a [lista curta de reteste](historico/ESTABILIZACAO_0_10_15.md#reteste-físico-dirigido), não repetir os 98 testes nem todos os menus. Não reabrir 5, 83/95 ou confundir 34 com 42. Registrar versão/build/caminho, modo applet/memória completa e FAT32/exFAT quando conhecidos, sem inventá-los. Não provocar falhas destrutivas no cartão pessoal.
 
-Release exige PR revisado, CI do SHA exato, NRO/auxiliar/pacote verificados e homologação física registrada/aceita, além dos gates existentes de promoção. Esta missão não faz merge, não muda main, não publica Release nem ativa atualização. Históricos: [Missão 3.6](MISSAO_3_6.md), [Missão 3](historico/VALIDACAO_MISSAO_3.md) e [simultaneidade 0.10.12](historico/VALIDACAO_MISSAO_3_2_SIMULTANEIDADE.md).
+Release exige PR revisado, CI do SHA exato, NRO/auxiliar/pacote verificados e homologação física registrada/aceita, além dos gates existentes de promoção. Esta missão não faz merge, não muda main, não publica Release nem ativa atualização. Históricos: [Missão 3.6](historico/MISSAO_3_6.md), [Missão 3](historico/VALIDACAO_MISSAO_3.md) e [simultaneidade 0.10.12](historico/VALIDACAO_MISSAO_3_2_SIMULTANEIDADE.md).
 
 ## Regressões de ordenação — Macro 57
 
-Consulte a [causa e matriz de 30 casos](ORDENACAO_MACRO_57.md) e o
-[roteiro físico dirigido](CHECKLIST_HOMOLOGACAO_MACRO_57.txt). Teste 6 aguarda
+Consulte a [causa e matriz de 30 casos](historico/ORDENACAO_MACRO_57.md) e o
+[roteiro físico dirigido](historico/CHECKLIST_HOMOLOGACAO_MACRO_57.txt). Teste 6 aguarda
 nova homologação; teste 19/FTP aprovado pelo proprietário no build base, preservado.

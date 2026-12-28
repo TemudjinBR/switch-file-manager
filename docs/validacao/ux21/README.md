@@ -8,4 +8,4 @@ Nome oficial e indicador inferior, sem controles de confirmação ou porcentagem
 
 ![Painéis locais com ajuda aprovada](preview-main-help.png)
 
-Tela principal preservada; preparação de sessão não abre automaticamente o painel Drive. [Implementação e limites](../../INICIALIZACAO_E_DRIVE_0_10_21.md).
+Tela principal preservada; preparação de sessão não abre automaticamente o painel Drive. [Implementação e limites](../../historico/INICIALIZACAO_E_DRIVE_0_10_21.md).

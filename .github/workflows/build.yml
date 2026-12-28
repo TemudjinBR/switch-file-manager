@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      channel:
+        description: "Canal gravado no manifesto do pacote (o executável é o mesmo)"
+        type: choice
+        options: [experimental, stable]
+        default: experimental
 
 permissions:
   contents: read
@@ -93,7 +99,7 @@ jobs:
           apt-get install -y --no-install-recommends fonts-dejavu-core
       - name: Compilar e validar os dois NROs e todos os testes nativos
         env:
-          SFM_CHANNEL: experimental
+          SFM_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'experimental' }}
           SFM_REQUIRE_FEATURES: "1"
           SFM_DRIVE_CLIENT_ID: ${{ secrets.SFM_DRIVE_CLIENT_ID }}
           SFM_DRIVE_CLIENT_SECRET: ${{ secrets.SFM_DRIVE_CLIENT_SECRET }}

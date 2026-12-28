@@ -11,7 +11,7 @@ O relato da 0.10.14 foi `SD: etapa=tamanho-parcial; codigo=5`. Esse texto agrupa
 - Área marcada: registros inválidos, parciais órfãos, material desconhecido e tarefas de outra conta são apresentados em diagnósticos completos paginados. Não editar, limpar ou mover seus arquivos internos para tentar recuperar.
 - Flush, fsync, close e publicação final são verificados. Falha não substitui destino pessoal existente. Alteração de versão remota/Range recusado só reinicia com escolha explícita e preserva a geração anterior.
 
-Acesso: **+ → Transferências → Downloads do Drive**. Progresso: X pausa/continua, B cancela preservando parcial, ZR abre detalhes completos. Após fechar/reabrir o app, continuar exige escolher a tarefa. Upload retomável e persistência integral de uma árvore ainda não são oferecidos. [Evidências e reteste curto](ESTABILIZACAO_0_10_15.md). Os detalhes anteriores abaixo continuam aplicáveis.
+Acesso: **+ → Transferências → Downloads do Drive**. Progresso: X pausa/continua, B cancela preservando parcial, ZR abre detalhes completos. Após fechar/reabrir o app, continuar exige escolher a tarefa. Upload retomável e persistência integral de uma árvore ainda não são oferecidos. [Evidências e reteste curto](historico/ESTABILIZACAO_0_10_15.md). Os detalhes anteriores abaixo continuam aplicáveis.
 
 ## Escopo e relato
 
@@ -61,7 +61,7 @@ Parciais antigos/cancelados e backups de journal nao sao expurgados automaticame
 
 ## Evidencias e pendencias
 
-Testes usam E/S real temporaria e HTTP ficticio para queda de conexao, Range, mudanca remota, cancelamento, pausa, reinicio, CRC, publicacao concorrente e erros SD. O controle SSL e testado com resultados simulados; isso nao testa TLS real no Lite. [Relatorio](RELATORIO_VALIDACAO.md) e [checklist fisico](VALIDACAO_SWITCH_LITE_3_2.md). A candidata continua experimental.
+Testes usam E/S real temporaria e HTTP ficticio para queda de conexao, Range, mudanca remota, cancelamento, pausa, reinicio, CRC, publicacao concorrente e erros SD. O controle SSL e testado com resultados simulados; isso nao testa TLS real no Lite. [Relatorio](RELATORIO_VALIDACAO.md) e [checklist fisico](historico/VALIDACAO_SWITCH_LITE_3_2.md). A candidata continua experimental.
 
 ## Espaço e arquivos grandes
 

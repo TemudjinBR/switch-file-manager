@@ -66,7 +66,7 @@ Evidências visuais guardadas no repositório:
 
 O trabalho continua no [PR #1](https://github.com/TemudjinBR/switch-file-manager/pull/1), na branch `codex/reorganizacao-estabilizacao`. A execução de Actions da revisão final identifica o SHA validado e fornece o artefato `SwitchFileManager-validado`, com NRO, pacote e checksums. O envio é feito sem merge, edição direta da main, force-push ou publicação de Release.
 
-Descrição e tópicos do campo **Sobre não foram alterados**. O conector não expõe essa edição e a CLI recebeu `Forbidden` ao acessar a API; a política do executor é restrita. A proposta e o estado realmente observado estão em [MISSAO_2.md](../MISSAO_2.md). É uma limitação externa declarada, não uma alteração supostamente concluída por editar o README.
+Descrição e tópicos do campo **Sobre não foram alterados**. O conector não expõe essa edição e a CLI recebeu `Forbidden` ao acessar a API; a política do executor é restrita. A proposta e o estado realmente observado estão em [MISSAO_2.md](MISSAO_2.md). É uma limitação externa declarada, não uma alteração supostamente concluída por editar o README.
 
 ## O que não foi aprovado no console
 

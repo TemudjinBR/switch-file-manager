@@ -20,7 +20,7 @@ A Missão 3.1 não está aprovada para produção. O resultado recebido não hom
 
 ## Preparação e registro
 
-Instalar pelo [guia Android](VERSAO_E_INSTALACAO.md#instalação-pelo-android), usando o artefato verde do PR #1. Registrar versão **0.10.12**, build do manifesto, SHA-256 do NRO, caminho em execução quando fornecido, firmware/Atmosphère, modo applet ou memória completa e formato FAT32/exFAT quando conhecidos. Não enviar OAuth, diretórios de configuração ou logs sem revisar dados pessoais.
+Instalar pelo [guia Android](../VERSAO_E_INSTALACAO.md#instalação-pelo-android), usando o artefato verde do PR #1. Registrar versão **0.10.12**, build do manifesto, SHA-256 do NRO, caminho em execução quando fornecido, firmware/Atmosphère, modo applet ou memória completa e formato FAT32/exFAT quando conhecidos. Não enviar OAuth, diretórios de configuração ou logs sem revisar dados pessoais.
 
 Usar arquivos/pastas/conta de teste. Não cortar energia, corromper/encher o SD, formatar ou excluir dados pessoais. Testes de falha de armazenamento e encerramento abrupto ficam nas fixtures. Se um item não foi executado, deixar ambas as opções vazias e registrar o motivo. Repetir os cenários de rede em applet/memória completa se ambos disponíveis; resultado num modo não aprova o outro.
 
@@ -47,4 +47,4 @@ Usar arquivos/pastas/conta de teste. Não cortar energia, corromper/encher o SD,
 19. Desconectar/reconectar: revalidar fluxo aprovado, sem apagar tokens/configurações e sem derrubar FTP. **[ ] Funcionou / [ ] Não funcionou**
 20. Preservação: conferir dois painéis, logo, controles/toque, favoritos/histórico, ZIP e arquivos pessoais intactos. **[ ] Funcionou / [ ] Não funcionou**
 
-Para falha de rede, anotar estágio, Result, errno, pthread quando exibidos, sessões BSD, donos, modo/memória e operação que estava em curso. Identificar claramente o que era simultâneo. Não atribuir falta de memória, bug SSL ou erro de instalação sem evidência. O [relatório](RELATORIO_VALIDACAO.md) registra testes automatizados separadamente.
+Para falha de rede, anotar estágio, Result, errno, pthread quando exibidos, sessões BSD, donos, modo/memória e operação que estava em curso. Identificar claramente o que era simultâneo. Não atribuir falta de memória, bug SSL ou erro de instalação sem evidência. O [relatório](../RELATORIO_VALIDACAO.md) registra testes automatizados separadamente.

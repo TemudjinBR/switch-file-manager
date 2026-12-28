@@ -47,15 +47,15 @@ Resultados, tempos, SHA do commit e hashes finais constam no PR/TXT do Actions. 
 
 Fonte DejaVu de QA, dados fictícios, 1280×720; não são fotografias do console.
 
-![Drive com textos aprovados e cancelamento cooperativo](validacao/ux20/preview-busy.png)
+![Drive com textos aprovados e cancelamento cooperativo](../validacao/ux20/preview-busy.png)
 
-![Outra espera sem cancelamento anunciado](validacao/ux20/preview-other-wait.png)
+![Outra espera sem cancelamento anunciado](../validacao/ux20/preview-other-wait.png)
 
-![Progresso de download com total conhecido](validacao/ux20/preview-progress.png)
+![Progresso de download com total conhecido](../validacao/ux20/preview-progress.png)
 
-![Menu com seis entradas e Sair](validacao/ux20/preview-menu.png)
+![Menu com seis entradas e Sair](../validacao/ux20/preview-menu.png)
 
-![Ajuda preservada na tela inicial](validacao/ux20/preview-main-help.png)
+![Ajuda preservada na tela inicial](../validacao/ux20/preview-main-help.png)
 
 ## Fora desta missão
 

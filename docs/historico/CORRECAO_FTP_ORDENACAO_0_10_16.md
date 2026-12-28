@@ -62,9 +62,9 @@ Identidade compilada: **0.10.16 / v0.10.16-37f6bac0e203**. Principal: 1.328.856 
 | SwitchFileManager.nro | `892d278207f68fc85a46c0e5fdd0ad5535e3f0f150076ad2a1c6c29847836607` |
 | SfmUpdateHelper.nro | `a89a36d18b74c43cb3bca4a5579bdf8f240df3adab2d6f3b5f5e304d73e185e4` |
 
-[Evidências vermelho/verde](validacao/correcao16/vermelho-verde.txt) · [Resumo estruturado](validacao/correcao16/resultados.json). Build local usa imagem `devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282`. Avisos de stb/função não usada/indentação legada e nota miniz de arquivos grandes são anteriores; não se anuncia ZIP64 ou compilação sem avisos.
+[Evidências vermelho/verde](../validacao/correcao16/vermelho-verde.txt) · [Resumo estruturado](../validacao/correcao16/resultados.json). Build local usa imagem `devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282`. Avisos de stb/função não usada/indentação legada e nota miniz de arquivos grandes são anteriores; não se anuncia ZIP64 ou compilação sem avisos.
 
-ZIP local SHA-256: `4e4e959467d61a0e5a37be0b837709998c1ea91377a9625c211214291b9dfda5`. [Log integral do build e das duas rodadas](validacao/correcao16/build-local.txt). A frase “Release idêntica já publicada” no log é saída de teste com API/subprocessos fictícios; não houve publicação real. Conferência de documentação: 41 arquivos; Markdownlint/actionlint sem erros; ícone, código Drive/OAuth e módulos de UI/controlador B originais preservados.
+ZIP local SHA-256: `4e4e959467d61a0e5a37be0b837709998c1ea91377a9625c211214291b9dfda5`. [Log integral do build e das duas rodadas](../validacao/correcao16/build-local.txt). A frase “Release idêntica já publicada” no log é saída de teste com API/subprocessos fictícios; não houve publicação real. Conferência de documentação: 41 arquivos; Markdownlint/actionlint sem erros; ícone, código Drive/OAuth e módulos de UI/controlador B originais preservados.
 
 [Comparação da candidata / acesso ao novo PR](https://github.com/TemudjinBR/switch-file-manager/compare/codex/estabilizacao-final-0-10-15...codex/correcao-ftp-ordenacao-0-10-16). Commit funcional `ec8941d`; documentação/evidências em commit próprio. O PR será atualizado com run/artefatos/hashes do CI do head final, sem alegar CI antes de executá-lo.
 
@@ -74,7 +74,7 @@ O artefato separado **SwitchFileManager-testes-dirigidos** contém `SFM-testes-v
 
 Kit local SHA-256: `663f8ea5a4a53e736e032bb052595c8ce4dffa21e5601ef1d8fe05cbb914d854`. Gerador: `python3 tests/generate_physical_fixtures.py --output PASTA_NOVA`. Não sobrescreve pacote existente, confere ZIP/tamanhos/hashes por releitura e produz o mesmo ZIP em duas pastas distintas. O CI gera/upload esse kit somente em PR, separado de dist/ e da distribuição do aplicativo, sem alterar os gates de Release. O arquivo grande deve ficar no Android; copiar as pastas de destino/ordenação fictícias para uma pasta nova no SD, seguindo LEIA-ME. Não extrair sobre dados pessoais nem substituir pastas existentes. Isso prepara o material, mas a execução no Switch continua física e pendente.
 
-[Prévia do painel ordenado](validacao/correcao16/preview-size-panel.png) e [diálogo de diagnóstico](validacao/correcao16/preview-size.png), renderer/main de produção com fonte DejaVu no host. Não são capturas do console.
+[Prévia do painel ordenado](../validacao/correcao16/preview-size-panel.png) e [diálogo de diagnóstico](../validacao/correcao16/preview-size.png), renderer/main de produção com fonte DejaVu no host. Não são capturas do console.
 
 ## Arquivos alterados
 

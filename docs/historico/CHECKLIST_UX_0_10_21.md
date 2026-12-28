@@ -1,6 +1,6 @@
 # Registro do checklist — 0.10.21 experimental
 
-Os cinco cenários foram informados como FUNCIONOU pelo proprietário no Nintendo Switch Lite. Codex não executou esses testes; não solicitar repetição. [Registro físico, ambiente não informado e rastreabilidade](validacao-console/v0.10.21.md).
+Os cinco cenários foram informados como FUNCIONOU pelo proprietário no Nintendo Switch Lite. Codex não executou esses testes; não solicitar repetição. [Registro físico, ambiente não informado e rastreabilidade](../validacao-console/v0.10.21.md).
 
 | Cenário | Resultado relatado |
 | --- | --- |

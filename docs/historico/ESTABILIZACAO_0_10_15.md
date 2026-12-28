@@ -2,7 +2,7 @@
 
 ## Contrato, base e escopo
 
-Início: 07/11/2026; conclusão e empacotamento: 08/11/2026 (UTC). Fonte obrigatória: [relatório físico integral da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md), também preservado como [contrato JSON](validacao/contrato-98.json): **81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados**. Nenhum desses estados foi convertido em aprovação física por CI.
+Início: 07/11/2026; conclusão e empacotamento: 08/11/2026 (UTC). Fonte obrigatória: [relatório físico integral da 0.10.14](VALIDACAO_FISICA_0_10_14_FINAL.md), também preservado como [contrato JSON](../validacao/contrato-98.json): **81 aprovados, dez falhas, um bloqueado, quatro não executados e dois dispensados**. Nenhum desses estados foi convertido em aprovação física por CI.
 
 Base verificada antes de editar: PR #3 aberto/não mesclado, `codex/menu-global-sobre-0-10-14`, SHA `46a2f1b96665160c5e38d856ef11a516b281beec`, CI 42321040789 aprovado. PR #2 `02d6b065bb20a888452d7f380fb96f84f2abb402`, PR #1 `84e3f769e69380bfae74f7a23a0e3c67f7a9188e`, ambos abertos/não mesclados. main `db81e91ff73852a933f8c93a5d4177c3a98de2f0`. Nenhuma versão 0.10.15 existia nas refs/releases consultadas. Criada **codex/estabilizacao-final-0-10-15** no SHA físico, com novo PR dependente do #3. Não houve merge, alteração da main, Release, limpeza de dados nem acesso ao projeto separado Switch-Manager.
 
@@ -35,14 +35,14 @@ Suíte host: **249 casos em 167,033 s, 246 aprovados e três ignorados somente p
 | Data remota | Consulta não incluía modifiedTime | Payload com datas distintas + parser RFC3339 UTC; foco permanece no mesmo arquivo |
 | Atualizador | Offline iniciava worker | 30 casos, incluindo cache, intervalo, notas, HTTP/limites e regressões de transação |
 
-Os logs de execução no ambiente ficam em `/workspace/work/estabilizacao15/`; os [registros vermelho/verde](validacao/estabilizacao15/regressoes-vermelho-verde.txt) preservam as falhas esperadas e rodadas dirigidas; o resumo versionado fica em [resultados.json](validacao/estabilizacao15/resultados.json). O [Actions desta branch](https://github.com/TemudjinBR/switch-file-manager/actions/workflows/build.yml?query=branch%3Acodex%2Festabilizacao-final-0-10-15) deve validar o head exato. O novo PR é atualizado com run, artefato e hashes após a conclusão; CI não homologa o hardware. Não somar essas execuções repetidas como casos únicos adicionais. Logs completos: [build local e rodada inicial](validacao/estabilizacao15/build-local.txt) e [suíte final 251](validacao/estabilizacao15/suite-final.txt). A frase “Release idêntica já publicada” nesses logs vem de teste com API/subprocessos fictícios do controlador de distribuição; nenhuma publicação real foi executada. Na criação do smoke do histórico, uma expectativa da fixture foi ajustada para considerar que reload registra a pasta atual; o comportamento de produção foi preservado. Todos os testes finais passam.
+Os logs de execução no ambiente ficam em `/workspace/work/estabilizacao15/`; os [registros vermelho/verde](../validacao/estabilizacao15/regressoes-vermelho-verde.txt) preservam as falhas esperadas e rodadas dirigidas; o resumo versionado fica em [resultados.json](../validacao/estabilizacao15/resultados.json). O [Actions desta branch](https://github.com/TemudjinBR/switch-file-manager/actions/workflows/build.yml?query=branch%3Acodex%2Festabilizacao-final-0-10-15) deve validar o head exato. O novo PR é atualizado com run, artefato e hashes após a conclusão; CI não homologa o hardware. Não somar essas execuções repetidas como casos únicos adicionais. Logs completos: [build local e rodada inicial](../validacao/estabilizacao15/build-local.txt) e [suíte final 251](../validacao/estabilizacao15/suite-final.txt). A frase “Release idêntica já publicada” nesses logs vem de teste com API/subprocessos fictícios do controlador de distribuição; nenhuma publicação real foi executada. Na criação do smoke do histórico, uma expectativa da fixture foi ajustada para considerar que reload registra a pasta atual; o comportamento de produção foi preservado. Todos os testes finais passam.
 
 O inventário verifica chamadas, textos, medidas e destinos; fluxos reais são complementados pelo harness do main. Não é teste de hardware.
 
 Prévia real do renderer/main host com DejaVu substituta, identificada como fixture; inspeção visual realizada nas cinco imagens, sem cortes dos textos/opções/botões mostrados:
 
-- [Raiz](validacao/estabilizacao15/preview-menu.png), [Ordenação](validacao/estabilizacao15/preview-sort.png), [Sobre preservado](validacao/estabilizacao15/preview-about.png).
-- [Erro completo, página 1](validacao/estabilizacao15/preview-error.png) e [página final](validacao/estabilizacao15/preview-error-last.png). Não são capturas do console.
+- [Raiz](../validacao/estabilizacao15/preview-menu.png), [Ordenação](../validacao/estabilizacao15/preview-sort.png), [Sobre preservado](../validacao/estabilizacao15/preview-about.png).
+- [Erro completo, página 1](../validacao/estabilizacao15/preview-error.png) e [página final](../validacao/estabilizacao15/preview-error-last.png). Não são capturas do console.
 
 ## Build, distribuição e identidade
 
@@ -77,10 +77,10 @@ Registrar Funcionou/Não funcionou/Não executado por grupo, versão/build/camin
 
 ## Instalação mínima pelo Android
 
-Baixar **SwitchFileManager-validado** do Actions verde do novo PR; extrair o ZIP externo e depois **SwitchFileManager-v0.10.15.zip**. Com app fechado, fazer backup somente dos NROs antigos e copiar os dois executáveis para `switch/Switch File Manager/` na raiz do SD. Não criar nível extra de pasta. **Não apagar** `switch/switch-manager/`, google.json, token.txt, drive-account.json, favoritos, histórico, logs, journals, parciais, backups nem arquivos ocultos. Reabrir o principal pelo caminho oficial e conferir versão/build. [Passo a passo completo](VERSAO_E_INSTALACAO.md#instalação-pelo-android).
+Baixar **SwitchFileManager-validado** do Actions verde do novo PR; extrair o ZIP externo e depois **SwitchFileManager-v0.10.15.zip**. Com app fechado, fazer backup somente dos NROs antigos e copiar os dois executáveis para `switch/Switch File Manager/` na raiz do SD. Não criar nível extra de pasta. **Não apagar** `switch/switch-manager/`, google.json, token.txt, drive-account.json, favoritos, histórico, logs, journals, parciais, backups nem arquivos ocultos. Reabrir o principal pelo caminho oficial e conferir versão/build. [Passo a passo completo](../VERSAO_E_INSTALACAO.md#instalação-pelo-android).
 
 ## Arquivos e limitações
 
 Mudanças concentradas em main.cpp, ui/dialog/navigation/menu_view, cloud/download_manager/gdrive, core/file_time, network/wifi_transfer/socket_runtime/update_http e updates/update_service; contratos include correspondentes. Scripts: inventário real da UI. Testes: frontend/input/renderer, downloads/fsdev, rede/FTP/concorrência, data e updater; documentação, VERSION e notas da 0.10.15. Lista exata no diff do novo PR.
 
-Não foram removidas funções aprovadas. Permanecem limites de [armazenamento, SD, FTP, updater e dados](PROBLEMAS_CONHECIDOS.md): fonte real, NIFM/SSL/libnx/hardware não são emulados; corte elétrico não é teste; preservação de sufixos pode exigir espaço adicional; backups não são limpos; não há retomada de upload nem fila integral de árvores entre execuções. Sem acesso à transação física original, causas exclusivas dos relatos permanecem explicitamente hipóteses.
+Não foram removidas funções aprovadas. Permanecem limites de [armazenamento, SD, FTP, updater e dados](../PROBLEMAS_CONHECIDOS.md): fonte real, NIFM/SSL/libnx/hardware não são emulados; corte elétrico não é teste; preservação de sufixos pode exigir espaço adicional; backups não são limpos; não há retomada de upload nem fila integral de árvores entre execuções. Sem acesso à transação física original, causas exclusivas dos relatos permanecem explicitamente hipóteses.

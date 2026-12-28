@@ -6,7 +6,7 @@ Candidata **0.10.14 experimental**, [PR #3](https://github.com/TemudjinBR/switch
 
 O código da base ligava + a g_quit e − a toggleDrive, enquanto X misturava menu global e contextual. O Sistema tinha Sobre e duas entradas para a mesma tela de atualizações. A arte oficial 256×256 era reduzida a uma miniatura paletizada 48×48, desenhada com ampliação: perda de detalhe comprovada no processo de derivação, sem atribuir outras causas ao hardware.
 
-Agora + abre cinco categorias independentes da seleção; X só opera no alvo e orienta quando ausente; − confirma e solicita cancelamento cooperativo, usando o encerramento normal dos serviços. A recusa preserva a sessão. Durante uma operação síncrona, + aguarda retorno seguro. Não se adiciona navegação concorrente a um motor síncrono. Sistema fica com duas ações reais; SD/Drive tem rota explícita em Arquivos e pastas. [Inventário antes/depois e checklist](MENU_CONTEXTUAL.md).
+Agora + abre cinco categorias independentes da seleção; X só opera no alvo e orienta quando ausente; − confirma e solicita cancelamento cooperativo, usando o encerramento normal dos serviços. A recusa preserva a sessão. Durante uma operação síncrona, + aguarda retorno seguro. Não se adiciona navegação concorrente a um motor síncrono. Sistema fica com duas ações reais; SD/Drive tem rota explícita em Arquivos e pastas. [Inventário antes/depois e checklist](../MENU_CONTEXTUAL.md).
 
 Sobre passa a ser a quinta entrada da raiz. Mostra nome, descrição, autor, versão incorporada, build, **canal de atualizações** e repositório; depois, apoio opcional. O padrão ESTÁVEL de busca de atualizações não torna esta candidata homologada.
 
@@ -54,13 +54,13 @@ A execução Actions do SHA de entrega e o download **SwitchFileManager-validado
 
 Estas imagens usam o desenho real do aplicativo, mas framebuffer em memória e **DejaVu Sans substituindo a fonte Nintendo**. Build `v0.10.14-f88934f06ffe`; Pillow 13.0.0 apenas para conversão do JPEG/PNG no ambiente de QA. O fundo das prévias de menu não contém os painéis reais. Não são capturas do Switch nem homologação física.
 
-![Sobre renderizado no host com o ícone oficial e QR abaixo das informações](validacao/missao3_6/sobre-host.png)
+![Sobre renderizado no host com o ícone oficial e QR abaixo das informações](../validacao/missao3_6/sobre-host.png)
 
-![Menu global com as cinco categorias e rodapé novo, prévia host](validacao/missao3_6/menu-host.png)
+![Menu global com as cinco categorias e rodapé novo, prévia host](../validacao/missao3_6/menu-host.png)
 
-![Sistema com duas entradas reais, prévia host](validacao/missao3_6/system-host.png)
+![Sistema com duas entradas reais, prévia host](../validacao/missao3_6/system-host.png)
 
-![Comparação do JPEG oficial, miniatura anterior e novo RGB nativo](validacao/missao3_6/icone-comparacao.png)
+![Comparação do JPEG oficial, miniatura anterior e novo RGB nativo](../validacao/missao3_6/icone-comparacao.png)
 
 ## Fidelidade da arte e QR
 
@@ -76,7 +76,7 @@ O backend HOST_TEST usa o mesmo código de desenho/blit/texto com fonte DejaVu S
 
 Motores FTP 2121, OAuth/credenciais, downloads, ZIP, arquivos pessoais, dois painéis, projeto separado Switch-Manager, capa e doação do README permanecem preservados. A fila local ainda é volátil; o aviso de saída informa isso. Operações já concluídas não são desfeitas e DNS/SD podem atrasar cancelamento. Instalação do auxiliar não ganha uma interrupção insegura. Sem alegar correção física de FTP/Drive, fila unificada ou retomada de upload.
 
-[Instalação Android inequívoca](VERSAO_E_INSTALACAO.md) · [Controles](CONTROLES.md) · [Testes](TESTES.md).
+[Instalação Android inequívoca](../VERSAO_E_INSTALACAO.md) · [Controles](../CONTROLES.md) · [Testes](../TESTES.md).
 
 ## Arquivos e reprodução
 

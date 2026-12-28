@@ -2,7 +2,7 @@
 
 Fonte: TXT do proprietário “SWITCH_FILE_MANAGER_0.10.15_CORRECAO_FTP_ORDENACAO_CODEX.txt”, adotado expressamente na conversa. Base fisicamente testada: PR #4, `codex/estabilizacao-final-0-10-15`, commit `b80ac256e0bdf62535781fcbba2fb5c90b6f71f3`. Nenhum teste deste documento foi executado pela equipe no hardware.
 
-**16 aprovados, duas falhas e sete não testados**. [Contrato por ID](validacao/contrato-25-0.10.15.json). Host/CI da 0.10.16 não reclassificam esses estados físicos.
+**16 aprovados, duas falhas e sete não testados**. [Contrato por ID](../validacao/contrato-25-0.10.15.json). Host/CI da 0.10.16 não reclassificam esses estados físicos.
 
 | Etapa | Aprovados | Falhas | Não testados |
 | --- | --- | --- | --- |

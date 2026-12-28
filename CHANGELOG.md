@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.0 — 2026-12-28 (experimental)
+## 0.16.0 — 2026-12-28 (estável)
 
 - **Instalar pelo navegador do celular** (− → Instalar jogos): o Switch mostra um endereço (porta 8080) e o celular, no mesmo Wi-Fi, abre esse endereço no navegador e envia um ou vários jogos, sem outro app. Os arquivos vão para `switch/SwitchFileManager/recebidos` e, ao apertar B, o app oferece instalar e apagar os que instalarem. Só NSP, NSZ, XCI e XCZ; recusa nomes com pastas e falta de espaço; envio cortado não deixa arquivo.
 - **Saves: backup e restauração** (− → Instalar jogos, ou pela tela do jogo instalado): backup no cartão em `switch/SwitchFileManager/saves/<Jogo> [ID]/<Usuário>/<data>/` e, nas builds oficiais, também no Google Drive (ZIP na pasta "Saves do Switch" do app). Restaurar pede confirmação e faz antes um backup automático do save atual; grava arquivo por arquivo confirmando cada um no console.
@@ -72,21 +72,21 @@
 - Migração segura mantém verificações, logs e originais; sucesso não abre modal. Bloqueio de integridade protege configuração e informa o motivo.
 - Sessão Drive salva é preparada em thread exclusiva, sem tocar na UI ou abrir painel/login automaticamente; uso local permanece livre. Cancelamento cooperativo e revalidação após intervalo de suspensão.
 - Raiz Drive validada e fixada por painel, sem consultar ancestrais ou ampliar escopo OAuth. Entrada/retorno de pasta só publicam estado após listagem válida; B na raiz não pede rede. Erros preservam pasta/seleção/conta; pasta vazia legítima continua válida.
-- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
+- Testes de regressão com fixtures e servidores locais, dois NROs devkitPro e distribuição experimental. [Implementação e limites](docs/historico/INICIALIZACAO_E_DRIVE_0_10_21.md); [checklist físico mínimo](docs/historico/CHECKLIST_UX_0_10_21.md). Testes antigos 6/19 suspensos; sem merge ou Release.
 
 ## 0.10.20 — experimental (08/11/2026)
 
 - Ajuda somente na tela inicial; guia e ajuda contextual aprovados preservados. Menu + com seis entradas, mantendo Sair.
 - Modal compacto, centralizado e dimensionado pelo conteúdo; listagem Drive com textos aprovados, atividade discreta e cancelamento somente quando atendido.
 - Total conhecido com progresso real; sem Página 1/1 ou mensagem técnica de total desconhecido. Desenho e toque compartilham as áreas dos controles.
-- [5/5 verificações da 0.10.19](docs/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
+- [5/5 verificações da 0.10.19](docs/historico/RESULTADOS_FISICOS_0_10_19.md) registradas, [checklist mínimo](docs/historico/CHECKLIST_UX_0_10_20.md) e TXT em artefato próprio. Testes físicos antigos 6/19 suspensos; sem merge/Release.
 
 ## 0.10.19 — experimental (08/11/2026)
 
 - Descrições maiores e com mais contraste; ajuda em categorias/cartões e capítulos paginados.
 - Sessão Drive restaurada pelo mesmo caminho nos menus central e rápido, sem OAuth automático em falha e sem reabrir sessão já válida.
 - Progresso/carregamento com texto completo e controles contextuais, sem Y iniciar/parar FTP.
-- Preservado o [relato físico 0.10.18](docs/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
+- Preservado o [relato físico 0.10.18](docs/historico/RESULTADOS_FISICOS_0_10_18.md); [checklist curto da candidata](docs/historico/CHECKLIST_UX_0_10_19.md), com testes antigos 6/19 suspensos. Sem merge, Release ou instalação.
 
 ## 0.10.18 — experimental (08/11/2026)
 
@@ -94,7 +94,7 @@
 - Analógico direito/esquerdo e direcional com zona morta/repetição e uma direção por leitura.
 - Migração por fases e sessão completa na interface; Limpar favoritos transacional sem excluir arquivos reais.
 - Transferências separadas e estados de consulta nova/cache/offline/falha explícitos, sem instalação ou canal automático.
-- [Relato 0.10.17](docs/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
+- [Relato 0.10.17](docs/historico/RESULTADOS_FISICOS_0_10_17.md) preservado. **6/19 PENDENTES/SUSPENSOS**; somente [checklist UX](docs/historico/CHECKLIST_UX_0_10_18.md) nesta missão. Sem homologação física, merge ou Release.
 
 ## 0.10.17 — experimental (08/11/2026)
 
@@ -102,14 +102,14 @@
 - Par principal/auxiliar atualizado com journal v2, backups e recuperação após saída do app; FTP protege executáveis em uso e áreas privadas.
 - Sessões de log com versão/build/caminho, UTC/offset, duração monotônica, recuperação, mensagens completas e retenção configurável sem excluir evidências.
 - Drive classifica checkpoint ausente/órfão/corrompido/E/S; evita duplicação ENOENT e varreduras imediatas redundantes.
-- [Detalhes, limitações e checklist curto](docs/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
+- [Detalhes, limitações e checklist curto](docs/historico/ORGANIZACAO_E_LOGS_0_10_17.md). Ainda experimental, sem validação física, merge ou Release.
 
 ## 0.10.16 — experimental, correção dirigida de FTP e tamanho
 
 - Preserva o contrato físico da 0.10.15: 16 aprovados, duas falhas, sete não testados; PR #4 intacto.
 - STOR só confirma 226 após reabrir, conferir tamanho/SHA-256 do destino e verificar o backup da substituição. Falhas preservam arquivos e registram caminhos/etapas/errno/Result/rename/resposta; comandos de alteração posteriores são rastreados.
 - Tamanho local consultado por fstat, zero e desconhecido separados, ordenação numérica/inversão/desempate/foco e diagnóstico de metadados. Pastas continuam por nome, sem varredura recursiva.
-- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
+- Algoritmo SHA-256 incremental existente compartilhado sem alteração. FTP real com 44.678.682 bytes e falhas simuladas; principais regressões preservadas. [Relatório e limites físicos](docs/historico/CORRECAO_FTP_ORDENACAO_0_10_16.md). Sem merge ou Release.
 
 ## 0.10.15 — experimental, estabilização final (07/11/2026)
 
@@ -118,7 +118,7 @@
 - B retorna um nível do menu; diálogos medem largura real, paginam UTF-8/opções e mantêm botões alcançáveis. Ordenação conserva foco por chave, seleção avançada também em Organização; Drive passa a fornecer modifiedTime para ordenar por data.
 - FTP preserva parcial/backup, verifica flush/fsync/close antes de 226 e bloqueia STOR relativo após CWD recusado. UI separa pasta remota do cliente dos painéis e mantém último resultado técnico.
 - Atualizador distingue rede, cache, intervalo, consulta/erro e limite HTTP; tentativa sem resposta não consome intervalo de consulta. Notas integrais paginadas, mensagem explícita quando ausentes.
-- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
+- Testes de integração do main.cpp real, menus, rede concorrente e falhas de armazenamento; principal e auxiliar devkitPro/libnx. [Resultados e limitações](docs/historico/ESTABILIZACAO_0_10_15.md). Reteste físico pendente; sem Release ou merge.
 
 ## 0.10.14 — experimental, Missão 3.6 (07/11/2026)
 

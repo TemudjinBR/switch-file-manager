@@ -2,9 +2,9 @@
 
 ## Referência corrente — 0.10.19 experimental
 
-Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
+Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilidade-drive-progresso-0-10-19`. [Correções de legibilidade, Drive e progresso](historico/CORRECOES_UX_0_10_19.md) · [Relato físico 0.10.18](historico/RESULTADOS_FISICOS_0_10_18.md) · [Checklist focado](historico/CHECKLIST_UX_0_10_19.md). Preservar aprovações e ressalvas; origens legadas continuam sem teste físico. **Testes físicos antigos 6/tamanho e 19/FTP-persistência PENDENTES/SUSPENSOS**, sem convocação. As seções anteriores abaixo são históricas. Sem merge, Release, instalação ou exclusão de versões antigas.
 
-> A raiz canônica desde 0.10.17 é `sdmc:/switch/SwitchFileManager/`; origens legadas e backups são preservados. [Política atual](ORGANIZACAO_E_LOGS_0_10_17.md). Caminhos antigos de relatórios não são destinos de instalação.
+> A raiz canônica desde 0.10.17 é `sdmc:/switch/SwitchFileManager/`; origens legadas e backups são preservados. [Política atual](historico/ORGANIZACAO_E_LOGS_0_10_17.md). Caminhos antigos de relatórios não são destinos de instalação.
 
 ## Estado e uso
 
@@ -33,7 +33,7 @@ Checagem ao abrir tem intervalo mínimo de 24 h; manual, 15 min. O intervalo é 
 
 NIFM é consultado antes de iniciar o worker; IP local/cache não significa consulta GitHub bem-sucedida. A UI distingue rede indisponível, rede não confirmada, consulta não iniciada por intervalo, worker em andamento, resposta anterior em cache, erro HTTP/rede e ausência de Release compatível. Mesmo IP e estado Connected não comprovam acesso à internet. Falha da própria consulta NIFM mostra código técnico. Canal/preferências são mantidos.
 
-Resultado anterior permanece identificado como cache quando a rede falha. Notas reais são exibidas integralmente no sistema universal de páginas. Corpo vazio/branco mostra **“Nenhuma nota disponível para esta versão/consulta”**. Não se baixa, instala ou recupera automaticamente ao consultar/notar erro. [Testes e limites](ESTABILIZACAO_0_10_15.md).
+Resultado anterior permanece identificado como cache quando a rede falha. Notas reais são exibidas integralmente no sistema universal de páginas. Corpo vazio/branco mostra **“Nenhuma nota disponível para esta versão/consulta”**. Não se baixa, instala ou recupera automaticamente ao consultar/notar erro. [Testes e limites](historico/ESTABILIZACAO_0_10_15.md).
 
 ## Confiança e integridade
 
@@ -80,4 +80,4 @@ O auxiliar revalida journal, arquivos e hashes anteriores; publica e verifica o 
 
 Jobs/backups não são expurgados automaticamente. Só a transação mais recente registrada é oferecida pela UI; áreas antigas permanecem para diagnóstico. Um pedido persistente de rollback não deve ser confundido com uma nova instalação: baixar novamente cria outra tarefa. Não editar os mesmos arquivos internos por FTP enquanto o atualizador trabalha. Configurações, logs, favoritos/histórico e OAuth legados não são removidos.
 
-Preferências ficam em `sdmc:/switch/SwitchFileManager/config/update-settings.json`, usando gravação/releitura com backups do armazenamento existente, separadas dos dados Drive. Configuração inválida é preservada e bloqueia checagem automática. Consulte [testes](TESTES.md), [promoção](PROMOCAO_E_RELEASES.md) e [checklist físico](VALIDACAO_SWITCH_LITE_3_3.md).
+Preferências ficam em `sdmc:/switch/SwitchFileManager/config/update-settings.json`, usando gravação/releitura com backups do armazenamento existente, separadas dos dados Drive. Configuração inválida é preservada e bloqueia checagem automática. Consulte [testes](TESTES.md), [promoção](PROMOCAO_E_RELEASES.md) e [checklist físico](historico/VALIDACAO_SWITCH_LITE_3_3.md).
