@@ -4513,57 +4513,8 @@ static const char* contextualLabel(sfm::ui::actions::Command action) {
     }
     return "Desconhecido";
 }
-static void filesAndFoldersMenu() {
-    nav::MenuScope level(g_menuStack, "Painel atual");
-    while (!g_quit && !g_session.menuPending) {
-        const int choice =
-            modal("Painel atual", "Nova pasta, ordenar, espaço e atualizar ficam no menu X.",
-                  {"Alternar microSD / Google Drive neste painel",
-                   "Espaço total e livre do microSD", "Caminho do painel ativo"},
-                  level.selection());
-        if (choice < 0)
-            return;
-        level.selection(choice);
-        if (choice == 0)
-            toggleDrive();
-        else if (choice == 1) {
-            refreshSpace();
-            message("Espaço do microSD",
-                    "Total: " + fmtSize(g_total) + "\nLivre: " + fmtSize(g_free) +
-                        "\nOcupado: " + fmtSize(g_total >= g_free ? g_total - g_free : 0));
-        } else if (choice == 2)
-            message("Pasta atual", panes[active].path);
-    }
-}
 // Painel de acesso comum. Ainda preserva filas locais e operações remotas distintas;
 // não anuncia indevidamente uma fila unificada que o motor ainda não possui.
-static void transfersMenu() {
-    nav::MenuScope level(g_menuStack, "Transferências");
-    while (!g_quit && !g_session.menuPending) {
-        std::vector<gd::downloads::Job> jobs;
-        unsigned invalid = 0;
-        bool known = !gd::preparation::running() && sfm::paths::storageReady && gd::pendingDownloads(jobs, invalid);
-        std::string status =
-            "Fila local: " + std::to_string(g_transferQueue.size()) + " tarefa(s)" +
-            "\nFTP: " + (wifi::running() ? std::string("ativo") : std::string("desligado")) + "\nDrive: " +
-            (known ? std::to_string(jobs.size()) + " download(s) pendente(s)" : "estado não disponível");
-        const int choice = modal("Transferências", status,
-                                 {"Google Drive e conta", "Downloads do Google Drive",
-                                  "Servidor FTP (Wi-Fi)", "Fila local de cópias e movimentos"},
-                                 level.selection());
-        if (choice < 0)
-            return;
-        level.selection(choice);
-        if (choice == 0)
-            cloudMenu();
-        else if (choice == 1)
-            downloadsMenu();
-        else if (choice == 2)
-            wifiMenu();
-        else if (choice == 3)
-            transferQueueMenu();
-    }
-}
 static void helpMenu() {
     std::string lastGuide; // por visita: ao reabrir a Ajuda, desenha de novo
     nav::MenuScope level(g_menuStack, "Ajuda e atalhos");
@@ -4710,28 +4661,6 @@ static void freeSpaceMenu() {
     }
 }
 
-static void organizationMenu() {
-    nav::MenuScope level(g_menuStack, "Organização");
-    while (!g_quit && !g_session.menuPending) {
-        const int choice =
-            modal("Organização", "",
-                  {"Ordenar e buscar", "Favoritos e histórico", "Opções de seleção", "Atualizar painéis", "Liberar espaço"},
-                  level.selection());
-        if (choice < 0)
-            return;
-        level.selection(choice);
-        if (choice == 0)
-            sortMenu();
-        else if (choice == 1)
-            favMenu();
-        else if (choice == 3)
-            reloadBoth();
-        else if (choice == 2)
-            selectionMenu();
-        else if (choice == 4)
-            freeSpaceMenu();
-    }
-}
 static void aboutScreen() {
     bool drawn = false;
     for (;;) {
@@ -5462,7 +5391,14 @@ static void globalMenu() {
     nav::MenuScope level(g_menuStack, "Menu principal");
     const std::vector<std::string> sections(nav::sections.begin(), nav::sections.end());
     while (!g_quit) {
-        int choice = modal("Menu — v" SFM_VERSION, "", sections, level.selection());
+        // Uma linha de situação no topo: o que está acontecendo em segundo plano.
+        std::vector<gd::downloads::Job> jobs;
+        unsigned invalid = 0;
+        const bool known = !gd::preparation::running() && sfm::paths::storageReady && gd::pendingDownloads(jobs, invalid);
+        std::string status = "Fila: " + std::to_string(g_transferQueue.size()) +
+                             "  ·  Drive: " + (known ? std::to_string(jobs.size()) + " download(s)" : std::string("—")) +
+                             "  ·  FTP: " + (wifi::running() ? std::string("ligado") : std::string("desligado"));
+        int choice = modal("Menu — v" SFM_VERSION, status, sections, level.selection());
         if (g_session.menuPending && g_session.homeTarget) return;
         if (g_session.menuPending) {
             g_session.menuPending = false;
@@ -5474,16 +5410,18 @@ static void globalMenu() {
         level.selection(choice);
         sfm_diag::write("MENU", sections[choice]);
         if (choice == 0)
-            filesAndFoldersMenu();
+            transferQueueMenu();
         else if (choice == 1)
-            transfersMenu();
+            downloadsMenu();
         else if (choice == 2)
-            organizationMenu();
+            favMenu();
         else if (choice == 3)
-            settingsMenu();
+            selectionMenu();
         else if (choice == 4)
-            aboutScreen();
+            settingsMenu();
         else if (choice == 5)
+            aboutScreen();
+        else if (choice == 6)
             requestExit();
         if (g_session.menuPending && g_session.homeTarget) return;
         if (g_session.menuPending) {

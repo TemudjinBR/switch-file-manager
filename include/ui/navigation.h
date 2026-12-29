@@ -60,9 +60,12 @@ inline Action touch(int x, int y) {
     }
   return Action::None;
 }
-inline constexpr std::array<const char *, 6> sections = {
-    "Painel atual", "Transferências",    "Organização", "Configurações", "Sobre",
-    "Sair do aplicativo"};
+// Menu +: só o que não tem outro lugar. Drive, FTP, liberar espaço e
+// configurações também estão no Início; ordenar, buscar, nova pasta e
+// atualizar ficam no X; R3 alterna microSD / Drive.
+inline constexpr std::array<const char *, 7> sections = {
+    "Fila de cópias e movimentos", "Downloads do Google Drive", "Favoritos e histórico",
+    "Opções de seleção", "Configurações", "Sobre", "Sair do aplicativo"};
 // Estado explícito dos níveis; escopos acompanham a pilha de chamadas da UI.
 struct MenuLevel {
     std::string name;

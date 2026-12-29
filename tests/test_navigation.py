@@ -70,7 +70,8 @@ class NavigationTests(unittest.TestCase):
         self.assertLess(code.index('wifi::stop();', code.index('g_updates.stop();')),
                         code.index('gd::netExit();', code.index('g_updates.stop();')))
         self.assertNotIn('B_CLOUD', code)
-        self.assertRegex(code, r'if\s*\(choice\s*==\s*0\)\s*\n\s*toggleDrive\(\);')
+        self.assertRegex(code, r'if\s*\(choice\s*==\s*0\)\s*\n\s*transferQueueMenu\(\);')
+        self.assertIn('toggleDrive();', code)  # R3 e a conta do Drive continuam alternando
         system = code[code.index('static void systemMenu()'):code.index('static void globalMenu() {')]
         self.assertNotIn('Sobre', system)
         self.assertNotIn('Configurações do atualizador', system)

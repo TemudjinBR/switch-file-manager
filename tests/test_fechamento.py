@@ -77,7 +77,7 @@ class FechamentoTests(unittest.TestCase):
         help_h = (ROOT / 'include/ui/help.h').read_text()
         self.assertIn('Só pasta do app + arquivos liberados', help_h)
         # − abre a tela Início (Conexões segue existindo), sem Sair; sair continua no +.
-        quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
+        quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void freeSpaceMenu')]
         self.assertIn('modal("Durante a operação"', quick)
         self.assertNotIn('Sair do aplicativo', quick)
         self.assertIn('"Sair do aplicativo"', nav)
@@ -87,7 +87,8 @@ class FechamentoTests(unittest.TestCase):
         self.assertIn('x < 640 ? "L" : "R"', main)
         # Rótulos ZL+Y e item do menu +.
         self.assertIn('modal("Opções de seleção"', main)
-        self.assertIn('"Painel atual"', nav)
+        self.assertIn('"Fila de cópias e movimentos"', nav)
+        self.assertNotIn('"Painel atual"', nav)
         self.assertNotIn('"Arquivos e pastas"', main)
 
 

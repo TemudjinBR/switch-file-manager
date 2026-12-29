@@ -11,7 +11,7 @@ static const char *topics[] = {"Comece aqui",        "Seleção e busca", "Opera
 static const char *keys[] = {
     "A abrir  •  [L]/[R] painel",  "Y marcar  •  ZL+Y opções de seleção",       "X ações  •  B cancelar",
     "A abrir ZIP/RAR  •  X ações", "− Início › Computador (FTP)",    "X pausar download  •  B cancelar",
-    "+ Menu › Transferências › Fila local",  "+ Menu  •  − Início  •  X Ações", "+ Menu › Configurações › Sistema"};
+    "+ Menu › Fila de cópias e movimentos",  "+ Menu  •  − Início  •  X Ações", "+ Menu › Configurações › Sistema"};
 void Guide::build() {
     pages = {{}};
     page = 0;

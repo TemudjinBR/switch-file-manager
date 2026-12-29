@@ -634,7 +634,7 @@ int main(int argc, char **argv) {
         quickMenu();
         assert(!g_quit && !g_cancel && socketInitCalls == 0);
     } else if (mode == "ux-main-exit") {
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 6; ++i) // "Sair do aplicativo" é o 7º item do menu +
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
         for (int i = 0; i < 5; ++i)
@@ -755,7 +755,7 @@ int main(int argc, char **argv) {
             globalMenu();
         } else if (mode == "preview-sort") {
             nav::MenuScope root(g_menuStack, "Menu principal");
-            nav::MenuScope org(g_menuStack, "Organização");
+            nav::MenuScope org(g_menuStack, "Ordenar e buscar");
             host_input::frames = {0, HidNpadButton_B, 0};
             sortMenu();
         } else {
@@ -776,9 +776,9 @@ int main(int argc, char **argv) {
     } else if (mode == "hierarchy") {
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A); // Organização
-        host_input::tap(HidNpadButton_A); // Ordenar e buscar
-        host_input::tap(HidNpadButton_B); // volta Organização
+        host_input::tap(HidNpadButton_A); // Favoritos e histórico
+        host_input::tap(HidNpadButton_B); // volta raiz
+        host_input::tap(HidNpadButton_A); // Favoritos e histórico de novo
         host_input::tap(HidNpadButton_B); // volta raiz
         host_input::tap(HidNpadButton_B); // fecha raiz
         globalMenu();
