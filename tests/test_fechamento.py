@@ -78,7 +78,7 @@ class FechamentoTests(unittest.TestCase):
         self.assertIn('Só pasta do app + arquivos liberados', help_h)
         # − abre a tela Início (Conexões segue existindo), sem Sair; sair continua no +.
         quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
-        self.assertIn('modal("Conexões"', quick)
+        self.assertIn('modal("Durante a operação"', quick)
         self.assertNotIn('Sair do aplicativo', quick)
         self.assertIn('"Sair do aplicativo"', nav)
         # Rodapé sem L/R; [L]/[R] no cabeçalho dos painéis.

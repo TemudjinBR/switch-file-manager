@@ -283,6 +283,7 @@ Col iconColor(Icon icon) {
     case Icon::Clean: return Col{255, 170, 40, 255};
     case Icon::Wifi: return Col{0, 200, 210, 255};
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
+    case Icon::Cat: return Col{246, 176, 92, 255};
     default: return Col{125, 137, 163, 255};
     }
 }
@@ -344,6 +345,19 @@ void drawIcon(Icon icon, int x, int y, int size) {
         fillCircle(x + S(22), y + S(15), S(2), white);
         fillCircle(x + S(25), y + S(19), S(2), white);
         return;
+    case Icon::Cat: { // gatinho com a canequinha estendida
+        const Col dark{40, 30, 30, 255}, pink{240, 128, 150, 255};
+        fillTriangle(x + S(4), y + S(13), x + S(6), y + S(2), x + S(12), y + S(8), c);
+        fillTriangle(x + S(20), y + S(8), x + S(26), y + S(2), x + S(28), y + S(13), c);
+        fillCircle(x + S(16), y + S(15), S(11), c);
+        fillCircle(x + S(12), y + S(14), std::max(1, S(1.6f)), dark);
+        fillCircle(x + S(20), y + S(14), std::max(1, S(1.6f)), dark);
+        fillCircle(x + S(16), y + S(18), std::max(1, S(1.3f)), pink);
+        // canequinha
+        fillRound(x + S(10), y + S(24), S(12), S(8), S(2), white);
+        fillRect(x + S(10), y + S(24), S(12), std::max(1, S(1.5f)), mix(white, dark, 30));
+        return;
+    }
     case Icon::Help: {
         fillCircle(x + S(16), y + S(16), S(15), c);
         const Fnt &f = size >= 48 ? fL : size >= 28 ? fM : fS;

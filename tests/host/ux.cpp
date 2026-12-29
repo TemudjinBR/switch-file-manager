@@ -43,18 +43,40 @@ int main(int argc, char **argv) {
     if (mode == "directions") {
         DirectionRepeat repeat;
         assert(!repeat.poll(9000, 9000, 9000, 9000, 0, 0, 0).y);
-        assert(repeat.poll(0, 0, 0, 20000, 0, 0, 1).y == -1);
-        assert(!repeat.poll(0, 0, 0, 20000, 0, 0, 299).y);
-        assert(repeat.poll(0, 0, 0, 20000, 0, 0, 301).y == -1);
-        assert(!repeat.poll(0, 0, 0, 20000, 0, 0, 350).y);
-        assert(repeat.poll(0, 0, 0, 20000, 0, 0, 376).y == -1);
-        repeat.poll(0, 0, 0, 0, 0, 0, 377);
-        auto both = repeat.poll(0, 30000, 0, 30000, 0, 0, 378);
+        // Toque normal a 60 quadros/s: um passo só, mesmo segurando 250 ms.
+        uint64_t t = 1;
+        int steps = 0;
+        for (int f = 0; f < 15; ++f, t += 16) steps += repeat.poll(0, 0, 0, 0, 0, 1, t).y != 0;
+        assert(steps == 1);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        // Segurando: repete depois de 300 ms, a cada ~75 ms.
+        steps = 0;
+        for (int f = 0; f < 60; ++f, t += 16) steps += repeat.poll(0, 0, 0, 20000, 0, 0, t).y == -1;
+        assert(steps >= 8 && steps <= 10);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        // Relógio adiantado (emulador): 200 ms por quadro não dispara o cursor.
+        steps = 0;
+        for (int f = 0; f < 10; ++f, t += 200) steps += repeat.poll(0, 0, 0, 0, 1, 0, t).x != 0;
+        assert(steps == 1);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        // Laço sem vsync (1 ms por quadro): também um passo por toque de 100 ms.
+        steps = 0;
+        for (int f = 0; f < 100; ++f, t += 1) steps += repeat.poll(0, 0, 0, 0, 0, -1, t).y != 0;
+        assert(steps == 1);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        // Dois toques seguidos (soltura de um quadro): dois passos.
+        steps = 0;
+        for (int f = 0; f < 6; ++f, t += 16) steps += repeat.poll(0, 0, 0, 0, 0, 1, t).y != 0;
+        repeat.poll(0, 0, 0, 0, 0, 0, t); t += 16;
+        for (int f = 0; f < 6; ++f, t += 16) steps += repeat.poll(0, 0, 0, 0, 0, 1, t).y != 0;
+        assert(steps == 2);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        auto both = repeat.poll(0, 30000, 0, 30000, 0, 0, t++);
         assert(both.y == -1 && !both.x);
-        auto dpad = repeat.poll(0, 30000, 0, 30000, 0, 1, 379);
+        auto dpad = repeat.poll(0, 30000, 0, 30000, 0, 1, t++);
         assert(dpad.y == 1 && !dpad.x);
-        repeat.poll(0, 0, 0, 0, 0, 0, 380);
-        auto horizontal = repeat.poll(0, 0, -30000, 0, 0, 0, 381);
+        for (int f = 0; f < 10; ++f, t += 16) repeat.poll(0, 0, 0, 0, 0, 0, t);
+        auto horizontal = repeat.poll(0, 0, -30000, 0, 0, 0, t++);
         assert(horizontal.x == -1 && !horizontal.y);
         return 0;
     }

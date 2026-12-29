@@ -11,7 +11,7 @@
   [README](../README.md#estado-dos-testes).
 - HD/pendrive em NTFS e EXT: só leitura; arquivos comprimidos ou
   criptografados pelo Windows não são lidos.
-- Envio pelo navegador do celular e FTP sem senha: use só em rede de casa.
+- FTP sem senha; o envio pelo celular aceita só quem tem o endereço com o código (0.17.0). Use só em rede de casa.
 - Mover jogo entre cartão e console usa cópia própria do app (o atalho do
   sistema só existe até o firmware 9.2.0) e confere cada parte; ainda sem
   teste no aparelho.

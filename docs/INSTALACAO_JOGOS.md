@@ -115,7 +115,7 @@ XCI e XCZ sem o ID no nome aparecem como "sem identificação".
 ## Pelo navegador do celular (sem outro app)
 
 **− → Instalar jogos → Pelo navegador do celular** mostra um endereço como
-`http://192.168.0.10:8080`. No celular, no mesmo Wi-Fi, abra esse endereço no
+`http://192.168.0.10:8080/abcd1234/` (na 0.17.0 o endereço termina com um código e aparece também como QR Code). No celular, no mesmo Wi-Fi, abra esse endereço no
 navegador, toque em **Escolher jogos**, depois em **Enviar**, e mantenha a tela
 ligada até terminar. Cada jogo vai para `switch/SwitchFileManager/recebidos`
 (nome repetido ganha " (2)"). Aperte **B** no Switch para parar de receber; o
@@ -123,12 +123,12 @@ app oferece instalar e apagar os recebidos que instalarem.
 
 - Só aceita NSP, NSZ, XCI e XCZ, sem pastas no nome; recusa quando falta espaço.
 - Envio cortado é descartado (fica só como `.sfm-part` até terminar).
-- Sem senha: use só em rede de casa.
+- Sem senha, mas na 0.17.0 só aceita quem usa o endereço com o código. Use só em rede de casa.
 
 ## Conferir antes de instalar
 
 Ao abrir um jogo do microSD ou do HD: **Conferir e instalar** ou **Só conferir
-o arquivo**. Para conferir sempre: **+ → Sistema → Conferir jogos antes de
+o arquivo**. Para conferir sempre: **+ → Configurações → Sistema → Conferir jogos antes de
 instalar**. O app calcula o SHA-256 de cada NCA e compara com o ID que está no
 nome dele (é assim que a Nintendo nomeia os conteúdos), então não precisa de
 chaves. Arquivo cortado (download incompleto) ou corrompido é apontado e não é

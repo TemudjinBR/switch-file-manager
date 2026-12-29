@@ -218,7 +218,7 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         status.current.clear();
         status.done = status.total = 0;
         if (!keepWaiting(status)) break;
-        if (!waitReadable(server, 200)) continue;
+        if (!waitReadable(server, 16)) continue; // ~60 leituras por segundo: o B e o toque não se perdem
         const int client = accept(server, nullptr, nullptr);
         if (client < 0) continue;
         // Cabeçalho da requisição (até 16 KiB).

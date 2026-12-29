@@ -108,7 +108,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Seguir mesmo assim",
          "Continua a operação com o arquivo maior que 4 GiB. Seguro em exFAT; em FAT32 pode falhar ou corromper."},
         {"[ ] Não mostrar este aviso novamente",
-         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Reative em Sistema."},
+         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Para ver o aviso de novo: + Menu › Configurações › Sistema."},
         {"[x] Não mostrar este aviso novamente",
          "Desmarca: o aviso de arquivo maior que 4 GiB volta a aparecer nas próximas vezes."},
         {"Aviso de arquivo maior que 4 GiB: ativado",
@@ -121,8 +121,7 @@ inline std::string description(const std::string &title, const std::string &opti
          "Alterne microSD/Drive neste painel (atalho R3) e veja espaço e caminho. Copiar, mover e organizar ficam no menu X."},
         {"Transferências",
          "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
-        {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
-        {"Sistema", "Consulte atualizações, versão, sessão e diagnósticos do aplicativo."},
+        {"Organização", "Ordene, pesquise, use favoritos, atualize as listas e libere espaço."},
         {"Configurações", "Tema, idioma, tela de abertura, tour e as opções do sistema."},
         {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
         {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
@@ -154,8 +153,10 @@ inline std::string description(const std::string &title, const std::string &opti
          "Consulte a sessão e a organização dos dados. Erros técnicos ficam disponíveis nos detalhes."},
         {"Baixar", "Baixa os arquivos da versão escolhida e confere integridade. O aplicativo instalado "
                    "ainda não é substituído."},
-        {"Instalar", "Pede confirmação para encerrar o aplicativo e atualizar principal e auxiliar com "
-                     "backup verificável."},
+        {"Instalar download verificado", "Pede confirmação para encerrar o aplicativo e atualizar principal e "
+                     "auxiliar com backup verificável."},
+        {"Instalar jogo", "Instala o jogo no Switch. Ele pergunta antes de começar."},
+        {"Instalar agora", "Instala agora. O aplicativo pergunta antes de começar."},
         {"Recuperar",
          "Pede confirmação para restaurar o par de executáveis anterior usando uma transação verificada."},
         {"Cancelar tarefa",
@@ -243,10 +244,11 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Versão e diagnósticos", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
         {"Atualizações",
          "Verifique versões disponíveis e configure consultas. Instalação sempre depende de confirmação."},
-        {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora, antes de guardar."},
+        {"Atualizações e DLCs", "Procura atualizações e DLCs dos seus jogos nesta pasta do cartão."},
+        {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora; A salva e confirma."},
         {"Idioma: ", "Português, inglês ou espanhol. Automático segue o idioma do console."},
-        {"Começar pela tela Início", "Abre o aplicativo nos botões grandes da tela Início em vez dos dois painéis."},
-        {"Ver de novo o tour", "Mostra outra vez as quatro telas de boas-vindas."},
+        {"Começar pela tela Início", "Abre o aplicativo na tela Início, com os botões grandes, em vez de Meus arquivos."},
+        {"Ver de novo o tour", "Mostra outra vez os quatro cartões de boas-vindas."},
         {"Sistema, atualizações e diagnósticos", "Atualizações, versão, migração, logs e avisos de instalação."},
     };
     const Pair *best = nullptr;
@@ -270,13 +272,16 @@ inline std::string description(const std::string &title, const std::string &opti
 }
 inline std::vector<std::pair<std::string, std::string>> chapters() {
     return {
-        {"Primeiros passos: dois painéis",
-         "Cada painel mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
+        {"Primeiros passos: Início e Meus arquivos",
+         "Aperte − a qualquer momento para ir à tela Início, com os botões grandes: Meus arquivos, Adicionar "
+         "arquivos, Instalar jogos, Jogos instalados, Google Drive, Computador (FTP), Liberar espaço e "
+         "Configurações.\nPara trazer arquivos, toque em Adicionar: do celular (aponte a câmera para o código "
+         "da tela, no mesmo Wi-Fi), do Google Drive, por link ou pelo computador.\n"
+         "Meus arquivos é uma tela com duas listas lado a lado. Cada lista mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
          "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
          "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
          "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
-         "escolhido ou dos itens marcados. − abre Conexões (Drive e FTP). Nenhuma dessas telas apaga arquivos "
-         "sozinha."},
+         "escolhido ou dos itens marcados. − abre a tela Início. Nenhuma dessas telas apaga arquivos sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
          "Opções de seleção; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
@@ -292,20 +297,20 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
         {"ZIP e RAR: compactar e extrair",
          "Para compactar, selecione arquivos locais e escolha X > Compactar em ZIP. Os originais são "
          "preservados. ZIP não opera diretamente em arquivos do Drive.\nPara extrair, abra um ZIP com A ou "
-         "use Extrair ZIP no menu. Escolha a pasta local de destino. Confira os avisos de nomes "
+         "use Extrair ZIP no menu X. Escolha a pasta local de destino. Confira os avisos de nomes "
          "existentes. O progresso mostra bytes, porcentagem e tempo restante.\nRAR abre com A e aceita "
          "senha (ASCII) quando o arquivo pede. ZIP com senha é detectado e os itens protegidos são "
          "ignorados com aviso; 7z não é suportado.\nUm homebrew (.nro) aberto com A pode ser aberto na "
          "hora ou instalado para aparecer no Sphaira."},
         {"FTP pelo Wi-Fi",
-         "Abra Transferências > Servidor FTP ou use Conexões (−). Após autorizar, copie o endereço "
+         "Aperte − e toque em Computador (FTP). Após autorizar, copie o endereço "
          "exibido para o cliente FTP do Android ou computador. Porta: 2121.\nO cliente FTP escolhe a pasta "
          "remota; ela não acompanha o painel do aplicativo. Confira origem, destino e arquivos no "
          "cliente.\nUse uma rede confiável: o servidor não tem senha. Configurações privadas e os NROs "
          "ativos são protegidos. Para instalar um pacote pelo leitor de SD, feche o app e desligue o console "
          "antes de retirar o cartão. Parar FTP pode interromper clientes."},
         {"Google Drive e downloads",
-         "Em Transferências > Google Drive e conta, conecte ou reconecte sua conta. Manter conectado "
+         "Aperte − e toque em Google Drive para conectar ou reconectar sua conta. Para trazer arquivos do Drive, use Adicionar › Do meu Google Drive. Manter conectado "
          "controla a reconexão ao abrir. Desconectar preserva a autorização; trocar de conta pede "
          "confirmação.\nSD para Drive é upload; Drive para SD é download. Use Copiar com uma pasta de cada "
          "origem nos dois painéis. Documentos nativos do Google não são baixados por este fluxo.\nDownloads "
@@ -320,17 +325,17 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar painel ([L]/[R] no cabeçalho).\n+: menu principal. −: Conexões (Drive e FTP; sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar painel ([L]/[R] no cabeçalho).\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
          "confirmação."},
         {"Atualizações, logs e migração",
-         "Sistema > Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
+         "+ Menu › Configurações › Sistema › Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
          "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
          "resultado anterior guardado não significa que uma nova consulta deu certo. Offline ou falha são "
-         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\nSistema > "
-         "Versão e diagnósticos > Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
+         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\n+ Menu › "
+         "Configurações › Sistema › Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
          "originais e backups. As fases sem total conhecido usam indicador indeterminado, sem porcentagem "
          "inventada."}};
 }

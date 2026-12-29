@@ -5,12 +5,12 @@
 #include <algorithm>
 namespace sfm::ui {
 static const char *topics[] = {"Comece aqui",        "Seleção e busca", "Operações seguras",
-                               "ZIP e RAR",       "Rede local",      "Nuvem experimental",
-                               "Tarefas do microSD", "Seus controles",  "Sistema"};
+                               "ZIP e RAR",       "Computador (FTP)", "Google Drive",
+                               "Tarefas do microSD", "Seus controles",  "Atualizações"};
 static const char *keys[] = {
     "A abrir  •  [L]/[R] painel",  "Y marcar  •  ZL+Y opções de seleção",       "X ações  •  B cancelar",
-    "A abrir ZIP/RAR  •  X ações", "− conexões  •  porta 2121",    "X pausar download  •  B cancelar",
-    "+ Transferências  •  Fila local",  "+ menu  •  − conexões  •  X ações", "+ Menu > Sistema"};
+    "A abrir ZIP/RAR  •  X ações", "− Início › Computador (FTP)",    "X pausar download  •  B cancelar",
+    "+ Menu › Transferências › Fila local",  "+ Menu  •  − Início  •  X Ações", "+ Menu › Configurações › Sistema"};
 void Guide::build() {
     pages = {{}};
     page = 0;

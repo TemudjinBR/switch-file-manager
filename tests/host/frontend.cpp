@@ -190,6 +190,12 @@ int main(int argc, char **argv) {
         }
         frames({0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B});
         themePicker(); shot("09-tema-previa");
+        // Escolher Rubi (7º tema) e salvar com A: aparece a confirmação.
+        frames({0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0,
+                HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0, 0, HidNpadButton_A});
+        themePicker(); shot("17-tema-aplicado");
+        applyTheme(0); saveLines("tema.txt", {sfm::ui::kThemes[0].name}); g_hint.clear();
+        drawMain(); drawDonation(); shot("18-cafezinho");
         frames({0, 0, HidNpadButton_B}); welcomeTour(); shot("10-boas-vindas");
         frames({0, 0, HidNpadButton_B}); settingsMenu(); shot("11-configuracoes");
         applyTheme(1); drawMain(); shot("12-tema-claro"); applyTheme(0);

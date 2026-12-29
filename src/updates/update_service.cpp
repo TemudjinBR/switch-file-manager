@@ -165,7 +165,7 @@ bool Service::download(std::string &error) { return launch(true, error); }
 bool Service::launch(bool download, std::string &error) {
     std::lock_guard<std::mutex> guard(mutex);
     if (!paths::storageReady) {
-        error = "Migração pendente: concluir em Sistema > Versão e diagnósticos antes de atualizar";
+        error = "Migração pendente: conclua em Configurações › Sistema › Migração e logs antes de atualizar";
         return false;
     }
     if (current.busy) {

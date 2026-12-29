@@ -88,7 +88,7 @@ static void globalMenu();
 static void quickMenu(bool operationActive = false);
 static void helpMenu();
 static void homeScreen();
-static void addFilesWizard();
+static bool addFilesWizard();
 static void themePicker();
 static void languagePicker();
 static bool drawQr(const std::string& text, int x, int y, int size);
@@ -711,7 +711,7 @@ static void pump() {
     const bool connected = state != gd::preparation::State::Preparing && gd::isLoggedIn() &&
                            gd::connectionState() == gd::ConnectionState::Connected;
     g_driveNotice = state == gd::preparation::State::Preparing ? "Drive: preparando sessão em segundo plano" :
-                    state == gd::preparation::State::Unavailable && !connected ? "Drive indisponível; veja Transferências. Uso local disponível." :
+                    state == gd::preparation::State::Unavailable && !connected ? "Drive fora do ar agora. Tente de novo em Início › Google Drive." :
                     state == gd::preparation::State::Cancelled && !connected ? "Preparação Drive cancelada; conta salva preservada." : "";
     if (g_autoAttempt) {
         auto status = g_updates.status();
@@ -770,7 +770,8 @@ static int modal(const std::string& title, const std::string& text, const std::v
     const bool confirmation = help::confirmation(opts);
     Dialog dialog(
         title, body(text), opts, sel, [](const std::string &value) { return textWidth(fM, value); },
-        descriptions, !confirmation, sfm::ui::inferTone(title, text, opts.size(), confirmation), context);
+        // Aviso com um só botão (OK): o texto vem antes do botão, como se lê.
+        descriptions, !confirmation && opts.size() > 1, sfm::ui::inferTone(title, text, opts.size(), confirmation), context);
     DirectionRepeat repeat;
     int drag = 0;
     std::string lastDrawn;
@@ -1173,7 +1174,7 @@ static void startDrivePreparation() {
 }
 static bool awaitDrivePreparation() {
     if (!sfm::paths::storageReady) {
-        message("Configuração protegida", "Conclua a verificação da migração em Sistema antes de usar o Drive.");
+        message("Configuração protegida", "Conclua a verificação da migração em + Menu › Configurações › Sistema antes de usar o Drive.");
         return false;
     }
     if (!gd::preparation::running()) { gd::preparation::finish(); return !g_quit; }
@@ -1483,7 +1484,7 @@ static void toggleDrive(bool fromShortcut = false) {
     }
     if (!gd::isLoggedIn()) {
         if (fromShortcut) {
-            g_hint = "Drive desconectado — conecte em − > Conexões > Google Drive";
+            g_hint = "Drive desconectado: aperte − e toque em Google Drive.";
             return;
         }
         if (!ensureDriveLoginSimple()) return;
@@ -2836,7 +2837,7 @@ static void wifiMenu() {
         if (!wifi::running()) {
             int choice =
                 modal("Servidor FTP",
-                      "Porta 2121. Acesso anônimo sem TLS, apenas na rede confiável.\n"
+                      "Porta 2121. Sem senha: use só no Wi-Fi de casa.\n"
                       "A pasta de destino é a aberta no programa FTP do outro aparelho.",
                       {"Iniciar servidor FTP", "Diagnóstico FTP"}, level.selection());
             if (choice < 0)
@@ -4473,6 +4474,7 @@ static void transfersMenu() {
     }
 }
 static void helpMenu() {
+    std::string lastGuide; // por visita: ao reabrir a Ajuda, desenha de novo
     nav::MenuScope level(g_menuStack, "Ajuda e atalhos");
     Guide guide;
     DirectionRepeat repeat;
@@ -4491,7 +4493,6 @@ static void helpMenu() {
             if (inRect(tp.x, tp.y, 80, 616, 260, 58)) { if (guide.back()) return; }
             else guide.touch(tp.x, tp.y);
         }
-        static std::string lastGuide;
         const std::string signature = std::to_string(guide.selected) + "/" +
             std::to_string(guide.chapter) + "/" + std::to_string(guide.page) + g_indexNotice;
         if (signature != lastGuide) { lastGuide = signature; guide.draw(); present(); }
@@ -4506,10 +4507,10 @@ static void quickMenu(bool operationActive) {
     struct Reset {
         ~Reset() { g_quickOpen = false; }
     } reset;
-    nav::MenuScope level(g_menuStack, "Conexões");
+    nav::MenuScope level(g_menuStack, "Durante a operação");
     if (!operationActive && gd::preparation::state() == gd::preparation::State::Idle) startDrivePreparation();
     while (!g_quit && !g_session.menuPending) {
-        int choice = modal("Conexões",
+        int choice = modal("Durante a operação",
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
                                            : "Escolha um serviço. Para sair, use o menu +.",
                            {driveMenuLabel(),
@@ -4571,12 +4572,12 @@ static void freeSpaceMenu() {
             for (const auto& item : list) labels.push_back(fmtSize(item.bytes) + "  " + shortPath(item.path));
             const int pick = modal(choice == 1 ? "Maiores arquivos" : "Maiores pastas",
                                    "Escolha um item para abrir a pasta dele no painel. Apague pelo menu X, com confirmação.\n"
-                                   "Jogos instalados ficam em Nintendo: apague pelo menu de dados do Switch.", labels, 0);
+                                   "Jogos instalados: apague em Início › Jogos instalados.", labels, 0);
             if (pick > 0) {
                 const std::string& path = list[size_t(pick) - 1].path;
                 const size_t slash = path.find_last_of('/');
                 Pane& pane = panes[active];
-                if (pane.drive) { message("Liberar espaço", "Troque o painel ativo para o cartão (R3) e escolha de novo."); continue; }
+                if (pane.drive) { message("Liberar espaço", "Troque este lado para o cartão (aperte o analógico direito) e escolha de novo."); continue; }
                 focusOn(path.substr(0, slash + 1), path.substr(slash + 1));
                 return;
             }
@@ -4660,6 +4661,28 @@ static void aboutScreen() {
             drawMain();
             drawAbout({SFM_VERSION, SFM_BUILD_ID,
                 g_updates.prefs().channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"});
+            present();
+        } else {
+            svcSleepThread(10000000ULL);
+        }
+    }
+}
+// "Me pague um cafezinho!": a doação da tela Sobre em tela própria.
+static void coffeeScreen() {
+    bool drawn = false;
+    for (;;) {
+        if (g_quit || g_session.menuPending) return;
+        if (!appletMainLoop()) { g_quit = true; return; }
+        padUpdate(&pad);
+        updateTouch();
+        const u64 pressed = padGetButtonsDown(&pad);
+        if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
+        if (pressed & HidNpadButton_Minus) return; // − leva ao Início, onde já estamos
+        if (pressed & (HidNpadButton_A | HidNpadButton_B)) return;
+        if (tp.released && !tp.moved && inRect(tp.x, tp.y, 140 + 1000 - 280, 70 + 580 - 74, 240, 46)) return;
+        if (!drawn) {
+            drawn = true;
+            drawDonation();
             present();
         } else {
             svcSleepThread(10000000ULL);
@@ -4787,9 +4810,20 @@ static void drawScreenHeader(const std::string& title, const std::string& subtit
 
 // Rodapé das telas cheias: dicas de tecla e o botão de toque de ajuda.
 static const nav::HeaderButton kScreenHelp{1132, 652, 118, 42, "Ajuda", nav::Action::Help};
-static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys) {
+// Botão discreto do cafezinho, ao lado do Ajuda, no mesmo estilo (só no Início).
+static const nav::HeaderButton kCoffee{826, 652, 294, 42, "Me pague um cafezinho!", nav::Action::Help};
+static void drawCoffeeButton() {
+    fillRound(kCoffee.x, kCoffee.y, kCoffee.w, kCoffee.h, kCoffee.h / 2, C_PANEL);
+    drawIcon(Icon::Cat, kCoffee.x + 10, kCoffee.y + 6, 30);
+    drawText(fXS, kCoffee.label, kCoffee.x + 46, kCoffee.y + 10, C_READ, kCoffee.w - 90);
+    // Tecla Y discreta, para quem usa só o controle.
+    fillCircle(kCoffee.x + kCoffee.w - 22, kCoffee.y + kCoffee.h / 2, 13, C_PAN2);
+    drawText(fXS, "Y", kCoffee.x + kCoffee.w - 22, kCoffee.y + 10, C_ACC, 0, 2, false);
+}
+static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys, bool coffee = false) {
     int x = 36;
     for (const auto& k : keys) x += drawKeyHint(k.first, k.second, x, 656, C_TXT) + 22;
+    if (coffee) drawCoffeeButton();
     drawHeaderButton(kScreenHelp);
 }
 
@@ -4797,7 +4831,8 @@ static void drawScreenFooter(const std::vector<std::pair<std::string, std::strin
 // `minusCloses`: − fecha a tela (é a mesma tecla que abre o Início).
 static int tileScreen(const std::string& title, const std::string& subtitle, const std::vector<Tile>& tiles, int cols,
                       int x0, int y0, int w, int h, int gap, int& selected,
-                      const std::vector<std::pair<std::string, std::string>>& keys, bool minusCloses) {
+                      const std::vector<std::pair<std::string, std::string>>& keys, bool minusCloses,
+                      bool coffee = false) {
     DirectionRepeat repeat;
     std::string lastDrawn;
     selected = std::max(0, std::min(selected, int(tiles.size()) - 1));
@@ -4820,15 +4855,24 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             return -1;
         }
         const auto dir = readDirection(repeat);
-        if (dir.x) selected = std::max(0, std::min(int(tiles.size()) - 1, selected + dir.x));
+        if (dir.x) { // anda só dentro da linha, sem pular para a próxima
+            const int col = selected % cols + dir.x;
+            if (col >= 0 && col < cols && selected + dir.x < int(tiles.size())) selected += dir.x;
+        }
         if (dir.y) {
             const int next = selected + dir.y * cols;
             if (next >= 0 && next < int(tiles.size())) selected = next;
         }
         if (d & HidNpadButton_A) return selected;
+        if (coffee && (d & HidNpadButton_Y)) { coffeeScreen(); lastDrawn.clear(); continue; }
         if (tp.released && !tp.moved) {
             if (inRect(tp.x, tp.y, kScreenHelp.x, kScreenHelp.y, kScreenHelp.w, kScreenHelp.h)) {
                 helpMenu();
+                lastDrawn.clear();
+                continue;
+            }
+            if (coffee && inRect(tp.x, tp.y, kCoffee.x, kCoffee.y, kCoffee.w, kCoffee.h)) {
+                coffeeScreen();
                 lastDrawn.clear();
                 continue;
             }
@@ -4853,7 +4897,7 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             drawScreenHeader(title, subtitle);
             drawTiles(tiles, cols, x0, y0, w, h, gap, selected);
             if (!g_hint.empty()) drawText(fS, g_hint, W / 2, 610, C_YEL, W - 80, 2);
-            drawScreenFooter(keys);
+            drawScreenFooter(keys, coffee);
             present();
         } else {
             svcSleepThread(10000000ULL);
@@ -4874,7 +4918,11 @@ static std::string receiveFolder() {
     // Nintendo) e HD/pendrive somente leitura ficam de fora.
     for (const Pane* p : {&panes[active], &panes[1 - active]})
         if (!p->drive && p->path.rfind("sdmc:/", 0) == 0 && !protectedFolder(p->path)) return p->path;
-    return std::string(sfm::paths::kAppRoot) + "/recebidos";
+    const std::string fallback = std::string(sfm::paths::kAppRoot) + "/recebidos";
+    mkdir("sdmc:/switch", 0777);
+    mkdir(sfm::paths::kAppRoot, 0700);
+    mkdir(fallback.c_str(), 0777); // pode ainda não existir (download por link)
+    return fallback;
 }
 
 static std::string friendlyFolder(const std::string& path) {
@@ -5027,7 +5075,7 @@ static void addFromLink() {
     addLinkUrl(sfm::games::normalizeLink(typed), receiveFolder());
 }
 
-static void addFilesWizard() {
+static bool addFilesWizard() {
     static int selected = 0;
     for (;;) {
         const std::vector<Tile> tiles = {
@@ -5035,12 +5083,12 @@ static void addFilesWizard() {
             {Icon::Drive, "Do meu Google Drive", "Escolha no celular quais arquivos do Drive vão aparecer aqui."},
             {Icon::Link, "Por link da internet", "Cole o link no celular ou digite aqui. O Switch baixa sozinho."},
             {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."},
-            {Icon::Cloud, "Tirar arquivos do Drive daqui", "Some só deste aplicativo; continua no seu Google Drive."},
-            {Icon::Clean, "Apagar do cartão", "Mostra como marcar com Y e apagar com X › Apagar."}};
+            {Icon::Cloud, "Tirar arquivos do Drive daqui", "Tira só deste app; continua no seu Google Drive."},
+            {Icon::Clean, "Apagar do cartão", "Marque com Y e escolha X › Excluir."}};
         const int choice = tileScreen("Adicionar arquivos", "Os arquivos vão para: " + friendlyFolder(receiveFolder()),
                                       tiles, 2, 60, 128, 570, 146, 16, selected,
                                       {{"A", "Escolher"}, {"B", "Voltar"}}, false);
-        if (choice < 0 || g_quit || g_session.menuPending) return;
+        if (choice < 0 || g_quit || g_session.menuPending) return false;
         if (choice == 0) addFromPhone();
         else if (choice == 1) {
             if (!awaitDrivePreparation()) continue;
@@ -5051,7 +5099,7 @@ static void addFilesWizard() {
                 if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
                 else openFreshDrivePanel();
                 if (panes[active].drive) g_hint = "Arquivos liberados: estão neste painel do Google Drive.";
-                return;
+                return true;
             }
         } else if (choice == 2) addFromLink();
         else if (choice == 3) wifiMenu();
@@ -5061,22 +5109,31 @@ static void addFilesWizard() {
             else removePickedFlow();
         } else if (choice == 5) {
             message("Apagar do cartão", "Em Meus arquivos, aperte Y em cada item para marcar. Depois aperte X e escolha "
-                    "Apagar. O aplicativo pergunta antes de apagar qualquer coisa.");
+                    "Excluir. O aplicativo pergunta antes de apagar qualquer coisa.");
         }
     }
 }
 
 
 // Escolha de tema com prévia ao vivo: o app inteiro muda de cor enquanto
-// você passa pelos temas; B desfaz, A guarda.
+// você passa pelos temas. Só um fica marcado (o que está na tela); A salva e
+// confirma com uma mensagem, B volta sem mudar.
+static void themeSaved(size_t index) {
+    sfm::ui::applyTheme(index);
+    saveLines("tema.txt", {sfm::ui::kThemes[index].name});
+    const std::string name = sfm::ui::kThemes[index].name;
+    g_hint = "Tema " + name + " aplicado.";
+    message("Tema aplicado", "O tema " + name + " foi aplicado e fica salvo para as próximas vezes.");
+}
 static void themePicker() {
     const auto saved = loadLines("tema.txt");
     const size_t original = sfm::ui::themeIndex(saved.empty() ? "" : saved.front());
     int sel = int(original);
     DirectionRepeat repeat;
     std::string last;
-    const int cx = 36, cy = 60, cw = 420, rowH = 44;
+    const int cx = 36, cy = 60, cw = 440, rowH = 44;
     const int ch = 96 + int(sfm::ui::kThemeCount) * rowH + 64;
+    const int hintY = cy + ch - 50, saveX = cx + 28, backX = cx + 220;
     for (;;) {
         if (g_quit) break;
         if (!appletMainLoop()) { g_quit = true; break; }
@@ -5091,22 +5148,19 @@ static void themePicker() {
         }
         const auto dir = readDirection(repeat);
         if (dir.y) sel = (sel + dir.y + int(sfm::ui::kThemeCount)) % int(sfm::ui::kThemeCount);
+        bool save = (d & HidNpadButton_A) != 0, back = (d & HidNpadButton_B) != 0;
         if (tp.released && !tp.moved) {
-            for (size_t i = 0; i < sfm::ui::kThemeCount; ++i)
-                if (inRect(tp.x, tp.y, cx + 16, cy + 96 + int(i) * rowH, cw - 32, rowH - 4)) {
-                    if (int(i) == sel) { // segundo toque no mesmo tema guarda
-                        saveLines("tema.txt", {sfm::ui::kThemes[sel].name});
-                        return;
+            if (inRect(tp.x, tp.y, saveX - 6, hintY - 6, keyHintWidth("A", "Salvar") + 12, 46)) save = true;
+            else if (inRect(tp.x, tp.y, backX - 6, hintY - 6, keyHintWidth("B", "Voltar sem mudar") + 12, 46)) back = true;
+            else
+                for (size_t i = 0; i < sfm::ui::kThemeCount; ++i)
+                    if (inRect(tp.x, tp.y, cx + 16, cy + 96 + int(i) * rowH, cw - 32, rowH - 4)) {
+                        if (int(i) == sel) save = true; // segundo toque no mesmo tema salva
+                        sel = int(i);
                     }
-                    sel = int(i);
-                }
         }
-        if (d & HidNpadButton_B) { sfm::ui::applyTheme(original); return; }
-        if (d & HidNpadButton_A) {
-            sfm::ui::applyTheme(size_t(sel));
-            saveLines("tema.txt", {sfm::ui::kThemes[sel].name});
-            return;
-        }
+        if (back) { sfm::ui::applyTheme(original); return; }
+        if (save) { themeSaved(size_t(sel)); return; }
         sfm::ui::applyTheme(size_t(sel));
         const std::string sig = std::to_string(sel);
         if (sig == last) { svcSleepThread(10000000ULL); continue; }
@@ -5115,21 +5169,25 @@ static void themePicker() {
         drawShadow(cx, cy, cw, ch, 24, 14);
         fillRound(cx, cy, cw, ch, 24, C_PANEL);
         drawText(fL, "Tema", cx + 28, cy + 22, C_TXT);
-        drawText(fXS, "As cores mudam na hora. A guarda, B desfaz.", cx + 28, cy + 62, C_READ, cw - 56);
+        drawText(fXS, "As cores mudam na hora, antes de salvar.", cx + 28, cy + 62, C_READ, cw - 56);
         for (size_t i = 0; i < sfm::ui::kThemeCount; ++i) {
-            const int ry = cy + 96 + int(i) * rowH;
+            const int ry = cy + 96 + int(i) * rowH, mid = ry + (rowH - 4) / 2;
             const auto& p = sfm::ui::kThemes[i].p;
-            const bool focus = int(i) == sel;
-            fillRound(cx + 16, ry, cw - 32, rowH - 4, 12, focus ? C_ACCD : C_PAN2);
-            // Amostra: fundo, painel e destaque do tema.
-            fillRound(cx + 28, ry + 9, 60, rowH - 22, 8, p.bg);
-            fillRound(cx + 38, ry + 13, 26, rowH - 30, 5, p.panel);
-            fillCircle(cx + 74, ry + (rowH - 4) / 2, 7, p.acc);
-            drawText(fS, sfm::ui::kThemes[i].name, cx + 104, ry + 9, C_TXT, cw - 140);
-            if (int(i) == int(original)) drawText(fXS, "atual", cx + cw - 32, ry + 13, C_DIM, 0, 1);
+            const bool chosen = int(i) == sel;
+            fillRound(cx + 16, ry, cw - 32, rowH - 4, 12, chosen ? C_ACCD : C_PAN2);
+            // Bolinha de escolha única: só a do tema escolhido fica marcada.
+            fillCircle(cx + 40, mid, 10, chosen ? C_TXT : C_DIM);
+            fillCircle(cx + 40, mid, 8, chosen ? C_ACCD : C_PAN2);
+            if (chosen) fillCircle(cx + 40, mid, 5, C_TXT);
+            // Amostra das cores do tema: fundo, painel e destaque.
+            fillCircle(cx + 72, mid, 8, p.bg);
+            fillCircle(cx + 90, mid, 8, p.panel);
+            fillCircle(cx + 108, mid, 8, p.acc);
+            drawText(fS, sfm::ui::kThemes[i].name, cx + 128, ry + 9, C_TXT, cw - 220);
+            if (int(i) == int(original)) drawText(fXS, "em uso", cx + cw - 32, ry + 13, C_DIM, 0, 1);
         }
-        drawKeyHint("A", "Guardar", cx + 28, cy + ch - 50, C_TXT);
-        drawKeyHint("B", "Desfazer", cx + 200, cy + ch - 50, C_TXT);
+        drawKeyHint("A", "Salvar", saveX, hintY, C_TXT);
+        drawKeyHint("B", "Voltar sem mudar", backX, hintY, C_TXT);
         present();
     }
 }
@@ -5185,8 +5243,8 @@ static void welcomeTour() {
          "Aperte − a qualquer momento para voltar a ela. Lá ficam Meus arquivos, Adicionar arquivos, Instalar jogos e o Google Drive."},
         {Icon::Add, "Trazer arquivos ficou fácil",
          "Em Adicionar arquivos, aponte a câmera do celular para o código da tela e mande fotos, vídeos ou jogos. Também dá para usar o Google Drive ou um link."},
-        {Icon::Folder, "Os dois painéis",
-         "Em Meus arquivos, cada lado mostra uma pasta. Y marca, X abre as ações (copiar, mover, apagar) e L ou R troca de lado."}};
+        {Icon::Folder, "Meus arquivos",
+         "Uma tela só, com duas listas lado a lado: a pasta de onde sai e a pasta para onde vai. L ou R troca de lado, Y marca e X abre as ações (copiar, mover, apagar)."}};
     const int count = int(sizeof(pages) / sizeof(pages[0]));
     int page = 0;
     std::string last;
@@ -5201,7 +5259,7 @@ static void welcomeTour() {
         const int cx = 190, cy = 90, cw = 900, ch = 520;
         const bool tapNext = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 260, cy + ch - 80, 230, 52);
         const bool tapSkip = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + 30, cy + ch - 80, 180, 52);
-        if ((d & HidNpadButton_B) || tapSkip) break;
+        if ((d & (HidNpadButton_B | HidNpadButton_Minus | HidNpadButton_Plus)) || tapSkip) break; // − e + também pulam o tour
         if ((d & HidNpadButton_A) || tapNext) {
             if (page + 1 >= count) break;
             ++page;
@@ -5215,8 +5273,12 @@ static void welcomeTour() {
         fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
         drawShadow(cx, cy, cw, ch, 30, 16);
         fillRound(cx, cy, cw, ch, 30, C_PANEL);
-        fillCircle(cx + cw / 2, cy + 120, 74, mix(C_PANEL, iconColor(pages[page].icon), 70));
-        drawIcon(pages[page].icon, cx + cw / 2 - 48, cy + 72, 96);
+        if (page == 0) { // boas-vindas com o logotipo oficial
+            drawLogo(cx + cw / 2 - 74, cy + 46, 148);
+        } else {
+            fillCircle(cx + cw / 2, cy + 120, 74, mix(C_PANEL, iconColor(pages[page].icon), 70));
+            drawIcon(pages[page].icon, cx + cw / 2 - 48, cy + 72, 96);
+        }
         drawText(fL, pages[page].title, cx + cw / 2, cy + 222, C_TXT, cw - 80, 2);
         drawWrapped(fM, pages[page].text, cx + 70, cy + 282, cw - 140, 36, C_READ, 2);
         for (int i = 0; i < count; ++i)
@@ -5260,18 +5322,18 @@ static void homeScreen() {
         const std::vector<Tile> tiles = {
             {Icon::Folder, "Meus arquivos", "Navegar, copiar, mover e apagar."},
             {Icon::Add, "Adicionar arquivos", "Do celular, do Google Drive ou por link."},
-            {Icon::Install, "Instalar jogos", "NSP, NSZ, XCI e XCZ de qualquer lugar."},
+            {Icon::Install, "Instalar jogos", "Do cartão, Drive, celular, link ou HD."},
             {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
             {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},
             {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi."},
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
             {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
         const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 4, 36, 136, 287, 214, 20,
-                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true);
+                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true, true);
         if (choice <= 0 || g_quit) return;
         if (g_session.menuPending) return;
         const bool busy = g_progressVisible || g_operationDepth > 0;
-        if (choice == 1) addFilesWizard();
+        if (choice == 1) { if (addFilesWizard()) return; } // Drive liberado: mostra o painel
         else if (choice == 2) {
             if (busy) message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
             else installMenu();
@@ -5528,11 +5590,11 @@ static void initializeLocalUi() {
     if (migration.ready) {
         if (!sfm::migration::retireLegacyExecutables(warning)) {
             sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0, warning);
-            g_initNotice = "Instalação precisa de atenção; detalhes em Sistema.";
+            g_initNotice = "Instalação precisa de atenção; detalhes em + Menu › Configurações › Sistema.";
         }
         sfm_diag::write("INICIO", "etapa=migracao-verificada pronta=1");
     } else {
-        g_initNotice = "Configurações protegidas: conclua a migração em Sistema.";
+        g_initNotice = "Configurações protegidas: conclua a migração em + Menu › Configurações › Sistema.";
         int choice = modal("Preparação dos dados não concluída", migrationSummary(migration),
                            {"Continuar no aplicativo", "Detalhes técnicos"});
         if (choice == 1) message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +
@@ -5599,13 +5661,22 @@ int main(int argc, char** argv) {
             if (now - lastFrame > 60000) {startDrivePreparation();if(g_index.configured())g_index.start();}
             lastFrame = now;
             pump();
-            if (g_tourAtStart) { g_tourAtStart = false; welcomeTour(); }
-            if (g_homeAtStart && !g_quit) { g_homeAtStart = false; homeScreen(); }
+            // A tecla que fecha o tour ou o Início ainda está neste quadro:
+            // não pode chegar também à tela de arquivos (abria o item do cursor).
+            if (g_tourAtStart || g_homeAtStart) {
+                if (g_tourAtStart) { g_tourAtStart = false; welcomeTour(); }
+                if (g_homeAtStart && !g_quit) { g_homeAtStart = false; homeScreen(); }
+                if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
+                tp = {};
+                continue;
+            }
             handleInput();
             if (g_session.menuPending && !g_quit) {
                 if (g_session.homeTarget) {
                     g_session.menuPending = g_session.homeTarget = false;
                     homeScreen();
+                    tp = {}; // a tecla que fechou o Início não vale para a lista
+                    continue;
                 } else {
                     globalMenu();
                 }

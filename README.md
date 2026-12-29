@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Gerenciador de arquivos e instalador de jogos para Nintendo Switch, em português.</strong><br>
-  Dois painéis para organizar o microSD, Google Drive, FTP, ZIP e RAR, e
+  Tela Início com botões grandes, Meus arquivos com duas listas lado a lado
+  para organizar o microSD, Google Drive, FTP, ZIP e RAR, e
   instalação de jogos de qualquer origem: microSD, Drive, link, celular
   (Wi-Fi, navegador ou cabo) e HD. Tudo no console, sem PC.
 </p>
@@ -37,7 +38,7 @@ homebrew (Homebrew Menu, Sphaira ou equivalente).
    direto).
 3. Abra o **Switch File Manager** pelo launcher de homebrew.
 
-Quem já tem o app pode atualizar em **+ → Sistema → Atualizações**.
+Quem já tem o app pode atualizar em **+ → Sistema → Atualizações** (na 0.17.0: **+ → Configurações → Sistema, atualizações e diagnósticos → Atualizações**).
 Configurações, favoritos, logs e downloads ficam em
 `sdmc:/switch/SwitchFileManager/` e são preservados.
 
@@ -45,7 +46,8 @@ Configurações, favoritos, logs e downloads ficam em
 
 **Arquivos**
 
-- Dois painéis (microSD e/ou Google Drive), botões e toque.
+- Tela Início (−) com botões grandes; Meus arquivos com duas listas lado a lado (microSD e/ou Google Drive), botões e toque.
+- Adicionar arquivos pelo celular (QR Code, sem instalar nada), Google Drive, link ou FTP (0.17.0).
 - Copiar, mover, renomear, apagar e criar pastas, em lote, com progresso e cancelamento.
 - Busca, ordenação, favoritos, histórico e fila de transferências.
 - Compactar e extrair ZIP; extrair RAR, com e sem senha e em várias partes.
@@ -67,7 +69,7 @@ Configurações, favoritos, logs e downloads ficam em
 
 - Google Drive em Acesso simplificado, FTP na rede local.
 - Atualização pelo próprio app.
-- 5 temas de cores e som ao terminar a instalação.
+- 10 temas de cores, 3 idiomas (inglês e espanhol parciais) e som ao terminar a instalação (0.17.0; a 0.16.0 tem 5 temas).
 
 **Não suportados:** 7z e ZIP com senha.
 
@@ -93,8 +95,8 @@ Os testes automáticos (mais de 500) rodam no GitHub a cada envio.
 | L / R | Alternar o painel ativo |
 | R3 | Alternar o painel ativo entre Google Drive e cartão SD |
 | ZL / ZR | Página acima / abaixo |
-| + | Menu principal (Painel atual, Transferências, Organização, Sistema, Sobre, Sair) |
-| − | Conexões (Google Drive, FTP, Instalar jogos) |
+| + | Menu principal (Painel atual, Transferências, Organização, Configurações, Sobre, Sair) |
+| − | Tela Início (na 0.16.0: Conexões) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 
 Mapa completo em [docs/CONTROLES.md](docs/CONTROLES.md).
@@ -141,7 +143,7 @@ Passo a passo detalhado, segurança e solução de erros em
 
 ## FTP
 
-Em **− → FTP** o aplicativo mostra o endereço `IP:2121` para conectar de
+Em **− → Computador (FTP)** o aplicativo mostra o endereço `IP:2121` para conectar de
 qualquer cliente FTP da rede local. O acesso é **anônimo, sem senha e sem
 TLS, com leitura e escrita no cartão inteiro**: ative somente em Wi-Fi
 confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
@@ -157,7 +159,7 @@ confiável e desative ao terminar. Detalhes em [docs/FTP.md](docs/FTP.md).
 - Retomada de download do Drive acima de 2 GiB não é garantida.
 - A fila de transferências e a fila de instalação somem ao fechar o app.
 - Arquivos nativos do Google (Docs, Planilhas) não podem ser baixados.
-- O envio pelo navegador do celular e o FTP não têm senha: use só em rede de casa.
+- O FTP não tem senha; o envio pelo celular usa um código no endereço (0.17.0). Use só em rede de casa.
 - Histórico: a mensagem "Falha ao salvar login no cartão SD." foi um relato
   da 0.10.8, já corrigido ([detalhes](docs/PROBLEMAS_CONHECIDOS.md)).
 

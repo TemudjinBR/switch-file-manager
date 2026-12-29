@@ -34,7 +34,7 @@ void drawAbout(const AboutInfo &info) {
   blitRgb24(112, 121, brand::kIconSize, brand::kIconSize, brand::kRgb);
   drawText(fM, "Gerenciador de arquivos para Nintendo Switch", 410, 126, C_TXT,
            700);
-  drawText(fS, "Dois painéis | microSD | FTP | ZIP", 410, 173, C_DIM);
+  drawText(fS, "Arquivos, jogos, celular, FTP, ZIP e RAR", 410, 173, C_DIM);
   drawText(fS, "Google Drive experimental", 410, 207, C_DIM);
   drawText(fS, "Desenvolvedor: TemudjinBR", 410, 248, C_TXT);
   drawText(fS, "Versão: " + info.version + " (experimental)", 410, 282, C_TXT);
@@ -54,5 +54,25 @@ void drawAbout(const AboutInfo &info) {
            596, C_DIM, 700);
   fillRound(896, 637, 240, 46, 10, C_ACCD);
   drawText(fM, "B  Voltar", 1016, 644, C_TXT, 230, 2);
+}
+void drawDonation() {
+  fillRect(0, 0, W, H, Col{0, 0, 0, 190});
+  const int x = 140, y = 70, w = 1000, h = 580;
+  drawShadow(x, y, w, h, 24, 14);
+  fillRound(x, y, w, h, 24, C_PANEL);
+  drawIcon(Icon::Cat, x + 40, y + 34, 56);
+  drawText(fL, "Me pague um cafezinho!", x + 112, y + 40, C_TXT, w - 150);
+  // Mesmo QR Pix e mesmos textos da tela Sobre, sem nenhuma alteração.
+  fillRound(x + 40, y + 120, 284, 284, 16, Col{255, 255, 255, 255});
+  blitRgb24(x + 60, y + 140, 61, 61, donationPixels().data(), 4);
+  const int tx = x + 370, tw = w - 410;
+  drawText(fM, "Apoie o desenvolvimento", tx, y + 128, C_TXT, tw);
+  drawText(fS, "Contribuição voluntária, no valor que você escolher.", tx, y + 178, C_TXT, tw);
+  drawText(fS, "O aplicativo continua gratuito, com todos os recursos.", tx, y + 216, C_GRN, tw);
+  drawText(fS, "Beneficiário: Flavio Hessnauer Filho", tx, y + 270, C_DIM, tw);
+  drawText(fS, "QR Pix original. Confira o destinatário no seu banco.", tx, y + 308, C_DIM, tw);
+  drawText(fXS, "Abra o app do seu banco, escolha Pix › Ler QR code e aponte a câmera.", tx, y + 360, C_READ, tw);
+  fillRound(x + w - 280, y + h - 74, 240, 46, 10, C_ACCD);
+  drawText(fM, "B  Voltar", x + w - 160, y + h - 67, C_TXT, 230, 2);
 }
 } // namespace sfm::ui
