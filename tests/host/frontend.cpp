@@ -150,6 +150,9 @@ static void sort57DriveTies() {
 int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
+    // Os testes antigos usam as duas listas (L/R, toque à direita); a tela
+    // única tem testes próprios (modos "single-...").
+    g_singlePane = mode.rfind("single-", 0) == 0;
     seed();
     if (mode == "shots") {
         // Prints das telas para revisão visual (tools/preview/shots.py).
@@ -159,6 +162,7 @@ int main(int argc, char **argv) {
         panes[1].reload();
         // Cartão de exemplo para o indicador de espaço (livre e total).
         g_free = 10ULL * 1024 * 1024 * 1024; g_total = 63864569856ULL;
+        g_singlePane = true;  // padrão desde a 0.17.3
         drawMain(); shot("01-principal");
         {
             Dialog d("Cópia concluída", "3 arquivos copiados para a pasta Jogos.", {"OK"}, 0,
@@ -214,6 +218,25 @@ int main(int argc, char **argv) {
             panes[0].cur = 0; panes[0].scroll = 0;
             for (int i = 0; i < 14; ++i) { panes[0].cur++; panes[0].ensureVisible(); }
             drawMain(); shot("16-drive-rolagem");
+        }
+        {
+            panes[0] = {}; panes[0].path = "sdmc:/fixtures"; panes[0].reload();
+            panes[1] = {}; panes[1].path = "sdmc:/fixtures/folder space"; panes[1].reload();
+            active = 0;
+            g_singlePane = false; g_hint.clear();
+            drawMain(); shot("19-duas-listas");
+            g_singlePane = true;
+            for (size_t i = 0; i < panes[0].items.size(); ++i) if (panes[0].items[i].name == "Leia-me.txt") panes[0].cur = int(i);
+            panes[0].contextFocused = true;
+            clipCopy(false);
+            panes[0].path = "sdmc:/fixtures/folder space"; panes[0].reload();
+            drawMain(); shot("20-pronto-para-colar");
+            Dialog d("Ações", panes[0].path,
+                     {sfm::i18n::literal(sfm::i18n::trExact("Colar aqui:") + " Leia-me.txt"), "Desistir de copiar ou mover",
+                      "Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual", "Ver o que ocupa espaço",
+                      "Atualizar lista e tamanhos"}, 0,
+                     [](const std::string &v) { return textWidth(fM, v); });
+            drawMain(); d.draw(); shot("21-colar-aqui");
         }
         return 0;
     }
@@ -643,6 +666,24 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_A);
         globalMenu();
         assert(g_quit && g_cancel);
+    } else if (mode == "single-copy-paste" || mode == "single-move-paste") {
+        // Tela única: escolhe o arquivo, X › Copiar, abre outra pasta, X › Colar aqui.
+        const bool move = mode == "single-move-paste";
+        std::ofstream("sdmc:/fixtures/folder space/colar-origem.txt") << "conteudo";
+        panes[0].path = "sdmc:/fixtures/folder space"; panes[0].reload();
+        for (size_t i = 0; i < panes[0].items.size(); ++i) if (panes[0].items[i].name == "colar-origem.txt") panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        clipCopy(move);
+        assert(g_clip.active && g_clip.count == 1 && g_clip.label == "colar-origem.txt");
+        assert(panes[0].marks.empty());  // a tela fica limpa; a origem está guardada
+        mkdir("sdmc:/fixtures/folder space/destino", 0777);
+        panes[0].path = "sdmc:/fixtures/folder space/destino"; panes[0].reload();
+        host_input::frames = {0};
+        clipPaste();
+        assert(!g_clip.active && active == 0 && g_viewPane == -1);
+        assert(std::ifstream("sdmc:/fixtures/folder space/destino/colar-origem.txt").good());
+        assert(std::ifstream("sdmc:/fixtures/folder space/colar-origem.txt").good() == !move);
+        assert(panes[0].path == "sdmc:/fixtures/folder space/destino");
     } else if (mode == "ux-7z-senha" || mode == "ux-7z-senha-errada" || mode == "ux-zip-senha") {
         // Fluxo real das telas: aviso -> teclado de senha -> conferência -> extração.
         assert(argc == 3);

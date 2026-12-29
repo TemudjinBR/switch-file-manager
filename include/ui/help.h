@@ -176,10 +176,11 @@ inline std::string description(const std::string &title, const std::string &opti
          "Remove somente a referência escolhida da lista. A pasta e seu conteúdo são preservados."},
         {"Pastas recentes", "Abra uma pasta visitada nesta instalação ou limpe as referências do histórico."},
         {"Ir para a pasta", "Abre esta pasta no painel ativo. Os arquivos não são alterados."},
-        {"Copiar", "Cria uma cópia da seleção no outro painel. A origem é preservada; confira o destino "
-                   "antes de confirmar."},
-        {"Mover", "Transfere a seleção para o outro painel. A origem é retirada após a operação; confira "
-                  "origem e destino."},
+        {"Copiar", "Guarda a seleção para copiar. Abra a pasta de destino e escolha X > Colar aqui. Com duas "
+                   "listas, copia direto para o outro lado. A origem é preservada."},
+        {"Mover", "Guarda a seleção para mover. Abra a pasta de destino e escolha X > Colar aqui. Com duas "
+                  "listas, move direto para o outro lado. A origem sai depois da cópia."},
+        {"Desistir de copiar ou mover", "Esquece o que estava guardado para colar. Nenhum arquivo é alterado."},
         {"Excluir", "Apaga a seleção somente após confirmação. No microSD pode ser irreversível; no Drive "
                     "usa a lixeira."},
         {"Apagar", "Apaga os itens indicados após sua confirmação. Leia o aviso: arquivos no microSD podem "
@@ -275,10 +276,10 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "arquivos, Instalar jogos, Jogos instalados, Google Drive, Computador (FTP), Liberar espaço e "
          "Configurações.\nPara trazer arquivos, toque em Adicionar: do celular (aponte a câmera para o código "
          "da tela, no mesmo Wi-Fi), do Google Drive, por link ou pelo computador.\n"
-         "Meus arquivos é uma tela com duas listas lado a lado. Cada lista mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
-         "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
-         "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
-         "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
+         "Meus arquivos mostra uma pasta por vez, como no celular. A abre um item e B sobe uma pasta. Para "
+         "copiar, escolha X > Copiar, abra a pasta de destino e escolha X > Colar aqui. Quem prefere duas "
+         "listas lado a lado (L/R troca de lado) liga em Configurações.\nUse os "
+         "direcionais ou qualquer analógico para percorrer a lista. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
          "escolhido ou dos itens marcados. − abre a tela Início. Nenhuma dessas telas apaga arquivos sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
@@ -287,8 +288,8 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "Atualizar painéis limpa as marcas.\nFavoritos e histórico guardam referências a pastas. Limpar "
          "essas listas nunca exclui as pastas reais."},
         {"Copiar, mover e excluir",
-         "1. Escolha a origem no painel ativo. 2. Abra o destino no painel ao lado. 3. Marque os itens com Y "
-         "e use X > Copiar ou Mover.\nCopiar preserva a origem. Mover retira a origem após a transferência "
+         "1. Marque os itens com Y (ou fique sobre um). 2. Escolha X > Copiar ou Mover. 3. Abra a pasta de "
+         "destino e escolha X > Colar aqui. Com duas listas, abra o destino no outro lado antes do passo 2.\nCopiar preserva a origem. Mover retira a origem após a transferência "
          "local; movimento envolvendo Drive permanece bloqueado. Confira os caminhos mostrados.\nExcluir "
          "pede confirmação com Cancelar selecionado. No microSD a exclusão pode ser irreversível; no Drive "
          "os itens vão à lixeira. B solicita cancelamento somente nas operações que oferecem esse controle."},
@@ -323,7 +324,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar painel ([L]/[R] no cabeçalho).\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "

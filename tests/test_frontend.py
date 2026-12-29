@@ -191,6 +191,12 @@ class FrontendTests(unittest.TestCase):
                     self.assertEqual((out / rel).read_bytes(), content, rel)
             self.assertEqual((folder / fixture).read_bytes(), data)  # o original não muda
 
+    def test_single_screen_copy_and_paste(self):
+        self.run_case("single-copy-paste")
+
+    def test_single_screen_move_and_paste(self):
+        self.run_case("single-move-paste")
+
     def test_7z_with_password_through_the_screens(self):
         self.run_archive_case("ux-7z-senha", "senha.7z")
 

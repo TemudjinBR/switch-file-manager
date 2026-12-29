@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.3 — 2026-12-29 (teste)
+
+- **Menu do botão + enxuto:** de 6 seções que repetiam o Início para 7 itens diretos (Fila de cópias e movimentos, Downloads do Google Drive, Favoritos e histórico, Opções de seleção, Configurações, Sobre, Sair). Nenhuma função saiu: cada uma ficou num lugar só (Início, X, R3 ou o +).
+- **7z:** abre com e sem senha, inclusive com os nomes protegidos. Lê LZMA, LZMA2, cópia, BCJ, BCJ2 (o "Ultra" do 7-Zip), ARM, ARM64, PPC, SPARC, IA64, RISC-V e Delta. Extrai aos poucos, sem carregar o arquivo inteiro na memória, confere o CRC de cada arquivo e grava como .sfm-part até terminar. PPMd, BZip2 e 7z em partes (.7z.001) ainda não abrem: o app avisa qual método falta.
+- **ZIP com senha:** ZipCrypto, AES-128 e AES-256 (WinZip/7-Zip). A senha é digitada pelo teclado do Switch, senha errada é avisada antes de gravar e dá para extrair só os itens sem senha.
+- **Meus arquivos em uma tela:** mostra uma pasta por vez, com a lista na largura toda. Copiar e mover viram X › Copiar (ou Mover), abrir a pasta de destino e X › Colar aqui; uma faixa verde lembra o que está guardado. As duas listas lado a lado continuam em Configurações → Meus arquivos.
+- Testes novos: 14 arquivos de teste 7z e ZIP (com e sem senha, cada método, danificado), conferidos também contra arquivos feitos no 7-Zip oficial; telas de senha certa e errada; copiar e mover pela tela única. Nada disso testado no Switch.
+
 ## 0.17.2 — 2026-12-29 (teste)
 
 - O indicador do microSD mostra o espaço livre e o total juntos ("10.0 GB livres / 59.5 GB"), na tela Início e na tela de arquivos.

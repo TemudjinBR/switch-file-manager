@@ -1,6 +1,6 @@
 # Referência do Switch File Manager
 
-## Estado atual — 0.17.2 (teste; estável: 0.16.0)
+## Estado atual — 0.17.3 (teste; estável: 0.16.0)
 
 Trabalho da instalação de jogos (0.12.0 a 0.16.0) na branch
 `claude/instalar-jogos-sd`, PR #34. Funções: instalação de jogos de todas as

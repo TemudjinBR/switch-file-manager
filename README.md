@@ -6,14 +6,14 @@
 
 <p align="center">
   <strong>Gerenciador de arquivos e instalador de jogos para Nintendo Switch, em português.</strong><br>
-  Tela Início com botões grandes, Meus arquivos com duas listas lado a lado
+  Tela Início com botões grandes, Meus arquivos numa tela só (duas listas lado a lado como opção)
   para organizar o microSD, Google Drive, FTP, ZIP e RAR, e
   instalação de jogos de qualquer origem: microSD, Drive, link, celular
   (Wi-Fi, navegador ou cabo) e HD. Tudo no console, sem PC.
 </p>
 
 <p align="center">
-  Canal estável: v0.16.0 · Versão de teste: v0.17.2 (repaginada) ·
+  Canal estável: v0.16.0 · Versão de teste: v0.17.3 (repaginada) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -46,7 +46,7 @@ Configurações, favoritos, logs e downloads ficam em
 
 **Arquivos**
 
-- Tela Início (−) com botões grandes; Meus arquivos com duas listas lado a lado (microSD e/ou Google Drive), botões e toque.
+- Tela Início (−) com botões grandes; Meus arquivos numa tela só, com copiar e colar (duas listas lado a lado como opção em Configurações), microSD e/ou Google Drive, botões e toque.
 - Adicionar arquivos pelo celular (QR Code, sem instalar nada), Google Drive, link ou FTP (0.17.0).
 - Copiar, mover, renomear, apagar e criar pastas, em lote, com progresso e cancelamento.
 - Busca, ordenação, favoritos, histórico e fila de transferências.

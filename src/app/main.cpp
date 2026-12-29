@@ -527,6 +527,18 @@ struct Pane {
 static Pane panes[2];
 static int active = 0;
 
+// Meus arquivos em uma tela (padrão, como no celular) ou duas listas lado a
+// lado (opção em Configurações). Na tela única o painel escondido guarda a
+// origem de Copiar/Mover até a pessoa escolher Colar aqui.
+static bool g_singlePane = true;
+struct Clipboard {
+    bool active = false, move = false;
+    size_t count = 0;
+    std::string label;
+};
+static Clipboard g_clip;
+static int g_viewPane = -1;  // durante Colar, a tela mostra o destino (não a origem escondida)
+
 static void installGames(const std::vector<std::string>& paths); // seção jogos
 // Instalação de jogos (definida na seção jogos).
 struct InstallJob {
@@ -577,15 +589,19 @@ static std::string friendlyPath(const Pane& p, int maxW, const Fnt& f) {
     return text;
 }
 
-static void drawPane(Pane& p, int x, bool act) {
-    const int y = PANE_Y, w = PANE_W, h = PANE_H;
+static void drawPane(Pane& p, int x, bool act, int w = PANE_W, bool single = false) {
+    const int y = PANE_Y, h = PANE_H;
     if (act) fillRound(x - 3, y - 3, w + 6, h + 6, 21, C_ACC);
     fillRound(x, y, w, h, 18, C_PANEL);
 
     // Cabeçalho do painel: tecla L/R, origem (microSD ou Drive), caminho e ordem.
-    fillCircle(x + 24, y + 22, 13, act ? C_ACC : C_PAN2);
-    drawText(fXS, x < 640 ? "L" : "R", x + 24, y + 13, act ? C_BG : C_DIM, 0, 2);
-    drawIcon(p.drive ? Icon::Drive : Icon::Folder, x + 46, y + 9, 26);
+    // Tela única: sem a tecla L/R (não há outro lado para escolher).
+    const int pathX = single ? x + 54 : x + 80;
+    if (!single) {
+        fillCircle(x + 24, y + 22, 13, act ? C_ACC : C_PAN2);
+        drawText(fXS, x < 640 ? "L" : "R", x + 24, y + 13, act ? C_BG : C_DIM, 0, 2);
+    }
+    drawIcon(p.drive ? Icon::Drive : Icon::Folder, single ? x + 18 : x + 46, y + 9, 26);
     const std::string sl = p.sortLabel();
     const int sw = textWidth(fXS, sl);
     drawText(fXS, sl, x + w - 18, y + 15, C_DIM, 0, 1);
@@ -596,8 +612,8 @@ static void drawPane(Pane& p, int x, bool act) {
         r3w = textWidth(fXS, r3) + 16;
         drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
-    drawText(fS, friendlyPath(p, w - 100 - sw - r3w - 24, fS), x + 80, y + 11, act ? C_TXT : C_READ,
-             w - 100 - sw - r3w - 16, 0, false);
+    drawText(fS, friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS), pathX, y + 11, act ? C_TXT : C_READ,
+             w - (pathX - x) - 20 - sw - r3w - 16, 0, false);
     fillRect(x + 16, y + 42, w - 32, 1, C_PAN2);
 
     const int listTop = p.listTop();
@@ -702,8 +718,12 @@ static void drawMain() {
         if (used > 0) fillRound(1046, 38, std::max(10, used), 10, 5, freeShare < 0.1 ? C_RED : freeShare < 0.25 ? C_YEL : C_ACC);
     }
 
-    drawPane(panes[0], 20, active == 0);
-    drawPane(panes[1], 650, active == 1);
+    if (g_singlePane) {
+        drawPane(panes[g_viewPane >= 0 ? g_viewPane : active], 20, true, W - 40, true);
+    } else {
+        drawPane(panes[0], 20, active == 0);
+        drawPane(panes[1], 650, active == 1);
+    }
 
     // Faixa de avisos entre os painéis e o rodapé.
     int chipX = 22;
@@ -730,6 +750,9 @@ static void drawMain() {
         chip(text, C_YEL);
     }
     if (!panes[active].filter.empty()) chip(sfm::i18n::literal(sfm::i18n::trExact("Busca:") + " " + panes[active].filter), C_ACC);
+    if (g_singlePane && g_clip.active)
+        chip(sfm::i18n::literal(sfm::i18n::trExact(g_clip.move ? "Para mover:" : "Para copiar:") + " " + g_clip.label + "  ·  " +
+                                sfm::i18n::trExact("X › Colar aqui")), C_GRN);
     const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_indexNotice.empty() ? g_indexNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
     const std::string& line = !g_hint.empty() ? g_hint : notice;
     if (!line.empty()) drawText(fXS, line, W - 22, 615, g_hint.empty() ? C_READ : C_YEL, W - 44 - chipX, 1);
@@ -1942,8 +1965,9 @@ static void openLocalRar(const std::string& source, const std::string& current) 
         std::string(info.multipart ? "RAR em várias partes (todas na mesma pasta).\n" : "") +
         (info.encrypted ? "Conteúdo protegido por senha.\n" : "Proteção por senha não detectada no índice.\n") +
         std::string("Tamanho extraído: ") + fmtSize(info.bytes) + "\nArquivos: " + std::to_string(info.files);
-    const int action = modal("Arquivo RAR", file + "\n" + details,
-                             {"Cancelar", "Extrair aqui", "Extrair no outro painel"}, 0);
+    const int action = g_singlePane ? modal("Arquivo RAR", file + "\n" + details, {"Cancelar", "Extrair aqui"}, 0)
+                                    : modal("Arquivo RAR", file + "\n" + details,
+                                            {"Cancelar", "Extrair aqui", "Extrair no outro painel"}, 0);
     if (action < 1 || action > 2 || g_quit || g_session.menuPending) return;
     g_largeApproved = false;
     if (!hidden && !confirmLargeFile(info.maxFileBytes, "extracao-rar")) return;
@@ -2138,7 +2162,8 @@ static void doCopyMove(bool move) {
     auto sel = selection(s);
     if (sel.empty()) return;
     if (s.drive && d.drive) {
-        message("Aviso", "Copiar de uma pasta do Drive para outra ainda não é suportado.\nUse o outro painel para o cartão SD.");
+        message("Aviso", g_singlePane ? "Copiar de uma pasta do Drive para outra ainda não é suportado.\nCole numa pasta do cartão SD."
+                                      : "Copiar de uma pasta do Drive para outra ainda não é suportado.\nUse o outro painel para o cartão SD.");
         return;
     }
     if (move && (s.drive || d.drive)) {
@@ -2146,7 +2171,8 @@ static void doCopyMove(bool move) {
         return;
     }
     if (!s.drive && !d.drive && move && s.path == d.path) {
-        message("Aviso", "Origem e destino são a mesma pasta.\nAbra outra pasta no painel ao lado.");
+        message("Aviso", g_singlePane ? "Origem e destino são a mesma pasta.\nAbra a pasta de destino antes de colar."
+                                      : "Origem e destino são a mesma pasta.\nAbra outra pasta no painel ao lado.");
         return;
     }
     g_cancel = false;
@@ -2462,7 +2488,9 @@ static void openCur() {
         p.filter.clear();
         p.reload();
     } else if (!p.drive && endsWithZip(e.name)) {
-        int r = modal("Arquivo ZIP", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        int r = g_singlePane ? modal("Arquivo ZIP", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Informações"}, 1)
+                             : modal("Arquivo ZIP", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        if (g_singlePane && r == 2) r = 3;
         std::string zp = join(p.path, e.name);
         if (r == 1) doExtractZip(zp, p.path);
         else if (r == 2) {
@@ -2470,7 +2498,9 @@ static void openCur() {
             else doExtractZip(zp, panes[1 - active].path);
         } else if (r == 3) showZipInfo(zp);
     } else if (!p.drive && sz::isSevenZipName(e.name)) {
-        int r = modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        int r = g_singlePane ? modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Informações"}, 1)
+                             : modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        if (g_singlePane && r == 2) r = 3;
         const std::string path = join(p.path, e.name);
         if (r == 1) doExtract7z(path, p.path);
         else if (r == 2) {
@@ -2920,6 +2950,11 @@ static std::vector<QueuedTransfer> g_transferQueue;
 static const size_t QUEUE_LIMIT = 20;
 
 static void enqueueTransfer(bool move) {
+    if (g_singlePane) {
+        message("Fila local", "Na tela única, use X › Copiar ou Mover e depois X › Colar aqui.\n"
+                              "Para montar uma fila, ligue as duas listas em Configurações.");
+        return;
+    }
     Pane& source = panes[active];
     Pane& destination = panes[1 - active];
     if (source.drive || destination.drive) {
@@ -4621,7 +4656,11 @@ static void extractSelectedZips() {
         }
         sources.push_back(join(p.path, item.name));
     }
-    const int dest = modal("Extrair ZIP" + std::string(sources.size() > 1 ? "s" : ""),
+    const int dest = g_singlePane
+        ? modal("Extrair ZIP" + std::string(sources.size() > 1 ? "s" : ""),
+                std::to_string(sources.size()) + " arquivo(s). Cada ZIP será extraído em pasta própria, nesta pasta.",
+                {"Cancelar", "Extrair aqui"}, 1)
+        : modal("Extrair ZIP" + std::string(sources.size() > 1 ? "s" : ""),
         std::to_string(sources.size()) + " arquivo(s). Cada ZIP será extraído em pasta própria.\nEscolha o destino.",
         {"Cancelar", "Na pasta do painel ativo", "Na pasta do outro painel"}, 1);
     if (dest <= 0) return;
@@ -5258,7 +5297,7 @@ static bool addFilesWizard() {
             if (!gd::isLoggedIn() && !ensureDriveLoginSimple()) continue;
             if (addPickedFiles()) {
                 // Mostrar o resultado: usa o painel do Drive que já existe ou abre um.
-                if (!panes[active].drive && panes[1 - active].drive) active = 1 - active;
+                if (!g_singlePane && !panes[active].drive && panes[1 - active].drive) active = 1 - active;
                 if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
                 else openFreshDrivePanel();
                 if (panes[active].drive) g_hint = "Arquivos liberados: estão neste painel do Google Drive.";
@@ -5414,7 +5453,7 @@ static void welcomeTour() {
         {Icon::Add, "Trazer arquivos ficou fácil",
          "Em Adicionar arquivos, aponte a câmera do celular para o código da tela e mande fotos, vídeos ou jogos. Também dá para usar o Google Drive ou um link."},
         {Icon::Folder, "Meus arquivos",
-         "Uma tela só, com duas listas lado a lado: a pasta de onde sai e a pasta para onde vai. L ou R troca de lado, Y marca e X abre as ações (copiar, mover, apagar)."}};
+         "Uma pasta por vez, como no celular. Y marca, X abre as ações. Para copiar: X › Copiar, abra o destino e X › Colar aqui. Duas listas lado a lado ficam em Configurações."}};
     const int count = int(sizeof(pages) / sizeof(pages[0]));
     int page = 0;
     std::string last;
@@ -5472,6 +5511,7 @@ static void settingsMenu() {
                                  {std::string("Tema: ") + sfm::ui::kThemes[theme].name,
                                   std::string("Idioma: ") + sfm::i18n::languageName(sfm::i18n::current()),
                                   std::string("Começar pela tela Início: ") + (home ? "sim" : "não"),
+                                  std::string("Meus arquivos: ") + (g_singlePane ? "uma tela" : "duas listas lado a lado"),
                                   "Ver de novo o tour de boas-vindas", "Sistema, atualizações e diagnósticos"},
                                  level.selection());
         if (choice < 0) return;
@@ -5479,8 +5519,18 @@ static void settingsMenu() {
         if (choice == 0) themePicker();
         else if (choice == 1) languagePicker();
         else if (choice == 2) saveLines("abrir-no-inicio.txt", {home ? "nao" : "sim"});
-        else if (choice == 3) welcomeTour();
-        else if (choice == 4) systemMenu();
+        else if (choice == 3) {
+            g_singlePane = !g_singlePane;
+            g_clip = Clipboard();
+            panes[0].marks.clear(); panes[1].marks.clear();
+            if (!g_singlePane) { panes[1 - active].path = panes[active].path; panes[1 - active].drive = false; panes[1 - active].reload(); }
+            const bool stored = saveLines("meus-arquivos.txt", {g_singlePane ? "uma" : "duas"});
+            g_hint = g_singlePane ? "Meus arquivos em uma tela: copie e cole pelo menu X."
+                                  : "Meus arquivos com duas listas: L e R trocam de lado.";
+            if (!stored) g_hint += " (vale até fechar o app)";
+        }
+        else if (choice == 4) welcomeTour();
+        else if (choice == 5) systemMenu();
     }
 }
 
@@ -5565,6 +5615,42 @@ static void globalMenu() {
         }
     }
 }
+// ---------------------------------------------------------------- tela única: copiar e colar
+static void clipCopy(bool move) {
+    Pane& source = panes[active];
+    const auto chosen = selection(source);
+    if (chosen.empty()) return;
+    if (move && source.drive) {
+        message("Movimentação protegida", "Mover a partir do Google Drive está temporariamente bloqueado.\nUse Copiar e confira os arquivos antes de excluir a origem.");
+        return;
+    }
+    // O painel escondido vira a origem: mesma pasta, mesma lista, só os itens escolhidos marcados.
+    Pane& keep = panes[1 - active];
+    keep = source;
+    keep.marks.clear();
+    for (const auto& e : chosen) keep.marks.insert(e.key);
+    keep.contextFocused = true;
+    g_clip.active = true;
+    g_clip.move = move;
+    g_clip.count = chosen.size();
+    g_clip.label = chosen.size() == 1 ? chosen[0].name : std::to_string(chosen.size()) + " " + sfm::i18n::trExact("itens");
+    source.marks.clear();
+    source.contextFocused = false;
+    g_hint = sfm::i18n::literal(sfm::i18n::trExact("Abra a pasta de destino e escolha X › Colar aqui."));
+}
+
+static void clipPaste() {
+    if (!g_clip.active) return;
+    const int destination = active, source = 1 - active;
+    g_viewPane = destination;  // a tela continua mostrando o destino durante a cópia
+    active = source;
+    doCopyMove(g_clip.move);
+    active = destination;
+    g_viewPane = -1;
+    g_clip = Clipboard();
+    panes[source].marks.clear();
+}
+
 // Menu X único: ações do item/seleção (quando há foco ou marcas) seguidas
 // das ações da pasta, sempre presentes. Sem modo oculto: Nova pasta, Ordenar,
 // Atualizar e Selecionar tudo não somem depois de mover o cursor.
@@ -5617,8 +5703,19 @@ static void actionsMenu() {
     const std::string subtitle = selectedMenu
         ? std::to_string(state.selected) + " item(ns) selecionado(s) · " + pane.path
         : pane.path;
+    // Tela única com algo copiado: Colar aqui vem primeiro.
+    const bool pasteMenu = g_singlePane && g_clip.active;
+    if (pasteMenu)
+        labels.insert(labels.begin(), {sfm::i18n::literal(sfm::i18n::trExact("Colar aqui:") + " " + g_clip.label),
+                                       "Desistir de copiar ou mover"});
     int choice = modal("Ações", subtitle, labels);
     if (choice < 0) return;
+    if (pasteMenu) {
+        if (choice == 0) { clipPaste(); return; }
+        if (choice == 1) { g_clip = Clipboard(); panes[1 - active].marks.clear(); g_hint = "Nada será copiado nem movido."; return; }
+        choice -= 2;
+        labels.erase(labels.begin(), labels.begin() + 2);
+    }
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
     if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":g_index.error()?"Conferência incompleta; tamanhos podem estar desatualizados. Detalhes no log.":"Reconciliação terminada"),{"Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==0)g_index.pause();if(action==1)g_index.resume();if(action==2)g_index.start();return;}
     if(size_t(choice)>=folderBase){
@@ -5644,8 +5741,8 @@ static void actionsMenu() {
     sfm_diag::write("ACAO", labels[choice]);
     using C = sfm::ui::actions::Command;
     switch (commands[commandChoice]) {
-        case C::Copy: doCopyMove(false); break;
-        case C::Move: doCopyMove(true); break;
+        case C::Copy: if (g_singlePane) clipCopy(false); else doCopyMove(false); break;
+        case C::Move: if (g_singlePane) clipCopy(true); else doCopyMove(true); break;
         case C::SelectAll: selectAllInActivePane(); break;
         case C::ClearAll: clearActiveSelection(); break;
         case C::Delete: doDelete(); break;
@@ -5669,7 +5766,10 @@ static void dispatch(nav::Action action) {
         case nav::Action::Up: goUp(); break;
         case nav::Action::Mark: toggleMark(); break;
         case nav::Action::Context: actionsMenu(); break;
-        case nav::Action::Pane: active = 1 - active; break;
+        case nav::Action::Pane:
+            if (g_singlePane) g_hint = "Tela única: copie com X › Copiar e cole com X › Colar aqui. Duas listas: Configurações.";
+            else active = 1 - active;
+            break;
         case nav::Action::Menu: globalMenu(); break;
         case nav::Action::Exit: requestExit(); break;
         case nav::Action::QuickMenu:
@@ -5712,9 +5812,9 @@ static void handleInput() {
                          " Y acionado=1 ação=" + std::to_string(static_cast<int>(action));
     if (action != nav::Action::None) { g_hint.clear(); dispatch(action); return; }
     const auto direction = readDirection(repeat);
-    if (direction.x < 0)
+    if (!g_singlePane && direction.x < 0)
         active = 0;
-    if (direction.x > 0)
+    if (!g_singlePane && direction.x > 0)
         active = 1;
     if (d & HidNpadButton_ZL) movePane(panes[active], -panes[active].visibleRows());
     if (d & HidNpadButton_ZR) movePane(panes[active], panes[active].visibleRows());
@@ -5724,7 +5824,7 @@ static void handleInput() {
 
     // toque
     if (tp.pressed) {
-        dragPane = (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) ? (tp.x < 640 ? 0 : 1) : -1;
+        dragPane = (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) ? (g_singlePane ? active : (tp.x < 640 ? 0 : 1)) : -1;
         accum = 0;
     }
     if (tp.down && tp.moved && dragPane >= 0) {
@@ -5739,7 +5839,7 @@ static void handleInput() {
         const auto action = nav::touch(tp.x, tp.y);
         if (action != nav::Action::None) { g_hint.clear(); dispatch(action); return; }
         if (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) {
-            int pi = tp.x < 640 ? 0 : 1;
+            int pi = g_singlePane ? active : (tp.x < 640 ? 0 : 1);
             Pane& p = panes[pi];
             const int listTop = p.listTop();
             // Só linhas visíveis: abaixo da lista (faixa até a borda) não escolhe nada.
@@ -5803,6 +5903,10 @@ static void initializeLocalUi() {
     }
     g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
     loadLanguage();
+    {
+        const auto screen = loadLines("meus-arquivos.txt");
+        g_singlePane = screen.empty() || screen.front() != "duas";
+    }
     {
         const auto themeLines = loadLines("tema.txt");
         if (!themeLines.empty()) sfm::ui::applyTheme(sfm::ui::themeIndex(themeLines.front()));

@@ -1,6 +1,6 @@
 # Inventário completo de funcionalidades
 
-## Versão atual — 0.17.2 (teste; estável: 0.16.0)
+## Versão atual — 0.17.3 (teste; estável: 0.16.0)
 
 O [catálogo para o usuário](../README.md#o-que-o-app-faz) apresenta os
 recursos; este documento permite conferi-los no código. As seções sobre
@@ -69,8 +69,8 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 
 | Opção | Onde está documentada |
 | --- | --- |
-| Copiar para o outro painel | Arquivos/pastas e armazenamento. |
-| Mover para o outro painel | Arquivos/pastas, bloqueio SD↔Drive e fallback local. |
+| Copiar (tela única: X › Colar aqui; duas listas: direto no outro lado) | Arquivos/pastas e armazenamento. |
+| Mover (tela única: X › Colar aqui; duas listas: direto no outro lado) | Arquivos/pastas, bloqueio SD↔Drive e fallback local. |
 | Renomear | Arquivos/pastas e Drive. |
 | Nova pasta | Arquivos/pastas e Drive. |
 | Apagar | Arquivos/pastas, confirmação e lixeira Drive. |
@@ -114,10 +114,10 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 - Compactar a seleção (rápido).
 - Compactar a seleção (sem compressão).
 - Extrair o ZIP selecionado aqui.
-- Extrair o ZIP selecionado no outro painel.
+- Extrair o ZIP selecionado no outro painel (só com as duas listas ligadas).
 - Informações do ZIP.
 
-Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e Informações. O aviso de ZIP com senha permite cancelar ou continuar com itens que forem suportados.
+Abrir um ZIP ou 7z oferece Cancelar, Extrair aqui, Extrair no outro painel (só com as duas listas) e Informações. ZIP com senha (ZipCrypto, AES-128 e AES-256) pede a senha pelo teclado do Switch; também dá para extrair só os itens sem senha. 7z abre com e sem senha (LZMA, LZMA2, BCJ, BCJ2, ARM, ARM64, Delta, cópia e nomes protegidos por senha).
 
 ### Propriedades e espaço
 
