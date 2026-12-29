@@ -1,4 +1,5 @@
 #include "ui/renderer.h"
+#include "ui/cat_icon.h"
 #include "ui/i18n.h"
 #include "sfm_diag.h"
 #ifndef HOST_TEST
@@ -98,6 +99,38 @@ void blitRgbDown(int x, int y, int size, int srcSize, const uint8_t* rgb, int ra
                     r += p[0]; g += p[1]; b += p[2]; ++n;
                 }
             canvas[yy * W + xx] = 0xff000000u | uint32_t(b / n) << 16 | uint32_t(g / n) << 8 | (r / n);
+        }
+    }
+}
+
+// Reduz uma imagem quadrada RGBA (média por área com alfa pré-multiplicado,
+// sem borda escura) e mistura com o que já está na tela.
+void blitRgbaDown(int x, int y, int size, int srcSize, const uint8_t* rgba) {
+    if (!canvas || !rgba || size <= 0 || srcSize <= 0) return;
+    for (int dy = 0; dy < size; ++dy) {
+        const int yy = y + dy;
+        if (yy < clipY0 || yy >= clipY1) continue;
+        const int sy0 = dy * srcSize / size, sy1 = std::max(sy0 + 1, (dy + 1) * srcSize / size);
+        for (int dx = 0; dx < size; ++dx) {
+            const int xx = x + dx;
+            if (xx < clipX0 || xx >= clipX1) continue;
+            const int sx0 = dx * srcSize / size, sx1 = std::max(sx0 + 1, (dx + 1) * srcSize / size);
+            unsigned r = 0, g = 0, b = 0, a = 0, n = 0;
+            for (int sy = sy0; sy < sy1; ++sy)
+                for (int sx = sx0; sx < sx1; ++sx) {
+                    const uint8_t* p = rgba + (sy * srcSize + sx) * 4;
+                    r += p[0] * p[3]; g += p[1] * p[3]; b += p[2] * p[3]; a += p[3]; ++n;
+                }
+            if (!a) continue;
+            const unsigned alpha = a / n;
+            uint32_t& dst = canvas[yy * W + xx];
+            const unsigned dr = dst & 255, dg = (dst >> 8) & 255, db = (dst >> 16) & 255;
+            // cor média (r/a) misturada pela cobertura média (alpha)
+            const unsigned cr = r / a, cg = g / a, cb = b / a;
+            const unsigned orr = (cr * alpha + dr * (255 - alpha)) / 255;
+            const unsigned og = (cg * alpha + dg * (255 - alpha)) / 255;
+            const unsigned ob = (cb * alpha + db * (255 - alpha)) / 255;
+            dst = 0xff000000u | ob << 16 | og << 8 | orr;
         }
     }
 }
@@ -237,10 +270,26 @@ void fillGradientV(int x, int y, int w, int h, Col top, Col bottom) {
 }
 
 void drawShadow(int x, int y, int w, int h, int r, int spread) {
-    for (int i = spread; i > 0; i -= 2) {
-        const int a = 34 * (spread - i + 2) / (spread + 2);
-        fillRound(x - i, y - i + 6, w + 2 * i, h + 2 * i, r + i, Col{0, 0, 0, uint8_t(a / 3)});
+    // A sombra só aparece em volta do painel (que é desenhado por cima depois):
+    // pinta apenas as quatro faixas de fora, em vez de misturar a caixa inteira
+    // várias vezes. Mesmo resultado na tela, uma fração dos pixels.
+    const int sx0 = clipX0, sy0 = clipY0, sx1 = clipX1, sy1 = clipY1;
+    const int inset = std::min(r, std::min(w, h) / 2); // cantos arredondados do painel deixam ver a sombra
+    const int bands[4][4] = {
+        {x - spread, y - spread + 6, w + 2 * spread, spread - 6 + inset},     // em cima
+        {x - spread, y + h - inset, w + 2 * spread, spread + 6 + inset},     // embaixo
+        {x - spread, y + inset, spread + inset, h - 2 * inset},              // esquerda
+        {x + w - inset, y + inset, spread + inset, h - 2 * inset}};          // direita
+    for (const auto& b : bands) {
+        clipX0 = std::max(sx0, b[0]); clipY0 = std::max(sy0, b[1]);
+        clipX1 = std::min(sx1, b[0] + b[2]); clipY1 = std::min(sy1, b[1] + b[3]);
+        if (clipX0 >= clipX1 || clipY0 >= clipY1) continue;
+        for (int i = spread; i > 0; i -= 2) {
+            const int a = 34 * (spread - i + 2) / (spread + 2);
+            fillRound(x - i, y - i + 6, w + 2 * i, h + 2 * i, r + i, Col{0, 0, 0, uint8_t(a / 3)});
+        }
     }
+    clipX0 = sx0; clipY0 = sy0; clipX1 = sx1; clipY1 = sy1;
 }
 
 static std::string extOf(const std::string &name) {
@@ -345,19 +394,9 @@ void drawIcon(Icon icon, int x, int y, int size) {
         fillCircle(x + S(22), y + S(15), S(2), white);
         fillCircle(x + S(25), y + S(19), S(2), white);
         return;
-    case Icon::Cat: { // gatinho com a canequinha estendida
-        const Col dark{40, 30, 30, 255}, pink{240, 128, 150, 255};
-        fillTriangle(x + S(4), y + S(13), x + S(6), y + S(2), x + S(12), y + S(8), c);
-        fillTriangle(x + S(20), y + S(8), x + S(26), y + S(2), x + S(28), y + S(13), c);
-        fillCircle(x + S(16), y + S(15), S(11), c);
-        fillCircle(x + S(12), y + S(14), std::max(1, S(1.6f)), dark);
-        fillCircle(x + S(20), y + S(14), std::max(1, S(1.6f)), dark);
-        fillCircle(x + S(16), y + S(18), std::max(1, S(1.3f)), pink);
-        // canequinha
-        fillRound(x + S(10), y + S(24), S(12), S(8), S(2), white);
-        fillRect(x + S(10), y + S(24), S(12), std::max(1, S(1.5f)), mix(white, dark, 30));
+    case Icon::Cat: // o gatinho escolhido pelo autor (assets/branding/gatinho-cafezinho.png)
+        blitRgbaDown(x, y, size, cat::kSize, cat::kRgba);
         return;
-    }
     case Icon::Help: {
         fillCircle(x + S(16), y + S(16), S(15), c);
         const Fnt &f = size >= 48 ? fL : size >= 28 ? fM : fS;

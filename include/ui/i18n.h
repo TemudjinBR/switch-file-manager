@@ -74,7 +74,13 @@ inline std::string trLine(const std::string &pt, Lang lang, bool split = true) {
 
 // Só a frase inteira, sem dividir "Rótulo: valor" nem linhas. Usada no
 // desenho de textos soltos, onde pode haver nome de arquivo ou de jogo.
+// Texto marcado como literal (nome de arquivo, jogo, pasta): nunca é traduzido.
+inline constexpr char kLiteral = '\x01';
+inline std::string literal(const std::string &value) { return std::string(1, kLiteral) + value; }
+inline bool isLiteral(const std::string &value) { return !value.empty() && value[0] == kLiteral; }
+
 inline std::string trExact(const std::string &pt) {
+    if (isLiteral(pt)) return pt.substr(1);
     const Lang lang = effective();
     if (lang == Lang::Pt || pt.empty()) return pt;
     return trLine(pt, lang, false);
@@ -82,6 +88,7 @@ inline std::string trExact(const std::string &pt) {
 
 // Traduz frase inteira e, se não achar, cada linha separada por \n.
 inline std::string tr(const std::string &pt) {
+    if (isLiteral(pt)) return pt.substr(1);
     const Lang lang = effective();
     if (lang == Lang::Pt || pt.empty()) return pt;
     if (pt.find('\n') == std::string::npos) return trLine(pt, lang);

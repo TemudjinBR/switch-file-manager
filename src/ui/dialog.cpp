@@ -330,7 +330,7 @@ void Dialog::draw() const {
         }
         drawText(fXS, shown, x + 88, y + 18, C_DIM, width - 120, 0, false);
     }
-    drawText(fL, titleWrapped() ? "Detalhes" : title_, x + 88, titleY, C_TXT, width - 116);
+    drawText(fL, titleWrapped() ? sfm::i18n::tr("Detalhes") : title_, x + 88, titleY, C_TXT, width - 116, 0, false);
     fillRect(x + 24, y + headerHeight - 10, width - 48, 1, C_PAN2);
     // Conteúdo.
     for (size_t i = 0; i < pages[page].size(); ++i) {
@@ -343,9 +343,9 @@ void Dialog::draw() const {
                 fillRound(x + 24, yy + 10, 5, optionHeight - 20, 2, C_ACC);
                 drawText(fM, "›", x + width - 46, yy + (optionHeight - fM.px) / 2 - 3, C_TXT);
             }
-            drawText(fM, row.text, x + 42, yy + (optionHeight - fM.px) / 2 - 2, C_TXT, width - 104);
+            drawText(fM, row.text, x + 42, yy + (optionHeight - fM.px) / 2 - 2, C_TXT, width - 104, 0, false);
         } else {
-            drawText(fM, row.text, x + 40, yy + 2, C_READ, width - 80);
+            drawText(fM, row.text, x + 40, yy + 2, C_READ, width - 80, 0, false);
         }
     }
     if (descriptionLines_) {

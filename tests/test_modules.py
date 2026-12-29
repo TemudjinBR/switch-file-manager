@@ -17,7 +17,7 @@ class ModuleTests(unittest.TestCase):
         subprocess.run(['gcc', '-O2', '-c', str(ROOT / 'third_party/miniz/miniz.c'),
                         '-o', str(Path(cls.build.name) / 'miniz.o')], check=True, capture_output=True)
         sources = ['tests/host/modules.cpp', 'src/core/paths.cpp', 'src/storage/filesystem.cpp',
-                   'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
+                   'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/storage/big_file.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-O2', '-pthread', '-I' + str(ROOT / 'include'),
                         '-I' + str(ROOT / 'third_party/miniz'), *[str(ROOT / p) for p in sources],
                         str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat,--wrap=fsync', '-o', str(cls.binary)], check=True, capture_output=True)
@@ -96,6 +96,20 @@ class ModuleTests(unittest.TestCase):
         self.run_module('extract', archive, dest)
         self.assertEqual((dest / 'origem/conteúdo.bin').read_bytes(), data)
         self.assertTrue((dest / 'origem/vazio').is_dir())
+
+    def test_zip_stale_part_does_not_block_and_is_preserved(self):
+        # Um .sfm-part que sobrou de uma queda de energia não pode travar o ZIP
+        # para sempre: o app usa o próximo nome livre e preserva o antigo.
+        source = self.root / 'fonte'; source.mkdir()
+        (source / 'a.txt').write_bytes(b'conteudo')
+        archive = self.root / 'novo.zip'
+        stale = self.root / 'novo.zip.sfm-part'; stale.write_bytes(b'antigo')
+        self.run_module('compress', source, archive)
+        with zipfile.ZipFile(archive) as z:
+            self.assertEqual(z.read('fonte/a.txt'), b'conteudo')
+            self.assertFalse(any(n.endswith('.sfm-part') for n in z.namelist()))
+        self.assertEqual(stale.read_bytes(), b'antigo')
+        self.assertFalse((self.root / 'novo.zip.2.sfm-part').exists())
 
     def test_zip_blocks_traversal(self):
         archive = self.root / 'traversal.zip'
@@ -289,5 +303,8 @@ class ModuleTests(unittest.TestCase):
         result = subprocess.run([str(self.binary), 'cancel-compress', str(source), str(archive)],
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=20)
         self.assertNotEqual(result.returncode, 0)
-        self.assertTrue(archive.exists())
-        self.assertIn('preservado', result.stderr.lower())
+        # 0.17.0: o ZIP é gravado como .sfm-part e só ganha o nome no fim;
+        # cancelado, nada fica com o nome final e o parcial é apagado mesmo
+        # sem identidade de arquivo (caso do fsdev no Switch).
+        self.assertFalse(archive.exists())
+        self.assertFalse((self.root / 'parcial.zip.sfm-part').exists())

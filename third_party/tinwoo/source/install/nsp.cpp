@@ -31,6 +31,8 @@ SOFTWARE.
 #include "util/title_util.hpp"
 #include "util/error.hpp"
 #include "util/debug.h"
+#include "install/header_check.hpp"
+#include <cstddef>
 
 //
 //
@@ -52,9 +54,14 @@ namespace tin::install::nsp
 		printBytes(m_headerBytes.data(), sizeof(PFS0BaseHeader), true);
 
 		// Retrieve the full header
-		size_t remainingHeaderSize = this->GetBaseHeader()->numFiles * sizeof(PFS0FileEntry) + this->GetBaseHeader()->stringTableSize;
+		// SFM: confere magia, limites e nomes antes de confiar nos números do arquivo.
+		const u32 numFiles = this->GetBaseHeader()->numFiles, strings = this->GetBaseHeader()->stringTableSize;
+		size_t remainingHeaderSize = check::remainingSize(this->GetBaseHeader()->magic, 0x30534650u /* PFS0 */,
+		                                                  numFiles, strings, sizeof(PFS0FileEntry), "NSP");
 		m_headerBytes.resize(sizeof(PFS0BaseHeader) + remainingHeaderSize, 0);
 		this->BufferData(m_headerBytes.data() + sizeof(PFS0BaseHeader), sizeof(PFS0BaseHeader), remainingHeaderSize);
+		check::names(m_headerBytes, sizeof(PFS0BaseHeader), numFiles, strings, sizeof(PFS0FileEntry),
+		             offsetof(PFS0FileEntry, stringTableOffset), "NSP");
 
 		LOG_DEBUG("Full header: \n");
 		printBytes(m_headerBytes.data(), m_headerBytes.size(), true);
@@ -97,6 +104,7 @@ namespace tin::install::nsp
 				int pos = 0;
 				std::string mystr = name;
 				pos = mystr.find_last_of('.');
+				if (mystr.size() <= 5) continue; // SFM: nome curto demais ("cert") não tem extensão
 				mystr = mystr.substr(5, pos);
 				foundExtension = mystr.substr(mystr.find(".") + 1);
 			}

@@ -19,6 +19,7 @@
 
 #include "network/socket_runtime.h"
 #include <random>
+#include <chrono>
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
@@ -221,16 +222,40 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         if (!waitReadable(server, 16)) continue; // ~60 leituras por segundo: o B e o toque não se perdem
         const int client = accept(server, nullptr, nullptr);
         if (client < 0) continue;
-        // Cabeçalho da requisição (até 16 KiB).
+        // Espera dados do cliente sem travar a tela: fatias curtas, a tela é
+        // atualizada entre elas (B e toque continuam valendo) e há um prazo
+        // total. Sem isso, um aparelho na rede mandando um byte a cada 9 s
+        // deixava o Switch parado por horas, antes mesmo de conferir o código.
+        using Clock = std::chrono::steady_clock;
+        auto waitClient = [&](Clock::time_point deadline) -> int { // 1 = dados, 0 = prazo, -1 = usuário parou
+            for (;;) {
+                if (!keepWaiting(status)) return -1;
+                if (Clock::now() >= deadline) return 0;
+                if (waitReadable(client, 50)) return 1;
+            }
+        };
+        // Cabeçalho da requisição (até 16 KiB, 5 s no total), lido em blocos.
         std::string head;
-        bool headOk = false;
+        bool headOk = false, stopped = false;
+        const auto headDeadline = Clock::now() + std::chrono::seconds(5);
         while (head.size() < 16384) {
-            if (!waitReadable(client, 10000)) break;
-            const ssize_t n = recv(client, buffer.data(), 1, 0);
+            const int ready = waitClient(headDeadline);
+            if (ready < 0) { stopped = true; break; }
+            if (ready == 0) break;
+            const std::size_t want = std::min<std::size_t>(4096, 16384 - head.size());
+            const ssize_t peeked = recv(client, buffer.data(), want, MSG_PEEK);
+            if (peeked <= 0) break;
+            // Só consome até o fim do cabeçalho; o resto é o corpo do envio.
+            const std::string tail = head.substr(head.size() >= 3 ? head.size() - 3 : 0);
+            const std::string window = tail + std::string(buffer.data(), std::size_t(peeked));
+            const std::size_t end = window.find("\r\n\r\n");
+            const std::size_t take = end == std::string::npos ? std::size_t(peeked) : end + 4 - tail.size();
+            const ssize_t n = recv(client, buffer.data(), take, 0);
             if (n <= 0) break;
-            head += buffer[0];
-            if (head.size() >= 4 && head.compare(head.size() - 4, 4, "\r\n\r\n") == 0) { headOk = true; break; }
+            head.append(buffer.data(), std::size_t(n));
+            if (end != std::string::npos && std::size_t(n) == take) { headOk = true; break; }
         }
+        if (stopped) { close(client); running = false; break; }
         if (!headOk) { close(client); continue; }
         const std::size_t sp1 = head.find(' '), sp2 = head.find(' ', sp1 + 1);
         const std::string method = head.substr(0, sp1);
@@ -255,8 +280,11 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         } else if (method == "POST" && local == "/link" && !gamesOnly) {
             std::string body;
             bool bodyOk = hasLength && length > 0 && length <= 4096;
+            const auto bodyDeadline = Clock::now() + std::chrono::seconds(5);
             while (bodyOk && body.size() < length) {
-                if (!waitReadable(client, 10000)) { bodyOk = false; break; }
+                const int ready = waitClient(bodyDeadline);
+                if (ready < 0) running = false;
+                if (ready <= 0) { bodyOk = false; break; }
                 const ssize_t n = recv(client, buffer.data(), std::size_t(length - body.size()), 0);
                 if (n <= 0) { bodyOk = false; break; }
                 body.append(buffer.data(), std::size_t(n));
@@ -276,7 +304,8 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
             else if (!hasLength || length == 0) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "tamanho não informado");
             else if (lh.find("transfer-encoding: chunked") != std::string::npos) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "envio em partes não aceito");
             else if (struct statvfs fsInfo {}; statvfs(folder.c_str(), &fsInfo) == 0 &&
-                     std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize < length + (16ull << 20))
+                     (length > std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize ||
+                      std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize - length < (16ull << 20)))
                 respond(client, 507, "Insufficient Storage", "text/plain; charset=utf-8", "falta espaço no cartão do Switch");
             else {
                 const std::string finalPath = uniquePath(folder, name);
@@ -292,8 +321,10 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
                     status.total = length;
                     bool ok = true, cancelled = false;
                     while (status.done < length) {
-                        if (!keepWaiting(status)) { cancelled = true; running = false; ok = false; break; }
-                        if (!waitReadable(client, 30000)) { ok = false; break; }
+                        // 30 s sem dados encerra; a tela segue respondendo enquanto espera.
+                        const int ready = waitClient(Clock::now() + std::chrono::seconds(30));
+                        if (ready < 0) { cancelled = true; running = false; ok = false; break; }
+                        if (ready == 0) { ok = false; break; }
                         const std::size_t want = std::size_t(std::min<std::uint64_t>(buffer.size(), length - status.done));
                         const ssize_t n = recv(client, buffer.data(), want, 0);
                         if (n <= 0) { ok = false; break; }

@@ -99,10 +99,11 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(got.getvalue(), data[1234:])
             part = self.root / 'sdmc:/arquivo.bin.sfm-part'
             part.write_bytes(b'preservar')
-            with self.assertRaises(ftplib.error_perm):
-                ftp.storbinary('STOR arquivo.bin', io.BytesIO(b'novo'))
+            # 0.17.1: o parcial antigo é preservado, mas não trava mais o reenvio.
+            ftp.storbinary('STOR arquivo.bin', io.BytesIO(b'novo'))
             self.assertEqual(part.read_bytes(), b'preservar')
-            self.assertEqual((self.root / 'sdmc:/arquivo.bin').read_bytes(), data)
+            self.assertEqual((self.root / 'sdmc:/arquivo.bin').read_bytes(), b'novo')
+            self.assertFalse((self.root / 'sdmc:/arquivo.bin.2.sfm-part').exists())
             ftp.quit()
 
     def test_ftp_paths_and_active_target_rejected(self):

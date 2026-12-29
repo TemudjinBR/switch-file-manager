@@ -1,13 +1,13 @@
 # Referência do Switch File Manager
 
-## Estado atual — 0.17.0 (teste; estável: 0.16.0)
+## Estado atual — 0.17.1 (teste; estável: 0.16.0)
 
 Trabalho da instalação de jogos (0.12.0 a 0.16.0) na branch
 `claude/instalar-jogos-sd`, PR #34. Funções: instalação de jogos de todas as
 origens do TinWoo e mais (navegador do celular), HD NTFS/EXT só leitura, RAR
 em partes, fila, atualizações e DLCs, conferência de NSP/XCI, jogos
 instalados (desinstalar e mover), saves, Liberar espaço, temas e som. Mapa do
-código em [Funcionalidades](FUNCIONALIDADES.md#versão-atual--0170-teste-estável-0160); guia de uso em
+código em [Funcionalidades](FUNCIONALIDADES.md#versão-atual--0171-teste-estável-0160); guia de uso em
 [Instalação de jogos](INSTALACAO_JOGOS.md); publicação em
 [Versões e publicação](PROMOCAO_E_RELEASES.md).
 

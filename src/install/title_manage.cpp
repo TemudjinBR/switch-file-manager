@@ -217,7 +217,15 @@ bool moveGame(std::uint64_t appId, bool toSd, const std::function<bool(std::uint
             return false;
         }
     }
-    ncmContentMetaDatabaseCommit(&dstDb);
+    if (R_FAILED(ncmContentMetaDatabaseCommit(&dstDb))) {
+        // Sem gravar o registro no destino, o jogo não abriria depois de
+        // reiniciar: desfaz tudo e mantém a origem.
+        for (const auto& p : parts) ncmContentMetaDatabaseRemove(&dstDb, &p.key);
+        ncmContentMetaDatabaseCommit(&dstDb);
+        rollback();
+        error = "O destino não confirmou o registro do jogo. Nada mudou: o jogo continua onde estava.";
+        return false;
+    }
     // 3) Trocar o registro do jogo para apontar ao destino.
     const std::vector<ContentStorageRecord> original = records;
     for (auto& rec : records)
@@ -226,10 +234,13 @@ bool moveGame(std::uint64_t appId, bool toSd, const std::function<bool(std::uint
     const Result push = nsPushApplicationRecord(appId, 0x3, records.data(), records.size() * sizeof(ContentStorageRecord));
     if (R_FAILED(push)) {
         // Devolve o registro original: o jogo continua abrindo da origem.
-        nsPushApplicationRecord(appId, 0x3, const_cast<ContentStorageRecord*>(original.data()),
-                                original.size() * sizeof(ContentStorageRecord));
+        const Result restored = nsPushApplicationRecord(appId, 0x3, const_cast<ContentStorageRecord*>(original.data()),
+                                                        original.size() * sizeof(ContentStorageRecord));
         error = "As cópias estão no destino, mas o console recusou trocar o registro (" + code(push) +
                 "). A origem não foi apagada.";
+        if (R_FAILED(restored))
+            error += " O ícone do jogo pode ter sumido do menu: reinstale o jogo pelo arquivo para ele voltar (" +
+                     code(restored) + ").";
         return false;
     }
     // 4) Só agora apagar da origem.

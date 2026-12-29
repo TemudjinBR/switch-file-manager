@@ -61,6 +61,7 @@ void blitRgb24(int x, int y, int w, int h, const uint8_t* rgb, int scale = 1);
 // Reduz uma imagem quadrada RGB888 (média por área) para size x size, com
 // cantos arredondados (raio radius). Usado para o logotipo oficial.
 void blitRgbDown(int x, int y, int size, int srcSize, const uint8_t* rgb, int radius = 0);
+void blitRgbaDown(int x, int y, int size, int srcSize, const uint8_t* rgba);
 void present();
 #ifdef HOST_TEST
 struct PreviewText { std::string original, rendered; int x, y, width, px; Col color; };

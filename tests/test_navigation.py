@@ -19,7 +19,7 @@ class NavigationTests(unittest.TestCase):
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                         '-I', str(ROOT / 'include'),
                         str(ROOT / 'tests/host/navigation.cpp'),
-                        str(ROOT / 'src/storage/operations.cpp'),
+                        str(ROOT / 'src/storage/operations.cpp'), str(ROOT / 'src/storage/big_file.cpp'),
                         str(ROOT / 'src/storage/filesystem.cpp'),
                         str(ROOT / 'src/core/paths.cpp'),
                         str(ROOT / 'src/security/path_policy.cpp'),

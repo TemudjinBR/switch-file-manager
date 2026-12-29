@@ -46,7 +46,16 @@ namespace nx::ncm
 
 	PackagedContentMetaHeader ContentMeta::GetPackagedContentMetaHeader()
 	{
-		return m_bytes.Read<PackagedContentMetaHeader>(0);
+		// SFM: o CNMT vem do pacote; confere que cabeçalho, cabeçalho estendido e
+		// a lista de conteúdos cabem nos bytes lidos antes de qualquer uso.
+		if (m_bytes.GetSize() < sizeof(PackagedContentMetaHeader))
+			THROW_FORMAT("CNMT cortado (arquivo corrompido?)\n");
+		PackagedContentMetaHeader header = m_bytes.Read<PackagedContentMetaHeader>(0);
+		const u64 need = u64(sizeof(PackagedContentMetaHeader)) + header.extended_header_size +
+		                 u64(header.content_count) * sizeof(PackagedContentInfo);
+		if (need > m_bytes.GetSize())
+			THROW_FORMAT("CNMT inválido (arquivo corrompido?)\n");
+		return header;
 	}
 
 	NcmContentMetaKey ContentMeta::GetContentMetaKey()

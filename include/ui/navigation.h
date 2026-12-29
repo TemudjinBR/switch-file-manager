@@ -46,9 +46,9 @@ struct HeaderButton {
   const char *label;
   Action action;
 };
-inline constexpr std::array<HeaderButton, 3> header = {{{560, 14, 150, 40, "Início", Action::QuickMenu},
-                                                       {722, 14, 176, 40, "Adicionar", Action::Add},
-                                                       {910, 14, 118, 40, "Ajuda", Action::Help}}};
+inline constexpr std::array<HeaderButton, 3> header = {{{560, 12, 150, 44, "Início", Action::QuickMenu},
+                                                       {722, 12, 176, 44, "Adicionar", Action::Add},
+                                                       {910, 12, 118, 44, "Ajuda", Action::Help}}};
 inline Action touch(int x, int y) {
     for (const auto &b : header)
         if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)

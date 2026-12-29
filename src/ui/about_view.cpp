@@ -37,7 +37,7 @@ void drawAbout(const AboutInfo &info) {
   drawText(fS, "Arquivos, jogos, celular, FTP, ZIP e RAR", 410, 173, C_DIM);
   drawText(fS, "Google Drive experimental", 410, 207, C_DIM);
   drawText(fS, "Desenvolvedor: TemudjinBR", 410, 248, C_TXT);
-  drawText(fS, "Versão: " + info.version + " (experimental)", 410, 282, C_TXT);
+  drawText(fS, "Versão: " + info.version, 410, 282, C_TXT); // o canal aparece na linha de baixo
   drawText(fS, "Build: " + info.build, 410, 316, C_DIM, 700);
   drawText(fS, "Canal de atualizações: " + info.updateChannel, 410, 350, C_DIM);
   drawText(fS, "github.com/TemudjinBR/switch-file-manager", 410, 384, C_ACC,
@@ -60,8 +60,8 @@ void drawDonation() {
   const int x = 140, y = 70, w = 1000, h = 580;
   drawShadow(x, y, w, h, 24, 14);
   fillRound(x, y, w, h, 24, C_PANEL);
-  drawIcon(Icon::Cat, x + 40, y + 34, 56);
-  drawText(fL, "Me pague um cafezinho!", x + 112, y + 40, C_TXT, w - 150);
+  drawIcon(Icon::Cat, x + 32, y + 14, 92);
+  drawText(fL, "Me pague um cafezinho!", x + 136, y + 40, C_TXT, w - 170);
   // Mesmo QR Pix e mesmos textos da tela Sobre, sem nenhuma alteração.
   fillRound(x + 40, y + 120, 284, 284, 16, Col{255, 255, 255, 255});
   blitRgb24(x + 60, y + 140, 61, 61, donationPixels().data(), 4);

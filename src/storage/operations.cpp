@@ -1,5 +1,6 @@
 #include "storage/operations.h"
 #include "storage/filesystem.h"
+#include "storage/big_file.h"
 #include "core/paths.h"
 #include <algorithm>
 #include <cstdio>
@@ -31,7 +32,11 @@ static bool copyFile(const std::string& s, const std::string& d, Progress* progr
     if (pathExists(d)) {
         free(buf); fclose(in); error = "Destino já existe: " + baseName(d); return false;
     }
-    int fd = open(d.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+    // Acima de 4 GiB o FAT32 precisa do arquivo "grande" do Horizon (o mesmo
+    // usado nos downloads); sem isso a cópia parava em 4 GiB como "cartão cheio".
+    struct stat source {};
+    const bool big = fstat(fileno(in), &source) == 0 && std::uint64_t(source.st_size) > kSingleFileMax;
+    int fd = big ? createLargeFile(d.c_str(), O_WRONLY) : open(d.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0) { free(buf); fclose(in); error = "Não foi possível criar: " + baseName(d); return false; }
     createdPaths.emplace_back(d, false);
     struct stat identity {};

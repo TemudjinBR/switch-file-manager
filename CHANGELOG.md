@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.1 — 2026-12-29 (teste, pente fino)
+
+- **Saves mais seguros:** restaurar um save não pode mais ser interrompido no meio pelo B; se algo falhar, o app devolve sozinho o save que estava antes (backup automático). Um backup do Drive com arquivos que não puderam ser lidos não substitui mais o save do console.
+- **Pacotes de jogo malformados** (NSP, XCI): o cabeçalho é conferido antes de usar os números do arquivo (magia, número de partes, tabela de nomes, CNMT). Antes, um arquivo corrompido ou montado de má-fé podia travar o app ou reservar gigabytes de memória.
+- **Envio pelo celular:** um aparelho que manda o pedido aos poucos é desligado em 5 s e a tela continua respondendo (antes podia deixar o Switch parado por horas); o B e o toque em Concluir não se perdem; o envio não é mais freado pelo redesenho da tela.
+- **Arquivos:** ZIP cancelado ou com erro não deixa mais arquivo cortado com o nome final (grava como .sfm-part e só renomeia no fim); cópia de arquivos acima de 4 GB no FAT32 usa o arquivo grande do Horizon (antes parava em 4 GB); mover jogo entre cartão e console confere a gravação do registro antes de apagar a origem; download por link e reenvio por FTP não ficam mais travados por restos de uma tentativa anterior.
+- **Desempenho:** a tela de arquivos parada não redesenha 60 vezes por segundo; janelas não redesenham sem parar durante a indexação; sombras 4,6 vezes mais rápidas (mesmo desenho); ordenar pastas grandes ficou cerca de 11 vezes mais leve; o Drive grava o ponto de retomada a cada 8 MiB (antes a cada 1 MiB).
+- **Interface:** gatinho do "Me pague um cafezinho!" com a imagem escolhida pelo autor; amostra de cores do tema numa faixa só; contorno do cursor no lado inativo; botões de toque com 44 px ou mais; amarelo dos temas claros com mais contraste; aviso com um só botão mostra o texto antes do OK; tema e tour valem na sessão mesmo quando o cartão não aceita gravar (e o app avisa).
+- **Traduções:** mais 801 frases em inglês e espanhol (cerca de 1.100 no total); a Ajuda agora é traduzida; nomes de arquivos, jogos e pastas nunca são traduzidos.
+- Testes novos: cabeçalhos malformados (com AddressSanitizer), cliente lento no servidor do celular, ZIP cancelado sem identidade de arquivo, sombra idêntica pixel a pixel. Nada disso testado no Switch.
+
 ## 0.17.0 — 2026-12-29 (teste, repaginada)
 
 - **Visual novo:** tela Início com cartões grandes (Meus arquivos, Adicionar arquivos, Instalar jogos, Google Drive, Jogos instalados, Liberar espaço, Configurações, Ajuda), cabeçalho com botões de toque (Início, Adicionar, Ajuda), ícones por tipo de arquivo, rodapé com os botões do controle e textos menores com 17 px no mínimo.

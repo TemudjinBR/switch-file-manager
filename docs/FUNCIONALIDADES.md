@@ -1,6 +1,6 @@
 # Inventário completo de funcionalidades
 
-## Versão atual — 0.17.0 (teste; estável: 0.16.0)
+## Versão atual — 0.17.1 (teste; estável: 0.16.0)
 
 O [catálogo para o usuário](../README.md#o-que-o-app-faz) apresenta os
 recursos; este documento permite conferi-los no código. As seções sobre

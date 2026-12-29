@@ -134,5 +134,37 @@ class WebInstallTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["LEIAME", "LEIAME (2)", "fora.txt", "foto.jpg", "parar"])
 
 
+    def test_cliente_lento_nao_trava_o_servidor(self):
+        """Um aparelho que manda o pedido aos poucos é desligado em ~5 s e não trava o B."""
+        import socket, time
+        folder = self.dir / "lento"
+        proc = subprocess.Popen([str(self.binary), str(folder), "arquivos"], stdout=subprocess.PIPE, text=True)
+        try:
+            addr = proc.stdout.readline().split()[1]
+            hostport, base = addr.replace("http://", "").split("/", 1)
+            host, port = hostport.split(":")
+            slow = socket.create_connection((host, int(port)), timeout=10)
+            slow.sendall(b"GET /")  # nunca termina o cabeçalho
+            start = time.monotonic()
+            slow.settimeout(10)
+            self.assertEqual(slow.recv(10), b"")  # o Switch fecha a conexão
+            self.assertLess(time.monotonic() - start, 8)
+            slow.close()
+            # Outro cliente é atendido logo depois.
+            conn = http.client.HTTPConnection(host, int(port), timeout=10)
+            conn.request("GET", "/" + base)
+            self.assertEqual(conn.getresponse().status, 200)
+            # E o pedido para parar (B) é atendido mesmo com alguém conectado e mudo.
+            mute = socket.create_connection((host, int(port)), timeout=10)
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "parar").write_text("")
+            start = time.monotonic()
+            proc.communicate(timeout=10)
+            self.assertLess(time.monotonic() - start, 3)
+            mute.close()
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
 if __name__ == "__main__":
     unittest.main()

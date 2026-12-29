@@ -86,6 +86,7 @@ static bool g_exitDialog = false;
 static bool requestExit();
 static void globalMenu();
 static void quickMenu(bool operationActive = false);
+static u64 progressNowMs();
 static void helpMenu();
 static void homeScreen();
 static bool addFilesWizard();
@@ -153,8 +154,15 @@ static const int HIST_MAX = 15;
 
 static std::string cfgFile(const char* name) { return std::string(CFG_DIR) + "/" + name; }
 
+// Valores gravados nesta sessão valem na hora, mesmo quando o cartão não
+// aceita a gravação (preparação dos dados pendente): o tema escolhido, o
+// idioma e o tour visto não "voltam atrás" enquanto o app está aberto.
+static std::map<std::string, std::vector<std::string>> g_sessionLines;
+
 static std::vector<std::string> loadLines(const char* name) {
     std::vector<std::string> v;
+    if (const auto it = g_sessionLines.find(name); it != g_sessionLines.end())
+        return it->second;
     if (!sfm::paths::storageReady)
         return v;
     FILE* f = fopen(cfgFile(name).c_str(), "rb");
@@ -171,8 +179,11 @@ static std::vector<std::string> loadLines(const char* name) {
 }
 
 static bool saveLines(const char* name, const std::vector<std::string>& v) {
-    if (!sfm::paths::storageReady)
+    if (!sfm::paths::storageReady) {
+        g_sessionLines[name] = v; // só nesta sessão (cartão não aceita gravar agora)
         return false;
+    }
+    g_sessionLines.erase(name);
     mkdir("sdmc:/switch", 0777);
     mkdir(sfm::paths::kAppRoot, 0700);
     mkdir(CFG_DIR, 0700);
@@ -334,11 +345,24 @@ struct Pane {
         return text;
     }
     void sortItems() {
-        auto nameCmp = [](const Entry& a, const Entry& b) {
-            std::string la = lower(a.name), lb = lower(b.name);
-            return la < lb ? -1 : (la > lb ? 1 : 0);
+        // Nome em minúsculas (e extensão) calculados uma vez por item, não a
+        // cada comparação: numa pasta com 50 mil itens a ordenação caía de
+        // ~1,9 milhão de cópias de texto para 50 mil. A ordem é a mesma.
+        const size_t n = items.size();
+        std::vector<std::string> low(n), ext(n);
+        for (size_t i = 0; i < n; ++i) {
+            low[i] = lower(items[i].name);
+            if (sortMode == 3 && !items[i].dir) ext[i] = extOf(items[i].name);
+        }
+        auto nameCmp = [&](size_t ia, size_t ib) {
+            const int c = low[ia].compare(low[ib]);
+            return c < 0 ? -1 : (c > 0 ? 1 : 0);
         };
-        std::sort(items.begin(), items.end(), [&](const Entry& a, const Entry& b) {
+        std::vector<size_t> order(n);
+        for (size_t i = 0; i < n; ++i) order[i] = i;
+        std::sort(order.begin(), order.end(), [&](size_t ia, size_t ib) {
+            const Entry& a = items[ia];
+            const Entry& b = items[ib];
             if (a.dir != b.dir) return a.dir;
             if (sortMode == 1 && a.sizeKnown != b.sizeKnown)
                 return a.sizeKnown;
@@ -358,19 +382,16 @@ struct Pane {
                 break;
             case 3: {
                 // Um ponto no nome de uma pasta não a transforma em extensão.
-                if (!a.dir) {
-                    std::string ea = extOf(a.name), eb = extOf(b.name);
-                    if (ea != eb)
-                        r = ea < eb ? -1 : 1;
-                }
+                if (!a.dir && ext[ia] != ext[ib])
+                    r = ext[ia] < ext[ib] ? -1 : 1;
                 break;
             }
-                default: r = nameCmp(a, b); break;
+                default: r = nameCmp(ia, ib); break;
             }
             if (r != 0) {
                 if (sortDesc) r = -r;
             } else {
-                r = nameCmp(a, b);
+                r = nameCmp(ia, ib);
                 // Pastas também obedecem à direção no fallback. Empates de
                 // arquivos continuam A-Z, preservando o contrato já aprovado.
                 if (a.dir && sortDesc && sortMode!=1) r = -r;
@@ -381,6 +402,10 @@ struct Pane {
                 return a.key < b.key;
             return r < 0;
         });
+        std::vector<Entry> sorted;
+        sorted.reserve(n);
+        for (size_t i : order) sorted.push_back(std::move(items[i]));
+        items.swap(sorted);
     }
     void resort() {
         const std::string key = cur >= 0 && cur < int(items.size()) ? items[cur].key : std::string();
@@ -396,11 +421,10 @@ struct Pane {
     }
     void applyFilter() {
         if (filter.empty()) return;
-        std::string f = lower(filter);
-        std::vector<Entry> keep;
-        for (auto& e : items)
-            if (lower(e.name).find(f) != std::string::npos) keep.push_back(e);
-        items.swap(keep);
+        const std::string f = lower(filter);
+        items.erase(std::remove_if(items.begin(), items.end(),
+                                   [&](const Entry& e) { return lower(e.name).find(f) == std::string::npos; }),
+                    items.end());
     }
     std::string sortPolicy() const {
         const std::string order = sortDesc ? "Z-A" : "A-Z";
@@ -587,7 +611,12 @@ static void drawPane(Pane& p, int x, bool act) {
         Entry& e = p.items[i];
         const int ry = listTop + (i - p.scroll) * ROW_H;
         if (i == p.cur) {
-            fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 12, act && p.contextFocused ? C_ACCD : C_SEL);
+            if (act) {
+                fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 12, p.contextFocused ? C_ACCD : C_SEL);
+            } else { // lado inativo: contorno visível, para saber onde o cursor ficou
+                fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 12, C_DIM);
+                fillRound(x + 10, ry + 4, w - 20, ROW_H - 8, 10, C_SEL);
+            }
             if (act) fillRound(x + 12, ry + 10, 4, ROW_H - 20, 2, C_ACC);
         }
         const bool marked = p.marks.count(e.key) > 0;
@@ -634,8 +663,8 @@ static void drawLogo(int x, int y, int s) {
 static void drawHeaderButton(const nav::HeaderButton& b) {
     fillRound(b.x, b.y, b.w, b.h, b.h / 2, b.action == nav::Action::Add ? C_ACCD : C_PANEL);
     const Icon icon = b.action == nav::Action::Add ? Icon::Add : b.action == nav::Action::Help ? Icon::Help : Icon::Home;
-    drawIcon(icon, b.x + 10, b.y + 8, 24);
-    drawText(fS, b.label, b.x + 42, b.y + 8, C_TXT, b.w - 50);
+    drawIcon(icon, b.x + 10, b.y + (b.h - 24) / 2, 24);
+    drawText(fS, b.label, b.x + 42, b.y + (b.h - 24) / 2, C_TXT, b.w - 50);
 }
 
 static void drawMain() {
@@ -666,24 +695,28 @@ static void drawMain() {
     // Faixa de avisos entre os painéis e o rodapé.
     int chipX = 22;
     auto chip = [&](const std::string& text, Col c) {
-        const int cw = textWidth(fXS, text) + 24;
+        const int cw = textWidth(fXS, sfm::i18n::trExact(text)) + 24;
         fillRound(chipX, 610, cw, 28, 14, C_PANEL);
         drawText(fXS, text, chipX + 12, 615, c);
         chipX += cw + 8;
     };
     if (!panes[active].marks.empty()) {
-        const auto marked = selection(panes[active]);
+        // Conta direto na lista, sem copiar os itens marcados a cada desenho.
+        const Pane& ap = panes[active];
+        size_t markedCount = 0;
         u64 markedBytes = 0;
         bool markedSizeKnown = true;
-        for (const auto& e : marked) {
-            if (!e.sizeKnown) { markedSizeKnown = false; break; }
-            markedBytes += e.size;
+        for (const auto& e : ap.items) {
+            if (!ap.marks.count(e.key)) continue;
+            ++markedCount;
+            if (!e.sizeKnown) markedSizeKnown = false;
+            else markedBytes += e.size;
         }
-        std::string text = std::to_string(marked.size()) + (marked.size() == 1 ? " marcado" : " marcados");
+        std::string text = std::to_string(markedCount) + (markedCount == 1 ? " marcado" : " marcados");
         if (markedSizeKnown && markedBytes > 0) text += " · " + fmtSize(markedBytes);
         chip(text, C_YEL);
     }
-    if (!panes[active].filter.empty()) chip("Busca: " + panes[active].filter, C_ACC);
+    if (!panes[active].filter.empty()) chip(sfm::i18n::literal(sfm::i18n::trExact("Busca:") + " " + panes[active].filter), C_ACC);
     const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_indexNotice.empty() ? g_indexNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
     const std::string& line = !g_hint.empty() ? g_hint : notice;
     if (!line.empty()) drawText(fXS, line, W - 22, 615, g_hint.empty() ? C_READ : C_YEL, W - 44 - chipX, 1);
@@ -774,7 +807,8 @@ static int modal(const std::string& title, const std::string& text, const std::v
         descriptions, !confirmation && opts.size() > 1, sfm::ui::inferTone(title, text, opts.size(), confirmation), context);
     DirectionRepeat repeat;
     int drag = 0;
-    std::string lastDrawn;
+    std::string lastDrawn, lastNotices;
+    u64 lastNoticeDraw = 0;
     for (;;) {
         if ((g_quit && g_cancel) || (g_session.menuPending && !g_exitDialog)) return -1;
         if (!appletMainLoop()) { g_quit = true; return -1; }
@@ -854,12 +888,19 @@ static int modal(const std::string& title, const std::string& text, const std::v
                     pane.reload();
         }
         // Anti-oscilação: só redesenha quando algo visível muda.
+        // Os avisos do rodapé (contagem do índice, Drive, atualização) mudam a
+        // cada quadro durante a indexação: entram no máximo uma vez por segundo,
+        // senão a janela inteira era redesenhada sem parar.
         const std::string signature = title + "\n" + dialog.text() + "\n" +
             std::to_string(dialog.page) + "/" + std::to_string(dialog.selected) + "\n" + g_hint +
-            g_indexNotice + g_driveNotice + g_updateNotice +
             std::to_string(wifi::activeClients()) + std::to_string(wifi::filesCompleted());
-        if (signature != lastDrawn) {
+        const std::string notices = g_indexNotice + g_driveNotice + g_updateNotice;
+        const u64 nowMs = progressNowMs();
+        const bool noticeDue = notices != lastNotices && nowMs - lastNoticeDraw >= 1000;
+        if (signature != lastDrawn || noticeDue) {
             lastDrawn = signature;
+            lastNotices = notices;
+            lastNoticeDraw = nowMs;
             drawMain();
             dialog.draw();
             present();
@@ -1193,6 +1234,7 @@ static bool awaitDrivePreparation() {
         if (g_quit || g_session.menuPending) return false;
         static u64 lastBusyDraw = 0;
         if (progressNowMs() - lastBusyDraw >= 300) { lastBusyDraw = progressNowMs(); renderBusy(true); }
+        else svcSleepThread(10000000ULL); // sem girar a CPU à toa entre os quadros
     }
     gd::preparation::finish();
     return !g_quit && !g_session.menuPending;
@@ -1696,7 +1738,11 @@ static void doCompressZip(int level) {
     std::string err = zx::lastError();
     reloadBoth();
     if (ok) focusOn(p.path, baseName(zipPath));
-    else message(g_cancel ? "Cancelado" : "Erro ao compactar", wrapText(g_cancel ? std::string("A compactação foi cancelada.") : err, 52));
+    else if (g_cancel)
+        message("Cancelado", err.find("não removido") != std::string::npos
+                                 ? "A compactação foi cancelada. " + err
+                                 : std::string("A compactação foi cancelada. O ZIP incompleto foi apagado."));
+    else message("Erro ao compactar", err);
 }
 
 static void showZipInfo(const std::string& zipPath) {
@@ -1934,7 +1980,7 @@ static void doSpaceAnalyzer() {
     size_t shown = std::min<size_t>(v.size(), 9);
     for (size_t i = 0; i < shown; i++) {
         int pct = total > 0 ? (int)((long double)v[i].first * 100 / total) : 0;
-        opts.push_back(fmtSize(v[i].first) + " (" + std::to_string(pct) + "%)  " + v[i].second);
+        opts.push_back(sfm::i18n::literal(fmtSize(v[i].first) + " (" + std::to_string(pct) + "%)  " + v[i].second));
     }
     int r = modal("Maiores itens", "Total desta pasta: " + fmtSize(total) + "\nToque em um item para ir até ele.", opts);
     if (r >= 0 && r < (int)shown) {
@@ -2391,7 +2437,7 @@ static void removePickedFlow() {
             return;
         }
         std::vector<std::string> names;
-        for (const auto& item : picked) names.push_back(item.name);
+        for (const auto& item : picked) names.push_back(sfm::i18n::literal(item.name));
         const int chosen = modal("Tirar do aplicativo",
                                  "Escolha o arquivo. Ele some só deste aplicativo e continua no seu Google Drive.",
                                  names);
@@ -2552,11 +2598,15 @@ static void favoritesList() {
             return;
         }
         int r =
-            modal("Favoritos", "Toque em uma pasta para escolher o que fazer.", g_favs, level.selection());
+            modal("Favoritos", "Toque em uma pasta para escolher o que fazer.", [] {
+                std::vector<std::string> shown;
+                for (const auto& f : g_favs) shown.push_back(sfm::i18n::literal(f));
+                return shown;
+            }(), level.selection());
         if (r >= 0)
             level.selection(r);
         if (r < 0) return;
-        int a = modal(baseName(g_favs[r]), g_favs[r], {"Ir para a pasta", "Remover dos favoritos"}, 0);
+        int a = modal(sfm::i18n::literal(baseName(g_favs[r])), sfm::i18n::literal(g_favs[r]), {"Ir para a pasta", "Remover dos favoritos"}, 0);
         if (a == 0) { goToPath(g_favs[r]); return; }
         if (a == 1) {
             g_favs.erase(g_favs.begin() + r);
@@ -2572,7 +2622,8 @@ static void historyList() {
             message("Pastas recentes", "Ainda não há pastas recentes.");
             return;
         }
-        std::vector<std::string> o = g_hist;
+        std::vector<std::string> o;
+        for (const auto& h : g_hist) o.push_back(sfm::i18n::literal(h));
         o.push_back("Limpar o histórico");
         int r = modal("Pastas recentes", "Toque em uma pasta para ir até ela.", o, level.selection());
         if (r < 0)
@@ -3066,7 +3117,7 @@ static void buildMenu() {
             }
             std::vector<std::string> options;
             for (const auto &copy : scan.copies)
-                options.push_back(copy.version + " — " + copy.path);
+                options.push_back(sfm::i18n::literal(copy.version + " — " + copy.path));
             int previousIndex = 0;
             while (!g_quit && !g_session.menuPending) {
                 int index =
@@ -3495,7 +3546,9 @@ static void downloadLinkToCard(const std::string& url, const std::string& folder
             message("Espaço insuficiente", "O arquivo tem " + fmtSize(total) + " e há " + fmtSize(g_free) + " livres no microSD.");
             return;
         }
-        FILE* f = fopen(meta.c_str(), "wx");
+        // Sem parcial, um registro que sobrou de uma tentativa anterior não vale
+        // mais: sobrescreve em vez de travar o download para sempre.
+        FILE* f = fopen(meta.c_str(), "w");
         if (!f) { message("Erro", "Não foi possível criar o registro do download na pasta."); return; }
         fprintf(f, "%s\n%llu\n", url.c_str(), (unsigned long long)total);
         fclose(f);
@@ -3503,7 +3556,12 @@ static void downloadLinkToCard(const std::string& url, const std::string& folder
     int fd = resume ? open(part.c_str(), O_RDWR)
                     : total > sfm::storage::kSingleFileMax ? sfm::storage::createLargeFile(part.c_str(), O_RDWR)
                                                            : open(part.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
-    if (fd < 0) { message("Erro", "Não foi possível abrir o arquivo parcial (" + std::string(strerror(errno)) + ")."); return; }
+    if (fd < 0) {
+        const std::string why = strerror(errno);
+        if (!resume) remove(meta.c_str()); // não deixa registro órfão
+        message("Erro", "Não foi possível abrir o arquivo parcial (" + why + ").");
+        return;
+    }
     if (resume && (ftruncate(fd, off_t(offset)) != 0 || lseek(fd, off_t(offset), SEEK_SET) < 0)) {
         close(fd); message("Erro", "Não foi possível retomar o arquivo parcial."); return;
     }
@@ -3617,7 +3675,7 @@ static bool installWait(const std::string& title, const std::string& status) {
 // Escolha entre instalar todos ou um dos jogos recebidos.
 static std::vector<size_t> pickGames(const std::string& title, const std::vector<std::string>& names) {
     std::vector<std::string> options = {"Instalar todos (" + std::to_string(names.size()) + ")"};
-    for (const auto& name : names) options.push_back(name);
+    for (const auto& name : names) options.push_back(sfm::i18n::literal(name));
     const int choice = modal(title, std::to_string(names.size()) + " jogo(s). Escolha um ou instale todos.", options, 0);
     std::vector<size_t> picked;
     if (choice == 0) for (size_t i = 0; i < names.size(); ++i) picked.push_back(i);
@@ -3673,7 +3731,7 @@ static void installFromUsbCable() {
     g_cancel = false;
     if (!ok) { if (!cancelled) message("Cabo USB", wrapText(error, 52)); return; }
     std::vector<std::string> shown;
-    for (const auto& name : names) shown.push_back(sfm::games::usbSource(name).name);
+    for (const auto& name : names) shown.push_back(sfm::games::usbSource(name).name); // pickGames marca como nome
     std::vector<InstallJob> jobs;
     for (size_t index : pickGames("Instalar pelo cabo USB", shown)) {
         InstallJob job;
@@ -4063,7 +4121,7 @@ static void installedGamesMenu() {
         for (auto* g : games) {
             std::string line = shown(*g) + " · " + titleVersionText(g->hasUpdate ? g->updateVersion : g->baseVersion);
             if (!g->dlcs.empty()) line += " · " + std::to_string(g->dlcs.size()) + " DLC";
-            options.push_back(line);
+            options.push_back(sfm::i18n::literal(line));
         }
         if (options.empty()) { message("Jogos instalados", "Nenhum jogo instalado foi encontrado."); return; }
         const int choice = modal("Jogos instalados (" + std::to_string(games.size()) + ")",
@@ -4115,7 +4173,7 @@ static const char* kSaveDevice = "sfmsave";
 static std::string savesRoot() { return std::string(sfm::paths::kAppRoot) + "/saves"; }
 
 static bool copySaveTree(const std::string& title, const std::string& src, const std::string& dst, bool toConsole,
-                         std::string& error) {
+                         std::string& error, bool allowCancel = true) {
     g_cancel = false;
     beginTransferProgress();
     g_pCountFiles = false;
@@ -4125,7 +4183,10 @@ static bool copySaveTree(const std::string& title, const std::string& src, const
         g_pTotal = total;
         g_pName = file;
         tickProgress();
-        return !g_cancel && !g_quit;
+        // Restaurando: parar no meio deixaria o save do console pela metade,
+        // então o B não interrompe (só sair do app, que já pede confirmação).
+        // Na restauração nem o pedido de sair interrompe: termina a cópia antes.
+        return !allowCancel || (!g_cancel && !g_quit);
     }, toConsole ? std::function<bool()>([] { return sfm::games::commitSave(kSaveDevice); }) : std::function<bool()>(), error);
     g_progressVisible = false;
     g_cancel = false;
@@ -4160,19 +4221,31 @@ static bool restoreSaveFrom(const sfm::games::SaveEntry& save, const std::string
               "?\nO save atual é apagado. Antes disso, o app faz um backup automático dele no cartão. Feche o jogo antes.", 52),
               {"Cancelar", "Restaurar"}, 0) != 1)
         return false;
-    if (backupSaveToCard(save, gameName, true).empty()) return false;
+    const std::string safety = backupSaveToCard(save, gameName, true);
+    if (safety.empty()) return false;
     std::string error;
     if (!sfm::games::mountSave(save, true, kSaveDevice, error)) { message("Restaurar save", wrapText(error, 52)); return false; }
     WakeLock wake("restaurar-save");
     const std::string root = std::string(kSaveDevice) + ":/";
     bool ok = sfm::games::clearTree(root, error) && sfm::games::commitSave(kSaveDevice);
-    if (ok) ok = copySaveTree("Restaurando save", src, root, true, error);
+    if (!ok && error.empty()) error = "O console recusou apagar o save antigo.";
+    if (ok) ok = copySaveTree("Restaurando save", src, root, true, error, false);
     if (ok && !sfm::games::commitSave(kSaveDevice)) { ok = false; error = "O console recusou gravar o save."; }
+    bool rolledBack = false;
+    if (!ok) {
+        // Algo falhou no meio: devolve o save que estava antes (o backup
+        // automático feito há pouco), para o jogo não ficar com save pela metade.
+        std::string ignored;
+        rolledBack = sfm::games::clearTree(root, ignored) &&
+                     copySaveTree("Devolvendo o save anterior", safety, root, true, ignored, false) &&
+                     sfm::games::commitSave(kSaveDevice);
+    }
     sfm::games::unmountSave(kSaveDevice);
     wake.release();
-    sfm_diag::write("RESTAURAR_SAVE", std::string("resultado=") + (ok ? "ok" : "erro"));
+    sfm_diag::write("RESTAURAR_SAVE", std::string("resultado=") + (ok ? "ok" : rolledBack ? "erro_devolvido" : "erro"));
     message(ok ? "Save restaurado" : "Restaurar save",
             wrapText(ok ? "Pronto. Abra o jogo para conferir." :
+                     rolledBack ? error + "\nO save que estava antes foi devolvido; nada mudou no jogo." :
                      error + "\nO backup automático do save anterior está em switch/SwitchFileManager/saves.", 52));
     return ok;
 }
@@ -4233,7 +4306,7 @@ static void restoreFromDrive(const sfm::games::SaveEntry& save, const std::strin
     std::sort(matches.begin(), matches.end(), [](const gd::Item& a, const gd::Item& b) { return a.name > b.name; });
     if (matches.empty()) { message("Saves no Google Drive", "Nenhum backup deste jogo no Drive."); return; }
     std::vector<std::string> names = {"Cancelar"};
-    for (const auto& item : matches) names.push_back(item.name);
+    for (const auto& item : matches) names.push_back(sfm::i18n::literal(item.name));
     const int pick = modal("Restaurar do Google Drive", "Escolha o backup.", names, 1);
     if (pick <= 0) return;
     const gd::Item item = matches[size_t(pick - 1)];
@@ -4250,6 +4323,12 @@ static void restoreFromDrive(const sfm::games::SaveEntry& save, const std::strin
     std::string error = ok ? "" : gd::lastError();
     int skipped = 0;
     if (ok) { ok = zx::extract(zipPath, dir, &g_zbridge, skipped); if (!ok) error = zx::lastError(); }
+    if (ok && skipped > 0) {
+        // Backup incompleto (item protegido, caminho inseguro ou formato não
+        // suportado): não troca o save do console por uma cópia faltando partes.
+        ok = false;
+        error = std::to_string(skipped) + " arquivo(s) do backup não puderam ser lidos. O save do console não foi trocado.";
+    }
     g_progressVisible = false;
     g_cancel = false;
     if (ok) restoreSaveFrom(save, gameName, dir, "do Drive " + item.name);
@@ -4569,7 +4648,7 @@ static void freeSpaceMenu() {
         if (choice == 1 || choice == 2) {
             const auto& list = choice == 1 ? report.largestFiles : report.largestFolders;
             std::vector<std::string> labels = {"Voltar"};
-            for (const auto& item : list) labels.push_back(fmtSize(item.bytes) + "  " + shortPath(item.path));
+            for (const auto& item : list) labels.push_back(sfm::i18n::literal(fmtSize(item.bytes) + "  " + shortPath(item.path)));
             const int pick = modal(choice == 1 ? "Maiores arquivos" : "Maiores pastas",
                                    "Escolha um item para abrir a pasta dele no painel. Apague pelo menu X, com confirmação.\n"
                                    "Jogos instalados: apague em Início › Jogos instalados.", labels, 0);
@@ -4648,6 +4727,7 @@ static void aboutScreen() {
         if (!appletMainLoop()) { g_quit = true; return; }
         padUpdate(&pad);
         updateTouch();
+        pump(); // FTP, índice e Drive continuam andando
         const u64 pressed = padGetButtonsDown(&pad);
         if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
         if (pressed & HidNpadButton_Minus) {
@@ -4675,6 +4755,7 @@ static void coffeeScreen() {
         if (!appletMainLoop()) { g_quit = true; return; }
         padUpdate(&pad);
         updateTouch();
+        pump(); // FTP, índice e Drive continuam andando
         const u64 pressed = padGetButtonsDown(&pad);
         if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
         if (pressed & HidNpadButton_Minus) return; // − leva ao Início, onde já estamos
@@ -4809,16 +4890,16 @@ static void drawScreenHeader(const std::string& title, const std::string& subtit
 }
 
 // Rodapé das telas cheias: dicas de tecla e o botão de toque de ajuda.
-static const nav::HeaderButton kScreenHelp{1132, 652, 118, 42, "Ajuda", nav::Action::Help};
+static const nav::HeaderButton kScreenHelp{1132, 650, 118, 46, "Ajuda", nav::Action::Help};
 // Botão discreto do cafezinho, ao lado do Ajuda, no mesmo estilo (só no Início).
-static const nav::HeaderButton kCoffee{826, 652, 294, 42, "Me pague um cafezinho!", nav::Action::Help};
+static const nav::HeaderButton kCoffee{820, 650, 300, 46, "Me pague um cafezinho!", nav::Action::Help};
 static void drawCoffeeButton() {
     fillRound(kCoffee.x, kCoffee.y, kCoffee.w, kCoffee.h, kCoffee.h / 2, C_PANEL);
-    drawIcon(Icon::Cat, kCoffee.x + 10, kCoffee.y + 6, 30);
-    drawText(fXS, kCoffee.label, kCoffee.x + 46, kCoffee.y + 10, C_READ, kCoffee.w - 90);
+    drawIcon(Icon::Cat, kCoffee.x + 6, kCoffee.y + 3, 40);
+    drawText(fXS, kCoffee.label, kCoffee.x + 50, kCoffee.y + 12, C_READ, kCoffee.w - 92);
     // Tecla Y discreta, para quem usa só o controle.
     fillCircle(kCoffee.x + kCoffee.w - 22, kCoffee.y + kCoffee.h / 2, 13, C_PAN2);
-    drawText(fXS, "Y", kCoffee.x + kCoffee.w - 22, kCoffee.y + 10, C_ACC, 0, 2, false);
+    drawText(fXS, "Y", kCoffee.x + kCoffee.w - 22, kCoffee.y + 12, C_ACC, 0, 2, false);
 }
 static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys, bool coffee = false) {
     int x = 36;
@@ -4954,9 +5035,13 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     }
     static u64 lastDraw = 0;
     static std::string lastSig;
-    const std::string sig = status.address + status.current + std::to_string(status.done / (256 * 1024)) +
-                            std::to_string(status.received.size());
-    if (sig == lastSig && progressNowMs() - lastDraw < 500) { svcSleepThread(10000000ULL); return !g_cancel && !g_quit; }
+    // Redesenha quando muda o que está na tela; o progresso no máximo 4 vezes
+    // por segundo. Sem pausa aqui: quem dá o ritmo é a espera do servidor, e
+    // uma pausa a cada bloco recebido limitava a velocidade do envio.
+    const std::string sig = status.address + status.current + std::to_string(status.received.size()) +
+                            std::to_string(status.links.size());
+    const u64 now = progressNowMs();
+    if (sig == lastSig && now - lastDraw < (status.current.empty() ? 1000u : 250u)) return !g_cancel && !g_quit;
     lastSig = sig;
     lastDraw = progressNowMs();
     drawScreenHeader("Adicionar do celular", "Os arquivos vão para: " + friendlyFolder(dest));
@@ -4973,7 +5058,7 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     drawText(fM, "3. Escolha os arquivos e toque em Enviar", tx, cy + 240, C_TXT, tw);
     drawText(fXS, "Na mesma página dá para colar um link (Google Drive, Dropbox ou site).", tx, cy + 274, C_READ, tw);
     if (!status.current.empty()) {
-        drawText(fS, "Recebendo " + status.current, tx, cy + 300, C_TXT, tw);
+        drawText(fS, sfm::i18n::trExact("Recebendo") + " " + status.current, tx, cy + 300, C_TXT, tw, 0, false);
         fillRound(tx, cy + 336, tw, 14, 7, C_PAN2);
         if (status.total > 0)
             fillRound(tx, cy + 336, std::max(14, int(tw * double(status.done) / double(status.total))), 14, 7, C_ACC);
@@ -5120,10 +5205,14 @@ static bool addFilesWizard() {
 // confirma com uma mensagem, B volta sem mudar.
 static void themeSaved(size_t index) {
     sfm::ui::applyTheme(index);
-    saveLines("tema.txt", {sfm::ui::kThemes[index].name});
+    const bool stored = saveLines("tema.txt", {sfm::ui::kThemes[index].name});
     const std::string name = sfm::ui::kThemes[index].name;
-    g_hint = "Tema " + name + " aplicado.";
-    message("Tema aplicado", "O tema " + name + " foi aplicado e fica salvo para as próximas vezes.");
+    g_hint = sfm::i18n::literal(sfm::i18n::trExact("Tema aplicado") + ": " + sfm::i18n::trExact(name));
+    if (stored)
+        message("Tema aplicado", "O tema " + name + " foi aplicado e fica salvo para as próximas vezes.");
+    else
+        message("Tema aplicado", "O tema " + name + " foi aplicado agora, mas não ficou salvo no cartão: a preparação "
+                "dos dados ainda não terminou (veja + Menu › Configurações › Sistema).");
 }
 static void themePicker() {
     const auto saved = loadLines("tema.txt");
@@ -5180,9 +5269,12 @@ static void themePicker() {
             fillCircle(cx + 40, mid, 8, chosen ? C_ACCD : C_PAN2);
             if (chosen) fillCircle(cx + 40, mid, 5, C_TXT);
             // Amostra das cores do tema: fundo, painel e destaque.
-            fillCircle(cx + 72, mid, 8, p.bg);
-            fillCircle(cx + 90, mid, 8, p.panel);
-            fillCircle(cx + 108, mid, 8, p.acc);
+            // Amostra das cores do tema numa faixa só (fundo, painel, destaque),
+            // para não parecer mais bolinhas marcadas ao lado da escolha.
+            fillRound(cx + 62, mid - 9, 54, 18, 9, p.bg);
+            fillRect(cx + 80, mid - 9, 18, 18, p.panel);
+            fillRound(cx + 98, mid - 9, 18, 18, 9, p.acc);
+            fillRect(cx + 98, mid - 9, 9, 18, p.acc);
             drawText(fS, sfm::ui::kThemes[i].name, cx + 128, ry + 9, C_TXT, cw - 220);
             if (int(i) == int(original)) drawText(fXS, "em uso", cx + cw - 32, ry + 13, C_DIM, 0, 1);
         }
@@ -5691,8 +5783,31 @@ int main(int argc, char** argv) {
                 refreshSpace();
             }
             if (++frame % 300 == 0) refreshSpace();
-            drawMain();
-            present();
+            // Tela de arquivos: redesenha quando há toque ou botão (inclusive
+            // segurado), quando algo visível mudou, ou a cada 250 ms para os
+            // avisos de fundo. Parada, não gasta bateria redesenhando igual.
+            static std::string lastMainSig;
+            static u64 lastMainDraw = 0;
+            const auto stickL = padGetStickPos(&pad, 0), stickR = padGetStickPos(&pad, 1);
+            const bool input = padGetButtons(&pad) != 0 || tp.down || tp.released ||
+                               std::abs(stickL.x) > 8000 || std::abs(stickL.y) > 8000 ||
+                               std::abs(stickR.x) > 8000 || std::abs(stickR.y) > 8000;
+            std::string mainSig = std::to_string(active) + g_hint + g_initNotice;
+            for (const auto& pane : panes)
+                mainSig += "|" + pane.path + ":" + std::to_string(pane.cur) + ":" + std::to_string(pane.scroll) + ":" +
+                           std::to_string(pane.items.size()) + ":" + std::to_string(pane.marks.size()) + ":" +
+                           std::to_string(pane.drive) + ":" + pane.filter + ":" + std::to_string(pane.sortMode) +
+                           (pane.sortDesc ? "d" : "a") + (pane.contextFocused ? "f" : "n");
+            mainSig += "|" + std::to_string(C_BG.r) + "," + std::to_string(C_BG.g) + "," + std::to_string(C_ACC.b);
+            const u64 nowMs = progressNowMs();
+            if (input || mainSig != lastMainSig || nowMs - lastMainDraw >= 250) {
+                lastMainSig = mainSig;
+                lastMainDraw = nowMs;
+                drawMain();
+                present();
+            } else {
+                svcSleepThread(16000000ULL);
+            }
         }
     }
 

@@ -47,27 +47,43 @@ static bool diskError(const std::string& stage, const std::string& path, int cod
     return false;
 }
 
-// Posse só é comprovável quando o sistema fornece identidade de arquivo útil.
-// fsdev pode retornar zeros: nesse caso preservar o parcial é mais seguro que apagar.
-struct OwnedPath {
-    struct stat identity{};
-    bool known = false;
-    explicit OwnedPath(int fd) {
-        known = fstat(fd, &identity) == 0 && identity.st_dev != 0 && identity.st_ino != 0;
+// Grava em "<nome>.sfm-part" e só dá o nome final no fim. Cancelado ou com
+// erro, o parcial (nome exclusivo, criado por nós com O_EXCL) é apagado sem
+// depender da identidade do arquivo, que o fsdev do Switch não informa.
+static std::string partOf(const std::string& path) { return path + ".sfm-part"; }
+// Abre o parcial com O_EXCL. Se sobrou um de uma queda de energia, usa o
+// próximo nome livre (nome.2.sfm-part, ...) em vez de recusar para sempre.
+static int openPart(const std::string& path, std::string& part) {
+    part = partOf(path);
+    int fd = open(part.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+    for (int n = 2; fd < 0 && errno == EEXIST && n < 50; ++n) {
+        part = path + "." + std::to_string(n) + ".sfm-part";
+        fd = open(part.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
     }
-};
-static void discardOwned(const std::string& path, const OwnedPath& owned) {
+    return fd;
+}
+static bool isOwnPart(const std::string& fsPath, const std::string& zipPath) {
+    static const std::string suffix = ".sfm-part";
+    return fsPath.size() > zipPath.size() + suffix.size() - 1 && fsPath.compare(0, zipPath.size(), zipPath) == 0 &&
+           fsPath.compare(fsPath.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+static void dropPart(const std::string& part) {
+    if (remove(part.c_str()) != 0 && errno != ENOENT) g_err += " Parcial não removido: " + part;
+}
+static bool publishPart(const std::string& part, const std::string& path) {
     struct stat current;
-    if (lstat(path.c_str(), &current) != 0) {
-        if (errno != ENOENT) g_err += " Destino preservado; não foi possível conferir: " + path;
-        return;
+    if (lstat(path.c_str(), &current) == 0) {
+        // Outro programa (ex.: FTP) criou o destino durante a operação: é dele.
+        dropPart(part);
+        g_err = "O destino apareceu durante a operação e foi preservado: " + path;
+        return false;
     }
-    if (!owned.known || !S_ISREG(current.st_mode) ||
-        current.st_dev != owned.identity.st_dev || current.st_ino != owned.identity.st_ino) {
-        g_err += " Destino preservado; posse não comprovada ou caminho alterado: " + path;
-        return;
+    if (rename(part.c_str(), path.c_str()) != 0) {
+        const int code = errno;
+        dropPart(part);
+        return diskError("dar o nome final", path, code);
     }
-    if (remove(path.c_str()) != 0) g_err += " Parcial não removido: " + path;
+    return true;
 }
 
 static bool mkdirs(const std::string& p) {
@@ -152,22 +168,24 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         std::string parent = path.substr(0, path.find_last_of('/'));
         if (!mkdirs(parent)) { ok = false; break; }
         // Inclui colisões causadas pela sanitização dos nomes do arquivo ZIP.
-        int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
-        if (fd < 0) { diskError("criar arquivo extraído", path, errno); ok = false; break; }
-        const OwnedPath owned(fd);
+        struct stat existing;
+        if (lstat(path.c_str(), &existing) == 0) { diskError("criar arquivo extraído", path, EEXIST); ok = false; break; }
+        std::string part;
+        int fd = openPart(path, part);
+        if (fd < 0) { diskError("criar arquivo extraído", part, errno); ok = false; break; }
         FILE* f = fdopen(fd, "wb");
         if (!f) {
             const int code = errno;
             close(fd);
             diskError("abrir arquivo extraído", path, code);
-            discardOwned(path, owned);
+            dropPart(part);
             ok = false; break;
         }
         mz_zip_reader_extract_iter_state* it = mz_zip_reader_extract_iter_new(&z, i, 0);
         if (!it) {
             fclose(f);
             g_err = "Falha ao preparar a leitura do item ZIP: " + comps.back();
-            discardOwned(path, owned);
+            dropPart(part);
             ok = false; break;
         }
         bool fileOk = true;
@@ -190,8 +208,11 @@ bool extract(const std::string& zipPath, const std::string& destDir, Progress* p
         if (fileOk && !crcOk) { g_err = "O arquivo \"" + comps.back() + "\" está corrompido dentro do ZIP."; fileOk = false; }
         if (fileOk && written != st.m_uncomp_size) { g_err = "Tamanho final diferente do esperado em \"" + comps.back() + "\"; parcial removido."; fileOk = false; }
         if (!fileOk) {
-            discardOwned(path, owned);
+            dropPart(part);
             ok = false;
+        } else if (!publishPart(part, path)) {
+            ok = false;
+            break;
         }
     }
     free(buf);
@@ -238,7 +259,7 @@ static bool treeBytes(const std::string& p, uint64_t& total) {
 }
 
 static bool addTree(mz_zip_archive* z, const std::string& fsPath, const std::string& arcPath, int level, Progress* pr, const std::string& zipPath) {
-    if (fsPath == zipPath) return true;  // não coloca o próprio zip dentro dele
+    if (fsPath == zipPath || isOwnPart(fsPath, zipPath)) return true;  // não coloca o próprio zip dentro dele
     if (isDirPath(fsPath)) {
         std::string dirName = arcPath + "/";
         if (!mz_zip_writer_add_mem(z, dirName.c_str(), nullptr, 0, 0)) { g_err = "Falha ao registrar a pasta no ZIP."; return false; }
@@ -287,20 +308,22 @@ bool compress(const std::vector<std::string>& paths, const std::string& zipPath,
     mz_zip_archive z;
     memset(&z, 0, sizeof z);
     // Abrir exclusivamente evita truncar um ZIP que apareceu após uniqueName().
-    int fd = open(zipPath.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
-    if (fd < 0) return diskError("criar ZIP novo", zipPath, errno);
-    const OwnedPath owned(fd);
+    struct stat existing;
+    if (lstat(zipPath.c_str(), &existing) == 0) return diskError("criar ZIP novo", zipPath, EEXIST);
+    std::string part;
+    int fd = openPart(zipPath, part);
+    if (fd < 0) return diskError("criar ZIP novo", part, errno);
     FILE* output = fdopen(fd, "wb");
     if (!output) {
         const int code = errno; close(fd);
         diskError("abrir ZIP novo", zipPath, code);
-        discardOwned(zipPath, owned);
+        dropPart(part);
         return false;
     }
     if (!mz_zip_writer_init_cfile(&z, output, flags)) {
         fclose(output);
         g_err = "Não foi possível preparar o arquivo ZIP.";
-        discardOwned(zipPath, owned);
+        dropPart(part);
         return false;
     }
     bool ok = true;
@@ -312,8 +335,8 @@ bool compress(const std::vector<std::string>& paths, const std::string& zipPath,
     // CFILE não fecha o stream: conferir erros tardios de flush/close explicitamente.
     if (fflush(output) != 0) { diskError("descarregar ZIP", zipPath, errno); ok = false; }
     if (fclose(output) != 0) { diskError("fechar ZIP", zipPath, errno); ok = false; }
-    if (!ok) discardOwned(zipPath, owned);
-    return ok;
+    if (!ok) { dropPart(part); return false; }
+    return publishPart(part, zipPath);
 }
 
 }  // namespace zx
