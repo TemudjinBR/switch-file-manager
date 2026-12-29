@@ -92,7 +92,8 @@ std::string uniquePath(const std::string& folder, const std::string& name) {
     std::string path = folder + name;
     struct stat st {};
     if (stat(path.c_str(), &st) != 0) return path;
-    const std::size_t dot = name.find_last_of('.');
+    std::size_t dot = name.find_last_of('.');
+    if (dot == std::string::npos || dot == 0) dot = name.size(); // nome sem extensão
     for (int i = 2; i < 1000; ++i) {
         path = folder + name.substr(0, dot) + " (" + std::to_string(i) + ")" + name.substr(dot);
         if (stat(path.c_str(), &st) != 0) return path;
@@ -241,7 +242,12 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         if (cl != std::string::npos) { length = std::strtoull(lh.c_str() + cl + 17, nullptr, 10); hasLength = true; }
         const bool authorized = target.rfind(base, 0) == 0 || target == base.substr(0, base.size() - 1);
         const std::string local = authorized ? "/" + target.substr(std::min(target.size(), base.size())) : "";
-        if (!authorized) {
+        if (authorized && target.size() < base.size()) {
+            // Endereço digitado sem a barra final: manda para o endereço certo,
+            // senão os envios da página sairiam sem o código e seriam recusados.
+            sendAll(client, "HTTP/1.1 301 Moved Permanently\r\nLocation: " + base +
+                                "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        } else if (!authorized) {
             respond(client, 403, "Forbidden", "text/plain; charset=utf-8",
                     "Use o endereço ou o QR code que aparece na tela do Switch.");
         } else if (method == "GET" && (local == "/" || local.rfind("/?", 0) == 0)) {

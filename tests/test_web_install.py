@@ -102,7 +102,15 @@ class WebInstallTests(unittest.TestCase):
             body = conn.getresponse().read().decode()
             self.assertIn("Enviar arquivos para o Switch", body)
             self.assertIn("Enviar link", body)
-            for name, status in [("foto.jpg", 200), ("x.sfm-part", 400), ("../fora.txt", 200)]:
+            # Endereço sem a barra final redireciona para o certo (com o código).
+            conn = http.client.HTTPConnection(host, int(port), timeout=10)
+            conn.request("GET", base.rstrip("/"))
+            r = conn.getresponse()
+            self.assertEqual(r.status, 301)
+            self.assertEqual(r.getheader("Location"), base)
+            r.read()
+            for name, status in [("foto.jpg", 200), ("x.sfm-part", 400), ("../fora.txt", 200),
+                                 ("LEIAME", 200), ("LEIAME", 200)]:
                 conn = http.client.HTTPConnection(host, int(port), timeout=10)
                 conn.request("PUT", base + "upload?name=" + urllib.parse.quote(name), body=b"conteudo")
                 r = conn.getresponse()
@@ -123,7 +131,7 @@ class WebInstallTests(unittest.TestCase):
         self.assertIn("LINK https://drive.google.com/file/d/abc/view", out)
         self.assertEqual(out.count("LINK "), 1)
         # Nome com pasta vira só o nome: nada sai da pasta escolhida.
-        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["fora.txt", "foto.jpg", "parar"])
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["LEIAME", "LEIAME (2)", "fora.txt", "foto.jpg", "parar"])
 
 
 if __name__ == "__main__":

@@ -336,48 +336,48 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 328 | src/app/main.cpp:4781 | drawScreenHeader | drawText | "microSD" |
 | 329 | src/app/main.cpp:4782 | drawScreenHeader | drawText | fmtSize(g_free) + " livres" |
 | 330 | src/app/main.cpp:4856 | tileScreen | drawText | g_hint |
-| 331 | src/app/main.cpp:4899 | phoneWait | modal | "Parar o envio?" |
-| 332 | src/app/main.cpp:4914 | phoneWait | drawWrapped | fXS |
-| 333 | src/app/main.cpp:4916 | phoneWait | drawText | "1. Conecte o celular no mesmo Wi-Fi do Switch" |
-| 334 | src/app/main.cpp:4917 | phoneWait | drawText | "2. Aponte a câmera para o código ao lado" |
-| 335 | src/app/main.cpp:4918 | phoneWait | drawText | "ou digite no navegador:" |
-| 336 | src/app/main.cpp:4920 | phoneWait | drawText | status.address |
-| 337 | src/app/main.cpp:4921 | phoneWait | drawText | "3. Escolha os arquivos e toque em Enviar" |
-| 338 | src/app/main.cpp:4922 | phoneWait | drawText | "Na mesma página dá para colar um link (Google Drive, Dropbox ou site)." |
-| 339 | src/app/main.cpp:4924 | phoneWait | drawText | "Recebendo " + status.current |
-| 340 | src/app/main.cpp:4928 | phoneWait | drawText | fmtSize(status.done) + " de " + fmtSize(status.total) |
-| 341 | src/app/main.cpp:4936 | phoneWait | drawText | done + ". Mande mais ou toque em Concluir." |
-| 342 | src/app/main.cpp:4937 | phoneWait | drawText | "Último: " + status.received.back() |
-| 343 | src/app/main.cpp:4939 | phoneWait | drawText | "Esperando o celular..." |
-| 344 | src/app/main.cpp:4942 | phoneWait | drawText | "B  Concluir" |
-| 345 | src/app/main.cpp:4965 | addFromPhone | message | "Adicionar do celular" |
-| 346 | src/app/main.cpp:4977 | addFromPhone | message | "Arquivos recebidos" |
-| 347 | src/app/main.cpp:4981 | addFromPhone | modal | "Arquivos recebidos" |
-| 348 | src/app/main.cpp:4990 | addLinkUrl | message | "Link inválido" |
-| 349 | src/app/main.cpp:4994 | addLinkUrl | modal | "Esse link é de um jogo" |
-| 350 | src/app/main.cpp:5015 | addFromLink | modal | "Por link da internet" |
-| 351 | src/app/main.cpp:5053 | addFilesWizard | message | "Tirar arquivos do Drive daqui" |
-| 352 | src/app/main.cpp:5056 | addFilesWizard | message | "Apagar do cartão" |
-| 353 | src/app/main.cpp:5110 | themePicker | drawText | "Tema" |
-| 354 | src/app/main.cpp:5111 | themePicker | drawText | "As cores mudam na hora. A guarda, B desfaz." |
-| 355 | src/app/main.cpp:5121 | themePicker | drawText | sfm::ui::kThemes\[i\].name |
-| 356 | src/app/main.cpp:5122 | themePicker | drawText | "atual" |
-| 357 | src/app/main.cpp:5140 | languagePicker | modal | "Idioma" |
-| 358 | src/app/main.cpp:5213 | welcomeTour | drawText | pages\[page\].title |
-| 359 | src/app/main.cpp:5214 | welcomeTour | drawWrapped | fM |
-| 360 | src/app/main.cpp:5218 | welcomeTour | drawText | "Pular" |
-| 361 | src/app/main.cpp:5220 | welcomeTour | drawText | page + 1 >= count ? "Começar" : "Próximo" |
-| 362 | src/app/main.cpp:5232 | settingsMenu | modal | "Configurações" |
-| 363 | src/app/main.cpp:5269 | homeScreen | message | "Operação em andamento" |
-| 364 | src/app/main.cpp:5273 | homeScreen | message | "Operação em andamento" |
-| 365 | src/app/main.cpp:5290 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 366 | src/app/main.cpp:5372 | actionsMenu | modal | "Ações" |
-| 367 | src/app/main.cpp:5375 | actionsMenu | modal | "Índice do microSD" |
-| 368 | src/app/main.cpp:5391 | actionsMenu | message | "Seleção alterada" |
-| 369 | src/app/main.cpp:5407 | actionsMenu | modal | "Compactar em ZIP" |
-| 370 | src/app/main.cpp:5529 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 371 | src/app/main.cpp:5531 | initializeLocalUi | message | "Detalhes técnicos" |
-| 372 | src/app/main.cpp:5633 | main | message | "Auxiliar nao iniciado" |
+| 331 | src/app/main.cpp:4900 | phoneWait | modal | "Parar o envio?" |
+| 332 | src/app/main.cpp:4919 | phoneWait | drawWrapped | fXS |
+| 333 | src/app/main.cpp:4921 | phoneWait | drawText | "1. Conecte o celular no mesmo Wi-Fi do Switch" |
+| 334 | src/app/main.cpp:4922 | phoneWait | drawText | "2. Aponte a câmera para o código ao lado" |
+| 335 | src/app/main.cpp:4923 | phoneWait | drawText | "ou digite no navegador:" |
+| 336 | src/app/main.cpp:4925 | phoneWait | drawText | status.address |
+| 337 | src/app/main.cpp:4926 | phoneWait | drawText | "3. Escolha os arquivos e toque em Enviar" |
+| 338 | src/app/main.cpp:4927 | phoneWait | drawText | "Na mesma página dá para colar um link (Google Drive, Dropbox ou site)." |
+| 339 | src/app/main.cpp:4929 | phoneWait | drawText | "Recebendo " + status.current |
+| 340 | src/app/main.cpp:4933 | phoneWait | drawText | fmtSize(status.done) + " de " + fmtSize(status.total) |
+| 341 | src/app/main.cpp:4941 | phoneWait | drawText | done + ". Mande mais ou toque em Concluir." |
+| 342 | src/app/main.cpp:4942 | phoneWait | drawText | "Último: " + status.received.back() |
+| 343 | src/app/main.cpp:4944 | phoneWait | drawText | "Esperando o celular..." |
+| 344 | src/app/main.cpp:4947 | phoneWait | drawText | "B  Concluir" |
+| 345 | src/app/main.cpp:4970 | addFromPhone | message | "Adicionar do celular" |
+| 346 | src/app/main.cpp:4983 | addFromPhone | message | "Arquivos recebidos" |
+| 347 | src/app/main.cpp:4987 | addFromPhone | modal | "Arquivos recebidos" |
+| 348 | src/app/main.cpp:4996 | addLinkUrl | message | "Link inválido" |
+| 349 | src/app/main.cpp:5000 | addLinkUrl | modal | "Esse link é de um jogo" |
+| 350 | src/app/main.cpp:5021 | addFromLink | modal | "Por link da internet" |
+| 351 | src/app/main.cpp:5061 | addFilesWizard | message | "Tirar arquivos do Drive daqui" |
+| 352 | src/app/main.cpp:5064 | addFilesWizard | message | "Apagar do cartão" |
+| 353 | src/app/main.cpp:5118 | themePicker | drawText | "Tema" |
+| 354 | src/app/main.cpp:5119 | themePicker | drawText | "As cores mudam na hora. A guarda, B desfaz." |
+| 355 | src/app/main.cpp:5129 | themePicker | drawText | sfm::ui::kThemes\[i\].name |
+| 356 | src/app/main.cpp:5130 | themePicker | drawText | "atual" |
+| 357 | src/app/main.cpp:5148 | languagePicker | modal | "Idioma" |
+| 358 | src/app/main.cpp:5221 | welcomeTour | drawText | pages\[page\].title |
+| 359 | src/app/main.cpp:5222 | welcomeTour | drawWrapped | fM |
+| 360 | src/app/main.cpp:5226 | welcomeTour | drawText | "Pular" |
+| 361 | src/app/main.cpp:5228 | welcomeTour | drawText | page + 1 >= count ? "Começar" : "Próximo" |
+| 362 | src/app/main.cpp:5240 | settingsMenu | modal | "Configurações" |
+| 363 | src/app/main.cpp:5277 | homeScreen | message | "Operação em andamento" |
+| 364 | src/app/main.cpp:5281 | homeScreen | message | "Operação em andamento" |
+| 365 | src/app/main.cpp:5298 | globalMenu | modal | "Menu — v" SFM_VERSION |
+| 366 | src/app/main.cpp:5380 | actionsMenu | modal | "Ações" |
+| 367 | src/app/main.cpp:5383 | actionsMenu | modal | "Índice do microSD" |
+| 368 | src/app/main.cpp:5399 | actionsMenu | message | "Seleção alterada" |
+| 369 | src/app/main.cpp:5415 | actionsMenu | modal | "Compactar em ZIP" |
+| 370 | src/app/main.cpp:5537 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 371 | src/app/main.cpp:5539 | initializeLocalUi | message | "Detalhes técnicos" |
+| 372 | src/app/main.cpp:5641 | main | message | "Auxiliar nao iniciado" |
 | 373 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
 | 374 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
 | 375 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Dois painéis \| microSD \| FTP \| ZIP" |

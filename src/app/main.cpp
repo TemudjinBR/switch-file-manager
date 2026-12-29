@@ -4896,9 +4896,14 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     if (finish) {
         if (status.current.empty()) g_cancel = true;
         // Arquivo chegando: parar no meio descarta o que já veio, então pergunta.
-        else if (modal("Parar o envio?", "\"" + status.current + "\" ainda está chegando. Se parar agora, a parte já "
-                       "recebida é descartada.", {"Continuar recebendo", "Parar e descartar"}, 0) == 1)
-            g_cancel = true;
+        else {
+            const int stop = modal("Parar o envio?", "\"" + status.current + "\" ainda está chegando. Se parar agora, a parte já "
+                                   "recebida é descartada.", {"Continuar recebendo", "Parar e descartar"}, 0);
+            // + ou − dentro da pergunta não pode deixar o menu pendente durante o envio.
+            g_session.menuPending = false;
+            g_session.homeTarget = false;
+            if (stop == 1) g_cancel = true;
+        }
     }
     static u64 lastDraw = 0;
     static std::string lastSig;
@@ -4965,8 +4970,9 @@ static void addFromPhone() {
     if (!ok) { message("Adicionar do celular", error); return; }
     // Links colados no celular: baixa (ou instala, se for jogo) um por um.
     for (const auto& link : links) {
-        if (g_quit) return;
+        if (g_quit || g_session.menuPending) return;
         addLinkUrl(sfm::games::normalizeLink(link), dest);
+        if (g_cancel) { g_cancel = false; break; } // cancelou um: não baixa os outros
     }
     if (received.empty()) return;
     std::vector<std::string> games;
@@ -5038,18 +5044,20 @@ static void addFilesWizard() {
         if (choice < 0 || g_quit || g_session.menuPending) return;
         if (choice == 0) addFromPhone();
         else if (choice == 1) {
-            const bool first = !gd::isLoggedIn();
-            if (first && !ensureDriveLoginSimple()) continue;
+            if (!awaitDrivePreparation()) continue;
+            if (!gd::isLoggedIn() && !ensureDriveLoginSimple()) continue;
             if (addPickedFiles()) {
-                // Mostrar o resultado: abre o Drive no painel e volta para os arquivos.
+                // Mostrar o resultado: usa o painel do Drive que já existe ou abre um.
+                if (!panes[active].drive && panes[1 - active].drive) active = 1 - active;
                 if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
                 else openFreshDrivePanel();
-                g_hint = "Arquivos liberados: estão neste painel do Google Drive.";
+                if (panes[active].drive) g_hint = "Arquivos liberados: estão neste painel do Google Drive.";
                 return;
             }
         } else if (choice == 2) addFromLink();
         else if (choice == 3) wifiMenu();
         else if (choice == 4) {
+            if (!awaitDrivePreparation()) continue;
             if (!gd::isLoggedIn()) message("Tirar arquivos do Drive daqui", "Conecte o Google Drive primeiro: ainda não há arquivos dele aqui.");
             else removePickedFlow();
         } else if (choice == 5) {
