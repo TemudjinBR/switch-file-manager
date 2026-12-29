@@ -229,7 +229,7 @@ int main(int argc, char **argv) {
             for (size_t i = 0; i < panes[0].items.size(); ++i) if (panes[0].items[i].name == "Leia-me.txt") panes[0].cur = int(i);
             panes[0].contextFocused = true;
             clipCopy(false);
-            panes[0].path = "sdmc:/fixtures/folder space"; panes[0].reload();
+            panes[0].path = "sdmc:/fixtures/folder space"; panes[0].cur = 0; panes[0].scroll = 0; panes[0].reload();
             drawMain(); shot("20-pronto-para-colar");
             Dialog d("Ações", panes[0].path,
                      {sfm::i18n::literal(sfm::i18n::trExact("Colar aqui:") + " Leia-me.txt"), "Desistir de copiar ou mover",
