@@ -235,6 +235,11 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Versão e diagnósticos", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
         {"Atualizações",
          "Verifique versões disponíveis e configure consultas. Instalação sempre depende de confirmação."},
+        {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora, antes de guardar."},
+        {"Idioma: ", "Português, inglês ou espanhol. Automático segue o idioma do console."},
+        {"Começar pela tela Início", "Abre o aplicativo nos botões grandes da tela Início em vez dos dois painéis."},
+        {"Ver de novo o tour", "Mostra outra vez as quatro telas de boas-vindas."},
+        {"Sistema, atualizações e diagnósticos", "Atualizações, versão, migração, logs e avisos de instalação."},
     };
     const Pair *best = nullptr;
     for (const auto &entry : entries)
@@ -253,8 +258,8 @@ inline std::string description(const std::string &title, const std::string &opti
         return "Examina esta cópia por leitura e mostra versão, build e hash. Nenhum NRO é excluído.";
     if (title == "Ajuda e atalhos")
         return "Leia este capítulo do guia. B retorna à lista de assuntos; não modifica seus arquivos.";
-    return "Mostra as opções desta função. Leia a próxima tela; ações que alteram ou excluem dados continuam "
-           "exigindo os avisos previstos.";
+    // Sem descrição útil, a janela não mostra a caixa (fica menor e mais limpa).
+    return "";
 }
 inline std::vector<std::pair<std::string, std::string>> chapters() {
     return {

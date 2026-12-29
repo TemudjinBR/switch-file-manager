@@ -176,6 +176,59 @@ int main(int argc, char **argv) {
                      inferTone("Sem rede", "Não foi possível", 1, false));
             drawMain(); d.draw(); shot("04-erro");
         }
+        auto frames = [](std::vector<u64> f) { host_input::reset(); host_input::frames = std::move(f); };
+        frames({0, 0, HidNpadButton_B}); homeScreen(); shot("05-inicio");
+        frames({0, HidNpadButton_Right, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B}); homeScreen(); shot("06-inicio-selecao");
+        frames({0, 0, HidNpadButton_B}); addFilesWizard(); shot("07-adicionar");
+        {
+            sfm::web::ReceiveStatus st;
+            st.address = "http://192.168.0.23:8080";
+            st.current = "Zelda Tears of the Kingdom.nsp";
+            st.done = 3ull << 30; st.total = 16ull << 30;
+            st.received = {"Captura 2026.jpg"};
+            frames({0}); phoneWait(st, panes[0].path); shot("08-celular-qr");
+        }
+        frames({0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B});
+        themePicker(); shot("09-tema-previa");
+        frames({0, 0, HidNpadButton_B}); welcomeTour(); shot("10-boas-vindas");
+        frames({0, 0, HidNpadButton_B}); settingsMenu(); shot("11-configuracoes");
+        applyTheme(1); drawMain(); shot("12-tema-claro"); applyTheme(0);
+        sfm::i18n::set(sfm::i18n::Lang::En);
+        drawMain(); shot("13-ingles-principal");
+        frames({0, 0, HidNpadButton_B}); homeScreen(); shot("14-ingles-inicio");
+        sfm::i18n::set(sfm::i18n::Lang::Es);
+        frames({0, 0, HidNpadButton_B}); addFilesWizard(); shot("15-espanhol-adicionar");
+        sfm::i18n::set(sfm::i18n::Lang::Pt);
+        {
+            panes[0].drive = true; panes[0].path = "Google Drive:/Jogos";
+            panes[0].items.clear();
+            for (int i = 0; i < 20; ++i) { Entry e; e.name = "Jogo " + std::to_string(i + 1) + ".nsp"; e.key = e.name; e.size = 1ull << 30; e.sizeKnown = true; panes[0].items.push_back(e); }
+            panes[0].cur = 0; panes[0].scroll = 0;
+            for (int i = 0; i < 14; ++i) { panes[0].cur++; panes[0].ensureVisible(); }
+            drawMain(); shot("16-drive-rolagem");
+        }
+        return 0;
+    }
+    if (mode == "scroll-visible") {
+        // O destaque precisa estar dentro da área visível em qualquer posição,
+        // no microSD e no Drive (faixa de aviso ocupa uma linha).
+        for (bool drive : {false, true}) {
+            Pane &p = panes[0];
+            p = {};
+            p.drive = drive;
+            for (int i = 0; i < 30; ++i) { Entry e; e.name = "f" + std::to_string(i); e.key = e.name; p.items.push_back(e); }
+            const int clipBottom = LIST_TOP + ROWS * ROW_H + 6;
+            for (int step = 0; step < 29; ++step) {
+                ++p.cur; p.ensureVisible();
+                const int rowTop = p.listTop() + (p.cur - p.scroll) * ROW_H;
+                assert(rowTop >= p.listTop() && rowTop + ROW_H - 2 <= clipBottom);
+            }
+            for (int step = 0; step < 29; ++step) {
+                --p.cur; p.ensureVisible();
+                const int rowTop = p.listTop() + (p.cur - p.scroll) * ROW_H;
+                assert(rowTop >= p.listTop() && rowTop + ROW_H - 2 <= clipBottom);
+            }
+        }
         return 0;
     }
     if(mode=="index59-ui") {

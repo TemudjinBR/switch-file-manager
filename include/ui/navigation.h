@@ -91,16 +91,26 @@ struct MenuScope {
     void selection(int value) { stack.levels[depth].selected = value; }
 };
 struct Session {
-  bool quit = false, cancel = false, menuPending = false;
+  // homeTarget: o pedido pendente é a tela Início (tecla −), não o menu +.
+  bool quit = false, cancel = false, menuPending = false, homeTarget = false;
   void menu() {
-    if (!quit)
+    if (!quit) {
       menuPending = true;
+      homeTarget = false;
+    }
+  }
+  void home() {
+    if (!quit) {
+      menuPending = true;
+      homeTarget = true;
+    }
   }
   void exit(bool confirmed) {
     if (confirmed) {
       cancel = true;
       quit = true;
       menuPending = false;
+      homeTarget = false;
     }
   }
 };

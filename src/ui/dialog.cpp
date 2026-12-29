@@ -1,5 +1,6 @@
 #include "ui/dialog.h"
 #include "ui/renderer.h"
+#include "ui/i18n.h"
 #include <algorithm>
 #include <cctype>
 #include <utility>
@@ -90,8 +91,12 @@ static Col toneColor(Tone tone) {
 Dialog::Dialog(std::string title, std::string text, std::vector<std::string> options, int selection,
                TextMeasure measure, std::vector<std::string> descriptions, bool actionsFirst, Tone tone,
                std::string context)
-    : title_(std::move(title)), text_(std::move(text)), context_(std::move(context)), options_(std::move(options)),
-      measure_(std::move(measure)), descriptions_(std::move(descriptions)), actionsFirst_(actionsFirst), tone_(tone) {
+    : title_(sfm::i18n::tr(title)), text_(sfm::i18n::tr(text)), context_(std::move(context)),
+      options_(std::move(options)), measure_(std::move(measure)), descriptions_(std::move(descriptions)),
+      actionsFirst_(actionsFirst), tone_(tone) {
+    // Tradução feita antes de medir, para quebrar as linhas no idioma certo.
+    for (auto &option : options_) option = sfm::i18n::tr(option);
+    for (auto &value : descriptions_) value = sfm::i18n::tr(value);
     selected = std::max(0, std::min(selection, int(options_.size()) - 1));
     build();
 }
@@ -190,8 +195,9 @@ void Dialog::build() {
 }
 
 void Dialog::text(const std::string &value) {
-    if (value != text_) {
-        text_ = value;
+    const std::string translated = sfm::i18n::tr(value);
+    if (translated != text_) {
+        text_ = translated;
         build();
     }
 }

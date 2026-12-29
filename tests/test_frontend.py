@@ -43,6 +43,12 @@ class FrontendTests(unittest.TestCase):
             check=True,
             capture_output=True,
         )
+        qr_obj = Path(cls.tmp.name) / "qrcodegen.o"
+        subprocess.run(
+            ["gcc", "-O2", "-std=c99", "-c", str(ROOT / "third_party/qrcodegen/qrcodegen.c"), "-o", str(qr_obj)],
+            check=True,
+            capture_output=True,
+        )
         files = [
             "tests/host/frontend.cpp",
             "src/ui/renderer.cpp",
@@ -117,11 +123,13 @@ class FrontendTests(unittest.TestCase):
                         "tests/stubs",
                         "third_party/stb",
                         "third_party/miniz",
+                        "third_party/qrcodegen",
                         "build/generated",
                     ]
                 ],
                 *[str(ROOT / p) for p in files],
                 str(obj),
+                str(qr_obj),
                 "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
                 "-o",
                 str(cls.binary),
@@ -156,6 +164,9 @@ class FrontendTests(unittest.TestCase):
                 before,
                 {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()},
             )
+
+    def test_cursor_stays_visible_when_scrolling_down(self):
+        self.run_case("scroll-visible")
 
     def test_back_returns_one_level_in_actual_menu_chain(self):
         self.run_case("hierarchy")

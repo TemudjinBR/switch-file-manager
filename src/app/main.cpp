@@ -66,6 +66,8 @@ using namespace sfm::ui;
 #include "storage/space_cleanup.h"
 #include "ui/install_sound.h"
 #include "ui/theme.h"
+#include "ui/i18n.h"
+#include "qrcodegen.h"
 #include "storage/big_file.h"
 #ifdef SFM_WITH_RAR
 #include "rar_preflight.h"
@@ -86,6 +88,8 @@ static void quickMenu(bool operationActive = false);
 static void helpMenu();
 static void homeScreen();
 static void addFilesWizard();
+static void themePicker();
+static void languagePicker();
 static bool g_quickOpen = false, g_startupBusy = false;
 static bool awaitDrivePreparation();
 static bool driveNetworkPump();
@@ -774,11 +778,9 @@ static int modal(const std::string& title, const std::string& text, const std::v
             return -1;
         }
         if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Minus)) {
-            if (g_quickOpen)
-                return -1;
-            quickMenu();
-            if (g_quit)
-                return -1;
+            // − leva à tela Início: fecha as janelas abertas até a tela principal.
+            g_session.home();
+            return -1;
         }
         if (d & HidNpadButton_B)
             return -1;
@@ -811,12 +813,8 @@ static int modal(const std::string& title, const std::string& text, const std::v
                 return -1;
             }
             if (!g_exitDialog && !g_startupBusy && footer == nav::Action::QuickMenu) {
-                if (g_quickOpen)
-                    return -1;
-                quickMenu();
-                if (g_quit)
-                    return -1;
-                continue;
+                g_session.home();
+                return -1;
             }
             int result = dialog.touch(tp.x, tp.y);
             if (result != -2)
@@ -4675,13 +4673,7 @@ static void systemMenu() {
         else if (choice == 3)
             setLargeFileWarningSuppressed(!suppressed);
         else if (choice == 4) {
-            std::vector<std::string> names;
-            for (const auto& item : sfm::ui::kThemes) names.push_back(item.name);
-            const int pick = modal("Tema", "As cores mudam na hora.", names, int(theme));
-            if (pick >= 0) {
-                sfm::ui::applyTheme(size_t(pick));
-                saveLines("tema.txt", {sfm::ui::kThemes[pick].name});
-            }
+            themePicker();
         } else if (choice == 5) {
             saveLines("som-instalacao.txt", {sound ? "desligado" : "ligado"});
             if (!sound) sfm::sound::playInstallResult(true); // amostra do som
@@ -4693,8 +4685,500 @@ static void systemMenu() {
         }
     }
 }
-static void homeScreen() { quickMenu(); }
-static void addFilesWizard() { message("Adicionar arquivos", "Em breve."); }
+// ================================================================ telas da repaginada (0.17)
+
+// QR code desenhado com quadrados; o celular lê com a câmera.
+static bool drawQr(const std::string& text, int x, int y, int size) {
+    static std::string cachedText;
+    static std::vector<uint8_t> cached;
+    if (text != cachedText) {
+        std::vector<uint8_t> temp(qrcodegen_BUFFER_LEN_MAX), qr(qrcodegen_BUFFER_LEN_MAX);
+        if (!qrcodegen_encodeText(text.c_str(), temp.data(), qr.data(), qrcodegen_Ecc_MEDIUM, qrcodegen_VERSION_MIN,
+                                  qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true))
+            return false;
+        cached = qr;
+        cachedText = text;
+    }
+    const int n = qrcodegen_getSize(cached.data());
+    const int quiet = 2, cell = std::max(1, size / (n + 2 * quiet));
+    const int total = cell * (n + 2 * quiet);
+    fillRound(x, y, total, total, 12, Col{255, 255, 255, 255});
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i)
+            if (qrcodegen_getModule(cached.data(), i, j))
+                fillRect(x + (i + quiet) * cell, y + (j + quiet) * cell, cell, cell, Col{12, 14, 20, 255});
+    return true;
+}
+
+struct Tile { Icon icon; std::string title, subtitle; };
+
+// Grade de cartões grandes, usada pela tela Início e pelo assistente Adicionar.
+static void drawTiles(const std::vector<Tile>& tiles, int cols, int x0, int y0, int w, int h, int gap, int selected) {
+    for (size_t i = 0; i < tiles.size(); ++i) {
+        const int tx = x0 + int(i % cols) * (w + gap), ty0 = y0 + int(i / cols) * (h + gap);
+        const bool focus = int(i) == selected;
+        const int ty = focus ? ty0 - 4 : ty0;
+        if (focus) {
+            drawShadow(tx, ty, w, h, 24, 12);
+            fillRound(tx - 3, ty - 3, w + 6, h + 6, 27, C_ACC);
+        }
+        fillRound(tx, ty, w, h, 24, focus ? mix(C_PANEL, C_ACC, 28) : C_PANEL);
+        const Col tint = iconColor(tiles[i].icon);
+        const bool wide = w > 2 * h;
+        const int iconR = wide ? 40 : 38;
+        const int icx = tx + 24 + iconR, icy = wide ? ty + h / 2 : ty + 26 + iconR;
+        fillCircle(icx, icy, iconR, mix(C_PANEL, tint, 70));
+        drawIcon(tiles[i].icon, icx - 26, icy - 26, 52);
+        const int textX = wide ? tx + 24 + 2 * iconR + 24 : tx + 24;
+        const int textY = wide ? ty + 32 : ty + 26 + 2 * iconR + 16;
+        drawText(fM, tiles[i].title, textX, textY, C_TXT, tx + w - 20 - textX);
+        // Subtítulo em no máximo duas linhas, sempre dentro do cartão.
+        const int subW = tx + w - 24 - textX;
+        const auto lines = wrapMeasured(sfm::i18n::tr(tiles[i].subtitle), subW,
+                                        [](const std::string& v) { return textWidth(fS, v); });
+        for (size_t l = 0; l < lines.size() && l < 2; ++l)
+            drawText(fS, l == 1 && lines.size() > 2 ? lines[l] + "…" : lines[l], textX, textY + 38 + int(l) * 25, C_READ, subW);
+    }
+}
+
+static int tileAt(int px, int py, size_t count, int cols, int x0, int y0, int w, int h, int gap) {
+    for (size_t i = 0; i < count; ++i) {
+        const int tx = x0 + int(i % cols) * (w + gap), ty = y0 + int(i / cols) * (h + gap);
+        if (px >= tx && px < tx + w && py >= ty && py < ty + h) return int(i);
+    }
+    return -1;
+}
+
+static void drawScreenHeader(const std::string& title, const std::string& subtitle) {
+    fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+    drawLogo(36, 28, 56);
+    drawText(fL, title, 110, 26, C_TXT, 820);
+    drawText(fS, subtitle, 111, 68, C_READ, 820);
+    if (g_total > 0) {
+        const int bx = 1000, bw = W - 36 - bx;
+        drawText(fXS, "microSD", bx, 34, C_DIM);
+        drawText(fXS, fmtSize(g_free) + " livres", W - 36, 34, C_READ, 0, 1);
+        fillRound(bx, 60, bw, 10, 5, C_PAN2);
+        const int used = (int)(bw * (double)(g_total - g_free) / (double)g_total);
+        if (used > 0) fillRound(bx, 60, std::max(10, used), 10, 5, C_ACC);
+    }
+}
+
+// Rodapé das telas cheias: dicas de tecla e o botão de toque de ajuda.
+static const nav::HeaderButton kScreenHelp{1132, 652, 118, 42, "Ajuda", nav::Action::Help};
+static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys) {
+    int x = 36;
+    for (const auto& k : keys) x += drawKeyHint(k.first, k.second, x, 656, C_TXT) + 22;
+    drawHeaderButton(kScreenHelp);
+}
+
+// Laço comum das telas de cartões. Devolve o cartão escolhido ou -1 (B).
+// `minusCloses`: − fecha a tela (é a mesma tecla que abre o Início).
+static int tileScreen(const std::string& title, const std::string& subtitle, const std::vector<Tile>& tiles, int cols,
+                      int x0, int y0, int w, int h, int gap, int& selected,
+                      const std::vector<std::pair<std::string, std::string>>& keys, bool minusCloses) {
+    DirectionRepeat repeat;
+    std::string lastDrawn;
+    selected = std::max(0, std::min(selected, int(tiles.size()) - 1));
+    for (;;) {
+        if (g_quit) return -1;
+        if (!appletMainLoop()) { g_quit = true; return -1; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        if (g_session.menuPending) {
+            if (g_session.homeTarget && minusCloses) { g_session.menuPending = g_session.homeTarget = false; }
+            else return -1;
+        }
+        const u64 d = padGetButtonsDown(&pad);
+        if (d & HidNpadButton_B) return -1;
+        if (d & HidNpadButton_Plus) { g_session.menu(); return -1; }
+        if ((d & HidNpadButton_Minus) && minusCloses) return -1;
+        const auto dir = readDirection(repeat);
+        if (dir.x) selected = std::max(0, std::min(int(tiles.size()) - 1, selected + dir.x));
+        if (dir.y) {
+            const int next = selected + dir.y * cols;
+            if (next >= 0 && next < int(tiles.size())) selected = next;
+        }
+        if (d & HidNpadButton_A) return selected;
+        if (tp.released && !tp.moved) {
+            if (inRect(tp.x, tp.y, kScreenHelp.x, kScreenHelp.y, kScreenHelp.w, kScreenHelp.h)) {
+                helpMenu();
+                lastDrawn.clear();
+                continue;
+            }
+            const int hit = tileAt(tp.x, tp.y, tiles.size(), cols, x0, y0, w, h, gap);
+            if (hit >= 0) { selected = hit; return hit; }
+        }
+        const std::string signature = title + std::to_string(selected) + std::to_string(g_free) + g_hint +
+                                      std::to_string(wifi::running());
+        if (signature != lastDrawn) {
+            lastDrawn = signature;
+            drawScreenHeader(title, subtitle);
+            drawTiles(tiles, cols, x0, y0, w, h, gap, selected);
+            if (!g_hint.empty()) drawText(fS, g_hint, W / 2, 610, C_YEL, W - 80, 2);
+            drawScreenFooter(keys);
+            present();
+        } else {
+            svcSleepThread(10000000ULL);
+        }
+    }
+}
+
+// Pasta do microSD que recebe os arquivos: a do painel ativo, a do outro
+// painel, ou a pasta "recebidos" do app quando os dois estão no Drive.
+static std::string receiveFolder() {
+    if (!panes[active].drive) return panes[active].path;
+    if (!panes[1 - active].drive) return panes[1 - active].path;
+    return std::string(sfm::paths::kAppRoot) + "/recebidos";
+}
+
+static std::string friendlyFolder(const std::string& path) {
+    Pane p;
+    p.path = path;
+    return friendlyPath(p, 900, fS);
+}
+
+// Tela de envio pelo celular: QR code + endereço + progresso.
+static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& dest) {
+    if (!appletMainLoop()) { g_quit = true; return false; }
+    padUpdate(&pad);
+    updateTouch();
+    const u64 down = padGetButtonsDown(&pad);
+    if (down & HidNpadButton_B) g_cancel = true;
+    const int cx = 90, cy = 100, cw = 1100, ch = 520;
+    if (tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 250, cy + ch - 70, 220, 48)) g_cancel = true;
+    static u64 lastDraw = 0;
+    static std::string lastSig;
+    const std::string sig = status.address + status.current + std::to_string(status.done / (256 * 1024)) +
+                            std::to_string(status.received.size());
+    if (sig == lastSig && progressNowMs() - lastDraw < 500) { svcSleepThread(10000000ULL); return !g_cancel && !g_quit; }
+    lastSig = sig;
+    lastDraw = progressNowMs();
+    drawScreenHeader("Adicionar do celular", "Os arquivos vão para: " + friendlyFolder(dest));
+    drawShadow(cx, cy, cw, ch, 26, 14);
+    fillRound(cx, cy, cw, ch, 26, C_PANEL);
+    drawQr(status.address, cx + 40, cy + 40, 320);
+    const int tx = cx + 400, tw = cw - 440;
+    drawText(fM, "1. Conecte o celular no mesmo Wi-Fi do Switch", tx, cy + 44, C_TXT, tw);
+    drawText(fM, "2. Aponte a câmera para o código ao lado", tx, cy + 92, C_TXT, tw);
+    drawText(fS, "ou digite no navegador:", tx + 30, cy + 132, C_READ, tw - 30);
+    fillRound(tx, cy + 164, tw, 56, 14, C_PAN2);
+    drawText(fL, status.address, tx + tw / 2, cy + 172, C_ACC, tw - 24, 2);
+    drawText(fM, "3. Escolha os arquivos e toque em Enviar", tx, cy + 240, C_TXT, tw);
+    if (!status.current.empty()) {
+        drawText(fS, "Recebendo " + status.current, tx, cy + 300, C_TXT, tw);
+        fillRound(tx, cy + 336, tw, 14, 7, C_PAN2);
+        if (status.total > 0)
+            fillRound(tx, cy + 336, std::max(14, int(tw * double(status.done) / double(status.total))), 14, 7, C_ACC);
+        drawText(fXS, fmtSize(status.done) + " de " + fmtSize(status.total), tx, cy + 358, C_READ);
+    } else if (!status.received.empty()) {
+        drawText(fS, std::to_string(status.received.size()) +
+                         (status.received.size() == 1 ? " arquivo recebido. Mande mais ou toque em Concluir."
+                                                      : " arquivos recebidos. Mande mais ou toque em Concluir."),
+                 tx, cy + 300, C_GRN, tw);
+        drawText(fXS, "Último: " + status.received.back(), tx, cy + 336, C_READ, tw);
+    } else {
+        drawText(fS, "Esperando o celular...", tx, cy + 300, C_READ, tw);
+    }
+    fillRound(cx + cw - 250, cy + ch - 70, 220, 48, 16, C_ACCD);
+    drawText(fM, "B  Concluir", cx + cw - 140, cy + ch - 62, C_TXT, 0, 2);
+    present();
+    return !g_cancel && !g_quit;
+}
+
+static void addFromPhone() {
+    const std::string dest = receiveFolder();
+    std::vector<std::string> received;
+    std::string error;
+    g_cancel = false;
+    WakeLock wake("receber-celular");
+    OperationScope operation;
+    const bool ok = sfm::web::receiveGames(dest, [&](const sfm::web::ReceiveStatus& status) {
+        return phoneWait(status, dest);
+    }, received, error, false);
+    wake.release();
+    g_cancel = false;
+    refreshSpace();
+    reloadBoth();
+    if (!ok) { message("Adicionar do celular", error); return; }
+    if (received.empty()) return;
+    std::vector<std::string> games;
+    for (const auto& path : received)
+        if (sfm::games::isInstallable(path)) games.push_back(path);
+    const std::string where = friendlyFolder(dest);
+    if (games.empty()) {
+        message("Arquivos recebidos", std::to_string(received.size()) +
+                (received.size() == 1 ? " arquivo chegou em " : " arquivos chegaram em ") + where + ".");
+        return;
+    }
+    const int choice = modal("Arquivos recebidos",
+        std::to_string(received.size()) + (received.size() == 1 ? " arquivo chegou" : " arquivos chegaram") + " em " +
+            where + ". Entre eles há " + std::to_string(games.size()) + (games.size() == 1 ? " jogo." : " jogos."),
+        {"Deixar no cartão", "Instalar os jogos agora"}, 1);
+    if (choice == 1) installJobs(localJobs(games));
+}
+
+static void addFromLink() {
+    std::string typed;
+    if (!askText("Link do arquivo (site, Google Drive ou Dropbox)", "https://", typed)) return;
+    const std::string url = sfm::games::normalizeLink(typed);
+    if (url.empty() || url == "https://") {
+        message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
+        return;
+    }
+    const std::string dest = receiveFolder();
+    if (sfm::games::isInstallable(sfm::games::httpSource(url).name)) {
+        const int how = modal("Esse link é de um jogo",
+            "Você pode instalar direto, sem ocupar o cartão, ou só baixar para " + friendlyFolder(dest) + ".",
+            {"Instalar agora", "Só baixar para o cartão"}, 0);
+        if (how < 0) return;
+        if (how == 0) {
+            InstallJob job;
+            job.kind = InstallJob::Kind::Link;
+            job.path = url;
+            job.name = sfm::games::httpSource(url).name;
+            installJobs({job});
+            return;
+        }
+    }
+    downloadLinkToCard(url, dest);
+    refreshSpace();
+    reloadBoth();
+}
+
+static void addFilesWizard() {
+    static int selected = 0;
+    for (;;) {
+        const std::vector<Tile> tiles = {
+            {Icon::Phone, "Do celular", "Fotos, vídeos, jogos ou qualquer arquivo, pelo navegador. Não precisa instalar nada."},
+            {Icon::Drive, "Do meu Google Drive", "Escolha no celular quais arquivos do Drive vão aparecer aqui."},
+            {Icon::Link, "Por link da internet", "Cole um link de site, Google Drive ou Dropbox e o Switch baixa."},
+            {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."}};
+        const int choice = tileScreen("Adicionar arquivos", "Os arquivos vão para: " + friendlyFolder(receiveFolder()),
+                                      tiles, 2, 60, 150, 570, 200, 20, selected,
+                                      {{"A", "Escolher"}, {"B", "Voltar"}}, false);
+        if (choice < 0 || g_quit || g_session.menuPending) return;
+        if (choice == 0) addFromPhone();
+        else if (choice == 1) {
+            if (!gd::isLoggedIn() && !ensureDriveLoginSimple()) continue;
+            addPickedFiles();
+        } else if (choice == 2) addFromLink();
+        else if (choice == 3) wifiMenu();
+    }
+}
+
+
+// Escolha de tema com prévia ao vivo: o app inteiro muda de cor enquanto
+// você passa pelos temas; B desfaz, A guarda.
+static void themePicker() {
+    const auto saved = loadLines("tema.txt");
+    const size_t original = sfm::ui::themeIndex(saved.empty() ? "" : saved.front());
+    int sel = int(original);
+    DirectionRepeat repeat;
+    std::string last;
+    const int cx = 36, cy = 60, cw = 420, rowH = 44;
+    const int ch = 96 + int(sfm::ui::kThemeCount) * rowH + 64;
+    for (;;) {
+        if (g_quit) break;
+        if (!appletMainLoop()) { g_quit = true; break; }
+        padUpdate(&pad);
+        updateTouch();
+        const u64 d = padGetButtonsDown(&pad);
+        const auto dir = readDirection(repeat);
+        if (dir.y) sel = (sel + dir.y + int(sfm::ui::kThemeCount)) % int(sfm::ui::kThemeCount);
+        if (tp.released && !tp.moved) {
+            for (size_t i = 0; i < sfm::ui::kThemeCount; ++i)
+                if (inRect(tp.x, tp.y, cx + 16, cy + 96 + int(i) * rowH, cw - 32, rowH - 4)) {
+                    if (int(i) == sel) { // segundo toque no mesmo tema guarda
+                        saveLines("tema.txt", {sfm::ui::kThemes[sel].name});
+                        return;
+                    }
+                    sel = int(i);
+                }
+        }
+        if (d & HidNpadButton_B) { sfm::ui::applyTheme(original); return; }
+        if (d & HidNpadButton_A) {
+            sfm::ui::applyTheme(size_t(sel));
+            saveLines("tema.txt", {sfm::ui::kThemes[sel].name});
+            return;
+        }
+        sfm::ui::applyTheme(size_t(sel));
+        const std::string sig = std::to_string(sel);
+        if (sig == last) { svcSleepThread(10000000ULL); continue; }
+        last = sig;
+        drawMain();
+        drawShadow(cx, cy, cw, ch, 24, 14);
+        fillRound(cx, cy, cw, ch, 24, C_PANEL);
+        drawText(fL, "Tema", cx + 28, cy + 22, C_TXT);
+        drawText(fXS, "As cores mudam na hora. A guarda, B desfaz.", cx + 28, cy + 62, C_READ, cw - 56);
+        for (size_t i = 0; i < sfm::ui::kThemeCount; ++i) {
+            const int ry = cy + 96 + int(i) * rowH;
+            const auto& p = sfm::ui::kThemes[i].p;
+            const bool focus = int(i) == sel;
+            fillRound(cx + 16, ry, cw - 32, rowH - 4, 12, focus ? C_ACCD : C_PAN2);
+            // Amostra: fundo, painel e destaque do tema.
+            fillRound(cx + 28, ry + 9, 60, rowH - 22, 8, p.bg);
+            fillRound(cx + 38, ry + 13, 26, rowH - 30, 5, p.panel);
+            fillCircle(cx + 74, ry + (rowH - 4) / 2, 7, p.acc);
+            drawText(fS, sfm::ui::kThemes[i].name, cx + 104, ry + 9, C_TXT, cw - 140);
+            if (int(i) == int(original)) drawText(fXS, "atual", cx + cw - 32, ry + 13, C_DIM, 0, 1);
+        }
+        drawKeyHint("A", "Guardar", cx + 28, cy + ch - 50, C_TXT);
+        drawKeyHint("B", "Desfazer", cx + 200, cy + ch - 50, C_TXT);
+        present();
+    }
+}
+
+// Idioma: Automático segue o idioma do console; a escolha fica em idioma.txt.
+static void languagePicker() {
+    const std::vector<sfm::i18n::Lang> langs = {sfm::i18n::Lang::Auto, sfm::i18n::Lang::Pt, sfm::i18n::Lang::En,
+                                                sfm::i18n::Lang::Es};
+    std::vector<std::string> names;
+    int current = 0;
+    for (size_t i = 0; i < langs.size(); ++i) {
+        names.push_back(sfm::i18n::languageName(langs[i]));
+        if (langs[i] == sfm::i18n::current()) current = int(i);
+    }
+    const int pick = modal("Idioma", "Escolha o idioma do aplicativo.", names, current);
+    if (pick < 0) return;
+    sfm::i18n::set(langs[size_t(pick)]);
+    saveLines("idioma.txt", {sfm::i18n::languageCode(langs[size_t(pick)])});
+}
+
+static void loadLanguage() {
+#ifndef HOST_TEST
+    if (R_SUCCEEDED(setInitialize())) {
+        u64 code = 0;
+        SetLanguage language = SetLanguage_ENUS;
+        if (R_SUCCEEDED(setGetSystemLanguage(&code)) && R_SUCCEEDED(setMakeLanguage(code, &language))) {
+            if (language == SetLanguage_PTBR || language == SetLanguage_PT) sfm::i18n::setSystem(sfm::i18n::Lang::Pt);
+            else if (language == SetLanguage_ES || language == SetLanguage_ES419) sfm::i18n::setSystem(sfm::i18n::Lang::Es);
+            else sfm::i18n::setSystem(sfm::i18n::Lang::En);
+        }
+        setExit();
+    }
+#endif
+    const auto lines = loadLines("idioma.txt");
+    sfm::i18n::set(lines.empty() ? sfm::i18n::Lang::Auto : sfm::i18n::fromCode(lines.front()));
+}
+
+static bool startOnHome() {
+    const auto lines = loadLines("abrir-no-inicio.txt");
+    return lines.empty() || lines.front() != "nao";
+}
+
+
+// Tour de boas-vindas: quatro cartões na primeira abertura (A avança, B pula).
+static void welcomeTour() {
+    struct Page { Icon icon; const char* title; const char* text; };
+    static const Page pages[] = {
+        {Icon::Folder, "Bem-vindo ao Switch File Manager",
+         "Tudo para cuidar dos arquivos e dos jogos do seu Switch, sem precisar de computador."},
+        {Icon::Home, "Tudo começa na tela Início",
+         "Aperte − a qualquer momento para voltar a ela. Lá ficam Meus arquivos, Adicionar arquivos, Instalar jogos e o Google Drive."},
+        {Icon::Add, "Trazer arquivos ficou fácil",
+         "Em Adicionar arquivos, aponte a câmera do celular para o código da tela e mande fotos, vídeos ou jogos. Também dá para usar o Google Drive ou um link."},
+        {Icon::Folder, "Os dois painéis",
+         "Em Meus arquivos, cada lado mostra uma pasta. Y marca, X abre as ações (copiar, mover, apagar) e L ou R troca de lado."}};
+    const int count = int(sizeof(pages) / sizeof(pages[0]));
+    int page = 0;
+    std::string last;
+    DirectionRepeat repeat;
+    while (!g_quit) {
+        if (!appletMainLoop()) { g_quit = true; break; }
+        padUpdate(&pad);
+        updateTouch();
+        const u64 d = padGetButtonsDown(&pad);
+        const auto dir = readDirection(repeat);
+        const int cx = 190, cy = 90, cw = 900, ch = 520;
+        const bool tapNext = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 260, cy + ch - 80, 230, 52);
+        const bool tapSkip = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + 30, cy + ch - 80, 180, 52);
+        if ((d & HidNpadButton_B) || tapSkip) break;
+        if ((d & HidNpadButton_A) || tapNext || dir.x > 0) {
+            if (page + 1 >= count) break;
+            ++page;
+        }
+        if (dir.x < 0 && page > 0) --page;
+        const std::string sig = std::to_string(page);
+        if (sig == last) { svcSleepThread(10000000ULL); continue; }
+        last = sig;
+        fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+        drawShadow(cx, cy, cw, ch, 30, 16);
+        fillRound(cx, cy, cw, ch, 30, C_PANEL);
+        fillCircle(cx + cw / 2, cy + 120, 74, mix(C_PANEL, iconColor(pages[page].icon), 70));
+        drawIcon(pages[page].icon, cx + cw / 2 - 48, cy + 72, 96);
+        drawText(fL, pages[page].title, cx + cw / 2, cy + 222, C_TXT, cw - 80, 2);
+        drawWrapped(fM, pages[page].text, cx + 70, cy + 282, cw - 140, 36, C_READ, 2);
+        for (int i = 0; i < count; ++i)
+            fillRound(cx + cw / 2 - count * 14 + i * 28, cy + ch - 118, i == page ? 22 : 12, 12, 6, i == page ? C_ACC : C_PAN2);
+        fillRound(cx + 30, cy + ch - 80, 180, 52, 18, C_PAN2);
+        drawText(fM, "Pular", cx + 120, cy + ch - 70, C_TXT, 0, 2);
+        fillRound(cx + cw - 260, cy + ch - 80, 230, 52, 18, C_ACCD);
+        drawText(fM, page + 1 >= count ? "Começar" : "Próximo", cx + cw - 145, cy + ch - 70, C_TXT, 0, 2);
+        present();
+    }
+    saveLines("tour-visto.txt", {"visto"});
+}
+
+static void settingsMenu() {
+    nav::MenuScope level(g_menuStack, "Configurações");
+    while (!g_quit && !g_session.menuPending) {
+        const auto themeLines = loadLines("tema.txt");
+        const size_t theme = sfm::ui::themeIndex(themeLines.empty() ? "" : themeLines.front());
+        const bool home = startOnHome();
+        const int choice = modal("Configurações", "",
+                                 {std::string("Tema: ") + sfm::ui::kThemes[theme].name,
+                                  std::string("Idioma: ") + sfm::i18n::languageName(sfm::i18n::current()),
+                                  std::string("Começar pela tela Início: ") + (home ? "sim" : "não"),
+                                  "Ver de novo o tour de boas-vindas", "Sistema, atualizações e diagnósticos"},
+                                 level.selection());
+        if (choice < 0) return;
+        level.selection(choice);
+        if (choice == 0) themePicker();
+        else if (choice == 1) languagePicker();
+        else if (choice == 2) saveLines("abrir-no-inicio.txt", {home ? "nao" : "sim"});
+        else if (choice == 3) welcomeTour();
+        else if (choice == 4) systemMenu();
+    }
+}
+
+static void homeScreen() {
+    if (g_startupBusy) return;
+    static int selected = 0;
+    g_hint.clear();
+    for (;;) {
+        const std::vector<Tile> tiles = {
+            {Icon::Folder, "Meus arquivos", "Navegar, copiar, mover e apagar."},
+            {Icon::Add, "Adicionar arquivos", "Do celular, do Google Drive ou por link."},
+            {Icon::Install, "Instalar jogos", "NSP, NSZ, XCI e XCZ de qualquer lugar."},
+            {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
+            {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},
+            {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi."},
+            {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
+            {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
+        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 4, 36, 136, 287, 214, 20,
+                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true);
+        if (choice <= 0 || g_quit) return;
+        if (g_session.menuPending) return;
+        const bool busy = g_progressVisible || g_operationDepth > 0;
+        if (choice == 1) addFilesWizard();
+        else if (choice == 2) {
+            if (busy) message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
+            else installMenu();
+        } else if (choice == 3) installedGamesMenu();
+        else if (choice == 4) {
+            if (busy) message("Operação em andamento", "O Drive fica disponível quando a operação atual terminar.");
+            else cloudMenu();
+        } else if (choice == 5) wifiMenu();
+        else if (choice == 6) freeSpaceMenu();
+        else if (choice == 7) settingsMenu();
+        if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
+        if (g_session.menuPending) return;
+    }
+}
+
+
 static void globalMenu() {
     g_session.menuPending = false;
     g_hint.clear();
@@ -4702,6 +5186,7 @@ static void globalMenu() {
     const std::vector<std::string> sections(nav::sections.begin(), nav::sections.end());
     while (!g_quit) {
         int choice = modal("Menu — v" SFM_VERSION, "", sections, level.selection());
+        if (g_session.menuPending && g_session.homeTarget) return;
         if (g_session.menuPending) {
             g_session.menuPending = false;
             level.selection(0);
@@ -4718,11 +5203,12 @@ static void globalMenu() {
         else if (choice == 2)
             organizationMenu();
         else if (choice == 3)
-            systemMenu();
+            settingsMenu();
         else if (choice == 4)
             aboutScreen();
         else if (choice == 5)
             requestExit();
+        if (g_session.menuPending && g_session.homeTarget) return;
         if (g_session.menuPending) {
             g_session.menuPending = false;
             level.selection(0);
@@ -4964,6 +5450,7 @@ static void initializeLocalUi() {
         drawSplash(g_index.pending()?"Atualização em andamento":g_index.error()?"Pronto para usar":"Índice atualizado",g_index.pending()?0:g_index.discovered(),g_index.pending()?0:g_index.discovered(),0,0);present();
     }
     g_favs = loadLines("favoritos.txt"); g_hist = loadLines("historico.txt");
+    loadLanguage();
     {
         const auto themeLines = loadLines("tema.txt");
         if (!themeLines.empty()) sfm::ui::applyTheme(sfm::ui::themeIndex(themeLines.front()));
@@ -4972,6 +5459,9 @@ static void initializeLocalUi() {
     g_startupBusy = false;
     drawMain(); present();
     startDrivePreparation();
+    // Primeira abertura: tour curto. Depois, a tela Início (se ligada).
+    if (loadLines("tour-visto.txt").empty()) welcomeTour();
+    if (!g_quit && startOnHome()) g_session.home();
 }
 
 int main(int argc, char** argv) {
@@ -4998,7 +5488,14 @@ int main(int argc, char** argv) {
             lastFrame = now;
             pump();
             handleInput();
-            if (g_session.menuPending && !g_quit) globalMenu();
+            if (g_session.menuPending && !g_quit) {
+                if (g_session.homeTarget) {
+                    g_session.menuPending = g_session.homeTarget = false;
+                    homeScreen();
+                } else {
+                    globalMenu();
+                }
+            }
             static unsigned lastFtpChanges = 0;
             unsigned ftpChanges = wifi::fileChanges();
             if (ftpChanges != lastFtpChanges) {
