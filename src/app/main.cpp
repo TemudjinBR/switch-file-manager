@@ -74,6 +74,7 @@ using namespace sfm::ui;
 #include "rar_preflight.h"
 #include "rar_extract.h"
 #endif
+#include "archives/sevenz.h"
 #include "wifi_transfer.h"
 
 static PadState pad;
@@ -1683,6 +1684,40 @@ static void focusOn(const std::string& parent, const std::string& name) {
         if (!panes[i].drive && panes[i].path == parent) panes[i].reload(name);
 }
 
+// Teclado de senha do sistema (o texto digitado aparece como pontos).
+static bool readArchivePassword(char (&buffer)[256], const char* guide) {
+    SwkbdConfig keyboard;
+    if (R_FAILED(swkbdCreate(&keyboard, 0))) return false;
+    swkbdConfigMakePresetPassword(&keyboard);
+    swkbdConfigSetGuideText(&keyboard, guide);
+    swkbdConfigSetStringLenMax(&keyboard, 127);
+    const auto rc = swkbdShow(&keyboard, buffer, sizeof buffer);
+    swkbdClose(&keyboard);
+    return R_SUCCEEDED(rc) && buffer[0] != 0;
+}
+static void wipe(std::string& secret) {
+    for (auto& c : secret) static_cast<volatile char&>(c) = 0;
+    secret.clear();
+}
+// Pede a senha até conferir. check: 1 confere, 0 senha errada, -1 outro erro
+// (a própria verificação já explicou). false = a pessoa desistiu.
+static bool askArchivePassword(const char* guide, const std::function<int(const std::string&)>& check, std::string& out) {
+    for (;;) {
+        char buffer[256] = {0};
+        if (!readArchivePassword(buffer, guide)) return false;
+        std::string password = buffer;
+        for (size_t i = 0; i < sizeof buffer; ++i) static_cast<volatile char*>(buffer)[i] = 0;
+        showBusy({"Senha", "Conferindo a senha", "Isso pode levar alguns segundos."});
+        const int result = check(password);
+        if (result == 1) { out = password; wipe(password); return true; }
+        wipe(password);
+        if (result < 0 || g_quit) return false;
+        if (modal("Senha incorreta", "A senha não confere. Confira maiúsculas, minúsculas e acentos.",
+                  {"Cancelar", "Tentar de novo"}, 1) != 1)
+            return false;
+    }
+}
+
 static bool doExtractZip(const std::string& zipPath, const std::string& destParent) {
     g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     zx::Info info;
@@ -1695,9 +1730,15 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     }
     g_largeApproved = false;
     if (!confirmLargeFile(info.maxFileBytes, "extracao-zip")) return false;
-    if (info.encrypted &&
-        modal("ZIP com senha", "Alguns arquivos têm senha e não podem ser extraídos.\nOs demais serão extraídos normalmente.", {"Cancelar", "Continuar"}, 0) != 1)
-        return false;
+    std::string password;
+    if (info.encrypted) {
+        const int choice = modal("ZIP com senha", "Este ZIP tem arquivos protegidos por senha.",
+                                 {"Cancelar", "Digitar a senha", "Extrair só os que não têm senha"}, 1);
+        if (choice <= 0) return false;
+        if (choice == 1 &&
+            !askArchivePassword("Senha do arquivo ZIP", [&](const std::string& pw) { return zx::checkPassword(zipPath, pw) == 0 ? 0 : 1; }, password))
+            return false;
+    }
     std::string dest = uniqueName(join(destParent, safeName(stemOf(baseName(zipPath)))));
     g_cancel = false;
     g_pTitle = "Extraindo...";
@@ -1708,8 +1749,10 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     tickProgress(true);
     int skipped = 0;
     bool destinationCreated = false;
-    bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped, &destinationCreated);
+    bool ok = zx::extract(zipPath, dest, &g_zbridge, skipped, &destinationCreated, password);
+    wipe(password);
     std::string err = zx::lastError();
+    if (!ok && zx::lastWrongPassword()) err = "A senha não confere com os arquivos do ZIP. Nada foi perdido: tente de novo com a senha certa.";
     if (ok && !g_cancel && skipped == 0 && g_pTotal > 0 && g_pDone == g_pTotal) {
         g_extractionProgress.verified(g_pDone);
         drawProgressOverlay();
@@ -1757,6 +1800,99 @@ static void doCompressZip(int level) {
     else message("Erro ao compactar", err);
 }
 
+// ---------------------------------------------------------------- 7z
+namespace sz = sfm::sevenz;
+
+// Abre o 7z pedindo a senha quando a lista de nomes é protegida.
+static bool open7z(const std::string& path, sz::Info& info, std::string& password) {
+    std::string error;
+    showBusy({"7z", "Lendo o arquivo", baseName(path)});
+    sz::Status st = sz::inspect(path, "", info, error);
+    if (st == sz::Status::NeedPassword) {
+        modal("7z com senha", "Este 7z protege até a lista de arquivos. Digite a senha para continuar.", {"OK"}, 0);
+        const bool ok = askArchivePassword("Senha do arquivo 7z", [&](const std::string& pw) {
+            st = sz::inspect(path, pw, info, error);
+            return st == sz::Status::Ok ? 1 : st == sz::Status::WrongPassword ? 0 : -1;
+        }, password);
+        if (!ok) {
+            if (st != sz::Status::WrongPassword && st != sz::Status::NeedPassword && st != sz::Status::Ok)
+                message("7z", wrapText(error, 52));
+            return false;
+        }
+    } else if (st != sz::Status::Ok) {
+        message("7z", wrapText(error, 52));
+        return false;
+    }
+    if (!info.supported) { message("7z", wrapText(error, 52)); wipe(password); return false; }
+    return true;
+}
+
+static bool doExtract7z(const std::string& path, const std::string& destParent) {
+    g_treeIndex.clear(); g_index.invalidate(panes[active].path); g_index.invalidate(panes[1 - active].path);
+    sz::Info info;
+    std::string password, error;
+    if (!open7z(path, info, password)) return false;
+    refreshSpace();
+    if (g_total > 0 && info.totalBytes > g_free) {
+        wipe(password);
+        message("Espaço insuficiente", wrapText("A extração precisa de " + fmtSize(info.totalBytes) +
+            ", mas há " + fmtSize(g_free) + " livres no cartão.\nLibere espaço e tente novamente.", 52));
+        return false;
+    }
+    g_largeApproved = false;
+    if (!confirmLargeFile(info.maxFileBytes, "extracao-7z")) { wipe(password); return false; }
+    if (info.encrypted && password.empty()) {
+        modal("7z com senha", "Os arquivos deste 7z são protegidos por senha.", {"OK"}, 0);
+        if (!askArchivePassword("Senha do arquivo 7z", [&](const std::string& pw) {
+                const sz::Status st = sz::checkPassword(path, pw, error);
+                if (st == sz::Status::Ok) return 1;
+                if (st == sz::Status::WrongPassword) return 0;
+                message("7z", wrapText(error, 52));
+                return -1;
+            }, password))
+            return false;
+    }
+    std::string dest = uniqueName(join(destParent, safeName(stemOf(baseName(path)))));
+    g_cancel = false;
+    g_pTitle = "Extraindo...";
+    g_pDone = 0;
+    g_pTotal = info.totalBytes;
+    g_pName = baseName(path);
+    ExtractionProgressScope extractionProgress(g_pTotal);
+    tickProgress(true);
+    int skipped = 0;
+    bool destinationCreated = false;
+    const sz::Status st = sz::extract(path, dest, password, &g_zbridge, skipped, error, &destinationCreated);
+    wipe(password);
+    const bool ok = st == sz::Status::Ok;
+    if (ok && skipped == 0 && g_pTotal > 0 && g_pDone == g_pTotal) {
+        g_extractionProgress.verified(g_pDone);
+        drawProgressOverlay();
+        present();
+    }
+    if (!ok && destinationCreated && rmdir(dest.c_str()) != 0)
+        error += " Os arquivos já extraídos ficaram em: " + dest;
+    reloadBoth();
+    if (ok) focusOn(destParent, baseName(dest));
+    if (!ok) message(st == sz::Status::Cancelled ? "Cancelado" : "Erro ao extrair",
+                     wrapText(st == sz::Status::Cancelled ? "A extração foi cancelada. " + error : error, 52));
+    else if (skipped > 0)
+        message("Concluído", std::to_string(skipped) + " item(ns) com caminho inseguro foram ignorados.");
+    return ok;
+}
+
+static void show7zInfo(const std::string& path) {
+    sz::Info info;
+    std::string password;
+    if (!open7z(path, info, password)) return;
+    wipe(password);
+    message(baseName(path), "Arquivos: " + std::to_string(info.files) + "\nPastas: " + std::to_string(info.dirs) +
+            "\nTamanho descompactado: " + fmtSize(info.totalBytes) +
+            (info.dictionaryBytes ? "\nMemória para descompactar: " + fmtSize(info.dictionaryBytes) : std::string()) +
+            (info.headerEncrypted ? "\nProtegido por senha, inclusive os nomes."
+                                  : info.encrypted ? "\nArquivos protegidos por senha." : std::string()));
+}
+
 static void showZipInfo(const std::string& zipPath) {
     zx::Info info;
     if (!zx::inspect(zipPath, info)) { message("ZIP", wrapText(zx::lastError(), 52)); return; }
@@ -1769,16 +1905,7 @@ static void showZipInfo(const std::string& zipPath) {
 static bool endsWithRar(const std::string& n) {
     return n.size() > 4 && lower(n.substr(n.size() - 4)) == ".rar";
 }
-static bool readRarPassword(char (&buffer)[256]) {
-    SwkbdConfig keyboard;
-    if (R_FAILED(swkbdCreate(&keyboard, 0))) return false;
-    swkbdConfigMakePresetPassword(&keyboard);
-    swkbdConfigSetGuideText(&keyboard, "Senha do arquivo RAR");
-    swkbdConfigSetStringLenMax(&keyboard, 127);
-    const auto rc = swkbdShow(&keyboard, buffer, sizeof buffer);
-    swkbdClose(&keyboard);
-    return R_SUCCEEDED(rc) && buffer[0] != 0;
-}
+static bool readRarPassword(char (&buffer)[256]) { return readArchivePassword(buffer, "Senha do arquivo RAR"); }
 struct RarPassword {
     char buffer[256]{};
     ~RarPassword() {
@@ -2342,6 +2469,14 @@ static void openCur() {
             if (panes[1 - active].drive) message("ZIP", "O outro painel precisa ser uma pasta do cartão SD.");
             else doExtractZip(zp, panes[1 - active].path);
         } else if (r == 3) showZipInfo(zp);
+    } else if (!p.drive && sz::isSevenZipName(e.name)) {
+        int r = modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
+        const std::string path = join(p.path, e.name);
+        if (r == 1) doExtract7z(path, p.path);
+        else if (r == 2) {
+            if (panes[1 - active].drive) message("7z", "O outro painel precisa ser uma pasta do cartão SD.");
+            else doExtract7z(path, panes[1 - active].path);
+        } else if (r == 3) show7zInfo(path);
 #ifdef SFM_WITH_RAR
     } else if (!p.drive && endsWithRar(e.name)) {
         openLocalRar(join(p.path, e.name), p.path);

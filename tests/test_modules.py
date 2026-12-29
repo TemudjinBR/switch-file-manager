@@ -1,4 +1,6 @@
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import os
 import struct
 import subprocess
@@ -16,11 +18,13 @@ class ModuleTests(unittest.TestCase):
         cls.binary = Path(cls.build.name) / 'modules'
         subprocess.run(['gcc', '-O2', '-c', str(ROOT / 'third_party/miniz/miniz.c'),
                         '-o', str(Path(cls.build.name) / 'miniz.o')], check=True, capture_output=True)
-        sources = ['tests/host/modules.cpp', 'src/core/paths.cpp', 'src/storage/filesystem.cpp',
+        import archive_build
+        lzma = archive_build.lzma_objects(cls.build.name)
+        sources = ['src/archives/sevenz.cpp', 'tests/host/modules.cpp', 'src/core/paths.cpp', 'src/storage/filesystem.cpp',
                    'src/security/path_policy.cpp', 'src/storage/operations.cpp', 'src/storage/big_file.cpp', 'src/diagnostics/logger.cpp', 'src/archives/zipx.cpp', 'tests/host/archive_faults.cpp']
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-O2', '-pthread', '-I' + str(ROOT / 'include'),
-                        '-I' + str(ROOT / 'third_party/miniz'), *[str(ROOT / p) for p in sources],
-                        str(Path(cls.build.name) / 'miniz.o'), '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat,--wrap=fsync', '-o', str(cls.binary)], check=True, capture_output=True)
+                        '-I' + str(ROOT / 'third_party/miniz'), *archive_build.INCLUDES, *[str(ROOT / p) for p in sources],
+                        str(Path(cls.build.name) / 'miniz.o'), *lzma, '-Wl,--wrap=fflush,--wrap=fclose,--wrap=readdir,--wrap=closedir,--wrap=mkdir,--wrap=fstat,--wrap=fsync', '-o', str(cls.binary)], check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):

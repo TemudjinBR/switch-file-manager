@@ -18,7 +18,8 @@ class FechamentoTests(unittest.TestCase):
         self.assertIn('Total: " + fmtSize(totalBytes)', main)
         # Foco inicial em Cancelar nas confirmações destrutivas.
         self.assertIn('{"Cancelar", "Apagar"}, 0', main)
-        self.assertIn('{"Cancelar", "Continuar"}, 0', main)
+        # ZIP com senha (0.17.3): Cancelar primeiro; o foco vai para digitar a senha.
+        self.assertIn('{"Cancelar", "Digitar a senha", "Extrair só os que não têm senha"}, 1', main)
 
     def test_selection_summary_shows_total_size(self):
         main = (ROOT / 'src/app/main.cpp').read_text()

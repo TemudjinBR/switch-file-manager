@@ -1,6 +1,8 @@
 """Executa main.cpp real com entrada/fonte de host e arquivos temporários."""
 
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import subprocess
 import tempfile
 import os
@@ -10,6 +12,8 @@ import threading
 from urllib.parse import urlsplit, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
+
+import archive_build
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,6 +69,7 @@ class FrontendTests(unittest.TestCase):
             "src/security/path_policy.cpp",
             "src/security/oauth.cpp",
             "src/archives/zipx.cpp",
+            "src/archives/sevenz.cpp",
             "src/network/socket_runtime.cpp",
             "src/network/wifi_transfer.cpp",
             "src/cloud/gdrive.cpp",
@@ -124,12 +129,15 @@ class FrontendTests(unittest.TestCase):
                         "third_party/stb",
                         "third_party/miniz",
                         "third_party/qrcodegen",
+                        "third_party/lzma",
+                        "include/archives",
                         "build/generated",
                     ]
                 ],
                 *[str(ROOT / p) for p in files],
                 str(obj),
                 str(qr_obj),
+                *archive_build.lzma_objects(cls.tmp.name),
                 "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
                 "-o",
                 str(cls.binary),
@@ -164,6 +172,33 @@ class FrontendTests(unittest.TestCase):
                 before,
                 {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()},
             )
+
+    def run_archive_case(self, case, fixture):
+        import sys as _sys
+        _sys.path.insert(0, str(ROOT / "tests"))
+        from archive_fixture_data import tree
+        with tempfile.TemporaryDirectory(prefix="sfm-frontend-arq-") as directory:
+            folder = Path(directory) / "sdmc:/arquivos"
+            folder.mkdir(parents=True)
+            data = (ROOT / "tests/fixtures/archives" / fixture).read_bytes()
+            (folder / fixture).write_bytes(data)
+            subprocess.run([str(self.binary), case, "sdmc:/arquivos/" + fixture], cwd=directory, check=True, timeout=60)
+            out = folder / fixture.rsplit(".", 1)[0]
+            if case.endswith("errada"):
+                self.assertFalse(out.exists())
+            else:
+                for rel, content in tree().items():
+                    self.assertEqual((out / rel).read_bytes(), content, rel)
+            self.assertEqual((folder / fixture).read_bytes(), data)  # o original não muda
+
+    def test_7z_with_password_through_the_screens(self):
+        self.run_archive_case("ux-7z-senha", "senha.7z")
+
+    def test_7z_wrong_password_creates_nothing(self):
+        self.run_archive_case("ux-7z-senha-errada", "senha.7z")
+
+    def test_zip_with_password_through_the_screens(self):
+        self.run_archive_case("ux-zip-senha", "aes256.zip")
 
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")

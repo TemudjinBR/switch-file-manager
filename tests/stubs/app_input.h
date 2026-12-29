@@ -93,6 +93,7 @@ inline u64 armTicksToNs(u64 v) { return v; }
 struct SwkbdConfig {};
 inline Result swkbdCreate(SwkbdConfig *, int) { return 0; }
 inline void swkbdConfigMakePresetDefault(SwkbdConfig *) {}
+inline void swkbdConfigMakePresetPassword(SwkbdConfig *) {}
 inline void swkbdConfigSetGuideText(SwkbdConfig *, const char *) {}
 inline void swkbdConfigSetInitialText(SwkbdConfig *, const char *) {}
 inline void swkbdConfigSetStringLenMax(SwkbdConfig *, int) {}

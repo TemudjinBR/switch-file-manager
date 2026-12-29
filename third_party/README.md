@@ -12,3 +12,14 @@
 Os bytes dessas dependências foram preservados durante a reorganização. Não foram baixadas versões novas nem aplicadas correções silenciosas nos terceiros. A fonte consumida por stb é a fonte do sistema; não há suporte novo a fontes externas não confiáveis.
 
 libnx e devkitA64 são fornecidos pelo ambiente devkitPro. O workflow fixa a imagem por digest para manter as ferramentas desta auditoria; atualizações desse digest devem passar por nova compilação e testes.
+
+## lzma (0.17.3)
+
+`third_party/lzma/`: arquivos C do LZMA SDK de Igor Pavlov (domínio público), tirados do código do 7-Zip 24.09
+(`7zip_24.09+dfsg.orig.tar.xz` do espelho do Ubuntu, SHA-256 `bd5c61a206a83a5950410608df204550cab97e8609b62f9d7c368aaa682d649b`).
+Só o leitor: cabeçalho 7z, LZMA, LZMA2, BCJ, BCJ2, filtros ARM/ARM64/PPC/SPARC/IA64/RISC-V/Delta, AES, SHA-1 e SHA-256.
+Alterações, marcadas com "SFM" no código:
+- `7zDec.c`: gancho `SFM_7Z_FOLDER_HOOK` para o app decodificar pastas com AES (cabeçalho protegido por senha).
+- `7z.h`: até 8 coders e 7 ligações por pasta (era 4 e 3), para ler 7z com BCJ2 e senha.
+A extração em fluxo, a senha (7zAES) e o ZIP com senha (ZipCrypto e AES do WinZip) ficam no código do app
+(`src/archives/sevenz.cpp` e `src/archives/zipx.cpp`).

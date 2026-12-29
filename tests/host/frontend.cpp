@@ -643,6 +643,17 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_A);
         globalMenu();
         assert(g_quit && g_cancel);
+    } else if (mode == "ux-7z-senha" || mode == "ux-7z-senha-errada" || mode == "ux-zip-senha") {
+        // Fluxo real das telas: aviso -> teclado de senha -> conferência -> extração.
+        assert(argc == 3);
+        const std::string source = argv[2];
+        host_input::frames = {0};
+        host_input::text = mode == "ux-7z-senha-errada" ? "errada" : "senha123";
+        host_input::tap(HidNpadButton_A);  // 7z: OK no aviso; ZIP: "Digitar a senha" (foco)
+        if (mode == "ux-7z-senha-errada") host_input::tap(HidNpadButton_B);  // "Senha incorreta": desiste
+        const bool ok = mode == "ux-zip-senha" ? doExtractZip(source, "sdmc:/arquivos") : doExtract7z(source, "sdmc:/arquivos");
+        assert(ok == (mode != "ux-7z-senha-errada"));
+        assert(!g_quit);
     } else if (mode == "ux-fav-clear" || mode == "ux-fav-cancel" || mode == "ux-fav-io") {
         g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
         saveLines("favoritos.txt", g_favs);
