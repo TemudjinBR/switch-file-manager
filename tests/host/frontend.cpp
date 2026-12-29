@@ -666,6 +666,16 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_A);
         globalMenu();
         assert(g_quit && g_cancel);
+    } else if (mode == "empty-tree") {
+        // Limpeza após extração que falhou: só pastas vazias saem; arquivos ficam.
+        mkdir("sdmc:/vazia", 0777); mkdir("sdmc:/vazia/a", 0777); mkdir("sdmc:/vazia/a/b", 0777);
+        assert(removeEmptyTree("sdmc:/vazia"));
+        assert(!std::ifstream("sdmc:/vazia").good() && access("sdmc:/vazia", F_OK) != 0);
+        mkdir("sdmc:/meio", 0777); mkdir("sdmc:/meio/a", 0777); mkdir("sdmc:/meio/a/b", 0777); mkdir("sdmc:/meio/c", 0777);
+        std::ofstream("sdmc:/meio/c/arquivo.txt") << "fica";
+        assert(!removeEmptyTree("sdmc:/meio"));
+        assert(access("sdmc:/meio/a", F_OK) != 0);
+        assert(std::ifstream("sdmc:/meio/c/arquivo.txt").good());
     } else if (mode == "single-copy-paste" || mode == "single-move-paste") {
         // Tela única: escolhe o arquivo, X › Copiar, abre outra pasta, X › Colar aqui.
         const bool move = mode == "single-move-paste";
@@ -676,6 +686,16 @@ int main(int argc, char **argv) {
         clipCopy(move);
         assert(g_clip.active && g_clip.count == 1 && g_clip.label == "colar-origem.txt");
         assert(panes[0].marks.empty());  // a tela fica limpa; a origem está guardada
+        if (move) {
+            // Colar na mesma pasta é recusado e a cópia continua guardada.
+            host_input::frames = {0, 0, HidNpadButton_A};
+            clipPaste();
+            assert(g_clip.active && g_clip.count == 1);
+        }
+        // Criar uma pasta que entra no topo da lista recarrega os painéis;
+        // antes isso fazia Colar pegar outro arquivo (o que estava sob o cursor).
+        mkdir("sdmc:/fixtures/folder space/aaa-nova", 0777);
+        reloadBoth(); panes[1].reload();
         mkdir("sdmc:/fixtures/folder space/destino", 0777);
         panes[0].path = "sdmc:/fixtures/folder space/destino"; panes[0].reload();
         host_input::frames = {0};
@@ -683,6 +703,8 @@ int main(int argc, char **argv) {
         assert(!g_clip.active && active == 0 && g_viewPane == -1);
         assert(std::ifstream("sdmc:/fixtures/folder space/destino/colar-origem.txt").good());
         assert(std::ifstream("sdmc:/fixtures/folder space/colar-origem.txt").good() == !move);
+        assert(!std::ifstream("sdmc:/fixtures/folder space/destino/aaa-nova").good());
+        assert(!std::ifstream("sdmc:/fixtures/folder space/destino/Atualizacao v1.2.nsp").good());
         assert(panes[0].path == "sdmc:/fixtures/folder space/destino");
     } else if (mode == "ux-7z-senha" || mode == "ux-7z-senha-errada" || mode == "ux-zip-senha") {
         // Fluxo real das telas: aviso -> teclado de senha -> conferência -> extração.

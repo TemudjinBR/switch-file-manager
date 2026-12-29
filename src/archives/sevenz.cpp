@@ -35,6 +35,12 @@ extern "C" {
 #include <unistd.h>
 #include <vector>
 
+// Apaga chaves e senhas de um jeito que o compilador não pode pular.
+static inline void wipeSecret(void* p, size_t n) {
+    volatile unsigned char* b = static_cast<volatile unsigned char*>(p);
+    while (n--) *b++ = 0;
+}
+
 namespace sfm::sevenz {
 namespace {
 
@@ -69,7 +75,7 @@ struct PasswordState {
     void clear() {
         for (auto& c : utf16) static_cast<volatile char&>(c) = 0;
         utf16.clear();
-        for (auto& k : keys) memset(k.key, 0, sizeof k.key);
+        for (auto& k : keys) wipeSecret(k.key, sizeof k.key);
         keys.clear();
         asked = tooHard = false;
     }
@@ -142,7 +148,7 @@ bool deriveKey(const Byte* props, size_t size, Byte key[32], Byte iv[16]) {
     for (const auto& c : g_pass.keys)
         if (c.props == cacheKey) { memcpy(key, c.key, 32); return true; }
     if (power == 0x3F) {
-        memset(key, 0, 32);
+        wipeSecret(key, 32);
         size_t pos = 0;
         for (unsigned i = 0; i < saltSize && pos < 32; ++i) key[pos++] = salt[i];
         for (size_t i = 0; i < g_pass.utf16.size() && pos < 32; ++i) key[pos++] = Byte(g_pass.utf16[i]);
@@ -230,7 +236,7 @@ struct AesStage : Buffered {
         AesCbc_Init(ivAes, iv);
         Aes_SetKey_Dec(ivAes + 4, key, 32);
     }
-    ~AesStage() override { memset(aes, 0, sizeof aes); }
+    ~AesStage() override { wipeSecret(aes, sizeof aes); }
     SRes read(Byte* out, size_t want, size_t& got) override {
         got = 0;
         if (outPos == outLen) {
@@ -574,7 +580,7 @@ struct Builder {
             Byte key[32], iv[16];
             if (!deriveKey(props, c.PropsSize, key, iv)) { delete s; res = SZ_ERROR_DATA; return nullptr; }
             Stage* out = new CopyStage(new AesStage(s, key, iv), size);
-            memset(key, 0, sizeof key);
+            wipeSecret(key, sizeof key);
             return out;
         }
         case kLzma: {
@@ -812,8 +818,16 @@ Status inspect(const std::string& path, const std::string& password, Info& out, 
     return s;
 }
 
-Status checkPassword(const std::string& path, const std::string& password, std::string& error) {
-    PasswordScope scope(password);
+// Proteção com rodadas demais não é senha errada: avisa em vez de pedir de novo.
+static Status explainTooHard(Status s, std::string& error) {
+    if (s == Status::WrongPassword && g_pass.tooHard) {
+        error = "A proteção deste 7z pede mais rodadas de senha do que o console aguenta.";
+        return Status::Unsupported;
+    }
+    return s;
+}
+
+static Status checkPasswordBody(const std::string& path, std::string& error) {
     Archive a;
     Info info;
     error.clear();
@@ -855,9 +869,13 @@ Status checkPassword(const std::string& path, const std::string& password, std::
     return Status::Ok;
 }
 
-Status extract(const std::string& path, const std::string& destDir, const std::string& password,
-               zx::Progress* progress, int& skipped, std::string& error, bool* createdDestination) {
+Status checkPassword(const std::string& path, const std::string& password, std::string& error) {
     PasswordScope scope(password);
+    return explainTooHard(checkPasswordBody(path, error), error);
+}
+
+static Status extractBody(const std::string& path, const std::string& destDir,
+                          zx::Progress* progress, int& skipped, std::string& error, bool* createdDestination) {
     skipped = 0;
     error.clear();
     if (createdDestination) *createdDestination = false;
@@ -982,6 +1000,12 @@ Status extract(const std::string& path, const std::string& destDir, const std::s
         }
     }
     return Status::Ok;
+}
+
+Status extract(const std::string& path, const std::string& destDir, const std::string& password,
+               zx::Progress* progress, int& skipped, std::string& error, bool* createdDestination) {
+    PasswordScope scope(password);
+    return explainTooHard(extractBody(path, destDir, progress, skipped, error, createdDestination), error);
 }
 
 }  // namespace sfm::sevenz

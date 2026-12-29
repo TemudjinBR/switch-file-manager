@@ -21,6 +21,12 @@ extern "C" {
 #include <cstring>
 #include <algorithm>
 
+// Apaga chaves e senhas de um jeito que o compilador não pode pular.
+static inline void wipeSecret(void* p, size_t n) {
+    volatile unsigned char* b = static_cast<volatile unsigned char*>(p);
+    while (n--) *b++ = 0;
+}
+
 namespace zx {
 
 static std::string g_err;
@@ -131,7 +137,7 @@ uint32_t crcByte(uint32_t crc, uint8_t b) {
 struct ZipCrypto {
     uint32_t k0 = 305419896, k1 = 591751049, k2 = 878082192;
     explicit ZipCrypto(const std::string& password) { for (unsigned char c : password) update(c); }
-    ~ZipCrypto() { k0 = k1 = k2 = 0; }
+    ~ZipCrypto() { wipeSecret(&k0, sizeof k0); wipeSecret(&k1, sizeof k1); wipeSecret(&k2, sizeof k2); }
     void update(uint8_t c) {
         k0 = crcByte(k0, c);
         k1 = (k1 + (k0 & 0xFF)) * 134775813u + 1;
@@ -166,15 +172,17 @@ struct Hmac {
         Sha1_Init(&inner); Sha1_Update(&inner, pad, 64);
         for (int i = 0; i < 64; ++i) pad[i] = k[i] ^ 0x5C;
         Sha1_Init(&outer); Sha1_Update(&outer, pad, 64);
-        memset(k, 0, sizeof k);
-        memset(pad, 0, sizeof pad);
+        wipeSecret(k, sizeof k);
+        wipeSecret(pad, sizeof pad);
     }
+    ~Hmac() { wipeSecret(&inner, sizeof inner); wipeSecret(&outer, sizeof outer); }
     void update(const uint8_t* d, size_t n) { Sha1_Update(&inner, d, n); }
     void final(uint8_t out[20]) {
         uint8_t h[20];
         Sha1_Final(&inner, h);
         Sha1_Update(&outer, h, 20);
         Sha1_Final(&outer, out);
+        wipeSecret(h, sizeof h);
     }
 };
 
@@ -197,6 +205,8 @@ void pbkdf2(const std::string& password, const uint8_t* salt, size_t saltLen, ui
         const size_t n = std::min<size_t>(20, outLen - done);
         memcpy(out + done, t, n);
         done += uint32_t(n);
+        wipeSecret(u, sizeof u);
+        wipeSecret(t, sizeof t);
     }
 }
 
@@ -296,7 +306,7 @@ int checkPassword(const std::string& zipPath, const std::string& password) {
             if (fseeko(f, off_t(pr.dataStart), SEEK_SET) != 0 || fread(head.data(), 1, head.size(), f) != head.size()) continue;
             pbkdf2(password, head.data(), saltLen, keys.data(), keys.size());
             result = memcmp(keys.data() + 2 * keyLen, head.data() + saltLen, 2) == 0 ? 1 : 0;
-            std::fill(keys.begin(), keys.end(), 0);
+            wipeSecret(keys.data(), keys.size());
             ++checked;
         } else {
             uint8_t head[12];
@@ -329,6 +339,8 @@ static bool extractProtected(FILE* zipFile, const mz_zip_archive_file_stat& st, 
     auto sink = [&](const uint8_t* d, size_t n) {
         crc = uint32_t(mz_crc32(crc, d, n));
         written += n;
+        // Dados (ou senha) errados podem descompactar sem fim: para antes de encher o cartão.
+        if (written > st.m_uncomp_size) { g_err = "Tamanho maior que o anunciado em \"" + name + "\"; parcial removido."; return false; }
         if (fwrite(d, 1, n, out) != n) { g_err = "Falha ao gravar (cartão cheio, ou limite de 4 GB por arquivo no formato FAT32)."; return false; }
         if (pr && !pr->tick(n, name.c_str())) { cancelled = true; g_err = "Cancelado."; return false; }
         return true;
@@ -361,7 +373,7 @@ static bool extractProtected(FILE* zipFile, const mz_zip_archive_file_stat& st, 
         AesCbc_Init(ivAes, zero);  // contador começa em 0; o CTR do 7-Zip soma 1 antes de usar
         Aes_SetKey_Enc(ivAes + 4, keys.data(), unsigned(keyLen));
         Hmac mac(keys.data() + keyLen, keyLen);
-        std::fill(keys.begin(), keys.end(), 0);
+        wipeSecret(keys.data(), keys.size());
         uint64_t cipher = left - saltLen - 2 - 10;
         const size_t chunk = bufSize & ~size_t(15);
         bool ok = true;
@@ -381,12 +393,12 @@ static bool extractProtected(FILE* zipFile, const mz_zip_archive_file_stat& st, 
             cipher -= n;
             ok = deliver(d, n, cipher == 0);
         }
-        memset(aesMem, 0, sizeof aesMem);
+        wipeSecret(aesMem, sizeof aesMem);
         if (!ok) return false;
         uint8_t stored[10], digest[20];
         if (!readExact(stored, 10)) { g_err = "Falha ao ler o ZIP."; return false; }
         mac.final(digest);
-        if (memcmp(stored, digest, 10) != 0) { g_err = "O arquivo \"" + name + "\" não passou na conferência (dados danificados)."; return false; }
+        if (memcmp(stored, digest, 10) != 0) { g_err = "O arquivo \"" + name + "\" não passou na conferência: senha errada ou dados danificados."; return false; }
         if (info.aesVersion == 1 && crc != st.m_crc32) { g_err = "O arquivo \"" + name + "\" está corrompido dentro do ZIP."; return false; }
     } else {
         if (left < 12) { g_err = "Item protegido cortado: " + name; return false; }

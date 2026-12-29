@@ -191,6 +191,9 @@ class FrontendTests(unittest.TestCase):
                     self.assertEqual((out / rel).read_bytes(), content, rel)
             self.assertEqual((folder / fixture).read_bytes(), data)  # o original não muda
 
+    def test_failed_extraction_removes_only_empty_folders(self):
+        self.run_case("empty-tree")
+
     def test_single_screen_copy_and_paste(self):
         self.run_case("single-copy-paste")
 

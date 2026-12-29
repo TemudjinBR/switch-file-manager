@@ -535,9 +535,11 @@ struct Clipboard {
     bool active = false, move = false;
     size_t count = 0;
     std::string label;
+    Pane source;  // cópia da pasta de origem com só os itens escolhidos marcados
 };
 static Clipboard g_clip;
 static int g_viewPane = -1;  // durante Colar, a tela mostra o destino (não a origem escondida)
+static bool g_copyMoveStarted = false;  // doCopyMove passou das confirmações e começou a copiar
 
 static void installGames(const std::vector<std::string>& paths); // seção jogos
 // Instalação de jogos (definida na seção jogos).
@@ -1295,6 +1297,30 @@ static bool removeTree(const std::string& path) {
     return sfm::storage::removeTree(path, &g_localProgress, g_err);
 }
 
+// Depois de uma extração que falhou: apaga só pastas vazias, da mais funda
+// para cima. Qualquer arquivo encontrado faz a pasta (e as de cima) ficar.
+static bool removeEmptyTree(const std::string& path, int depth = 0) {
+    if (depth > 64) return false;
+    struct stat st{};
+    if (lstat(path.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
+    bool empty = true;
+    if (DIR* d = opendir(path.c_str())) {
+        std::vector<std::string> subdirs;
+        while (dirent* e = readdir(d)) {
+            const std::string name = e->d_name;
+            if (name == "." || name == "..") continue;
+            struct stat cs{};
+            const std::string child = path + "/" + name;
+            if (lstat(child.c_str(), &cs) == 0 && S_ISDIR(cs.st_mode)) subdirs.push_back(child);
+            else empty = false;
+        }
+        closedir(d);
+        for (const auto& sub : subdirs)
+            if (!removeEmptyTree(sub, depth + 1)) empty = false;
+    } else return false;
+    return empty && rmdir(path.c_str()) == 0;
+}
+
 static bool askText(const char* guide, const std::string& init, std::string& out) {
     SwkbdConfig k;
     if (R_FAILED(swkbdCreate(&k, 0))) return false;
@@ -1316,7 +1342,9 @@ static void reloadBoth() {
     // Recarregar os paineis nao deve apagar o resultado de cancelamento da operacao.
     const bool cancelled = g_cancel;
     g_cancel = false;
-    for (int i = 0; i < 2; i++) {panes[i].reload();if(g_cancel)break;}
+    // Tela única: o painel escondido não aparece nem guarda a cópia; não precisa recarregar.
+    const int visible = g_viewPane >= 0 ? g_viewPane : active;
+    for (int i = 0; i < 2; i++) {if (g_singlePane && i != visible) continue; panes[i].reload();if(g_cancel)break;}
     g_cancel = cancelled || g_cancel;
     refreshSpace();
 }
@@ -1784,7 +1812,7 @@ static bool doExtractZip(const std::string& zipPath, const std::string& destPare
     if (!ok && destinationCreated) {
         // Não apagar recursivamente: pode haver itens concluídos ou dados de outro produtor.
         // rmdir só remove a raiz se estiver vazia; arquivos nunca são apagados aqui.
-        if (rmdir(dest.c_str()) != 0)
+        if (!removeEmptyTree(dest))
             err += " Pasta parcial preservada em: " + dest;
     }
     reloadBoth();
@@ -1893,7 +1921,7 @@ static bool doExtract7z(const std::string& path, const std::string& destParent) 
         drawProgressOverlay();
         present();
     }
-    if (!ok && destinationCreated && rmdir(dest.c_str()) != 0)
+    if (!ok && destinationCreated && !removeEmptyTree(dest))
         error += " Os arquivos já extraídos ficaram em: " + dest;
     reloadBoth();
     if (ok) focusOn(destParent, baseName(dest));
@@ -2155,6 +2183,7 @@ static void doSpaceAnalyzer() {
 // ---------------------------------------------------------------- ações
 
 static void doCopyMove(bool move) {
+    g_copyMoveStarted = false;
     g_treeIndex.clear();g_index.invalidate(panes[active].path);g_index.invalidate(panes[1-active].path);
     if ((panes[active].drive || panes[1-active].drive) && !awaitDrivePreparation()) return;
     Pane& s = panes[active];
@@ -2218,6 +2247,7 @@ static void doCopyMove(bool move) {
     // Excluir tempo gasto na contagem inicial da velocidade media.
     g_pStartMs = progressNowMs();
     tickProgress(true);
+    g_copyMoveStarted = true;
 
     int fail = 0;
     for (auto& e : sel) {
@@ -2562,6 +2592,7 @@ static void toggleMark() {
 }
 
 static void resetDrivePanels() {
+    if (g_clip.active && g_clip.source.drive) g_clip = Clipboard();
     for (int i = 0; i < 2; ++i) {
         if (!panes[i].drive) continue;
         Pane& p = panes[i];
@@ -3824,14 +3855,14 @@ static void installFromLink() {
         message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
         return;
     }
-    Pane* local = !panes[active].drive ? &panes[active] : !panes[1 - active].drive ? &panes[1 - active] : nullptr;
+    Pane* local = !panes[active].drive ? &panes[active] : (!g_singlePane && !panes[1 - active].drive) ? &panes[1 - active] : nullptr;
     const int how = modal("Instalar jogo por link", "Instalar agora baixa e instala ao mesmo tempo, sem ocupar o microSD.\n"
         "Só baixar guarda o arquivo na pasta do painel" + std::string(local ? ": " + local->path : " (abra uma pasta do microSD)") +
         "\nOs dois continuam sozinhos se a internet cair.",
         {"Cancelar", "Instalar agora", "Só baixar para o microSD"}, 1);
     if (how <= 0 || g_quit || g_session.menuPending) return;
     if (how == 2) {
-        if (!local) { message("Só baixar", "Abra uma pasta do microSD em um dos painéis."); return; }
+        if (!local) { message("Só baixar", g_singlePane ? "Abra uma pasta do microSD antes." : "Abra uma pasta do microSD em um dos painéis."); return; }
         downloadLinkToCard(url, local->path);
         return;
     }
@@ -5115,7 +5146,7 @@ static std::string receiveFolder() {
     // Só pastas comuns do microSD; pastas do sistema (Atmosphère, bootloader,
     // Nintendo) e HD/pendrive somente leitura ficam de fora.
     for (const Pane* p : {&panes[active], &panes[1 - active]})
-        if (!p->drive && p->path.rfind("sdmc:/", 0) == 0 && !protectedFolder(p->path)) return p->path;
+        if ((!g_singlePane || p == &panes[active]) && !p->drive && p->path.rfind("sdmc:/", 0) == 0 && !protectedFolder(p->path)) return p->path;
     const std::string fallback = std::string(sfm::paths::kAppRoot) + "/recebidos";
     mkdir("sdmc:/switch", 0777);
     mkdir(sfm::paths::kAppRoot, 0700);
@@ -5523,7 +5554,13 @@ static void settingsMenu() {
             g_singlePane = !g_singlePane;
             g_clip = Clipboard();
             panes[0].marks.clear(); panes[1].marks.clear();
-            if (!g_singlePane) { panes[1 - active].path = panes[active].path; panes[1 - active].drive = false; panes[1 - active].reload(); }
+            if (!g_singlePane) {
+                Pane& other = panes[1 - active];
+                other = Pane();
+                other.path = !panes[active].drive ? panes[active].path
+                             : (panes[active].sdView.visited ? panes[active].sdView.path : std::string("sdmc:/"));
+                other.reload();
+            }
             const bool stored = saveLines("meus-arquivos.txt", {g_singlePane ? "uma" : "duas"});
             g_hint = g_singlePane ? "Meus arquivos em uma tela: copie e cole pelo menu X."
                                   : "Meus arquivos com duas listas: L e R trocam de lado.";
@@ -5624,12 +5661,12 @@ static void clipCopy(bool move) {
         message("Movimentação protegida", "Mover a partir do Google Drive está temporariamente bloqueado.\nUse Copiar e confira os arquivos antes de excluir a origem.");
         return;
     }
-    // O painel escondido vira a origem: mesma pasta, mesma lista, só os itens escolhidos marcados.
-    Pane& keep = panes[1 - active];
-    keep = source;
-    keep.marks.clear();
-    for (const auto& e : chosen) keep.marks.insert(e.key);
-    keep.contextFocused = true;
+    // A origem fica guardada no próprio g_clip (mesma pasta, mesma lista, só os
+    // itens escolhidos marcados). Recarregar qualquer painel não muda o que será colado.
+    g_clip.source = source;
+    g_clip.source.marks.clear();
+    for (const auto& e : chosen) g_clip.source.marks.insert(e.key);
+    g_clip.source.contextFocused = true;
     g_clip.active = true;
     g_clip.move = move;
     g_clip.count = chosen.size();
@@ -5641,13 +5678,20 @@ static void clipCopy(bool move) {
 
 static void clipPaste() {
     if (!g_clip.active) return;
+    if (selection(g_clip.source).size() != g_clip.count) {  // nunca colar outra coisa
+        g_clip = Clipboard();
+        message("Colar", "Não foi possível conferir os itens guardados. Nada foi copiado; escolha Copiar de novo.");
+        return;
+    }
     const int destination = active, source = 1 - active;
+    panes[source] = g_clip.source;
     g_viewPane = destination;  // a tela continua mostrando o destino durante a cópia
     active = source;
     doCopyMove(g_clip.move);
     active = destination;
     g_viewPane = -1;
-    g_clip = Clipboard();
+    // Recusado antes de começar (mesma pasta, arquivo grande, Drive): o que foi copiado continua guardado.
+    if (g_copyMoveStarted) g_clip = Clipboard();
     panes[source].marks.clear();
 }
 
