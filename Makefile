@@ -36,6 +36,8 @@ export SFM_UNRAR_DIR
 ifneq ($(strip $(SFM_UNRAR_DIR)),)
 RAR_ARCHIVE := $(SFM_UNRAR_DIR)/libunrar.a
 CFLAGS += -DSFM_WITH_RAR
+# CXXFLAGS já foi copiado de CFLAGS acima (:=): o C++ precisa da flag também.
+CXXFLAGS += -DSFM_WITH_RAR
 INCLUDES += $(SFM_UNRAR_DIR)
 LIBS := $(SFM_UNRAR_DIR)/libunrar.a -lcurl -lz -lzstd -lmbedcrypto -lnx
 endif

@@ -8,6 +8,7 @@
 - **Envio pelo celular mais seguro:** o endereço leva um código aleatório; sem ele o Switch recusa. Os arquivos não vão para pastas do sistema (Atmosphère, bootloader, Nintendo): nesse caso vão para `switch/SwitchFileManager/recebidos`. Parar no meio de um envio pede confirmação.
 - **10 temas** (Configurações → Tema), com prévia ao vivo e contraste conferido; **idioma** português, inglês ou espanhol (tradução parcial; padrão português); tour de boas-vindas de 4 cartões e opção de abrir no Início.
 - **−** volta para o Início de qualquer menu (não interrompe uma instalação ou cópia em andamento).
+- Corrigido: RAR desligado no Switch. O Makefile ligava o RAR só para o código C e não para o C++, então os .nro de teste desde a 0.14.0 saíram sem abrir RAR. Agora o C++ recebe a flag e um teste confere.
 - Corrigido: o cursor sumia ao descer a lista do Google Drive (a faixa do Drive ocupava uma linha e a rolagem não contava com isso).
 - Testes de host: telas geradas em imagem, cursor visível ao descer, janelas com textos curtos e longos, contraste dos 10 temas, traduções, servidor do celular com código e links. Nada disso testado no Switch.
 
