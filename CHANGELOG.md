@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.2 — 2026-12-29 (teste)
+
+- O indicador do microSD mostra o espaço livre e o total juntos ("10.0 GB livres / 59.5 GB"), na tela Início e na tela de arquivos.
+- O botão Início do rodapé voltou a mostrar o sinal de menos: a fonte do Switch não tem o símbolo "−", então o círculo ficava vazio. Os sinais de menos e de mais agora são desenhados, e símbolos que a fonte não tiver usam o parecido mais próximo.
+
 ## 0.17.1 — 2026-12-29 (teste, pente fino)
 
 - **Saves mais seguros:** restaurar um save não pode mais ser interrompido no meio pelo B; se algo falhar, o app devolve sozinho o save que estava antes (backup automático). Um backup do Drive com arquivos que não puderam ser lidos não substitui mais o save do console.

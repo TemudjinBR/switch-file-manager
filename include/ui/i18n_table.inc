@@ -1102,3 +1102,4 @@
 {"Erro de rede/consulta; nenhuma atualização instalada", "Network/check error; no update installed", "Error de red/consulta; no se instaló ninguna actualización"},
 {"Aguarde a tarefa em curso", "Wait for the running task", "Espera a que termine la tarea en curso"},
 {"Nenhuma transacao registrada", "No transaction recorded", "No hay transacciones registradas"},
+{"livres", "free", "libres"},

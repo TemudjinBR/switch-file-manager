@@ -130,6 +130,17 @@ static std::string fmtSize(u64 b) {
     else snprintf(buf, sizeof buf, "%.2f GB", b / 1073741824.0);
     return buf;
 }
+// "10.0 GB livres / 59.5 GB": o livre e o total juntos, compacto para caber
+// no canto da tela (uma casa decimal; a tela de informações tem o valor exato).
+static std::string fmtSizeShort(u64 b) {
+    if (b < 1024ULL * 1024 * 1024) return fmtSize(b);
+    char buf[32];
+    snprintf(buf, sizeof buf, "%.1f GB", b / 1073741824.0);
+    return buf;
+}
+static std::string freeOfTotal() {
+    return fmtSizeShort(g_free) + " " + sfm::i18n::trExact("livres") + " / " + fmtSizeShort(g_total);
+}
 
 static std::string lower(std::string s) {
     for (auto& c : s) c = (char)tolower((unsigned char)c);
@@ -679,9 +690,10 @@ static void drawMain() {
     drawText(fXS, sub, 81, 42, wifi::running() ? C_GRN : C_DIM, 470);
     for (const auto& b : nav::header) drawHeaderButton(b);
     if (g_total > 0) {
-        const std::string t = fmtSize(g_free) + " livres de " + fmtSize(g_total);
-        drawText(fXS, "microSD", 1046, 12, C_DIM);
-        drawText(fXS, t, W - 22, 12, C_READ, 0, 1);
+        const std::string t = freeOfTotal();
+        if (textWidth(fXS, t) + textWidth(fXS, "microSD") + 12 <= W - 22 - 1046)
+            drawText(fXS, "microSD", 1046, 12, C_DIM);
+        drawText(fXS, t, W - 22, 12, C_READ, 0, 1, false);
         fillRound(1046, 38, W - 22 - 1046, 10, 5, C_PAN2);
         const int barW = W - 22 - 1046;
         const int used = (int)(barW * (double)(g_total - g_free) / (double)g_total);
@@ -4880,9 +4892,11 @@ static void drawScreenHeader(const std::string& title, const std::string& subtit
     drawText(fL, title, 110, 26, C_TXT, 820);
     drawText(fS, sfm::i18n::tr(subtitle), 111, 68, C_READ, 820, 0, false);
     if (g_total > 0) {
-        const int bx = 1000, bw = W - 36 - bx;
-        drawText(fXS, "microSD", bx, 34, C_DIM);
-        drawText(fXS, fmtSize(g_free) + " livres", W - 36, 34, C_READ, 0, 1);
+        const int bx = 960, bw = W - 36 - bx;
+        const std::string t = freeOfTotal();
+        if (textWidth(fXS, t) + textWidth(fXS, "microSD") + 12 <= bw)
+            drawText(fXS, "microSD", bx, 34, C_DIM);
+        drawText(fXS, t, W - 36, 34, C_READ, 0, 1, false);
         fillRound(bx, 60, bw, 10, 5, C_PAN2);
         const int used = (int)(bw * (double)(g_total - g_free) / (double)g_total);
         if (used > 0) fillRound(bx, 60, std::max(10, used), 10, 5, C_ACC);

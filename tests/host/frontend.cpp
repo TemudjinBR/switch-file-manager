@@ -157,6 +157,8 @@ int main(int argc, char **argv) {
         auto shot = [&](const std::string &name) { snapshot(out + "/" + name + ".ppm"); };
         panes[1].path = "sdmc:/fixtures/folder space";
         panes[1].reload();
+        // Cartão de exemplo para o indicador de espaço (livre e total).
+        g_free = 10ULL * 1024 * 1024 * 1024; g_total = 63864569856ULL;
         drawMain(); shot("01-principal");
         {
             Dialog d("Cópia concluída", "3 arquivos copiados para a pasta Jogos.", {"OK"}, 0,

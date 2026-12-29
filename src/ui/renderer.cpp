@@ -177,6 +177,16 @@ static Glyph& getGlyph(const Fnt& f, uint32_t cp) {
     if (it != g_glyphs.end()) return it->second;
     Glyph g = {nullptr, 0, 0, 0, 0, 0.f};
     int gi = stbtt_FindGlyphIndex(&g_info, (int)cp);
+    if (gi == 0) {
+        // A fonte do sistema do Switch não tem alguns símbolos (o sinal de
+        // menos U+2212 sai em branco). Usa o parente mais próximo que ela tem.
+        static const struct { uint32_t from, to; } kFallback[] = {
+            {0x2212, '-'}, {0x2013, '-'}, {0x2014, '-'}, {0x2010, '-'}, {0x2011, '-'},
+            {0x2022, 0x00B7}, {0x2192, '>'}, {0x2190, '<'}, {0x2713, 'v'}, {0x2026, '.'},
+            {0x201C, '"'}, {0x201D, '"'}, {0x2018, '\''}, {0x2019, '\''}, {0x203A, '>'}, {0x2039, '<'}};
+        for (const auto& f2 : kFallback)
+            if (f2.from == cp) { gi = stbtt_FindGlyphIndex(&g_info, (int)f2.to); break; }
+    }
     int adv = 0, lsb = 0;
     stbtt_GetGlyphHMetrics(&g_info, gi, &adv, &lsb);
     g.adv = adv * f.scale;
@@ -467,7 +477,12 @@ int keyHintWidth(const std::string &key, const std::string &label) {
 
 int drawKeyHint(const std::string &key, const std::string &label, int x, int y, Col text) {
     fillCircle(x + 17, y + 17, 17, C_PAN2);
-    drawText(fS, key, x + 17, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
+    if (key == "−" || key == "+") { // desenhados: a fonte do Switch não tem o "−"
+        fillRound(x + 17 - 7, y + 17 - 2, 14, 3, 1, C_ACC);
+        if (key == "+") fillRound(x + 17 - 1, y + 17 - 7, 3, 14, 1, C_ACC);
+    } else {
+        drawText(fS, key, x + 17, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
+    }
     drawText(fS, label, x + 42, y + 17 - fS.px * 2 / 3 + 1, text);
     return keyHintWidth(key, label);
 }
