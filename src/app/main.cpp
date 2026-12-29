@@ -50,6 +50,7 @@
 #include "ui/menu_view.h"
 #include "ui/navigation.h"
 #include "ui/renderer.h"
+#include "ui/official_icon.h"
 using namespace sfm::paths;
 using namespace sfm::storage;
 using namespace sfm::security;
@@ -624,12 +625,10 @@ static void drawPane(Pane& p, int x, bool act) {
     }
 }
 
-// Marca do app: um cartucho com as cores dos Joy-Con.
+// Marca do app: o logotipo oficial (assets/icon.jpg, o mesmo ícone do .nro),
+// só reduzido; nada redesenhado.
 static void drawLogo(int x, int y, int s) {
-    fillRound(x, y, s, s, s / 4, Col{230, 0, 18, 255});
-    fillRound(x + s / 2, y, s / 2, s, s / 4, Col{0, 168, 230, 255});
-    fillRect(x + s / 2, y, s / 4, s, Col{0, 168, 230, 255});
-    drawIcon(Icon::Folder, x + s / 6, y + s / 5, s * 2 / 3);
+    blitRgbDown(x, y, s, sfm::ui::brand::kIconSize, sfm::ui::brand::kRgb, s * 3 / 16);
 }
 
 static void drawHeaderButton(const nav::HeaderButton& b) {
@@ -642,13 +641,13 @@ static void drawHeaderButton(const nav::HeaderButton& b) {
 static void drawMain() {
     fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
 
-    drawLogo(20, 12, 42);
-    drawText(fM, "Switch File Manager", 76, 10, C_TXT, 460);
+    drawLogo(18, 8, 50);
+    drawText(fM, "Switch File Manager", 80, 10, C_TXT, 460);
     std::string sub = "v" SFM_VERSION;
     if (wifi::running())
         sub += "  ·  FTP ligado (" + std::to_string(wifi::activeClients()) + " conectado" +
                (wifi::activeClients() == 1 ? ")" : "s)");
-    drawText(fXS, sub, 77, 42, wifi::running() ? C_GRN : C_DIM, 470);
+    drawText(fXS, sub, 81, 42, wifi::running() ? C_GRN : C_DIM, 470);
     for (const auto& b : nav::header) drawHeaderButton(b);
     if (g_total > 0) {
         const std::string t = fmtSize(g_free) + " livres de " + fmtSize(g_total);

@@ -76,6 +76,32 @@ void blitRgb24(int x, int y, int w, int h, const uint8_t* rgb, int scale) {
     }
 }
 
+void blitRgbDown(int x, int y, int size, int srcSize, const uint8_t* rgb, int radius) {
+    if (!canvas || !rgb || size <= 0 || srcSize <= 0) return;
+    for (int dy = 0; dy < size; ++dy) {
+        const int yy = y + dy;
+        if (yy < clipY0 || yy >= clipY1) continue;
+        const int sy0 = dy * srcSize / size, sy1 = std::max(sy0 + 1, (dy + 1) * srcSize / size);
+        for (int dx = 0; dx < size; ++dx) {
+            const int xx = x + dx;
+            if (xx < clipX0 || xx >= clipX1) continue;
+            if (radius > 0) { // fora do canto arredondado: não desenha
+                const int cx = dx < radius ? radius - dx : (dx >= size - radius ? dx - (size - radius - 1) : 0);
+                const int cy = dy < radius ? radius - dy : (dy >= size - radius ? dy - (size - radius - 1) : 0);
+                if (cx * cx + cy * cy > radius * radius) continue;
+            }
+            const int sx0 = dx * srcSize / size, sx1 = std::max(sx0 + 1, (dx + 1) * srcSize / size);
+            unsigned r = 0, g = 0, b = 0, n = 0;
+            for (int sy = sy0; sy < sy1; ++sy)
+                for (int sx = sx0; sx < sx1; ++sx) {
+                    const uint8_t* p = rgb + (sy * srcSize + sx) * 3;
+                    r += p[0]; g += p[1]; b += p[2]; ++n;
+                }
+            canvas[yy * W + xx] = 0xff000000u | uint32_t(b / n) << 16 | uint32_t(g / n) << 8 | (r / n);
+        }
+    }
+}
+
 void fillRound(int x, int y, int w, int h, int r, Col c) {
     if (r * 2 > h) r = h / 2;
     if (r * 2 > w) r = w / 2;
