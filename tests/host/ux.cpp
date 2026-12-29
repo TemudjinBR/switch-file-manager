@@ -186,15 +186,17 @@ int main(int argc, char **argv) {
         clearPreviewText();
         dialog.draw();
         geometry();
-        bool description = false, heading = false;
-        for (const auto &row : previewText()) {
-            if (row.y >= 410 && row.y < 544) {
-                assert(row.px == fM.px);
+        // 0.17: caixa "Sobre esta opção" abaixo das opções, texto em fS, dentro da janela.
+        bool description = false;
+        int headingY = -1;
+        for (const auto &row : previewText())
+            if (row.original == "SOBRE ESTA OPÇÃO") headingY = row.y;
+        assert(headingY > dialog.contentY);
+        for (const auto &row : previewText())
+            if (row.y > headingY && row.y < dialog.backButton.y && row.px == fS.px && !row.original.empty() &&
+                help::description("Arquivos", "Excluir").find(row.original.substr(0, 12)) != std::string::npos)
                 description = true;
-            }
-            heading |= row.original == "O QUE ESTA OPÇÃO FAZ";
-        }
-        assert(description && heading);
+        assert(description);
     } else if (mode == "guide-cards") {
         Guide guide;
         clearPreviewText();
@@ -294,7 +296,7 @@ int main(int argc, char **argv) {
                         text = help::description(title, label);
             assert(!text.empty());
             auto rows =
-                wrapMeasured(text, Dialog::width - 80, [](const std::string &s) { return textWidth(fM, s); });
+                wrapMeasured(text, Dialog::maxWidth - 80, [](const std::string &s) { return textWidth(fS, s); });
             assert(rows.size() <= 4);
             std::cout << text << '\n';
         }

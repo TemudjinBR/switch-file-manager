@@ -399,11 +399,11 @@ const std::vector<PreviewText>& previewText() { return textRecords; }
 void clearPreviewText() { textRecords.clear(); }
 #endif
 // align: 0 esquerda, 1 direita, 2 centro
-void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int align) {
+void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int align, bool translate) {
 #ifdef HOST_TEST
     const std::string original = s;
 #endif
-    s = sfm::i18n::tr(s);
+    if (translate) s = sfm::i18n::tr(s);
     if (maxW > 0) s = fitText(f, s, maxW);
     int tw = textWidth(f, s);
     if (align == 1) x -= tw;

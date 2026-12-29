@@ -90,7 +90,9 @@ static void homeScreen();
 static void addFilesWizard();
 static void themePicker();
 static void languagePicker();
+static bool drawQr(const std::string& text, int x, int y, int size);
 static bool g_quickOpen = false, g_startupBusy = false;
+static bool g_tourAtStart = false, g_homeAtStart = false;
 static bool awaitDrivePreparation();
 static bool driveNetworkPump();
 static void startDrivePreparation();
@@ -554,7 +556,7 @@ static void drawPane(Pane& p, int x, bool act) {
         drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
     drawText(fS, friendlyPath(p, w - 100 - sw - r3w - 24, fS), x + 80, y + 11, act ? C_TXT : C_READ,
-             w - 100 - sw - r3w - 16);
+             w - 100 - sw - r3w - 16, 0, false);
     fillRect(x + 16, y + 42, w - 32, 1, C_PAN2);
 
     const int listTop = p.listTop();
@@ -593,7 +595,7 @@ static void drawPane(Pane& p, int x, bool act) {
         drawIcon(icon, x + (marked ? 48 : 26), ry + 8, 30);
         const int nameX = x + (marked ? 88 : 66);
         bool showDate = p.sortMode == 2 && e.mtime > 0;
-        drawText(fM, e.name, nameX, ry + 8, e.gdoc ? C_DIM : C_TXT, w - (nameX - x) - (showDate ? 230 : 120));
+        drawText(fM, e.name, nameX, ry + 8, e.gdoc ? C_DIM : C_TXT, w - (nameX - x) - (showDate ? 230 : 120), 0, false);
         if (showDate) {
             char db[24];
             time_t tt = e.mtime;
@@ -757,8 +759,11 @@ static int modal(const std::string& title, const std::string& text, const std::v
         sel = 0;
     std::vector<std::string> descriptions;
     if (opts.size() > 1)
-        for (const auto &option : opts)
-            descriptions.push_back(help::description(title, option));
+        for (const auto &option : opts) {
+            std::string value = help::description(title, option);
+            if (value == help::genericDescription()) value.clear(); // sem caixa para texto genérico
+            descriptions.push_back(value);
+        }
     const bool confirmation = help::confirmation(opts);
     Dialog dialog(
         title, body(text), opts, sel, [](const std::string &value) { return textWidth(fM, value); },
@@ -1407,19 +1412,22 @@ static bool addPickedFiles() {
         fillRect(0, 0, W, H, Col{0, 0, 0, 190});
         fillRound(bx, by, bw, bh, 20, C_PANEL);
         drawText(fL, "Liberar novos arquivos", bx + 36, by + 26, C_TXT, bw - 72);
-        drawWrapped(fM, "1. No celular (no mesmo Wi-Fi), abra o navegador e acesse:",
-                    bx + 36, by + 88, bw - 72, 32, C_DIM);
-        fillRound(bx + 36, by + 126, bw - 72, 70, 14, C_PAN2);
-        drawText(textWidth(fL, url) <= bw - 100 ? fL : fM, url, bx + bw / 2, by + 142, C_ACC, bw - 100, 2);
+        // 0.17: QR code ao lado; o celular abre o endereço sem digitar.
+        const int qrSize = 232, tw = bw - 72 - qrSize - 24;
+        drawQr(url, bx + bw - 36 - qrSize, by + 84, qrSize);
+        drawWrapped(fM, "1. No celular (mesmo Wi-Fi), aponte a câmera para o código ou digite:",
+                    bx + 36, by + 84, tw, 30, C_READ);
+        fillRound(bx + 36, by + 150, tw, 52, 14, C_PAN2);
+        drawText(textWidth(fM, url) <= tw - 24 ? fM : fS, url, bx + 36 + tw / 2, by + 162, C_ACC, tw - 24, 2, false);
         drawWrapped(fM, "2. Toque em Escolher arquivos e selecione no Google Drive.",
-                    bx + 36, by + 212, bw - 72, 32, C_DIM);
-        drawWrapped(fM, "3. Copie o endereço da página de erro e cole na página.",
-                    bx + 36, by + 250, bw - 72, 32, C_DIM);
+                    bx + 36, by + 216, tw, 30, C_READ);
+        drawWrapped(fM, "3. Se o celular mostrar uma página de erro no fim, copie o endereço dela e cole na página.",
+                    bx + 36, by + 282, tw, 30, C_READ);
         drawWrapped(fS, "Só os arquivos escolhidos ficam acessíveis neste aplicativo. "
                         "Senha só no site do Google, nunca aqui.",
-                    bx + 36, by + 296, bw - 72, 26, C_DIM);
+                    bx + 36, by + 352, bw - 72, 26, C_DIM);
         if (!lastErr.empty())
-            drawWrapped(fS, "Último erro: " + lastErr, bx + 36, by + 356, bw - 72, 26, C_RED);
+            drawWrapped(fS, "Último erro: " + lastErr, bx + 36, by + 404, bw - 72, 26, C_RED);
         fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
         drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
         present();
@@ -4793,7 +4801,11 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
         const u64 d = padGetButtonsDown(&pad);
         if (d & HidNpadButton_B) return -1;
         if (d & HidNpadButton_Plus) { g_session.menu(); return -1; }
-        if ((d & HidNpadButton_Minus) && minusCloses) return -1;
+        if (d & HidNpadButton_Minus) {
+            if (minusCloses) return -1;
+            g_session.home(); // − em qualquer tela leva ao Início
+            return -1;
+        }
         const auto dir = readDirection(repeat);
         if (dir.x) selected = std::max(0, std::min(int(tiles.size()) - 1, selected + dir.x));
         if (dir.y) {
@@ -5459,9 +5471,10 @@ static void initializeLocalUi() {
     g_startupBusy = false;
     drawMain(); present();
     startDrivePreparation();
-    // Primeira abertura: tour curto. Depois, a tela Início (se ligada).
-    if (loadLines("tour-visto.txt").empty()) welcomeTour();
-    if (!g_quit && startOnHome()) g_session.home();
+    // Primeira abertura: tour curto; depois a tela Início (se ligada). Os dois
+    // rodam no primeiro quadro do laço principal, sem prender a preparação.
+    g_tourAtStart = loadLines("tour-visto.txt").empty();
+    g_homeAtStart = startOnHome();
 }
 
 int main(int argc, char** argv) {
@@ -5487,6 +5500,8 @@ int main(int argc, char** argv) {
             if (now - lastFrame > 60000) {startDrivePreparation();if(g_index.configured())g_index.start();}
             lastFrame = now;
             pump();
+            if (g_tourAtStart) { g_tourAtStart = false; welcomeTour(); }
+            if (g_homeAtStart && !g_quit) { g_homeAtStart = false; homeScreen(); }
             handleInput();
             if (g_session.menuPending && !g_quit) {
                 if (g_session.homeTarget) {

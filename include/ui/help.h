@@ -14,6 +14,13 @@ inline bool confirmation(const std::vector<std::string> &options) {
         return true;
     return options.size() == 2 && options.front() == "Cancelar";
 }
+// Texto padrão quando não há descrição própria. As janelas (0.17) não mostram
+// a caixa para ele: fica menor e mais limpa, sem um aviso que não ajuda.
+inline const std::string &genericDescription() {
+    static const std::string text = "Mostra as opções desta função. Leia a próxima tela; ações que alteram ou excluem "
+                                    "dados continuam exigindo os avisos previstos.";
+    return text;
+}
 inline std::string description(const std::string &title, const std::string &option) {
     if (title == "Tarefas pendentes")
         return "Confira origem, destino e estado desta tarefa local. Voltar não executa a fila.";
@@ -258,8 +265,7 @@ inline std::string description(const std::string &title, const std::string &opti
         return "Examina esta cópia por leitura e mostra versão, build e hash. Nenhum NRO é excluído.";
     if (title == "Ajuda e atalhos")
         return "Leia este capítulo do guia. B retorna à lista de assuntos; não modifica seus arquivos.";
-    // Sem descrição útil, a janela não mostra a caixa (fica menor e mais limpa).
-    return "";
+    return genericDescription();
 }
 inline std::vector<std::pair<std::string, std::string>> chapters() {
     return {

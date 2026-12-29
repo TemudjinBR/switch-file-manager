@@ -37,7 +37,8 @@ void fillRect(int x, int y, int w, int h, Col c);
 void fillRound(int x, int y, int w, int h, int r, Col c);
 int textWidth(const Fnt& f, const std::string& str);
 std::string fitText(const Fnt& f, std::string s, int maxW);
-void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW = 0, int align = 0);
+// translate=false para nomes de arquivos e caminhos (nunca traduzidos).
+void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW = 0, int align = 0, bool translate = true);
 // Quebra o texto medindo a fonte real e desenha todas as linhas dentro de
 // maxW (nunca trunca). Retorna o número de linhas desenhadas.
 int drawWrapped(const Fnt& f, const std::string& s, int x, int y, int maxW, int lineH, Col c, int align = 0);

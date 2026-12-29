@@ -76,15 +76,15 @@ class FechamentoTests(unittest.TestCase):
         self.assertNotIn('Entrar (modo simples)', main)
         help_h = (ROOT / 'include/ui/help.h').read_text()
         self.assertIn('Só pasta do app + arquivos liberados', help_h)
-        # − é Conexões, sem Sair; sair continua no +.
+        # − abre a tela Início (Conexões segue existindo), sem Sair; sair continua no +.
         quick = main[main.index('static void quickMenu(bool operationActive) {'):main.index('static void organizationMenu')]
         self.assertIn('modal("Conexões"', quick)
         self.assertNotIn('Sair do aplicativo', quick)
         self.assertIn('"Sair do aplicativo"', nav)
         # Rodapé sem L/R; [L]/[R] no cabeçalho dos painéis.
         self.assertNotIn('"L/R", "Painel"', nav)
-        self.assertIn('"−", "Conexões"', nav)
-        self.assertIn('x < 640 ? "[L]" : "[R]"', main)
+        self.assertIn('"−", "Início"', nav)
+        self.assertIn('x < 640 ? "L" : "R"', main)
         # Rótulos ZL+Y e item do menu +.
         self.assertIn('modal("Opções de seleção"', main)
         self.assertIn('"Painel atual"', nav)
@@ -117,8 +117,8 @@ class PosMissao1Tests(unittest.TestCase):
     def test_r3_toggles_drive_and_sd_preserving_view(self):
         main = (ROOT / 'src/app/main.cpp').read_text()
         self.assertIn('HidNpadButton_StickR', main)
-        self.assertIn('[R3] ⇄ Drive', main)
-        self.assertIn('[R3] ⇄ SD', main)
+        self.assertIn('"R3: Drive"', main)
+        self.assertIn('"R3: microSD"', main)
         self.assertIn('driveView', main)
         self.assertIn('sdView', main)
 
@@ -130,11 +130,13 @@ if __name__ == '__main__':
 class CorrecaoDriveFat32Tests(unittest.TestCase):
     def test_drive_panel_warns_manual_files_invisible(self):
         main = (ROOT / 'src/app/main.cpp').read_text()
-        self.assertIn('Arquivos enviados pelo site ou app do Drive não aparecem aqui. "', main)
-        self.assertIn('drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive', main)
-        self.assertIn('Use Liberar novos arquivos no menu de conexão.', main)
+        # 0.17: aviso curto no painel e caminho visível pelo assistente Adicionar.
+        self.assertIn('Só aparecem aqui os arquivos que você liberou.', main)
+        self.assertIn('Adicionar › Do meu Google Drive', main)
+        self.assertIn('Escolha no celular quais arquivos do Drive vão aparecer aqui.', main)
         # Banner compacto só no painel Drive com itens; lista deslocada e toque alinhado.
-        self.assertEqual(main.count('p.drive && !p.items.empty() ? 50 : 0'), 2)
+        self.assertIn('int listTop() const { return LIST_TOP + (drive && !items.empty() ? ROW_H : 0); }', main)
+        self.assertGreaterEqual(main.count('p.listTop()'), 2)  # desenho e toque usam a mesma conta
 
 
 class LargeFileDialogTests(unittest.TestCase):
@@ -236,8 +238,8 @@ class ModalLayoutTests(unittest.TestCase):
         renderer = (ROOT / 'include/ui/renderer.h').read_text()
         self.assertIn('MODAL_MAX_W = W * 85 / 100', renderer)
         dialog = (ROOT / 'include/ui/dialog.h').read_text()
-        self.assertIn('width = 1040', dialog)
-        self.assertIn('static_assert(width <= 1280 * 85 / 100', dialog)
+        self.assertIn('maxWidth = 1040', dialog)
+        self.assertIn('static_assert(maxWidth <= 1280 * 85 / 100', dialog)
         about = (ROOT / 'src/ui/about_view.cpp').read_text()
         self.assertIn('fillRound(96, 22, MODAL_MAX_W, 676', about)
         self.assertNotIn('1160', about)

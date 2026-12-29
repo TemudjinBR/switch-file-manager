@@ -536,7 +536,7 @@ int main(int argc, char **argv) {
     } else if (mode == "ux19-help-back") {
         clearPreviewText();drawMain();bool visible = false;
         for (const auto &row : previewText())
-            if (row.original == "Ajuda e atalhos") { visible = true;assert(row.px == fM.px && row.y + row.px <= 638); }
+            if (row.original == "Ajuda") { visible = true;assert(row.px == fS.px && row.y + row.px <= 60); } // botão do topo (0.17)
         assert(visible);
         host_input::tap(HidNpadButton_A); // capítulo
         host_input::tap(HidNpadButton_B); // índice
@@ -604,7 +604,7 @@ int main(int argc, char **argv) {
         assert(panes[0].cur == before + 1);
     } else if (mode == "ux-help-touch") {
         host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
-        host_input::touches = {{true, 150, 620}, {false, 150, 620}};
+        host_input::touches = {{true, 969, 34}, {false, 969, 34}}; // botão Ajuda do topo
         padUpdate(&pad);
         updateTouch();
         handleInput();
@@ -788,7 +788,8 @@ int main(int argc, char **argv) {
             dialog.page = p;
             for (size_t r = 0; r < dialog.pages[p].size(); ++r) {
                 assert(textWidth(fM, dialog.pages[p][r].text) <= dialog.width - 80);
-                assert(dialog.rowY(r) + Dialog::optionHeight <= dialog.contentY + dialog.contentHeight);
+                const int rowH = dialog.pages[p][r].option >= 0 ? Dialog::optionHeight : Dialog::lineHeight;
+                assert(dialog.rowY(r) + rowH <= dialog.contentY + dialog.contentHeight);
             }
         }
         // Janela inteira dentro da tela, com margem; rodapé abaixo do conteúdo.

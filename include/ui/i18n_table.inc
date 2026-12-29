@@ -278,3 +278,10 @@
 {"Navegar, copiar, mover e apagar.", "Browse, copy, move and delete.", "Navegar, copiar, mover y borrar."},
 {"Recebendo", "Receiving", "Recibiendo"},
 {"Último", "Last", "Último"},
+// ---- liberar arquivos do Drive
+{"1. No celular (mesmo Wi-Fi), aponte a câmera para o código ou digite:", "1. On your phone (same Wi-Fi), point the camera at the code or type:", "1. En el móvil (mismo wifi), apunta la cámara al código o escribe:"},
+{"2. Toque em Escolher arquivos e selecione no Google Drive.", "2. Tap Choose files and pick them in Google Drive.", "2. Toca Elegir archivos y selecciónalos en Google Drive."},
+{"3. Se o celular mostrar uma página de erro no fim, copie o endereço dela e cole na página.", "3. If the phone shows an error page at the end, copy its address and paste it on the page.", "3. Si el móvil muestra una página de error al final, copia su dirección y pégala en la página."},
+{"Só os arquivos escolhidos ficam acessíveis neste aplicativo. Senha só no site do Google, nunca aqui.", "Only the files you pick are available to this app. Password only on Google's website, never here.", "Solo los archivos elegidos quedan disponibles en esta aplicación. Contraseña solo en la web de Google, nunca aquí."},
+{"B  Cancelar", "B  Cancel", "B  Cancelar"},
+{"Sua pasta do aplicativo foi criada no Google Drive. Só aparecem aqui os arquivos enviados pelo aplicativo e os que você liberar. Quer liberar arquivos do seu Drive agora? Você pode fazer isso depois em Liberar novos arquivos.", "Your app folder was created in Google Drive. Only files sent by the app and the ones you allow show up here. Allow files from your Drive now? You can do it later in Allow new files.", "Se creó tu carpeta de la aplicación en Google Drive. Aquí solo aparecen los archivos enviados por la aplicación y los que permitas. ¿Permitir archivos de tu Drive ahora? Puedes hacerlo después en Permitir archivos nuevos."},
