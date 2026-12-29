@@ -64,6 +64,9 @@ Tone inferTone(const std::string &title, const std::string &text, size_t options
             if (all.find(w) != std::string::npos) return true;
         return false;
     };
+    // Menus com muitas opções ficam neutros: palavras soltas (como "instalados")
+    // não devem pintar um menu de verde ou vermelho.
+    if (options > 2) return Tone::Neutral;
     if (has({"falha", "erro", "falhou", "não foi possível", "nao foi possivel", "sem rede", "inválid", "invalid",
              "interrompid", "não pôde", "não puderam", "negad"}))
         return Tone::Error;
@@ -73,7 +76,7 @@ Tone inferTone(const std::string &title, const std::string &text, size_t options
     if (has({"concluíd", "concluid", "pronto", "sucesso", "liberado", "liberados", "instalado", "enviado",
              "verificado", "salvo", "copiado", "movido", "atualizado"}))
         return Tone::Success;
-    if (has({"atenção", "aviso", "cuidado", "espaço insuficiente", "arquivo grande"}))
+    if (has({"atenção", "atenÇÃo", "ATENÇÃO", "aviso", "cuidado", "espaço insuficiente", "arquivo grande"}))
         return Tone::Warning;
     if (confirmation) return Tone::Question;
     return options <= 1 ? Tone::Info : Tone::Neutral;
@@ -107,6 +110,7 @@ void Dialog::build() {
     // 1) Largura: a menor que deixa opções numa linha e o texto curto.
     static constexpr int widths[] = {minWidth, 720, 840, 960, maxWidth};
     for (int candidate : widths) {
+        if (candidate < minWidth_ && candidate != maxWidth) continue;
         width = candidate;
         bool fits = titleWrapped() || textWidth(fL, title_) <= candidate - 116;
         for (const auto &option : options_)
@@ -181,6 +185,7 @@ void Dialog::build() {
     height = headerHeight + contentHeight + (descBox ? descBox + 8 : 0) + footerHeight + 12;
     x = (W - width) / 2;
     y = std::max(20, (H - height) / 2);
+    if (lockedY_ >= 0 && lockedY_ + height <= H - 20) y = lockedY_;
     contentY = y + headerHeight;
     // 5) Rodapé: A confirma, B volta, páginas só se houver mais de uma.
     const int fy = y + height - footerHeight + 16;
@@ -198,6 +203,8 @@ void Dialog::text(const std::string &value) {
     const std::string translated = sfm::i18n::tr(value);
     if (translated != text_) {
         text_ = translated;
+        minWidth_ = width;
+        lockedY_ = y;
         build();
     }
 }
@@ -312,8 +319,17 @@ void Dialog::draw() const {
     fillCircle(x + 50, y + 48, 24, accent);
     toneGlyph(tone_, x + 50, y + 48);
     const int titleY = context_.empty() ? y + 28 : y + 40;
-    if (!context_.empty())
-        drawText(fXS, context_, x + 88, y + 18, C_DIM, width - 120);
+    if (!context_.empty()) {
+        // Caminho do menu traduzido parte por parte ("Menu principal › Sistema").
+        std::string shown;
+        for (size_t at = 0; at <= context_.size();) {
+            size_t end = context_.find(" › ", at);
+            if (end == std::string::npos) end = context_.size();
+            shown += (shown.empty() ? "" : " › ") + sfm::i18n::tr(context_.substr(at, end - at));
+            at = end + std::string(" › ").size();
+        }
+        drawText(fXS, shown, x + 88, y + 18, C_DIM, width - 120, 0, false);
+    }
     drawText(fL, titleWrapped() ? "Detalhes" : title_, x + 88, titleY, C_TXT, width - 116);
     fillRect(x + 24, y + headerHeight - 10, width - 48, 1, C_PAN2);
     // Conteúdo.
@@ -349,7 +365,7 @@ void Dialog::draw() const {
     drawKeyHint("A", options_.size() <= 1 ? "OK" : "Escolher", confirmButton.x, confirmButton.y, C_TXT);
     drawKeyHint("B", "Voltar", backButton.x, backButton.y, C_TXT);
     if (pages.size() > 1) {
-        drawText(fS, std::to_string(page + 1) + " de " + std::to_string(pages.size()), prevButton.x - 16,
+        drawText(fS, std::to_string(page + 1) + " / " + std::to_string(pages.size()), prevButton.x - 16,
                  prevButton.y + 8, C_READ, 0, 1);
         fillRound(prevButton.x, prevButton.y, prevButton.w, prevButton.h, 12, page > 0 ? C_PAN2 : C_SEL);
         drawText(fS, "‹ Anterior", prevButton.x + prevButton.w / 2, prevButton.y + 8, page > 0 ? C_TXT : C_DIM, 0, 2);

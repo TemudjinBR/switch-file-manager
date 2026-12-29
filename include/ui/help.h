@@ -123,6 +123,7 @@ inline std::string description(const std::string &title, const std::string &opti
          "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
         {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
         {"Sistema", "Consulte atualizações, versão, sessão e diagnósticos do aplicativo."},
+        {"Configurações", "Tema, idioma, tela de abertura, tour e as opções do sistema."},
         {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
         {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
                  "recuperáveis são preservados."},

@@ -55,10 +55,11 @@ inline const std::unordered_map<std::string, const Entry *> &index() {
     return map;
 }
 
-inline std::string trLine(const std::string &pt, Lang lang) {
+inline std::string trLine(const std::string &pt, Lang lang, bool split = true) {
     const auto &map = index();
     const auto it = map.find(pt);
     if (it != map.end()) return lang == Lang::En ? it->second->en : it->second->es;
+    if (!split) return pt;
     const size_t colon = pt.find(": ");
     if (colon != std::string::npos && colon > 0) {
         const auto head = map.find(pt.substr(0, colon));
@@ -69,6 +70,14 @@ inline std::string trLine(const std::string &pt, Lang lang) {
                    (tail != map.end() ? (lang == Lang::En ? tail->second->en : tail->second->es) : pt.substr(colon + 2));
     }
     return pt;
+}
+
+// Só a frase inteira, sem dividir "Rótulo: valor" nem linhas. Usada no
+// desenho de textos soltos, onde pode haver nome de arquivo ou de jogo.
+inline std::string trExact(const std::string &pt) {
+    const Lang lang = effective();
+    if (lang == Lang::Pt || pt.empty()) return pt;
+    return trLine(pt, lang, false);
 }
 
 // Traduz frase inteira e, se não achar, cada linha separada por \n.

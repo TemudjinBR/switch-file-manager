@@ -15,13 +15,19 @@ struct ReceiveStatus {
     std::string current;               // arquivo chegando agora
     std::uint64_t done = 0, total = 0; // bytes do arquivo atual
     std::vector<std::string> received; // nomes já recebidos
+    std::vector<std::string> links;    // links colados na página (modo Adicionar)
 };
 
 // Fica recebendo até `keepWaiting` devolver falso (B no Switch). Preenche
 // `received` com os caminhos completos dos arquivos que chegaram inteiros.
-// gamesOnly=false aceita qualquer arquivo (assistente "Adicionar arquivos").
+// gamesOnly=false aceita qualquer arquivo e links (assistente "Adicionar arquivos").
+// O endereço leva uma senha curta no caminho (http://IP:porta/<senha>/);
+// pedidos sem ela recebem 403.
 bool receiveGames(const std::string& folder, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
-                  std::vector<std::string>& received, std::string& error, bool gamesOnly = true);
+                  std::vector<std::string>& received, std::string& error, bool gamesOnly = true,
+                  std::vector<std::string>* links = nullptr);
+// Link aceito da página: http(s), sem espaços nem caracteres de controle, até 4 KiB.
+bool safeLink(const std::string& raw);
 
 // Nome seguro para gravar: só o último componente, sem caracteres de controle,
 // e, com gamesOnly, só jogos NSP/NSZ/XCI/XCZ. Vazio se recusado.

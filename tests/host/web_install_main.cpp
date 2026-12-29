@@ -26,15 +26,17 @@ int main(int argc, char** argv) {
         return 0;
     }
     const std::string folder = argv[1];
+    const bool anyFile = argc > 2 && std::string(argv[2]) == "arquivos"; // modo Adicionar arquivos
     bool printed = false;
-    std::vector<std::string> received;
+    std::vector<std::string> received, links;
     std::string error;
     const bool ok = sfm::web::receiveGames(folder, [&](const sfm::web::ReceiveStatus& st) {
         if (!printed) { std::printf("ADDR %s\n", st.address.c_str()); std::fflush(stdout); printed = true; }
         struct stat s {};
         return stat((folder + "/parar").c_str(), &s) != 0;
-    }, received, error);
+    }, received, error, !anyFile, &links);
     std::printf("OK %d %s\n", ok, error.c_str());
     for (const auto& r : received) std::printf("GOT %s\n", r.c_str());
+    for (const auto& l : links) std::printf("LINK %s\n", l.c_str());
     return 0;
 }

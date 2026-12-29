@@ -1,6 +1,10 @@
 # Problemas conhecidos
 
-## Versão atual — 0.16.0
+## Versão atual — 0.17.0 (teste; estável: 0.16.0)
+
+- Repaginada (0.17.0): telas novas, temas, idiomas e o assistente Adicionar
+  arquivos só foram conferidos no computador; tradução em inglês e espanhol
+  é parcial (nomes de arquivos e algumas mensagens ficam em português).
 
 - Fora a instalação pelo microSD, as funções de jogos (0.12.1 a 0.16.0)
   ainda não foram testadas no Switch; ver "Estado dos testes" no

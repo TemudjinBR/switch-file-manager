@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.0 — 2026-12-29 (teste, repaginada)
+
+- **Visual novo:** tela Início com cartões grandes (Meus arquivos, Adicionar arquivos, Instalar jogos, Google Drive, Jogos instalados, Liberar espaço, Configurações, Ajuda), cabeçalho com botões de toque (Início, Adicionar, Ajuda), ícones por tipo de arquivo, rodapé com os botões do controle e textos menores com 17 px no mínimo.
+- **Janelas de mensagem do tamanho do texto:** largura e altura se ajustam à mensagem (600 a 1040 px), com cor e ícone pelo tipo (aviso, erro, sucesso, pergunta), páginas quando o texto é longo e a janela não muda de tamanho enquanto o texto é atualizado.
+- **Adicionar e tirar arquivos à vista** (botão Adicionar ou − → Início → Adicionar arquivos): do celular pelo navegador (QR Code na tela, qualquer tipo de arquivo, ou colar um link), do Google Drive (QR Code para liberar arquivos), por link, por FTP, tirar arquivos do Drive desta lista e como apagar do cartão.
+- **Envio pelo celular mais seguro:** o endereço leva um código aleatório; sem ele o Switch recusa. Os arquivos não vão para pastas do sistema (Atmosphère, bootloader, Nintendo): nesse caso vão para `switch/SwitchFileManager/recebidos`. Parar no meio de um envio pede confirmação.
+- **10 temas** (Configurações → Tema), com prévia ao vivo e contraste conferido; **idioma** português, inglês ou espanhol (tradução parcial; padrão português); tour de boas-vindas de 4 cartões e opção de abrir no Início.
+- **−** volta para o Início de qualquer menu (não interrompe uma instalação ou cópia em andamento).
+- Corrigido: o cursor sumia ao descer a lista do Google Drive (a faixa do Drive ocupava uma linha e a rolagem não contava com isso).
+- Testes de host: telas geradas em imagem, cursor visível ao descer, janelas com textos curtos e longos, contraste dos 10 temas, traduções, servidor do celular com código e links. Nada disso testado no Switch.
+
 ## 0.16.0 — 2026-12-28 (estável)
 
 - **Instalar pelo navegador do celular** (− → Instalar jogos): o Switch mostra um endereço (porta 8080) e o celular, no mesmo Wi-Fi, abre esse endereço no navegador e envia um ou vários jogos, sem outro app. Os arquivos vão para `switch/SwitchFileManager/recebidos` e, ao apertar B, o app oferece instalar e apagar os que instalarem. Só NSP, NSZ, XCI e XCZ; recusa nomes com pastas e falta de espaço; envio cortado não deixa arquivo.

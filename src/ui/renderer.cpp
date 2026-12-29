@@ -383,7 +383,7 @@ void drawIcon(Icon icon, int x, int y, int size) {
 }
 
 int keyHintWidth(const std::string &key, const std::string &label) {
-    return 34 + 8 + textWidth(fS, sfm::i18n::tr(label)) + 18;
+    return 34 + 8 + textWidth(fS, sfm::i18n::trExact(label)) + 18;
 }
 
 int drawKeyHint(const std::string &key, const std::string &label, int x, int y, Col text) {
@@ -403,7 +403,7 @@ void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int al
 #ifdef HOST_TEST
     const std::string original = s;
 #endif
-    if (translate) s = sfm::i18n::tr(s);
+    if (translate) s = sfm::i18n::trExact(s);
     if (maxW > 0) s = fitText(f, s, maxW);
     int tw = textWidth(f, s);
     if (align == 1) x -= tw;
@@ -434,7 +434,7 @@ void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int al
 }
 
 int drawWrapped(const Fnt& f, const std::string& source, int x, int y, int maxW, int lineH, Col c, int align) {
-    const std::string s = sfm::i18n::tr(source);
+    const std::string s = sfm::i18n::trExact(source);
     // Quebra por palavras medindo a fonte real; palavra maior que a largura
     // é partida por caractere (UTF-8) para nunca sair da caixa.
     std::vector<std::string> lines;
@@ -497,7 +497,7 @@ bool initialize() {
             fS = makeFnt(21);
             fM = makeFnt(26);
             fL = makeFnt(34);
-            fXS = makeFnt(15);
+            fXS = makeFnt(17);
             fXL = makeFnt(44);
             g_fontOk = true;
         }

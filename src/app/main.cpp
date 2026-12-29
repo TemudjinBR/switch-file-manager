@@ -91,6 +91,7 @@ static void addFilesWizard();
 static void themePicker();
 static void languagePicker();
 static bool drawQr(const std::string& text, int x, int y, int size);
+static bool operationActiveNow();
 static bool g_quickOpen = false, g_startupBusy = false;
 static bool g_tourAtStart = false, g_homeAtStart = false;
 static bool awaitDrivePreparation();
@@ -102,6 +103,9 @@ struct OperationScope {
     OperationScope() { ++g_operationDepth; }
     ~OperationScope() { --g_operationDepth; }
 };
+static bool g_progressVisible = false;
+// Há cópia, extração, download ou instalação acontecendo (ou o menu antigo de operação aberto).
+static bool operationActiveNow() { return g_quickOpen || g_progressVisible || g_operationDepth > 0; }
 static std::string g_updateNotice;
 static sfm::migration::Result g_migrationState;
 static uint64_t g_autoAttempt = 0, g_manualAttempt = 0;
@@ -783,8 +787,10 @@ static int modal(const std::string& title, const std::string& text, const std::v
             return -1;
         }
         if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Minus)) {
-            // − leva à tela Início: fecha as janelas abertas até a tela principal.
-            g_session.home();
+            // − leva à tela Início fechando as janelas abertas. Durante uma
+            // operação (cópia, extração, download) só fecha esta janela: pedir o
+            // Início ali cancelaria a operação.
+            if (!operationActiveNow()) g_session.home();
             return -1;
         }
         if (d & HidNpadButton_B)
@@ -818,7 +824,7 @@ static int modal(const std::string& title, const std::string& text, const std::v
                 return -1;
             }
             if (!g_exitDialog && !g_startupBusy && footer == nav::Action::QuickMenu) {
-                g_session.home();
+                if (!operationActiveNow()) g_session.home();
                 return -1;
             }
             int result = dialog.touch(tp.x, tp.y);
@@ -941,7 +947,6 @@ static u64 g_pStartMs = 0;
 static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
 static bool g_pCountFiles = false;
 static bool g_dlActive = false, g_dlPaused = false;
-static bool g_progressVisible = false;
 static bool g_extractionProgressVisible = false;
 static ExtractionProgress g_extractionProgress;
 static int g_operationPage = 0;
@@ -1421,13 +1426,13 @@ static bool addPickedFiles() {
         drawText(textWidth(fM, url) <= tw - 24 ? fM : fS, url, bx + 36 + tw / 2, by + 162, C_ACC, tw - 24, 2, false);
         drawWrapped(fM, "2. Toque em Escolher arquivos e selecione no Google Drive.",
                     bx + 36, by + 216, tw, 30, C_READ);
-        drawWrapped(fM, "3. Se o celular mostrar uma página de erro no fim, copie o endereço dela e cole na página.",
-                    bx + 36, by + 282, tw, 30, C_READ);
+        drawWrapped(fS, "3. Se o celular mostrar uma página de erro no fim, copie o endereço dela e cole na página.",
+                    bx + 36, by + 270, tw, 26, C_READ);
         drawWrapped(fS, "Só os arquivos escolhidos ficam acessíveis neste aplicativo. "
                         "Senha só no site do Google, nunca aqui.",
                     bx + 36, by + 352, bw - 72, 26, C_DIM);
         if (!lastErr.empty())
-            drawWrapped(fS, "Último erro: " + lastErr, bx + 36, by + 404, bw - 72, 26, C_RED);
+            drawText(fS, "Último erro: " + lastErr, bx + 36, by + 406, C_RED, bw - 72, 0, false);
         fillRound(bx + bw / 2 - 150, by + bh - 76, 300, 56, 14, C_PAN2);
         drawText(fM, "B  Cancelar", bx + bw / 2, by + bh - 66, C_TXT, 0, 2);
         present();
@@ -2376,6 +2381,28 @@ static std::string driveMenuLabel() {
     const auto status = gd::sessionStatus();
     return "Google Drive (" + (status.connected ? std::string("Conectado") : gd::connectionLabel()) + ")";
 }
+// Tira arquivos da lista do app (o arquivo continua no Drive). Usado pelo menu
+// do Drive e pelo assistente Adicionar arquivos.
+static void removePickedFlow() {
+    for (;;) {
+        auto picked = gd::pickedItems();
+        if (picked.empty()) {
+            message("Tirar do aplicativo", "Nenhum arquivo do Drive foi liberado para este aplicativo ainda.");
+            return;
+        }
+        std::vector<std::string> names;
+        for (const auto& item : picked) names.push_back(item.name);
+        const int chosen = modal("Tirar do aplicativo",
+                                 "Escolha o arquivo. Ele some só deste aplicativo e continua no seu Google Drive.",
+                                 names);
+        if (chosen < 0 || chosen >= (int)picked.size()) return;
+        if (!gd::removePickedItem(picked[chosen].id)) { message("Google Drive", gd::lastError()); return; }
+        for (auto& pane : panes)
+            if (pane.drive) { g_cancel = false; pane.reload(); }
+        g_hint = "\"" + picked[chosen].name + "\" saiu da lista do aplicativo.";
+    }
+}
+
 static void cloudMenu() {
     if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
@@ -2454,20 +2481,9 @@ static void cloudMenu() {
                 return;
             }
             break;
-        case Act::RemovePicked: {
-            auto picked = gd::pickedItems();
-            std::vector<std::string> names;
-            for (const auto& item : picked) names.push_back(item.name);
-            int chosen = modal("Remover da lista de liberados",
-                               wrapText("Sai só da lista deste aplicativo; o arquivo continua no seu Drive.", 44),
-                               names);
-            if (chosen >= 0 && chosen < (int)picked.size()) {
-                if (gd::removePickedItem(picked[chosen].id)) {
-                    if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
-                } else message("Google Drive", wrapText(gd::lastError(), 52));
-            }
+        case Act::RemovePicked:
+            removePickedFlow();
             break;
-        }
         case Act::BackToSd:
             toggleDrive();
             return;
@@ -4465,7 +4481,7 @@ static void helpMenu() {
         padUpdate(&pad); updateTouch(); pump();
         const u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) { g_session.menu(); return; }
-        if (down & HidNpadButton_Minus) quickMenu();
+        if (down & HidNpadButton_Minus) { if (!operationActiveNow()) g_session.home(); return; }
         if (down & HidNpadButton_B) { if (guide.back()) return; }
         const auto direction = readDirection(repeat);
         guide.move(direction.x, direction.y);
@@ -4635,10 +4651,8 @@ static void aboutScreen() {
         const u64 pressed = padGetButtonsDown(&pad);
         if (pressed & HidNpadButton_Plus) { g_session.menu(); return; }
         if (pressed & HidNpadButton_Minus) {
-            quickMenu();
-            drawn = false;
-            if (g_quit)
-                return;
+            if (!operationActiveNow()) g_session.home();
+            return;
         }
         if (pressed & (HidNpadButton_A | HidNpadButton_B | HidNpadButton_X)) return;
         if (tp.released && !tp.moved && inRect(tp.x, tp.y, 896, 637, 240, 46)) return;
@@ -4761,7 +4775,7 @@ static void drawScreenHeader(const std::string& title, const std::string& subtit
     fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
     drawLogo(36, 28, 56);
     drawText(fL, title, 110, 26, C_TXT, 820);
-    drawText(fS, subtitle, 111, 68, C_READ, 820);
+    drawText(fS, sfm::i18n::tr(subtitle), 111, 68, C_READ, 820, 0, false);
     if (g_total > 0) {
         const int bx = 1000, bw = W - 36 - bx;
         drawText(fXS, "microSD", bx, 34, C_DIM);
@@ -4821,6 +4835,17 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             }
             const int hit = tileAt(tp.x, tp.y, tiles.size(), cols, x0, y0, w, h, gap);
             if (hit >= 0) { selected = hit; return hit; }
+            // Dicas do rodapé também são botões: A abre o cartão, B volta, + abre o menu.
+            int kx = 36;
+            for (const auto& k : keys) {
+                const int kw = keyHintWidth(k.first, k.second);
+                if (inRect(tp.x, tp.y, kx - 6, 648, kw + 12, 46)) {
+                    if (k.first == "A") return selected;
+                    if (k.first == "B") return -1;
+                    if (k.first == "+") { g_session.menu(); return -1; }
+                }
+                kx += kw + 22;
+            }
         }
         const std::string signature = title + std::to_string(selected) + std::to_string(g_free) + g_hint +
                                       std::to_string(wifi::running());
@@ -4839,9 +4864,17 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
 
 // Pasta do microSD que recebe os arquivos: a do painel ativo, a do outro
 // painel, ou a pasta "recebidos" do app quando os dois estão no Drive.
+static bool protectedFolder(const std::string& path) {
+    const std::string l = lower(path);
+    for (const char* root : {"sdmc:/atmosphere", "sdmc:/bootloader", "sdmc:/nintendo", "sdmc:/emummc", "sdmc:/exosphere"})
+        if (l == root || l.rfind(std::string(root) + "/", 0) == 0) return true;
+    return false;
+}
 static std::string receiveFolder() {
-    if (!panes[active].drive) return panes[active].path;
-    if (!panes[1 - active].drive) return panes[1 - active].path;
+    // Só pastas comuns do microSD; pastas do sistema (Atmosphère, bootloader,
+    // Nintendo) e HD/pendrive somente leitura ficam de fora.
+    for (const Pane* p : {&panes[active], &panes[1 - active]})
+        if (!p->drive && p->path.rfind("sdmc:/", 0) == 0 && !protectedFolder(p->path)) return p->path;
     return std::string(sfm::paths::kAppRoot) + "/recebidos";
 }
 
@@ -4857,9 +4890,16 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     padUpdate(&pad);
     updateTouch();
     const u64 down = padGetButtonsDown(&pad);
-    if (down & HidNpadButton_B) g_cancel = true;
     const int cx = 90, cy = 100, cw = 1100, ch = 520;
-    if (tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 250, cy + ch - 70, 220, 48)) g_cancel = true;
+    const bool finish = (down & HidNpadButton_B) ||
+                        (tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 250, cy + ch - 70, 220, 48));
+    if (finish) {
+        if (status.current.empty()) g_cancel = true;
+        // Arquivo chegando: parar no meio descarta o que já veio, então pergunta.
+        else if (modal("Parar o envio?", "\"" + status.current + "\" ainda está chegando. Se parar agora, a parte já "
+                       "recebida é descartada.", {"Continuar recebendo", "Parar e descartar"}, 0) == 1)
+            g_cancel = true;
+    }
     static u64 lastDraw = 0;
     static std::string lastSig;
     const std::string sig = status.address + status.current + std::to_string(status.done / (256 * 1024)) +
@@ -4871,25 +4911,30 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     drawShadow(cx, cy, cw, ch, 26, 14);
     fillRound(cx, cy, cw, ch, 26, C_PANEL);
     drawQr(status.address, cx + 40, cy + 40, 320);
+    drawWrapped(fXS, "Só funciona com este código: outra pessoa na rede não consegue enviar.", cx + 40, cy + 376, 320, 24, C_DIM);
     const int tx = cx + 400, tw = cw - 440;
     drawText(fM, "1. Conecte o celular no mesmo Wi-Fi do Switch", tx, cy + 44, C_TXT, tw);
     drawText(fM, "2. Aponte a câmera para o código ao lado", tx, cy + 92, C_TXT, tw);
     drawText(fS, "ou digite no navegador:", tx + 30, cy + 132, C_READ, tw - 30);
     fillRound(tx, cy + 164, tw, 56, 14, C_PAN2);
-    drawText(fL, status.address, tx + tw / 2, cy + 172, C_ACC, tw - 24, 2);
+    drawText(textWidth(fL, status.address) <= tw - 24 ? fL : fM, status.address, tx + tw / 2, cy + 172, C_ACC, tw - 24, 2, false);
     drawText(fM, "3. Escolha os arquivos e toque em Enviar", tx, cy + 240, C_TXT, tw);
+    drawText(fXS, "Na mesma página dá para colar um link (Google Drive, Dropbox ou site).", tx, cy + 274, C_READ, tw);
     if (!status.current.empty()) {
         drawText(fS, "Recebendo " + status.current, tx, cy + 300, C_TXT, tw);
         fillRound(tx, cy + 336, tw, 14, 7, C_PAN2);
         if (status.total > 0)
             fillRound(tx, cy + 336, std::max(14, int(tw * double(status.done) / double(status.total))), 14, 7, C_ACC);
         drawText(fXS, fmtSize(status.done) + " de " + fmtSize(status.total), tx, cy + 358, C_READ);
-    } else if (!status.received.empty()) {
-        drawText(fS, std::to_string(status.received.size()) +
-                         (status.received.size() == 1 ? " arquivo recebido. Mande mais ou toque em Concluir."
-                                                      : " arquivos recebidos. Mande mais ou toque em Concluir."),
-                 tx, cy + 300, C_GRN, tw);
-        drawText(fXS, "Último: " + status.received.back(), tx, cy + 336, C_READ, tw);
+    } else if (!status.received.empty() || !status.links.empty()) {
+        std::string done;
+        if (!status.received.empty())
+            done = std::to_string(status.received.size()) + (status.received.size() == 1 ? " arquivo" : " arquivos");
+        if (!status.links.empty())
+            done += (done.empty() ? "" : " e ") + std::to_string(status.links.size()) +
+                    (status.links.size() == 1 ? " link" : " links");
+        drawText(fS, done + ". Mande mais ou toque em Concluir.", tx, cy + 300, C_GRN, tw, 0, false);
+        if (!status.received.empty()) drawText(fXS, "Último: " + status.received.back(), tx, cy + 336, C_READ, tw, 0, false);
     } else {
         drawText(fS, "Esperando o celular...", tx, cy + 300, C_READ, tw);
     }
@@ -4899,21 +4944,30 @@ static bool phoneWait(const sfm::web::ReceiveStatus& status, const std::string& 
     return !g_cancel && !g_quit;
 }
 
+static void addLinkUrl(const std::string& url, const std::string& dest);
 static void addFromPhone() {
     const std::string dest = receiveFolder();
-    std::vector<std::string> received;
+    std::vector<std::string> received, links;
     std::string error;
     g_cancel = false;
-    WakeLock wake("receber-celular");
-    OperationScope operation;
-    const bool ok = sfm::web::receiveGames(dest, [&](const sfm::web::ReceiveStatus& status) {
-        return phoneWait(status, dest);
-    }, received, error, false);
-    wake.release();
+    bool ok = false;
+    {
+        WakeLock wake("receber-celular");
+        OperationScope operation;
+        ok = sfm::web::receiveGames(dest, [&](const sfm::web::ReceiveStatus& status) {
+            return phoneWait(status, dest);
+        }, received, error, false, &links);
+        wake.release();
+    }
     g_cancel = false;
     refreshSpace();
     reloadBoth();
     if (!ok) { message("Adicionar do celular", error); return; }
+    // Links colados no celular: baixa (ou instala, se for jogo) um por um.
+    for (const auto& link : links) {
+        if (g_quit) return;
+        addLinkUrl(sfm::games::normalizeLink(link), dest);
+    }
     if (received.empty()) return;
     std::vector<std::string> games;
     for (const auto& path : received)
@@ -4931,15 +4985,11 @@ static void addFromPhone() {
     if (choice == 1) installJobs(localJobs(games));
 }
 
-static void addFromLink() {
-    std::string typed;
-    if (!askText("Link do arquivo (site, Google Drive ou Dropbox)", "https://", typed)) return;
-    const std::string url = sfm::games::normalizeLink(typed);
+static void addLinkUrl(const std::string& url, const std::string& dest) {
     if (url.empty() || url == "https://") {
         message("Link inválido", "Digite o endereço completo do arquivo, como aparece no navegador.");
         return;
     }
-    const std::string dest = receiveFolder();
     if (sfm::games::isInstallable(sfm::games::httpSource(url).name)) {
         const int how = modal("Esse link é de um jogo",
             "Você pode instalar direto, sem ocupar o cartão, ou só baixar para " + friendlyFolder(dest) + ".",
@@ -4959,24 +5009,53 @@ static void addFromLink() {
     reloadBoth();
 }
 
+static void addFromLink() {
+    // Digitar um link longo no teclado do Switch é difícil: o normal é colar
+    // no celular (Do celular). Aqui fica a opção de digitar, para links curtos.
+    const int how = modal("Por link da internet",
+                          "O jeito mais fácil é colar o link no celular: abra Do celular e use o campo de link da página.",
+                          {"Colar o link no celular", "Digitar o link aqui"}, 0);
+    if (how < 0) return;
+    if (how == 0) { addFromPhone(); return; }
+    std::string typed;
+    if (!askText("Link do arquivo (site, Google Drive ou Dropbox)", "https://", typed)) return;
+    addLinkUrl(sfm::games::normalizeLink(typed), receiveFolder());
+}
+
 static void addFilesWizard() {
     static int selected = 0;
     for (;;) {
         const std::vector<Tile> tiles = {
-            {Icon::Phone, "Do celular", "Fotos, vídeos, jogos ou qualquer arquivo, pelo navegador. Não precisa instalar nada."},
+            {Icon::Phone, "Do celular", "Fotos, vídeos, jogos ou links, pelo navegador do celular."},
             {Icon::Drive, "Do meu Google Drive", "Escolha no celular quais arquivos do Drive vão aparecer aqui."},
-            {Icon::Link, "Por link da internet", "Cole um link de site, Google Drive ou Dropbox e o Switch baixa."},
-            {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."}};
+            {Icon::Link, "Por link da internet", "Cole o link no celular ou digite aqui. O Switch baixa sozinho."},
+            {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."},
+            {Icon::Cloud, "Tirar arquivos do Drive daqui", "Some só deste aplicativo; continua no seu Google Drive."},
+            {Icon::Clean, "Apagar do cartão", "Mostra como marcar com Y e apagar com X › Apagar."}};
         const int choice = tileScreen("Adicionar arquivos", "Os arquivos vão para: " + friendlyFolder(receiveFolder()),
-                                      tiles, 2, 60, 150, 570, 200, 20, selected,
+                                      tiles, 2, 60, 128, 570, 146, 16, selected,
                                       {{"A", "Escolher"}, {"B", "Voltar"}}, false);
         if (choice < 0 || g_quit || g_session.menuPending) return;
         if (choice == 0) addFromPhone();
         else if (choice == 1) {
-            if (!gd::isLoggedIn() && !ensureDriveLoginSimple()) continue;
-            addPickedFiles();
+            const bool first = !gd::isLoggedIn();
+            if (first && !ensureDriveLoginSimple()) continue;
+            if (addPickedFiles()) {
+                // Mostrar o resultado: abre o Drive no painel e volta para os arquivos.
+                if (panes[active].drive) { g_cancel = false; panes[active].reload(); }
+                else openFreshDrivePanel();
+                g_hint = "Arquivos liberados: estão neste painel do Google Drive.";
+                return;
+            }
         } else if (choice == 2) addFromLink();
         else if (choice == 3) wifiMenu();
+        else if (choice == 4) {
+            if (!gd::isLoggedIn()) message("Tirar arquivos do Drive daqui", "Conecte o Google Drive primeiro: ainda não há arquivos dele aqui.");
+            else removePickedFlow();
+        } else if (choice == 5) {
+            message("Apagar do cartão", "Em Meus arquivos, aperte Y em cada item para marcar. Depois aperte X e escolha "
+                    "Apagar. O aplicativo pergunta antes de apagar qualquer coisa.");
+        }
     }
 }
 
@@ -4996,7 +5075,13 @@ static void themePicker() {
         if (!appletMainLoop()) { g_quit = true; break; }
         padUpdate(&pad);
         updateTouch();
+        pump();
         const u64 d = padGetButtonsDown(&pad);
+        if (d & (HidNpadButton_Minus | HidNpadButton_Plus)) {
+            sfm::ui::applyTheme(original);
+            if (d & HidNpadButton_Plus) g_session.menu(); else if (!operationActiveNow()) g_session.home();
+            return;
+        }
         const auto dir = readDirection(repeat);
         if (dir.y) sel = (sel + dir.y + int(sfm::ui::kThemeCount)) % int(sfm::ui::kThemeCount);
         if (tp.released && !tp.moved) {
@@ -5072,7 +5157,9 @@ static void loadLanguage() {
     }
 #endif
     const auto lines = loadLines("idioma.txt");
-    sfm::i18n::set(lines.empty() ? sfm::i18n::Lang::Auto : sfm::i18n::fromCode(lines.front()));
+    // Sem escolha salva: português (a tradução ainda é parcial; Automático
+    // fica disponível em Configurações › Idioma).
+    sfm::i18n::set(lines.empty() ? sfm::i18n::Lang::Pt : sfm::i18n::fromCode(lines.front()));
 }
 
 static bool startOnHome() {
@@ -5101,15 +5188,18 @@ static void welcomeTour() {
         if (!appletMainLoop()) { g_quit = true; break; }
         padUpdate(&pad);
         updateTouch();
+        pump();
         const u64 d = padGetButtonsDown(&pad);
         const auto dir = readDirection(repeat);
         const int cx = 190, cy = 90, cw = 900, ch = 520;
         const bool tapNext = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + cw - 260, cy + ch - 80, 230, 52);
         const bool tapSkip = tp.released && !tp.moved && inRect(tp.x, tp.y, cx + 30, cy + ch - 80, 180, 52);
         if ((d & HidNpadButton_B) || tapSkip) break;
-        if ((d & HidNpadButton_A) || tapNext || dir.x > 0) {
+        if ((d & HidNpadButton_A) || tapNext) {
             if (page + 1 >= count) break;
             ++page;
+        } else if (dir.x > 0 && page + 1 < count) {
+            ++page; // seta não fecha o tour no último cartão
         }
         if (dir.x < 0 && page > 0) --page;
         const std::string sig = std::to_string(page);
@@ -5404,13 +5494,15 @@ static void handleInput() {
             int pi = tp.x < 640 ? 0 : 1;
             Pane& p = panes[pi];
             const int listTop = p.listTop();
-            if (tp.y >= listTop) {
+            // Só linhas visíveis: abaixo da lista (faixa até a borda) não escolhe nada.
+            if (tp.y >= listTop && (tp.y - listTop) / ROW_H < p.visibleRows()) {
                 int idx = p.scroll + (tp.y - listTop) / ROW_H;
                 if (idx >= 0 && idx < (int)p.items.size()) {
                     if (active == pi && p.cur == idx) { openCur(); return; }
                     active = pi;
                     p.cur = idx;
                     p.contextFocused = true;
+                    p.ensureVisible();
                 } else active = pi;
             } else active = pi;
         }

@@ -37,9 +37,19 @@ class WebInstallTests(unittest.TestCase):
         proc = subprocess.Popen([str(self.binary), str(folder)], stdout=subprocess.PIPE, text=True)
         try:
             addr = proc.stdout.readline().split()[1]
-            host, port = addr.replace("http://", "").split(":")
+            hostport, base = addr.replace("http://", "").split("/", 1)
+            base = "/" + base
+            host, port = hostport.split(":")
+            self.assertTrue(base.endswith("/") and len(base) > 8)
+            # Sem a senha do endereço, nada passa (outra pessoa na mesma rede).
+            for method, path in [("GET", "/"), ("PUT", "/upload?name=x.nsp")]:
+                conn = http.client.HTTPConnection(host, int(port), timeout=10)
+                conn.request(method, path, body=b"x" if method == "PUT" else None)
+                r = conn.getresponse()
+                self.assertEqual(r.status, 403)
+                r.read()
             conn = http.client.HTTPConnection(host, int(port), timeout=10)
-            conn.request("GET", "/")
+            conn.request("GET", base)
             page = conn.getresponse()
             body = page.read().decode()
             self.assertEqual(page.status, 200)
@@ -47,23 +57,23 @@ class WebInstallTests(unittest.TestCase):
             payload = bytes(range(256)) * 4000
             for name in ["Meu Jogo.nsp", "Meu Jogo.nsp"]:
                 conn = http.client.HTTPConnection(host, int(port), timeout=10)
-                conn.request("PUT", "/upload?name=" + urllib.parse.quote(name), body=payload)
+                conn.request("PUT", base + "upload?name=" + urllib.parse.quote(name), body=payload)
                 r = conn.getresponse()
                 self.assertEqual((r.status, r.read()), (200, b'{"ok":true}'))
             conn = http.client.HTTPConnection(host, int(port), timeout=10)
-            conn.request("PUT", "/upload?name=virus.exe", body=b"x")
+            conn.request("PUT", base + "upload?name=virus.exe", body=b"x")
             r = conn.getresponse()
             self.assertEqual(r.status, 400)
             r.read()
             # Envio cortado: conexão fecha antes do fim; nada fica na pasta.
             conn = http.client.HTTPConnection(host, int(port), timeout=10)
-            conn.putrequest("PUT", "/upload?name=cortado.xci")
+            conn.putrequest("PUT", base + "upload?name=cortado.xci")
             conn.putheader("Content-Length", "100000")
             conn.endheaders()
             conn.send(b"y" * 5000)
             conn.close()
             conn = http.client.HTTPConnection(host, int(port), timeout=10)
-            conn.request("GET", "/nada")
+            conn.request("GET", base + "nada")
             r = conn.getresponse()
             self.assertEqual(r.status, 404)
             r.read()
@@ -78,6 +88,42 @@ class WebInstallTests(unittest.TestCase):
         self.assertEqual(out.count("GOT "), 2)
         leftovers = sorted(p.name for p in folder.iterdir())
         self.assertEqual(leftovers, ["Meu Jogo (2).nsp", "Meu Jogo.nsp", "parar"])
+
+    def test_modo_arquivos_aceita_qualquer_arquivo_e_links(self):
+        folder = self.dir / "pasta-aberta"
+        proc = subprocess.Popen([str(self.binary), str(folder), "arquivos"], stdout=subprocess.PIPE, text=True)
+        try:
+            addr = proc.stdout.readline().split()[1]
+            hostport, base = addr.replace("http://", "").split("/", 1)
+            base = "/" + base
+            host, port = hostport.split(":")
+            conn = http.client.HTTPConnection(host, int(port), timeout=10)
+            conn.request("GET", base)
+            body = conn.getresponse().read().decode()
+            self.assertIn("Enviar arquivos para o Switch", body)
+            self.assertIn("Enviar link", body)
+            for name, status in [("foto.jpg", 200), ("x.sfm-part", 400), ("../fora.txt", 200)]:
+                conn = http.client.HTTPConnection(host, int(port), timeout=10)
+                conn.request("PUT", base + "upload?name=" + urllib.parse.quote(name), body=b"conteudo")
+                r = conn.getresponse()
+                self.assertEqual(r.status, status, name)
+                r.read()
+            for link, status in [("https://drive.google.com/file/d/abc/view", 200), ("javascript:alert(1)", 400),
+                                 ("https://com espaco", 400)]:
+                conn = http.client.HTTPConnection(host, int(port), timeout=10)
+                conn.request("POST", base + "link", body=link.encode())
+                r = conn.getresponse()
+                self.assertEqual(r.status, status, link)
+                r.read()
+            (folder / "parar").write_text("")
+            out, _ = proc.communicate(timeout=15)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        self.assertIn("LINK https://drive.google.com/file/d/abc/view", out)
+        self.assertEqual(out.count("LINK "), 1)
+        # Nome com pasta vira só o nome: nada sai da pasta escolhida.
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["fora.txt", "foto.jpg", "parar"])
 
 
 if __name__ == "__main__":

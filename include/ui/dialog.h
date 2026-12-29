@@ -27,6 +27,8 @@ class Dialog {
     bool actionsFirst_ = false;
     Tone tone_ = Tone::Neutral;
     int descriptionLines_ = 0;
+    int minWidth_ = 0;     // ao atualizar o texto, a janela não encolhe
+    int lockedY_ = -1;     // nem muda de lugar (evita pular na tela)
     void build();
     bool visible(int option) const;
     int rowHeight(const DialogRow &row) const { return row.option >= 0 ? optionHeight : lineHeight; }

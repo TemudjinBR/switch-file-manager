@@ -61,7 +61,7 @@ inline Action touch(int x, int y) {
   return Action::None;
 }
 inline constexpr std::array<const char *, 6> sections = {
-    "Painel atual", "Transferências",    "Organização", "Sistema", "Sobre",
+    "Painel atual", "Transferências",    "Organização", "Configurações", "Sobre",
     "Sair do aplicativo"};
 // Estado explícito dos níveis; escopos acompanham a pilha de chamadas da UI.
 struct MenuLevel {
