@@ -151,6 +151,33 @@ int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
     seed();
+    if (mode == "shots") {
+        // Prints das telas para revisão visual (tools/preview/shots.py).
+        const std::string out = argc == 3 ? argv[2] : ".";
+        auto shot = [&](const std::string &name) { snapshot(out + "/" + name + ".ppm"); };
+        panes[1].path = "sdmc:/fixtures/folder space";
+        panes[1].reload();
+        drawMain(); shot("01-principal");
+        {
+            Dialog d("Cópia concluída", "3 arquivos copiados para a pasta Jogos.", {"OK"}, 0,
+                     [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Cópia concluída", "", 1, false));
+            drawMain(); d.draw(); shot("02-mensagem-curta");
+        }
+        {
+            Dialog d("Apagar 2 itens?", "Os arquivos vão para sempre do cartão. Esta ação não pode ser desfeita.",
+                     {"Cancelar", "Apagar"}, 0, [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Apagar 2 itens?", "", 2, true), "Ações › Apagar");
+            drawMain(); d.draw(); shot("03-confirmacao");
+        }
+        {
+            Dialog d("Sem rede", "Não foi possível conectar ao Wi-Fi. Confira se o modo avião está desligado e tente de novo.",
+                     {"OK"}, 0, [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Sem rede", "Não foi possível", 1, false));
+            drawMain(); d.draw(); shot("04-erro");
+        }
+        return 0;
+    }
     if(mode=="index59-ui") {
         clearPreviewText();drawSplash("Localizando itens",7,0,20,9);
         bool elapsed=false,tip=false;for(auto&r:previewText()){assert(r.original.find('%')==std::string::npos);elapsed|=r.original.find("Tempo decorrido: 0:09")!=std::string::npos;tip|=r.original.find("Selecionar tudo")!=std::string::npos;}assert(elapsed&&tip);
@@ -344,13 +371,13 @@ int main(int argc, char **argv) {
     } else if (mode == "ux20-no-help-menu") {
         clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
         int choices=0;
-        for (const auto &row : previewText()) if (row.y>=Dialog::contentY && row.y<360) {
+        for (const auto &row : previewText()) if (row.y>=80 && row.y<600) {
             assert(row.original != "Ajuda e atalhos");
             if(row.original=="Sair do aplicativo") ++choices;
         }
         assert(choices==1 && !g_quit);
         host_input::reset();clearPreviewText();host_input::frames={0,HidNpadButton_B,0};quickMenu();
-        for(const auto &row:previewText()) if(row.y>=Dialog::contentY && row.y<360) assert(row.original!="Ajuda e atalhos");
+        for(const auto &row:previewText()) if(row.y>=80 && row.y<600) assert(row.original!="Ajuda e atalhos");
     } else if (mode == "ux20-wait-cancel" || mode == "ux20-wait-touch") {
         showBusy({"Google Drive","Preparando seus arquivos para exibição","Carregando informações do Google Drive..."});
         assert(g_operationControls.cancel.w == 0);
@@ -704,13 +731,18 @@ int main(int argc, char **argv) {
         Dialog dialog("Teste integral", longText, options, 0,
                       [](const std::string &t) { return textWidth(fM, t); });
         assert(dialog.pages.size() > 10);
-        for (const auto &page : dialog.pages) {
-            assert(page.size() <= 13);
-            for (const auto &row : page)
-                assert(textWidth(fM, row.text) <= Dialog::width - 80);
+        for (size_t p = 0; p < dialog.pages.size(); ++p) {
+            dialog.page = p;
+            for (size_t r = 0; r < dialog.pages[p].size(); ++r) {
+                assert(textWidth(fM, dialog.pages[p][r].text) <= dialog.width - 80);
+                assert(dialog.rowY(r) + Dialog::optionHeight <= dialog.contentY + dialog.contentHeight);
+            }
         }
-        assert(Dialog::contentY + 13 * Dialog::lineHeight < 574);
-        assert(Dialog::y + Dialog::height < 646);
+        // Janela inteira dentro da tela, com margem; rodapé abaixo do conteúdo.
+        assert(dialog.x >= 36 && dialog.x + dialog.width <= 1280 - 36);
+        assert(dialog.y >= 20 && dialog.y + dialog.height <= 720 - 20);
+        assert(dialog.contentY + dialog.contentHeight <= dialog.backButton.y);
+        dialog.page = 0;
         dialog.draw();
     } else if (mode == "selection-combination") {
         host_input::frames = {

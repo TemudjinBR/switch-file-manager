@@ -84,6 +84,8 @@ static bool requestExit();
 static void globalMenu();
 static void quickMenu(bool operationActive = false);
 static void helpMenu();
+static void homeScreen();
+static void addFilesWizard();
 static bool g_quickOpen = false, g_startupBusy = false;
 static bool awaitDrivePreparation();
 static bool driveNetworkPump();
@@ -458,14 +460,19 @@ struct Pane {
         clamp();
         return true;
     }
-    int maxScroll() const { return std::max(0, (int)items.size() - ROWS); }
+    // Linhas que cabem de fato: no Drive, a faixa de aviso ocupa uma linha.
+    // Rolagem, ZL/ZR e barra usam esta conta para o destaque nunca sumir.
+    int visibleRows() const { return drive && !items.empty() ? ROWS - 1 : ROWS; }
+    // Topo da lista; no Drive, abaixo da faixa de aviso (mesma conta do toque).
+    int listTop() const { return LIST_TOP + (drive && !items.empty() ? ROW_H : 0); }
+    int maxScroll() const { return std::max(0, (int)items.size() - visibleRows()); }
     void clamp() {
         if (scroll > maxScroll()) scroll = maxScroll();
         if (scroll < 0) scroll = 0;
     }
     void ensureVisible() {
         if (cur < scroll) scroll = cur;
-        if (cur >= scroll + ROWS) scroll = cur - ROWS + 1;
+        if (cur >= scroll + visibleRows()) scroll = cur - visibleRows() + 1;
         clamp();
     }
 };
@@ -497,102 +504,164 @@ static std::vector<Entry> selection(Pane& p) {
 
 // ---------------------------------------------------------------- desenho
 
+// Caminho amigável: "microSD › Jogos › Zelda" em vez de "sdmc:/Jogos/Zelda".
+// Se não couber, os primeiros níveis viram "…".
+static std::string friendlyPath(const Pane& p, int maxW, const Fnt& f) {
+    std::string root = p.drive ? "Google Drive" : "microSD";
+    std::string rest = p.path;
+    const std::string prefix = p.drive ? "Google Drive:/" : "sdmc:/";
+    if (rest.rfind(prefix, 0) == 0) rest = rest.substr(prefix.size());
+    else root.clear();
+    std::vector<std::string> parts;
+    for (size_t at = 0; at <= rest.size();) {
+        size_t end = rest.find('/', at);
+        if (end == std::string::npos) end = rest.size();
+        if (end > at) parts.push_back(rest.substr(at, end - at));
+        at = end + 1;
+    }
+    auto join3 = [&](size_t from, bool ellipsis) {
+        std::string out = root;
+        if (ellipsis) out += (out.empty() ? "" : " › ") + std::string("…");
+        for (size_t i = from; i < parts.size(); ++i) out += (out.empty() ? "" : " › ") + parts[i];
+        return out;
+    };
+    std::string text = join3(0, false);
+    for (size_t from = 1; textWidth(f, text) > maxW && from < parts.size(); ++from) text = join3(from, true);
+    return text;
+}
+
 static void drawPane(Pane& p, int x, bool act) {
-    int y = PANE_Y, w = PANE_W, h = PANE_H;
-    if (act) fillRound(x - 3, y - 3, w + 6, h + 6, 17, C_ACC);
-    fillRound(x, y, w, h, 14, C_PANEL);
-    fillRound(x + 12, y + 5, 5, 29, 2, act ? C_GRN : C_DIM);
+    const int y = PANE_Y, w = PANE_W, h = PANE_H;
+    if (act) fillRound(x - 3, y - 3, w + 6, h + 6, 21, C_ACC);
+    fillRound(x, y, w, h, 18, C_PANEL);
 
-    {
-        std::string sl = p.sortLabel();
-        int sw = textWidth(fS, sl);
-        drawText(fS, sl, x + w - 18, y + 9, C_DIM, 0, 1);
-        drawText(fS, x < 640 ? "[L]" : "[R]", x + 24, y + 9, C_ACC);
-        int r3w = 0;
-        if (act) {
-            const bool canToggle = p.drive || gd::isLoggedIn();
-            const std::string r3 = p.drive ? "[R3] ⇄ SD" : "[R3] ⇄ Drive";
-            r3w = textWidth(fS, r3) + 14;
-            drawText(fS, r3, x + w - 26 - sw, y + 9, canToggle ? C_ACC : C_DIM, 0, 1);
-        }
-        drawText(fS, p.path, x + 62, y + 9, p.drive ? (act ? C_GRN : C_DIM) : (act ? C_TXT : C_DIM), w - 80 - sw - 16 - r3w);
+    // Cabeçalho do painel: tecla L/R, origem (microSD ou Drive), caminho e ordem.
+    fillCircle(x + 24, y + 22, 13, act ? C_ACC : C_PAN2);
+    drawText(fXS, x < 640 ? "L" : "R", x + 24, y + 13, act ? C_BG : C_DIM, 0, 2);
+    drawIcon(p.drive ? Icon::Drive : Icon::Folder, x + 46, y + 9, 26);
+    const std::string sl = p.sortLabel();
+    const int sw = textWidth(fXS, sl);
+    drawText(fXS, sl, x + w - 18, y + 15, C_DIM, 0, 1);
+    int r3w = 0;
+    if (act) {
+        const bool canToggle = p.drive || gd::isLoggedIn();
+        const std::string r3 = p.drive ? "R3: microSD" : "R3: Drive";
+        r3w = textWidth(fXS, r3) + 16;
+        drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
-    fillRect(x + 12, y + 42, w - 24, 2, C_PAN2);
+    drawText(fS, friendlyPath(p, w - 100 - sw - r3w - 24, fS), x + 80, y + 11, act ? C_TXT : C_READ,
+             w - 100 - sw - r3w - 16);
+    fillRect(x + 16, y + 42, w - 32, 1, C_PAN2);
 
-    // Aviso do Acesso simplificado (drive.file e por arquivo): sem ele, quem
-    // arrasta arquivo pra pasta pelo site/app do Drive conclui que quebrou.
-    const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 50 : 0);
+    const int listTop = p.listTop();
     if (p.drive && !p.items.empty()) {
-        fillRound(x + 12, LIST_TOP + 2, w - 24, 46, 6, C_PAN2);
-        drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. "
-                        "Use Liberar novos arquivos no menu de conexão.",
-                    x + 20, LIST_TOP + 4, w - 40, 22, C_READ);
+        fillRound(x + 12, LIST_TOP + 3, w - 24, ROW_H - 6, 10, C_PAN2);
+        fillCircle(x + 32, LIST_TOP + ROW_H / 2, 10, C_ACC);
+        drawText(fXS, "i", x + 32, LIST_TOP + ROW_H / 2 - 9, C_BG, 0, 2);
+        drawWrapped(fXS, "Só aparecem aqui os arquivos que você liberou. Para mais, use Adicionar › Do meu Google Drive.",
+                    x + 50, LIST_TOP + 6, w - 70, 17, C_READ);
     }
-    setClip(x, listTop, w, ROWS * ROW_H + 6 - (listTop - LIST_TOP));
+    setClip(x, listTop, w, LIST_TOP + ROWS * ROW_H + 6 - listTop);
 
     if (p.items.empty()) {
-        drawText(fM, "Pasta vazia", x + w / 2, LIST_TOP + 110, C_DIM, 0, 2);
-        if (p.drive) {
-            drawWrapped(fS, "Arquivos enviados pelo site ou app do Drive não aparecem aqui. "
-                            "Use Liberar novos arquivos no menu de conexão.",
-                        x + 30, LIST_TOP + 160, w - 60, 26, C_READ, 2);
-        }
+        const int cy = LIST_TOP + 70;
+        fillCircle(x + w / 2, cy + 36, 54, C_PAN2);
+        drawIcon(p.drive ? Icon::Drive : Icon::Folder, x + w / 2 - 32, cy + 4, 64);
+        drawText(fM, "Esta pasta está vazia", x + w / 2, cy + 108, C_TXT, 0, 2);
+        drawWrapped(fS, p.drive ? "Toque em Adicionar e escolha Do meu Google Drive para trazer seus arquivos."
+                                : "Toque em Adicionar (ou aperte − e escolha Adicionar arquivos) para trazer arquivos do celular, do Drive ou de um link.",
+                    x + 40, cy + 150, w - 80, 28, C_READ, 2);
     }
-    for (int i = p.scroll; i < (int)p.items.size() && i < p.scroll + ROWS + 1; i++) {
+    for (int i = p.scroll; i < (int)p.items.size() && i < p.scroll + p.visibleRows() + 1; i++) {
         Entry& e = p.items[i];
-        int ry = listTop + (i - p.scroll) * ROW_H;
-        if (i == p.cur) fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 10, act && p.contextFocused ? C_ACCD : C_SEL);
-        if (p.marks.count(e.key)) {
-            fillRound(x + 10, ry + 8, 7, ROW_H - 16, 3, C_YEL);
-            fillRound(x + 19, ry + 15, 4, ROW_H - 30, 2, C_YEL);
+        const int ry = listTop + (i - p.scroll) * ROW_H;
+        if (i == p.cur) {
+            fillRound(x + 8, ry + 2, w - 16, ROW_H - 4, 12, act && p.contextFocused ? C_ACCD : C_SEL);
+            if (act) fillRound(x + 12, ry + 10, 4, ROW_H - 20, 2, C_ACC);
         }
-        if (e.dir) {
-            fillRound(x + 26, ry + 13, 26, 20, 5, C_ACC);
-            fillRound(x + 26, ry + 10, 12, 8, 3, C_ACC);
-        } else {
-            fillRound(x + 28, ry + 10, 21, 26, 4, C_DIM);
+        const bool marked = p.marks.count(e.key) > 0;
+        if (marked) {
+            fillCircle(x + 30, ry + ROW_H / 2, 11, C_YEL);
+            drawLine(x + 24, ry + ROW_H / 2, x + 28, ry + ROW_H / 2 + 5, 3, C_BG);
+            drawLine(x + 28, ry + ROW_H / 2 + 5, x + 36, ry + ROW_H / 2 - 5, 3, C_BG);
         }
+        const Icon icon = e.gdoc ? Icon::Cloud : iconForName(e.name, e.dir);
+        drawIcon(icon, x + (marked ? 48 : 26), ry + 8, 30);
+        const int nameX = x + (marked ? 88 : 66);
         bool showDate = p.sortMode == 2 && e.mtime > 0;
-        drawText(fM, e.name, x + 64, ry + 8, e.gdoc ? C_DIM : C_TXT, w - 64 - (showDate ? 250 : 130));
+        drawText(fM, e.name, nameX, ry + 8, e.gdoc ? C_DIM : C_TXT, w - (nameX - x) - (showDate ? 230 : 120));
         if (showDate) {
             char db[24];
             time_t tt = e.mtime;
             struct tm* lt = localtime(&tt);
             if (lt) {
                 strftime(db, sizeof db, "%d/%m/%Y", lt);
-                drawText(fS, db, x + w - (e.dir ? 20 : 130), ry + 11, C_DIM, 0, 1);
+                drawText(fS, db, x + w - (e.dir ? 22 : 128), ry + 11, C_DIM, 0, 1);
             }
         }
-        if (e.gdoc) drawText(fS, "Google", x + w - 20, ry + 11, C_DIM, 0, 1);
+        if (e.gdoc) drawText(fS, "Google", x + w - 22, ry + 11, C_DIM, 0, 1);
         else if (!e.dir || p.sortMode == 1)
-            drawText(fS, e.sizeKnown ? fmtSize(e.size) : std::string("?"), x + w - 20, ry + 11, C_DIM, 0, 1);
+            drawText(fS, e.sizeKnown ? fmtSize(e.size) : std::string("?"), x + w - 22, ry + 11, C_DIM, 0, 1);
     }
     resetClip();
 
-    if ((int)p.items.size() > ROWS) {
-        int trackH = ROWS * ROW_H - 8;
-        int thumbH = std::max(30, trackH * ROWS / (int)p.items.size());
+    if ((int)p.items.size() > p.visibleRows()) {
+        int trackH = p.visibleRows() * ROW_H - 8;
+        int thumbH = std::max(30, trackH * p.visibleRows() / (int)p.items.size());
         int thumbY = listTop + 4 + (trackH - thumbH) * p.scroll / std::max(1, p.maxScroll());
-        fillRound(x + w - 8, thumbY, 4, thumbH, 2, C_DIM);
+        fillRound(x + w - 9, listTop + 4, 5, trackH, 2, C_PAN2);
+        fillRound(x + w - 9, thumbY, 5, thumbH, 2, C_ACC);
     }
 }
 
-static void drawMain() {
-    fillRect(0, 0, W, H, C_BG);
+// Marca do app: um cartucho com as cores dos Joy-Con.
+static void drawLogo(int x, int y, int s) {
+    fillRound(x, y, s, s, s / 4, Col{230, 0, 18, 255});
+    fillRound(x + s / 2, y, s / 2, s, s / 4, Col{0, 168, 230, 255});
+    fillRect(x + s / 2, y, s / 4, s, Col{0, 168, 230, 255});
+    drawIcon(Icon::Folder, x + s / 6, y + s / 5, s * 2 / 3);
+}
 
-    fillRound(20, 15, 6, 35, 3, C_RED);
-    fillRound(29, 15, 6, 35, 3, C_ACC);
-    drawText(fL, "Switch File Manager v" SFM_VERSION, 47, 14, C_TXT);
-    drawText(fS, std::string("Build ") + SFM_BUILD_ID, 47, 47, C_DIM, 350);
-    if (wifi::running()) {
-        std::string ftpStatus = "FTP ATIVO | " +
-            std::to_string(wifi::activeClients()) + " clientes | " +
-            std::to_string(wifi::directoryListings()) + " listagens | " +
-            std::to_string(wifi::filesCompleted()) + " arquivos";
-        drawText(fS, ftpStatus, 405, 45, C_GRN, 585);
+static void drawHeaderButton(const nav::HeaderButton& b) {
+    fillRound(b.x, b.y, b.w, b.h, b.h / 2, b.action == nav::Action::Add ? C_ACCD : C_PANEL);
+    const Icon icon = b.action == nav::Action::Add ? Icon::Add : b.action == nav::Action::Help ? Icon::Help : Icon::Home;
+    drawIcon(icon, b.x + 10, b.y + 8, 24);
+    drawText(fS, b.label, b.x + 42, b.y + 8, C_TXT, b.w - 50);
+}
+
+static void drawMain() {
+    fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+
+    drawLogo(20, 12, 42);
+    drawText(fM, "Switch File Manager", 76, 10, C_TXT, 460);
+    std::string sub = "v" SFM_VERSION;
+    if (wifi::running())
+        sub += "  ·  FTP ligado (" + std::to_string(wifi::activeClients()) + " conectado" +
+               (wifi::activeClients() == 1 ? ")" : "s)");
+    drawText(fXS, sub, 77, 42, wifi::running() ? C_GRN : C_DIM, 470);
+    for (const auto& b : nav::header) drawHeaderButton(b);
+    if (g_total > 0) {
+        const std::string t = fmtSize(g_free) + " livres de " + fmtSize(g_total);
+        drawText(fXS, "microSD", 1046, 12, C_DIM);
+        drawText(fXS, t, W - 22, 12, C_READ, 0, 1);
+        fillRound(1046, 38, W - 22 - 1046, 10, 5, C_PAN2);
+        const int barW = W - 22 - 1046;
+        const int used = (int)(barW * (double)(g_total - g_free) / (double)g_total);
+        const double freeShare = double(g_free) / double(g_total);
+        if (used > 0) fillRound(1046, 38, std::max(10, used), 10, 5, freeShare < 0.1 ? C_RED : freeShare < 0.25 ? C_YEL : C_ACC);
     }
 
-    std::string selectionSummary;
+    drawPane(panes[0], 20, active == 0);
+    drawPane(panes[1], 650, active == 1);
+
+    // Faixa de avisos entre os painéis e o rodapé.
+    int chipX = 22;
+    auto chip = [&](const std::string& text, Col c) {
+        const int cw = textWidth(fXS, text) + 24;
+        fillRound(chipX, 610, cw, 28, 14, C_PANEL);
+        drawText(fXS, text, chipX + 12, 615, c);
+        chipX += cw + 8;
+    };
     if (!panes[active].marks.empty()) {
         const auto marked = selection(panes[active]);
         u64 markedBytes = 0;
@@ -601,32 +670,14 @@ static void drawMain() {
             if (!e.sizeKnown) { markedSizeKnown = false; break; }
             markedBytes += e.size;
         }
-        selectionSummary = std::to_string(marked.size()) + " marcado(s)";
-        if (markedSizeKnown && markedBytes > 0)
-            selectionSummary += " · " + fmtSize(markedBytes);
+        std::string text = std::to_string(marked.size()) + (marked.size() == 1 ? " marcado" : " marcados");
+        if (markedSizeKnown && markedBytes > 0) text += " · " + fmtSize(markedBytes);
+        chip(text, C_YEL);
     }
-    if (!panes[active].filter.empty())
-        selectionSummary +=
-            (selectionSummary.empty() ? "" : " | ") + std::string("Busca: ") + panes[active].filter;
-    if (!selectionSummary.empty())
-        drawText(fS, selectionSummary, 650, 17, C_YEL, 250);
-    if (g_total > 0) {
-        std::string t = "Livre " + fmtSize(g_free) + " de " + fmtSize(g_total);
-        drawText(fS, t, W - 24, 14, C_DIM, 0, 1);
-        fillRound(W - 224, 46, 200, 8, 4, C_PAN2);
-        int used = (int)(200.0 * (double)(g_total - g_free) / (double)g_total);
-        if (used > 0) fillRound(W - 224, 46, std::max(8, used), 8, 4, C_ACC);
-    }
-
-    drawPane(panes[0], 20, active == 0);
-    drawPane(panes[1], 650, active == 1);
-
-    if (!g_hint.empty()) {
-        fillRound(365, 605, 550, 30, 8, C_PAN2);
-        drawText(fS, g_hint, W/2, 608, C_YEL, 530, 2);
-    }
+    if (!panes[active].filter.empty()) chip("Busca: " + panes[active].filter, C_ACC);
     const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_indexNotice.empty() ? g_indexNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
-    if (g_hint.empty() && !notice.empty()) drawText(fS, notice, 330, 609, C_READ, 920);
+    const std::string& line = !g_hint.empty() ? g_hint : notice;
+    if (!line.empty()) drawText(fXS, line, W - 22, 615, g_hint.empty() ? C_READ : C_YEL, W - 44 - chipX, 1);
     drawFooter();
 }
 
@@ -695,19 +746,19 @@ static sfm::ui::Direction readDirection(sfm::ui::DirectionRepeat &repeat) {
 static int modal(const std::string& title, const std::string& text, const std::vector<std::string>& opts, int sel = 0) {
     if (opts.empty())
         return -1;
+    // O caminho do menu vai no cabeçalho (letra pequena), não no meio do texto.
     const std::string context = g_menuStack.breadcrumb();
-    auto body = [&](const std::string &value) {
-        return context.empty() ? value : "Menu: " + context + "\n" + value;
-    };
+    auto body = [](const std::string &value) { return value; };
     if (help::confirmation(opts))
         sel = 0;
     std::vector<std::string> descriptions;
     if (opts.size() > 1)
         for (const auto &option : opts)
             descriptions.push_back(help::description(title, option));
+    const bool confirmation = help::confirmation(opts);
     Dialog dialog(
         title, body(text), opts, sel, [](const std::string &value) { return textWidth(fM, value); },
-        descriptions, !help::confirmation(opts));
+        descriptions, !confirmation, sfm::ui::inferTone(title, text, opts.size(), confirmation), context);
     DirectionRepeat repeat;
     int drag = 0;
     std::string lastDrawn;
@@ -1056,24 +1107,10 @@ static void tickProgress(bool force = false) {
 
 // ---------------------------------------------------------------- operações
 
-static std::string wrapText(const std::string& s, size_t width) {
-    std::string out, line;
-    size_t i = 0;
-    while (i < s.size()) {
-        size_t e = s.find(' ', i);
-        if (e == std::string::npos) e = s.size();
-        std::string w = s.substr(i, e - i);
-        if (!line.empty() && line.size() + 1 + w.size() > width) {
-            out += line + "\n";
-            line.clear();
-        }
-        if (!line.empty()) line += " ";
-        line += w;
-        i = e + 1;
-    }
-    out += line;
-    return out;
-}
+// Antes a quebra era por número de letras, o que deixava uma coluna fina
+// dentro de uma janela grande. Agora a janela mede a fonte e quebra sozinha;
+// as quebras de linha escritas no texto continuam valendo.
+static std::string wrapText(const std::string& s, size_t) { return s; }
 
 static void renderBusy(bool interactive) {
     OperationPanel panel(g_waitText.title, g_waitText.primary, g_waitText.secondary);
@@ -4656,6 +4693,8 @@ static void systemMenu() {
         }
     }
 }
+static void homeScreen() { quickMenu(); }
+static void addFilesWizard() { message("Adicionar arquivos", "Em breve."); }
 static void globalMenu() {
     g_session.menuPending = false;
     g_hint.clear();
@@ -4798,7 +4837,7 @@ static void dispatch(nav::Action action) {
         case nav::Action::Menu: globalMenu(); break;
         case nav::Action::Exit: requestExit(); break;
         case nav::Action::QuickMenu:
-            quickMenu();
+            homeScreen();
             break;
         case nav::Action::Help:
             helpMenu();
@@ -4808,6 +4847,7 @@ static void dispatch(nav::Action action) {
             selectionMenu();
             break;
         case nav::Action::Properties: doProperties(); break;
+        case nav::Action::Add: addFilesWizard(); break;
         case nav::Action::None: break;
     }
 }
@@ -4840,8 +4880,8 @@ static void handleInput() {
         active = 0;
     if (direction.x > 0)
         active = 1;
-    if (d & HidNpadButton_ZL) movePane(panes[active], -ROWS);
-    if (d & HidNpadButton_ZR) movePane(panes[active], ROWS);
+    if (d & HidNpadButton_ZL) movePane(panes[active], -panes[active].visibleRows());
+    if (d & HidNpadButton_ZR) movePane(panes[active], panes[active].visibleRows());
 
     if (direction.y)
         movePane(panes[active], direction.y);
@@ -4865,7 +4905,7 @@ static void handleInput() {
         if (tp.y >= PANE_Y && tp.y < PANE_Y + PANE_H) {
             int pi = tp.x < 640 ? 0 : 1;
             Pane& p = panes[pi];
-            const int listTop = LIST_TOP + (p.drive && !p.items.empty() ? 50 : 0);
+            const int listTop = p.listTop();
             if (tp.y >= listTop) {
                 int idx = p.scroll + (tp.y - listTop) / ROW_H;
                 if (idx >= 0 && idx < (int)p.items.size()) {

@@ -19,12 +19,13 @@ struct ReceiveStatus {
 
 // Fica recebendo até `keepWaiting` devolver falso (B no Switch). Preenche
 // `received` com os caminhos completos dos arquivos que chegaram inteiros.
+// gamesOnly=false aceita qualquer arquivo (assistente "Adicionar arquivos").
 bool receiveGames(const std::string& folder, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
-                  std::vector<std::string>& received, std::string& error);
+                  std::vector<std::string>& received, std::string& error, bool gamesOnly = true);
 
 // Nome seguro para gravar: só o último componente, sem caracteres de controle,
-// e só jogos NSP/NSZ/XCI/XCZ. Vazio se recusado.
-std::string safeUploadName(const std::string& raw);
+// e, com gamesOnly, só jogos NSP/NSZ/XCI/XCZ. Vazio se recusado.
+std::string safeUploadName(const std::string& raw, bool gamesOnly = true);
 std::string percentDecode(const std::string& raw);
 
 } // namespace sfm::web

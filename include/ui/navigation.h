@@ -5,7 +5,8 @@
 #include <string>
 #include <vector>
 namespace sfm::ui::navigation {
-enum class Action { None, Open, Up, Mark, Context, Pane, Menu, Exit, QuickMenu, Help, Selection, Properties };
+// QuickMenu abre a tela Início (antes: Conexões). Add abre o assistente Adicionar arquivos.
+enum class Action { None, Open, Up, Mark, Context, Pane, Menu, Exit, QuickMenu, Help, Selection, Properties, Add };
 struct Buttons {
   uint64_t a = 1, b = 2, x = 4, y = 8, l = 16, r = 32, zl = 64, plus = 128,
            minus = 256;
@@ -38,10 +39,20 @@ inline constexpr std::array<Footer, 6> footer = {{{"A", "Abrir", Action::Open},
                                                   {"Y", "Marcar", Action::Mark},
                                                   {"X", "Ações", Action::Context},
                                                   {"+", "Menu", Action::Menu},
-                                                  {"−", "Conexões", Action::QuickMenu}}};
+                                                  {"−", "Início", Action::QuickMenu}}};
+// Botões de toque do topo da tela principal (desenho e toque usam os mesmos).
+struct HeaderButton {
+  int x, y, w, h;
+  const char *label;
+  Action action;
+};
+inline constexpr std::array<HeaderButton, 3> header = {{{560, 14, 150, 40, "Início", Action::QuickMenu},
+                                                       {722, 14, 176, 40, "Adicionar", Action::Add},
+                                                       {910, 14, 118, 40, "Ajuda", Action::Help}}};
 inline Action touch(int x, int y) {
-    if (x >= 22 && x < 312 && y >= 604 && y < 638)
-        return Action::Help;
+    for (const auto &b : header)
+        if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)
+            return b.action;
     for (unsigned i = 0; i < footer.size(); ++i) {
         int left = 22 + int(i) * 206;
         if (x >= left && x < left + 196 && y >= 646 && y < 704)

@@ -32,17 +32,17 @@ h1{font-size:20px}.box{background:#161d2b;border-radius:12px;padding:16px;margin
 button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:#3eaef1;color:#0b0f18;font-size:18px;font-weight:bold;text-align:center;margin-top:10px}
 progress{width:100%;height:18px}.ok{color:#54d68c}.err{color:#f46a6a}li{margin:6px 0;word-break:break-all}
 </style></head><body>
-<h1>Enviar jogos para o Switch</h1>
-<div class="box">Escolha um ou mais jogos (NSP, NSZ, XCI ou XCZ). Mantenha esta página aberta e a tela do celular ligada até terminar.
-<label class="b">Escolher jogos<input id="f" type="file" multiple accept=".nsp,.nsz,.xci,.xcz" style="display:none"></label>
+<h1>@TITULO@</h1>
+<div class="box">@TEXTO@ Mantenha esta página aberta e a tela do celular ligada até terminar.
+<label class="b">@BOTAO@<input id="f" type="file" multiple @ACEITA@ style="display:none"></label>
 <button id="go">Enviar</button></div>
 <div class="box"><div id="now">Nada enviado ainda.</div><progress id="p" max="100" value="0"></progress><ul id="list"></ul></div>
 <script>
 var f=document.getElementById('f'),go=document.getElementById('go'),now=document.getElementById('now'),p=document.getElementById('p'),list=document.getElementById('list');
-f.onchange=function(){now.textContent=f.files.length+' jogo(s) escolhido(s). Toque em Enviar.';};
+f.onchange=function(){now.textContent=f.files.length+' arquivo(s) escolhido(s). Toque em Enviar.';};
 function item(t,c){var li=document.createElement('li');li.textContent=t;li.className=c;list.appendChild(li);}
 function send(i){
- if(i>=f.files.length){now.textContent='Pronto. Volte ao Switch para instalar.';go.disabled=false;return;}
+ if(i>=f.files.length){now.textContent='Pronto. Pode voltar ao Switch.';go.disabled=false;return;}
  var file=f.files[i],x=new XMLHttpRequest();
  now.textContent='Enviando '+(i+1)+' de '+f.files.length+': '+file.name;
  x.open('PUT','/upload?name='+encodeURIComponent(file.name));
@@ -51,7 +51,7 @@ function send(i){
  x.onerror=function(){item('Falhou: '+file.name+' (conexão caiu)','err');p.value=0;send(i+1);};
  x.send(file);
 }
-go.onclick=function(){if(!f.files.length){now.textContent='Escolha os jogos primeiro.';return;}go.disabled=true;send(0);};
+go.onclick=function(){if(!f.files.length){now.textContent='Escolha os arquivos primeiro.';return;}go.disabled=true;send(0);};
 </script></body></html>
 )HTML";
 
@@ -109,7 +109,21 @@ std::string percentDecode(const std::string& raw) {
     return out;
 }
 
-std::string safeUploadName(const std::string& raw) {
+std::string pageFor(bool gamesOnly) {
+    std::string page = kPage;
+    auto put = [&](const std::string& key, const std::string& value) {
+        const std::size_t at = page.find(key);
+        if (at != std::string::npos) page.replace(at, key.size(), value);
+    };
+    put("@TITULO@", gamesOnly ? "Enviar jogos para o Switch" : "Enviar arquivos para o Switch");
+    put("@TEXTO@", gamesOnly ? "Escolha um ou mais jogos (NSP, NSZ, XCI ou XCZ)."
+                             : "Escolha fotos, vídeos, jogos ou qualquer arquivo.");
+    put("@BOTAO@", gamesOnly ? "Escolher jogos" : "Escolher arquivos");
+    put("@ACEITA@", gamesOnly ? "accept=\".nsp,.nsz,.xci,.xcz\"" : "");
+    return page;
+}
+
+std::string safeUploadName(const std::string& raw, bool gamesOnly) {
     std::string name = raw;
     const std::size_t slash = name.find_last_of("/\\");
     if (slash != std::string::npos) name = name.substr(slash + 1);
@@ -117,13 +131,17 @@ std::string safeUploadName(const std::string& raw) {
         if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') return {};
     if (name.empty() || name.size() > 200 || name[0] == '.') return {};
     const std::string l = lower(name);
+    // Nome reservado para envios incompletos: nunca aceito de fora.
+    if (l.size() >= 9 && l.compare(l.size() - 9, 9, ".sfm-part") == 0) return {};
+    if (!gamesOnly) return name;
     for (const char* ext : {".nsp", ".nsz", ".xci", ".xcz"})
         if (l.size() > 4 && l.compare(l.size() - 4, 4, ext) == 0) return name;
     return {};
 }
 
 bool receiveGames(const std::string& folderIn, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
-                  std::vector<std::string>& received, std::string& error) {
+                  std::vector<std::string>& received, std::string& error, bool gamesOnly) {
+    const std::string page = pageFor(gamesOnly);
     received.clear();
     const std::string folder = folderIn.empty() || folderIn.back() == '/' ? folderIn : folderIn + "/";
     if (!sfm::net::acquire(sfm::net::Client::InstallServer, error)) { error = "Sem rede. Confira o Wi-Fi do Switch."; return false; }
@@ -180,10 +198,11 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         const std::size_t cl = lh.find("\r\ncontent-length:");
         if (cl != std::string::npos) { length = std::strtoull(lh.c_str() + cl + 17, nullptr, 10); hasLength = true; }
         if (method == "GET" && (target == "/" || target.rfind("/?", 0) == 0)) {
-            respond(client, 200, "OK", "text/html; charset=utf-8", kPage);
+            respond(client, 200, "OK", "text/html; charset=utf-8", page.c_str());
         } else if ((method == "PUT" || method == "POST") && target.rfind("/upload?name=", 0) == 0) {
-            const std::string name = safeUploadName(percentDecode(target.substr(13)));
-            if (name.empty()) respond(client, 400, "Bad Request", "text/plain; charset=utf-8", "só jogos NSP, NSZ, XCI ou XCZ");
+            const std::string name = safeUploadName(percentDecode(target.substr(13)), gamesOnly);
+            if (name.empty()) respond(client, 400, "Bad Request", "text/plain; charset=utf-8",
+                                      gamesOnly ? "só jogos NSP, NSZ, XCI ou XCZ" : "nome de arquivo não aceito");
             else if (!hasLength || length == 0) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "tamanho não informado");
             else if (lh.find("transfer-encoding: chunked") != std::string::npos) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "envio em partes não aceito");
             else if (struct statvfs fsInfo {}; statvfs(folder.c_str(), &fsInfo) == 0 &&

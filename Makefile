@@ -9,12 +9,12 @@ include $(DEVKITPRO)/libnx/switch_rules
 
 TARGET := SwitchFileManager
 BUILD := build
-SOURCES := src/app src/core src/ui src/storage src/storage/rofs src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz \
+SOURCES := src/app src/core src/ui src/storage src/storage/rofs src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz third_party/qrcodegen \
            src/install third_party/tinwoo/source/install third_party/tinwoo/source/nx third_party/tinwoo/source/nx/ipc \
            third_party/tinwoo/source/data third_party/tinwoo/source/util third_party/usbcomms \
            third_party/libusbhsfs/source third_party/libusbhsfs/source/fatfs third_party/libusbhsfs/source/sxos
 DATA := data
-INCLUDES := include include/archives third_party/miniz third_party/stb \
+INCLUDES := include include/archives third_party/miniz third_party/qrcodegen third_party/stb \
             include/install_compat third_party/tinwoo/include third_party/tinwoo/include/util \
             third_party/usbcomms third_party/libusbhsfs/include
 

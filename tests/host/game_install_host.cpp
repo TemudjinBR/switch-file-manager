@@ -78,7 +78,7 @@ bool freeSpace(bool, std::uint64_t& bytes) { bytes = 0; return false; }
 
 namespace sfm::web {
 bool receiveGames(const std::string&, const std::function<bool(const ReceiveStatus&)>&, std::vector<std::string>& received,
-                  std::string& error) {
+                  std::string& error, bool) {
     received.clear();
     error = "Rede indisponível no teste de host.";
     return false;

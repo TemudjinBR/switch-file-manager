@@ -1,6 +1,7 @@
 #include "ui/dialog.h"
 #include "ui/renderer.h"
 #include <algorithm>
+#include <cctype>
 #include <utility>
 namespace sfm::ui {
 std::vector<std::string> wrapMeasured(const std::string &text, int width, const TextMeasure &measure) {
@@ -49,17 +50,69 @@ std::vector<std::string> wrapMeasured(const std::string &text, int width, const 
         lines.push_back(line);
     return lines;
 }
+
+static std::string lowerAscii(std::string s) {
+    for (auto &c : s) c = char(std::tolower((unsigned char)c));
+    return s;
+}
+
+Tone inferTone(const std::string &title, const std::string &text, size_t options, bool confirmation) {
+    const std::string all = lowerAscii(title + "\n" + text);
+    auto has = [&](std::initializer_list<const char *> words) {
+        for (const char *w : words)
+            if (all.find(w) != std::string::npos) return true;
+        return false;
+    };
+    if (has({"falha", "erro", "falhou", "não foi possível", "nao foi possivel", "sem rede", "inválid", "invalid",
+             "interrompid", "não pôde", "não puderam", "negad"}))
+        return Tone::Error;
+    if (confirmation && has({"apagar", "excluir", "remover", "desinstalar", "esquecer", "sair", "substituir",
+                             "sobrescrever", "desconectar", "cancelar operação"}))
+        return Tone::Warning;
+    if (has({"concluíd", "concluid", "pronto", "sucesso", "liberado", "liberados", "instalado", "enviado",
+             "verificado", "salvo", "copiado", "movido", "atualizado"}))
+        return Tone::Success;
+    if (has({"atenção", "aviso", "cuidado", "espaço insuficiente", "arquivo grande"}))
+        return Tone::Warning;
+    if (confirmation) return Tone::Question;
+    return options <= 1 ? Tone::Info : Tone::Neutral;
+}
+
+static Col toneColor(Tone tone) {
+    switch (tone) {
+    case Tone::Success: return C_GRN;
+    case Tone::Warning: return C_YEL;
+    case Tone::Error: return C_RED;
+    default: return C_ACC;
+    }
+}
+
 Dialog::Dialog(std::string title, std::string text, std::vector<std::string> options, int selection,
-               TextMeasure measure, std::vector<std::string> descriptions, bool actionsFirst)
-    : title_(std::move(title)), text_(std::move(text)), options_(std::move(options)),
-      measure_(std::move(measure)), descriptions_(std::move(descriptions)), actionsFirst_(actionsFirst) {
+               TextMeasure measure, std::vector<std::string> descriptions, bool actionsFirst, Tone tone,
+               std::string context)
+    : title_(std::move(title)), text_(std::move(text)), context_(std::move(context)), options_(std::move(options)),
+      measure_(std::move(measure)), descriptions_(std::move(descriptions)), actionsFirst_(actionsFirst), tone_(tone) {
     selected = std::max(0, std::min(selection, int(options_.size()) - 1));
     build();
 }
+
+bool Dialog::titleWrapped() const { return textWidth(fL, title_) > maxWidth - 116; }
+
 void Dialog::build() {
+    // 1) Largura: a menor que deixa opções numa linha e o texto curto.
+    static constexpr int widths[] = {minWidth, 720, 840, 960, maxWidth};
+    for (int candidate : widths) {
+        width = candidate;
+        bool fits = titleWrapped() || textWidth(fL, title_) <= candidate - 116;
+        for (const auto &option : options_)
+            fits = fits && measure_(option) <= candidate - 104;
+        if (fits && !text_.empty())
+            fits = wrapMeasured(text_, candidate - 80, measure_).size() <= 7;
+        if (fits) break;
+    }
+    // 2) Linhas do conteúdo.
     std::vector<DialogRow> flow;
-    // Título longo também permanece integralmente disponível no documento.
-    if (textWidth(fL, title_) > width - 56) {
+    if (titleWrapped()) {
         for (const auto &line : wrapMeasured(title_, width - 80, measure_))
             flow.push_back({line, -1});
         flow.push_back({"", -1});
@@ -68,14 +121,16 @@ void Dialog::build() {
         if (!text_.empty()) {
             for (const auto &line : wrapMeasured(text_, width - 80, measure_))
                 flow.push_back({line, -1});
-            if (!actionsFirst_)
+            if (!actionsFirst_ && !options_.empty())
                 flow.push_back({"", -1});
         }
     };
     auto optionRows = [&] {
         for (size_t i = 0; i < options_.size(); ++i)
-            for (const auto &line : wrapMeasured(options_[i], width - 96, measure_))
+            for (const auto &line : wrapMeasured(options_[i], width - 104, measure_))
                 flow.push_back({line, int(i)});
+        if (actionsFirst_ && !text_.empty())
+            flow.push_back({"", -1});
     };
     if (actionsFirst_) {
         optionRows();
@@ -84,13 +139,56 @@ void Dialog::build() {
         textRows();
         optionRows();
     }
+    while (!flow.empty() && flow.back().option < 0 && flow.back().text.empty()) flow.pop_back();
+    // 3) Caixa "sobre esta opção": altura fixa pela maior descrição (não pula).
+    descriptionLines_ = 0;
+    for (const auto &value : descriptions_)
+        if (!value.empty())
+            descriptionLines_ = std::max(descriptionLines_,
+                                         int(std::min<size_t>(4, wrapMeasured(value, width - 80, [](const std::string &v) {
+                                                                      return textWidth(fS, v);
+                                                                  }).size())));
+    const int descBox = descriptionLines_ ? 46 + descriptionLines_ * 28 + 10 : 0;
+    // 4) Páginas pela altura disponível.
+    const int available = maxHeight - headerHeight - footerHeight - descBox - 12;
     pages.clear();
-    for (size_t at = 0; at < flow.size(); at += rowLimit())
-        pages.emplace_back(flow.begin() + at, flow.begin() + std::min(flow.size(), at + rowLimit()));
-    if (pages.empty())
-        pages.emplace_back();
+    std::vector<DialogRow> current;
+    int used = 0;
+    for (const auto &row : flow) {
+        const int h = rowHeight(row);
+        if (!current.empty() && used + h > available) {
+            pages.push_back(std::move(current));
+            current.clear();
+            used = 0;
+        }
+        if (current.empty() && row.option < 0 && row.text.empty()) continue; // página não começa em branco
+        current.push_back(row);
+        used += h;
+    }
+    if (!current.empty() || pages.empty()) pages.push_back(std::move(current));
     page = std::min(page, pages.size() - 1);
+    contentHeight = 0;
+    for (const auto &p : pages) {
+        int h = 0;
+        for (const auto &row : p) h += rowHeight(row);
+        contentHeight = std::max(contentHeight, h);
+    }
+    height = headerHeight + contentHeight + (descBox ? descBox + 8 : 0) + footerHeight + 12;
+    x = (W - width) / 2;
+    y = std::max(20, (H - height) / 2);
+    contentY = y + headerHeight;
+    // 5) Rodapé: A confirma, B volta, páginas só se houver mais de uma.
+    const int fy = y + height - footerHeight + 16;
+    confirmButton = {x + 24, fy, keyHintWidth("A", options_.size() <= 1 ? "OK" : "Escolher"), 36};
+    backButton = {confirmButton.x + confirmButton.w + 18, fy, keyHintWidth("B", "Voltar"), 36};
+    if (pages.size() > 1) {
+        nextButton = {x + width - 24 - 150, fy - 2, 150, 40};
+        prevButton = {nextButton.x - 12 - 150, fy - 2, 150, 40};
+    } else {
+        nextButton = prevButton = {};
+    }
 }
+
 void Dialog::text(const std::string &value) {
     if (value != text_) {
         text_ = value;
@@ -138,63 +236,120 @@ int Dialog::choose() {
     turn(1);
     return -2;
 }
+int Dialog::rowY(size_t row) const {
+    int yy = contentY;
+    for (size_t i = 0; i < row && i < pages[page].size(); ++i) yy += rowHeight(pages[page][i]);
+    return yy;
+}
 int Dialog::touch(int px, int py) {
     if (px < x || px >= x + width || py < y || py >= y + height)
         return -1;
-    if (py >= 574 && py < 618) {
-        if (px >= 148 && px < 348)
-            return -1;
-        if (px >= 650 && px < 870)
-            turn(-1);
-        if (px >= 890 && px < 1130)
-            turn(1);
+    if (backButton.contains(px, py))
+        return -1;
+    if (confirmButton.contains(px, py))
+        return choose();
+    if (prevButton.w && prevButton.contains(px, py)) {
+        turn(-1);
         return -2;
     }
-    if (px >= 140 && px < 1140 && py >= contentY && py < contentY + rows * lineHeight) {
-        size_t at = size_t((py - contentY) / lineHeight);
-        if (at < pages[page].size() && pages[page][at].option >= 0)
-            return pages[page][at].option;
+    if (nextButton.w && nextButton.contains(px, py)) {
+        turn(1);
+        return -2;
+    }
+    for (size_t i = 0; i < pages[page].size(); ++i) {
+        const auto &row = pages[page][i];
+        const int top = rowY(i);
+        if (row.option >= 0 && px >= x + 20 && px < x + width - 20 && py >= top && py < top + rowHeight(row))
+            return row.option;
     }
     return -2;
 }
 std::string Dialog::focusedDescription() const {
     return selected >= 0 && size_t(selected) < descriptions_.size() ? descriptions_[selected] : std::string();
 }
+
+static void toneGlyph(Tone tone, int cx, int cy) {
+    const Col white{255, 255, 255, 255};
+    switch (tone) {
+    case Tone::Success:
+        drawLine(cx - 9, cy + 1, cx - 3, cy + 7, 4, white);
+        drawLine(cx - 3, cy + 7, cx + 9, cy - 6, 4, white);
+        return;
+    case Tone::Error:
+        drawLine(cx - 7, cy - 7, cx + 7, cy + 7, 4, white);
+        drawLine(cx + 7, cy - 7, cx - 7, cy + 7, 4, white);
+        return;
+    case Tone::Warning:
+        fillRound(cx - 2, cy - 11, 5, 14, 2, Col{30, 30, 30, 255});
+        fillCircle(cx, cy + 9, 3, Col{30, 30, 30, 255});
+        return;
+    case Tone::Info:
+        fillCircle(cx, cy - 9, 3, white);
+        fillRound(cx - 2, cy - 3, 5, 14, 2, white);
+        return;
+    case Tone::Question:
+        drawText(fM, "?", cx, cy - fM.asc * 6 / 10, white, 0, 2);
+        return;
+    default:
+        for (int i = -1; i <= 1; ++i) fillRound(cx - 9, cy - 2 + i * 7, 18, 4, 2, white);
+        return;
+    }
+}
+
 void Dialog::draw() const {
-    fillRect(0, 0, W, H, Col{0, 0, 0, 175});
-    fillRound(x, y, width, height, 18, C_PANEL);
-    drawText(fL, textWidth(fL, title_) > width - 56 ? "Detalhes" : title_, x + 28, y + 20, C_TXT);
-    drawText(fS, "Página " + std::to_string(page + 1) + "/" + std::to_string(pages.size()), x + width - 28,
-             y + 72, C_READ, 0, 1);
+    fillRect(0, 0, W, H, Col{0, 0, 0, 170});
+    drawShadow(x, y, width, height, 24, 14);
+    const Col accent = toneColor(tone_);
+    fillRound(x, y, width, height, 24, accent);
+    fillRound(x, y + 4, width, height - 4, 24, C_PANEL);
+    // Cabeçalho: símbolo do tom, caminho do menu e título.
+    fillCircle(x + 50, y + 48, 24, accent);
+    toneGlyph(tone_, x + 50, y + 48);
+    const int titleY = context_.empty() ? y + 28 : y + 40;
+    if (!context_.empty())
+        drawText(fXS, context_, x + 88, y + 18, C_DIM, width - 120);
+    drawText(fL, titleWrapped() ? "Detalhes" : title_, x + 88, titleY, C_TXT, width - 116);
+    fillRect(x + 24, y + headerHeight - 10, width - 48, 1, C_PAN2);
+    // Conteúdo.
     for (size_t i = 0; i < pages[page].size(); ++i) {
         const auto &row = pages[page][i];
-        int yy = contentY + int(i) * lineHeight;
-        if (row.option >= 0)
-            fillRound(x + 20, yy - 1, width - 40, lineHeight - 2, 5,
-                      row.option == selected ? C_ACCD : C_PAN2);
-        if (row.option == selected && row.option >= 0)
-            fillRound(x + 23, yy + 3, 5, lineHeight - 10, 2, C_ACC);
-        drawText(fM, row.text, x + 40, yy, row.option >= 0 ? C_TXT : C_READ, width - 80);
+        const int yy = rowY(i);
+        if (row.option >= 0) {
+            const bool focus = row.option == selected;
+            fillRound(x + 20, yy + 3, width - 40, optionHeight - 6, 12, focus ? C_ACCD : C_PAN2);
+            if (focus) {
+                fillRound(x + 24, yy + 10, 5, optionHeight - 20, 2, C_ACC);
+                drawText(fM, "›", x + width - 46, yy + (optionHeight - fM.px) / 2 - 3, C_TXT);
+            }
+            drawText(fM, row.text, x + 42, yy + (optionHeight - fM.px) / 2 - 2, C_TXT, width - 104);
+        } else {
+            drawText(fM, row.text, x + 40, yy + 2, C_READ, width - 80);
+        }
     }
-    if (!descriptions_.empty()) {
-        fillRound(x + 20, 370, width - 40, 174, 8, C_PAN2);
-        drawText(fS, "O QUE ESTA OPÇÃO FAZ", x + 40, 379, C_ACC);
+    if (descriptionLines_) {
+        const int by = contentY + contentHeight + 8;
+        const int bh = 46 + descriptionLines_ * 28;
+        fillRound(x + 20, by, width - 40, bh, 12, C_PAN2);
+        drawText(fXS, "SOBRE ESTA OPÇÃO", x + 40, by + 12, C_ACC);
         const auto lines = wrapMeasured(focusedDescription(), width - 80,
-                                        [](const std::string &value) { return textWidth(fM, value); });
-        // Trava de layout: no máximo quatro linhas dentro da caixa; se um
-        // texto futuro passar disso, a última linha indica continuação em
-        // vez de vazar sobre o rodapé.
-        const size_t shown = std::min<size_t>(lines.size(), 4);
+                                        [](const std::string &value) { return textWidth(fS, value); });
+        const size_t shown = std::min<size_t>(lines.size(), size_t(descriptionLines_));
         for (size_t i = 0; i < shown; ++i)
-            drawText(fM, i + 1 == shown && lines.size() > shown ? lines[i] + " …" : lines[i],
-                     x + 40, 410 + int(i) * 32, C_TXT, width - 80);
+            drawText(fS, i + 1 == shown && lines.size() > shown ? lines[i] + " …" : lines[i], x + 40,
+                     by + 38 + int(i) * 28, C_TXT, width - 80);
     }
-    drawText(fS, "↑/↓ opções | ←/→ ou ZL/ZR páginas | A confirmar/avançar", x + 28, 550, C_READ);
-    fillRound(148, 574, 200, 44, 9, C_PAN2);
-    drawText(fM, "B  Voltar", 248, 581, C_TXT, 0, 2);
-    fillRound(650, 574, 220, 44, 9, C_PAN2);
-    drawText(fS, "← Anterior", 760, 584, C_TXT, 0, 2);
-    fillRound(890, 574, 240, 44, 9, C_PAN2);
-    drawText(fS, "Próxima →", 1010, 584, C_TXT, 0, 2);
+    // Rodapé.
+    fillRect(x + 24, y + height - footerHeight, width - 48, 1, C_PAN2);
+    drawKeyHint("A", options_.size() <= 1 ? "OK" : "Escolher", confirmButton.x, confirmButton.y, C_TXT);
+    drawKeyHint("B", "Voltar", backButton.x, backButton.y, C_TXT);
+    if (pages.size() > 1) {
+        drawText(fS, std::to_string(page + 1) + " de " + std::to_string(pages.size()), prevButton.x - 16,
+                 prevButton.y + 8, C_READ, 0, 1);
+        fillRound(prevButton.x, prevButton.y, prevButton.w, prevButton.h, 12, page > 0 ? C_PAN2 : C_SEL);
+        drawText(fS, "‹ Anterior", prevButton.x + prevButton.w / 2, prevButton.y + 8, page > 0 ? C_TXT : C_DIM, 0, 2);
+        const bool more = page + 1 < pages.size();
+        fillRound(nextButton.x, nextButton.y, nextButton.w, nextButton.h, 12, more ? C_ACCD : C_SEL);
+        drawText(fS, "Próxima ›", nextButton.x + nextButton.w / 2, nextButton.y + 8, more ? C_TXT : C_DIM, 0, 2);
+    }
 }
 } // namespace sfm::ui
