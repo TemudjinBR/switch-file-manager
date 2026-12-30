@@ -614,7 +614,7 @@ static void drawPane(Pane& p, int x, bool act, int w = PANE_W, bool single = fal
         r3w = textWidth(fXS, sfm::i18n::trExact(r3)) + 16;
         drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
-    drawText(fS, friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS), pathX, y + 11, act ? C_TXT : C_READ,
+    drawText(fS, sfm::i18n::literal(friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS)), pathX, y + 11, act ? C_TXT : C_READ,
              w - (pathX - x) - 20 - sw - r3w - 16, 0, false);
     fillRect(x + 16, y + 42, w - 32, 1, C_PAN2);
 
@@ -1106,6 +1106,11 @@ static void countLocalFiles(const std::string& path) {
 static void askStop() {
     if (g_cancel) return;
     if (!g_progressVisible) { g_cancel = true; return; }
+    // Um + apertado durante a operação deixa o menu pendente, e modal() sairia
+    // sem perguntar: segura o pendente enquanto a pergunta está na tela.
+    const bool menuPending = g_session.menuPending;
+    g_session.menuPending = false;
+    struct Restore { bool v; ~Restore() { if (v) g_session.menuPending = true; } } restore{menuPending};
     const int choice = g_dlActive
         ? modal("Parar o download agora?", "O que já foi baixado fica guardado e continua depois, em Downloads do Google Drive.",
                 {"Continuar", "Parar"}, 0)
@@ -3093,7 +3098,8 @@ static void transferQueueMenu() {
             options.erase(options.begin(), options.begin() + 2);
             info += "\nPara pôr cópias na fila, ligue as duas listas em Configurações › Meus arquivos.";
         }
-        int choice = modal("Fila de transferências", info, options, g_singlePane ? 0 : level.selection());
+        int choice = modal("Fila de transferências", info, options,
+                           g_singlePane ? std::max(0, level.selection() - 2) : level.selection());
         if (choice < 0)
             return;
         if (g_singlePane) choice += 2;
@@ -4865,6 +4871,11 @@ static bool freeSpaceMenu() {
                 const size_t slash = path.find_last_of('/');
                 Pane& pane = panes[active];
                 // Abre a pasta do item na lista (se a tela mostrava o Drive, volta para o cartão).
+                if (pane.drive) {  // guarda onde estava no Drive, como o R3 faz
+                    pane.driveView.path = pane.path; pane.driveView.dstack = pane.dstack;
+                    pane.driveView.cur = pane.cur; pane.driveView.scroll = pane.scroll;
+                    pane.driveView.filter = pane.filter; pane.driveView.visited = true;
+                }
                 pane.drive = false;
                 pane.dstack.clear();
                 pane.filter.clear();

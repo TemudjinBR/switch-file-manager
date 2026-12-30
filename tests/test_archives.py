@@ -150,6 +150,12 @@ class ArchiveTests(unittest.TestCase):
         p = self.run_tool('7z-extract', self.root / 'faltando.7z.001', dest)
         self.assertNotEqual(self.field(p.stdout, 'status'), OK)
         self.assertEqual([x for x in dest.rglob('*.sfm-part')] if dest.exists() else [], [])
+        # Falta uma parte do meio: o aviso diz qual.
+        for part in ('001', '003'):
+            shutil.copy(FIX / f'partes.7z.{part}', self.root / f'meio.7z.{part}')
+        p = self.run_tool('7z-extract', self.root / 'meio.7z.001', self.root / 'meio')
+        self.assertEqual(self.field(p.stdout, 'status'), IOERR)
+        self.assertIn('.002', p.stdout)
 
     def test_7z_unsupported_methods_are_named(self):
         p = self.run_tool('7z-inspect', FIX / 'deflate.7z')

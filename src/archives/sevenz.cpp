@@ -749,22 +749,30 @@ SRes readFull(Stage& s, Byte* out, size_t size) {
 // ---------------------------------------------------------------- arquivo
 
 // Um 7z dividido (.7z.001, .7z.002, ...) é só o arquivo cortado em pedaços:
-// o fluxo lê as partes em sequência como se fossem um arquivo só.
+// o fluxo lê as partes em sequência como se fossem um arquivo só. Só uma parte
+// fica aberta por vez (o console limita arquivos abertos por app).
 struct FileStream {
     ISeekInStream vt;
-    FILE* file = nullptr;          // primeira parte (também indica "aberto")
-    std::vector<FILE*> parts;
+    FILE* file = nullptr;          // parte aberta agora (nullptr = nada aberto)
+    int openIndex = -1;
+    std::vector<std::string> paths;
     std::vector<UInt64> starts;    // posição de cada parte no todo
     UInt64 total = 0, pos = 0;
-    ~FileStream() { for (FILE* f : parts) fclose(f); }
-    bool add(FILE* f) {
-        if (fseeko(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-        const off_t size = ftello(f);
-        if (size < 0) { fclose(f); return false; }
-        parts.push_back(f);
+    ~FileStream() { if (file) fclose(file); }
+    bool add(const std::string& path) {
+        struct stat st{};
+        if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+        paths.push_back(path);
         starts.push_back(total);
-        total += UInt64(size);
-        if (!file) file = f;
+        total += UInt64(st.st_size);
+        return true;
+    }
+    bool openPart(size_t k) {
+        if (int(k) == openIndex && file) return true;
+        if (file) { fclose(file); file = nullptr; openIndex = -1; }
+        file = fopen(paths[k].c_str(), "rb");
+        if (!file) return false;
+        openIndex = int(k);
         return true;
     }
 };
@@ -774,17 +782,18 @@ SRes fileRead(ISeekInStreamPtr p, void* buf, size_t* size) {
     size_t want = *size, done = 0;
     *size = 0;
     while (want > 0 && self->pos < self->total) {
-        size_t k = self->parts.size() - 1;
+        size_t k = self->paths.size() - 1;
         while (k > 0 && self->starts[k] > self->pos) --k;
-        const UInt64 partEnd = k + 1 < self->parts.size() ? self->starts[k + 1] : self->total;
+        const UInt64 partEnd = k + 1 < self->paths.size() ? self->starts[k + 1] : self->total;
         const UInt64 avail = partEnd - self->pos;
         const size_t n = size_t(want < avail ? want : avail);
-        if (fseeko(self->parts[k], off_t(self->pos - self->starts[k]), SEEK_SET) != 0) return SZ_ERROR_READ;
-        const size_t got = fread(static_cast<Byte*>(buf) + done, 1, n, self->parts[k]);
+        if (!self->openPart(k)) return SZ_ERROR_READ;
+        if (fseeko(self->file, off_t(self->pos - self->starts[k]), SEEK_SET) != 0) return SZ_ERROR_READ;
+        const size_t got = fread(static_cast<Byte*>(buf) + done, 1, n, self->file);
         done += got;
         want -= got;
         self->pos += got;
-        if (got < n) { *size = done; return ferror(self->parts[k]) ? SZ_ERROR_READ : SZ_OK; }
+        if (got < n) { *size = done; return ferror(self->file) ? SZ_ERROR_READ : SZ_OK; }
     }
     *size = done;
     return SZ_OK;
@@ -827,16 +836,25 @@ struct Archive {
     ~Archive() {
         if (opened) SzArEx_Free(&db, &kAlloc);
     }
+    std::string missingPart;  // ".003" quando falta uma parte do meio de um 7z dividido
+    size_t parts() const { return file.paths.size(); }
     SRes open(const std::string& path) {
-        FILE* first = fopen(path.c_str(), "rb");
-        if (!first || !file.add(first)) return SZ_ERROR_READ;
+        if (!file.add(path) || !file.openPart(0)) return SZ_ERROR_READ;
         const std::string stem = volumeStem(path);
-        for (unsigned n = 2; !stem.empty() && n <= 999; ++n) {
+        auto partName = [&](unsigned n) {
             char number[8];
             snprintf(number, sizeof number, "%03u", n);
-            FILE* next = fopen((stem + number).c_str(), "rb");
-            if (!next) break;
-            if (!file.add(next)) return SZ_ERROR_READ;
+            return stem + number;
+        };
+        for (unsigned n = 2; !stem.empty() && n <= 999; ++n) {
+            if (file.add(partName(n))) continue;
+            // Acabaram as partes, ou falta uma do meio (a seguinte existe)?
+            struct stat st{};
+            if (n < 999 && stat(partName(n + 1).c_str(), &st) == 0) {
+                missingPart = partName(n).substr(stem.size() - 1);
+                return SZ_ERROR_READ;
+            }
+            break;
         }
         const SRes res = SzArEx_Open(&db, &look.vt, &kAlloc, &kAlloc);
         opened = res == SZ_OK;
@@ -910,12 +928,18 @@ Status openArchive(Archive& a, const std::string& path, Info& info, std::string&
     info = Info();
     const SRes res = a.open(path);
     if (res != SZ_OK) {
+        if (!a.missingPart.empty()) {
+            error = "Falta a parte " + a.missingPart + " deste 7z dividido. Ponha todas as partes na mesma pasta.";
+            return Status::IoError;
+        }
         if (!a.file.file) { error = "Não foi possível abrir o arquivo 7z."; return Status::IoError; }
         info.headerEncrypted = g_pass.asked;
         Status s = statusFor(res, g_pass.asked);
         if (g_pass.tooHard) s = Status::Unsupported;
         error = g_pass.tooHard ? "A proteção deste 7z pede mais rodadas de senha do que o console aguenta."
                                : messageFor(s);
+        if (!g_pass.tooHard && !volumeStem(path).empty() && (s == Status::Corrupt || s == Status::IoError))
+            error += " Confira se todas as partes (.001, .002...) estão na mesma pasta.";
         return s;
     }
     info.headerEncrypted = g_pass.asked;

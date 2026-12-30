@@ -686,6 +686,16 @@ int main(int argc, char **argv) {
         // Nome de arquivo marcado como literal nunca é traduzido; frase desconhecida fica igual.
         assert(t::tr(t::literal("Abrir")) == "Abrir");
         assert(t::tr("frase que não existe 7") == "frase que não existe 7");
+        // Toda frase-modelo precisa casar com números de verdade no lugar dos "#"
+        // (uma chave com número fixo, como "limite 20", nunca casaria).
+        for (const auto &entry : t::kTable) {
+            const std::string key = entry.pt;
+            if (key.find('#') == std::string::npos) continue;
+            std::string sample;
+            for (char c : key) sample += c == '#' ? std::string("7") : std::string(1, c);
+            std::string out;
+            if (!t::lookup(sample, t::Lang::En, out)) { fprintf(stderr, "modelo sem casar: %s\n", key.c_str()); assert(false); }
+        }
         t::set(t::Lang::Es);
         assert(t::tr("Instalar todos (3)") == "Instalar todos (3)");
         assert(t::tr("Parar agora?") == "¿Detener ahora?");
@@ -1031,6 +1041,16 @@ int main(int argc, char **argv) {
         tickProgress(true);
         tickProgress(true);
         assert(g_cancel && g_bridge.action() == gd::downloads::Action::Cancel);
+        // Depois de um + (menu fica pendente), o B ainda pergunta e para.
+        g_cancel = false;
+        host_input::reset();
+        host_input::frames = {HidNpadButton_Plus, 0, HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
+        tickProgress(true);
+        assert(g_session.menuPending);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_cancel && g_session.menuPending);
+        g_session = {};
         g_dlActive = false;
     } else if (mode == "exit-progress") {
         // − abre Conexões (Drive/FTP), sem Sair: fechar não encerra nada.
