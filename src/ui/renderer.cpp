@@ -497,7 +497,9 @@ void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW, int al
 #ifdef HOST_TEST
     const std::string original = s;
 #endif
-    if (translate) s = sfm::i18n::trExact(s);
+    // Texto marcado como literal nunca é traduzido, e a marca nunca aparece na tela.
+    if (sfm::i18n::isLiteral(s)) s = s.substr(1);
+    else if (translate) s = sfm::i18n::trExact(s);
     if (maxW > 0) s = fitText(f, s, maxW);
     int tw = textWidth(f, s);
     if (align == 1) x -= tw;

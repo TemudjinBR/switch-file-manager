@@ -614,7 +614,7 @@ static void drawPane(Pane& p, int x, bool act, int w = PANE_W, bool single = fal
         r3w = textWidth(fXS, sfm::i18n::trExact(r3)) + 16;
         drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
-    drawText(fS, sfm::i18n::literal(friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS)), pathX, y + 11, act ? C_TXT : C_READ,
+    drawText(fS, friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS), pathX, y + 11, act ? C_TXT : C_READ,
              w - (pathX - x) - 20 - sw - r3w - 16, 0, false);
     fillRect(x + 16, y + 42, w - 32, 1, C_PAN2);
 
