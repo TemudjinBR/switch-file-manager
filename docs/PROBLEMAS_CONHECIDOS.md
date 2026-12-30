@@ -1,10 +1,18 @@
 # Problemas conhecidos
 
-## Versão atual — 0.17.3 (teste; estável: 0.16.0)
+## Versão atual — 0.17.4 (teste; estável: 0.16.0)
 
 - Repaginada (0.17.0): telas novas, temas, idiomas e o assistente Adicionar
-  arquivos só foram conferidos no computador; tradução em inglês e espanhol
-  é parcial (nomes de arquivos e algumas mensagens ficam em português).
+  arquivos só foram conferidos no computador. Inglês e espanhol cobrem as
+  telas e mensagens principais (0.17.4); textos técnicos de diagnóstico,
+  registros e nomes de arquivos ficam como estão.
+- Com uma janela de pergunta aberta no meio de uma cópia, download ou envio
+  pelo celular (ex.: "Parar agora?" ou os detalhes do ZR), a transferência
+  espera a resposta; deixar a janela aberta por muito tempo pode fazer a
+  conexão cair (o Drive retoma depois; o envio pelo celular precisa recomeçar).
+- 7z: os métodos Deflate, Deflate64 e outros raros ainda não abrem (o app
+  avisa qual falta). A senha do 7z e do ZIP é conferida sem a aceleração do
+  processador do Switch: abrir um 7z com senha pode levar alguns segundos.
 
 - Fora a instalação pelo microSD, as funções de jogos (0.12.1 a 0.16.0)
   ainda não foram testadas no Switch; ver "Estado dos testes" no

@@ -605,13 +605,13 @@ static void drawPane(Pane& p, int x, bool act, int w = PANE_W, bool single = fal
     }
     drawIcon(p.drive ? Icon::Drive : Icon::Folder, single ? x + 18 : x + 46, y + 9, 26);
     const std::string sl = p.sortLabel();
-    const int sw = textWidth(fXS, sl);
+    const int sw = textWidth(fXS, sfm::i18n::trExact(sl));
     drawText(fXS, sl, x + w - 18, y + 15, C_DIM, 0, 1);
     int r3w = 0;
     if (act) {
         const bool canToggle = p.drive || gd::isLoggedIn();
         const std::string r3 = p.drive ? "R3: microSD" : "R3: Drive";
-        r3w = textWidth(fXS, r3) + 16;
+        r3w = textWidth(fXS, sfm::i18n::trExact(r3)) + 16;
         drawText(fXS, r3, x + w - 30 - sw, y + 15, canToggle ? C_ACC : C_DIM, 0, 1);
     }
     drawText(fS, friendlyPath(p, w - (pathX - x) - 20 - sw - r3w - 24, fS), pathX, y + 11, act ? C_TXT : C_READ,
@@ -1101,6 +1101,19 @@ static void countLocalFiles(const std::string& path) {
 }
 
 
+// Parar uma cópia, extração ou download longo por um B sem querer custa caro:
+// com a barra de progresso na tela, pergunta antes. Esperas curtas param direto.
+static void askStop() {
+    if (g_cancel) return;
+    if (!g_progressVisible) { g_cancel = true; return; }
+    const int choice = g_dlActive
+        ? modal("Parar o download agora?", "O que já foi baixado fica guardado e continua depois, em Downloads do Google Drive.",
+                {"Continuar", "Parar"}, 0)
+        : modal("Parar agora?", "O que já terminou fica guardado. O item que estava pela metade é desfeito.",
+                {"Continuar", "Parar"}, 0);
+    if (choice == 1) g_cancel = true;
+}
+
 static void drawProgressOverlay() {
     std::string body = g_pName;
     ExtractionStatus extraction;
@@ -1148,16 +1161,6 @@ static void drawProgressOverlay() {
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
     g_operationControls = panel.layout().controls;
     panel.draw(progressNowMs() / 120);
-}
-
-// Parar uma cópia, extração ou download longo por um B sem querer custa caro:
-// com a barra de progresso na tela, pergunta antes. Esperas curtas param direto.
-static void askStop() {
-    if (g_cancel) return;
-    if (!g_progressVisible) { g_cancel = true; return; }
-    const int choice = modal("Parar agora?", "O que já terminou fica guardado. O item que estava pela metade é desfeito.",
-                             {"Continuar", "Parar"}, 0);
-    if (choice == 1) g_cancel = true;
 }
 
 static void operationTouch() {
@@ -1367,8 +1370,9 @@ static void reloadBoth() {
 
 struct Bridge : gd::Progress {
     bool restart(const std::string& reason) override {
-        std::string explanation = reason == "versao-remota-alterada" ? "O arquivo mudou no Drive" : "O servidor recusou a retomada deste parcial";
-        return modal("Retomada indisponivel", wrapText(explanation + ". O parcial anterior sera preservado. Recomecar do zero?", 48), {"Preservar e voltar", "Reiniciar com seguranca"}) == 1;
+        std::string explanation = reason == "versao-remota-alterada" ? "O arquivo mudou no Drive." : "O Drive não deixou continuar este download.";
+        return modal("Não dá para continuar", explanation + "\nO que já foi baixado fica guardado. Começar de novo do zero?",
+                     {"Guardar e voltar", "Começar de novo"}) == 1;
     }
     bool tick(uint64_t n) override {
         if (!g_dlActive) g_pDone += n;
@@ -2705,7 +2709,7 @@ static void cloudMenu() {
         if (!session.readable) {
             add("Verificar erro de armazenamento", Act::Primary);
         } else if (session.connected) {
-            add("Abrir o Google Drive neste painel", Act::Primary);
+            add(g_singlePane ? "Abrir o Google Drive" : "Abrir o Google Drive neste painel", Act::Primary);
         } else if (session.saved) {
             add("Reconectar conta salva", Act::Primary);
         } else {
@@ -2717,7 +2721,7 @@ static void cloudMenu() {
                 add("Remover da lista de liberados", Act::RemovePicked);
         }
         if (panes[active].drive)
-            add("Voltar este painel ao cartão SD", Act::BackToSd);
+            add(g_singlePane ? "Voltar ao cartão SD" : "Voltar este painel ao cartão SD", Act::BackToSd);
         add(std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
             Act::Keep);
         if (session.saved || session.connected) {
@@ -3080,14 +3084,19 @@ static void runTransferQueue() {
 static void transferQueueMenu() {
     nav::MenuScope level(g_menuStack, "Fila local");
     while (!g_quit && !g_session.menuPending) {
-        const std::vector<std::string> options = {
+        std::vector<std::string> options = {
             "Adicionar cópia do painel ativo", "Adicionar movimentação do painel ativo", "Executar fila",
             "Ver tarefas pendentes", "Limpar fila (sem apagar arquivos)"};
-        int choice = modal("Fila de transferências",
-                           std::to_string(g_transferQueue.size()) + " tarefa(s) pendente(s) / limite 20",
-                           options, level.selection());
+        std::string info = std::to_string(g_transferQueue.size()) + " tarefa(s) pendente(s) / limite 20";
+        // Tela única: montar a fila precisa das duas listas; o resto continua valendo.
+        if (g_singlePane) {
+            options.erase(options.begin(), options.begin() + 2);
+            info += "\nPara pôr cópias na fila, ligue as duas listas em Configurações › Meus arquivos.";
+        }
+        int choice = modal("Fila de transferências", info, options, g_singlePane ? 0 : level.selection());
         if (choice < 0)
             return;
+        if (g_singlePane) choice += 2;
         level.selection(choice);
         if (choice == 0)
             enqueueTransfer(false);
@@ -3393,7 +3402,7 @@ static std::string updateMenuText() {
     auto state = g_updates.status();
     auto prefs = g_updates.prefs();
     std::vector<std::string> lines = {
-        std::string("Instalada: ") + SFM_VERSION + " experimental",
+        std::string("Instalada: ") + SFM_VERSION,
         std::string("Canal de busca: ") + (prefs.channel == "stable" ? "ESTÁVEL" : "EXPERIMENTAL"),
         "Rede: " + state.network,
         state.busy ? "Consulta/tarefa: em andamento"
@@ -3454,15 +3463,14 @@ static void performUpdateAction(int choice) {
             !sfm::updates::runningTarget(g_executable, SFM_VERSION, SFM_BUILD_ID, error) ||
             !g_updates.pending(transaction, error))
             message("Instalação bloqueada",
-                    wrapText(error.empty() ? "Launcher sem suporte seguro a proximo NRO" : error, 48));
+                    wrapText(error.empty() ? "Este jeito de abrir o app não permite atualizar por dentro. Abra pelo Homebrew Menu." : error, 48));
         else if (choice == 3 && sfm::updates::compareVersions(transaction.manifest.version, SFM_VERSION) <= 0)
-            message("Atualizações", "Tarefa nao e uma versao mais nova; downgrade automatico bloqueado.");
+            message("Atualizações", "Essa versão não é mais nova que a instalada. Para voltar a uma versão anterior, use Recuperar versão anterior.");
         else if (choice == 3 && prefs.channel != transaction.manifest.channel)
             message("Canal diferente", "Mude explicitamente para o canal da tarefa antes de instalar.");
         else if (modal(choice == 4 ? "Recuperar versão anterior" : "Instalar atualização",
-                       "O aplicativo sera encerrado. O auxiliar verificara os arquivos, preservara "
-                       "backup e tentara reabrir o NRO oficial. Funcao experimental, ainda sem "
-                       "homologacao fisica.",
+                       "O aplicativo vai fechar. Um auxiliar confere os arquivos, guarda uma cópia da versão atual "
+                       "e abre o app de novo. Se algo der errado, a versão atual continua no cartão.",
                        {"Cancelar", "Confirmar"}) == 1) {
             if (!sfm::updates::validateNro(transaction.directory + "/helper.nro", transaction.manifest, true,
                                            error))
@@ -3472,7 +3480,7 @@ static void performUpdateAction(int choice) {
                          bool requested = sfm::updates::readSmall(transaction.directory + "/rollback.request",
                                                                   request, ignored);
                          if (choice == 3 && requested) {
-                             error = "Rollback ja solicitado; baixe novamente para criar outra tarefa";
+                             error = "A volta para a versão anterior já foi pedida. Baixe a atualização de novo para criar outra tarefa.";
                              return true;
                          }
                          if (choice == 4 && (!requested || request != "SFM_ROLLBACK_1\n"))
@@ -3480,7 +3488,7 @@ static void performUpdateAction(int choice) {
                                                                   "SFM_ROLLBACK_1\n", error);
                          return false;
                      }())
-                message("Rollback", wrapText(error, 48));
+                message("Recuperar versão anterior", wrapText(error, 48));
             else {
                 g_updateHelper = transaction.directory + "/helper.nro";
                 g_quit = true;
@@ -3492,8 +3500,7 @@ static void performUpdateAction(int choice) {
         message("Atualizações", wrapText(error, 48));
     if (choice == 6) {
         int channel = modal("Canal de atualização",
-                            "ESTÁVEL: somente versoes homologadas.\nEXPERIMENTAL: pode conter falhas e "
-                            "nao e homologado no Lite.",
+                            "ESTÁVEL: só versões já testadas.\nEXPERIMENTAL: versões de teste, que podem ter falhas.",
                             {"Manter atual", "ESTÁVEL", "EXPERIMENTAL"});
         if (channel > 0 &&
             !g_updates.configure(channel == 1 ? "stable" : "experimental", prefs.automatic, error))
@@ -3889,7 +3896,7 @@ static void installFromLink() {
     }
     Pane* local = !panes[active].drive ? &panes[active] : (!g_singlePane && !panes[1 - active].drive) ? &panes[1 - active] : nullptr;
     const int how = modal("Instalar jogo por link", "Instalar agora baixa e instala ao mesmo tempo, sem ocupar o microSD.\n"
-        "Só baixar guarda o arquivo na pasta do painel" + std::string(local ? ": " + local->path : " (abra uma pasta do microSD)") +
+        "Só baixar guarda o arquivo na pasta aberta" + std::string(local ? ": " + local->path : " (abra uma pasta do microSD)") +
         "\nOs dois continuam sozinhos se a internet cair.",
         {"Cancelar", "Instalar agora", "Só baixar para o microSD"}, 1);
     if (how <= 0 || g_quit || g_session.menuPending) return;
@@ -4655,7 +4662,7 @@ static void installMenu() {
         else if (choice == 4) installQueueMenu();
         else if (choice == 5) {
             const Pane& pane = panes[active];
-            if (pane.drive) message("Atualizações e DLCs", "Abra no painel ativo uma pasta do microSD com os jogos.");
+            if (pane.drive) message("Atualizações e DLCs", "Abra uma pasta do microSD com os jogos.");
             else updatesAndDlcScreen(pane.path);
         } else if (choice == 6) installFromPhoneBrowser();
         else if (choice == 7) installedGamesMenu();
@@ -4818,7 +4825,8 @@ static void quickMenu(bool operationActive) {
 }
 // ---------------------------------------------------------------- liberar espaço
 
-static void freeSpaceMenu() {
+// Devolve true quando abriu a pasta de um item (a tela Início deve fechar e mostrar a lista).
+static bool freeSpaceMenu() {
     namespace cleanup = sfm::cleanup;
     g_cancel = false;
     const cleanup::Report report = cleanup::scan("sdmc:/", 15, [](std::uint64_t files) {
@@ -4826,7 +4834,7 @@ static void freeSpaceMenu() {
     });
     const bool cancelled = report.cancelled || g_cancel;
     g_cancel = false;
-    if (cancelled || g_quit || g_session.menuPending) return;
+    if (cancelled || g_quit || g_session.menuPending) return false;
     std::uint64_t leftoverBytes = 0;
     bool placeholders = false;
     for (const auto& item : report.leftovers) {
@@ -4844,7 +4852,7 @@ static void freeSpaceMenu() {
             options.push_back("Apagar os restos (" + fmtSize(leftoverBytes) + ")");
         }
         const int choice = modal("Liberar espaço", text, options, report.leftovers.empty() ? 1 : 4);
-        if (choice <= 0) return;
+        if (choice <= 0) return false;
         if (choice == 1 || choice == 2) {
             const auto& list = choice == 1 ? report.largestFiles : report.largestFolders;
             std::vector<std::string> labels = {"Voltar"};
@@ -4856,9 +4864,16 @@ static void freeSpaceMenu() {
                 const std::string& path = list[size_t(pick) - 1].path;
                 const size_t slash = path.find_last_of('/');
                 Pane& pane = panes[active];
-                if (pane.drive) { message("Liberar espaço", "Troque este lado para o cartão (aperte o analógico direito) e escolha de novo."); continue; }
-                focusOn(path.substr(0, slash + 1), path.substr(slash + 1));
-                return;
+                // Abre a pasta do item na lista (se a tela mostrava o Drive, volta para o cartão).
+                pane.drive = false;
+                pane.dstack.clear();
+                pane.filter.clear();
+                pane.marks.clear();
+                pane.path = slash == std::string::npos ? std::string("sdmc:/")
+                          : (path.compare(0, slash, "sdmc:") == 0 ? std::string("sdmc:/") : path.substr(0, slash));
+                pane.cur = 0; pane.scroll = 0;
+                pane.reload(path.substr(slash + 1));
+                return true;
             }
             continue;
         }
@@ -4894,7 +4909,7 @@ static void freeSpaceMenu() {
         std::string summary = std::to_string(removed) + " restos apagados, " + fmtSize(freed) + " liberados.";
         for (const auto& failure : failures) summary += "\n" + failure;
         message("Liberar espaço", wrapText(summary, 52));
-        return;
+        return false;
     }
 }
 
@@ -5631,7 +5646,7 @@ static void homeScreen() {
             if (busy) message("Operação em andamento", "O Drive fica disponível quando a operação atual terminar.");
             else cloudMenu();
         } else if (choice == 5) wifiMenu();
-        else if (choice == 6) freeSpaceMenu();
+        else if (choice == 6) { if (freeSpaceMenu()) return; }
         else if (choice == 7) settingsMenu();
         if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
         if (g_session.menuPending) return;
@@ -5705,7 +5720,7 @@ static void clipCopy(bool move) {
     g_clip.label = chosen.size() == 1 ? chosen[0].name : std::to_string(chosen.size()) + " " + sfm::i18n::trExact("itens");
     source.marks.clear();
     source.contextFocused = false;
-    g_hint = sfm::i18n::literal(sfm::i18n::trExact("Abra a pasta de destino e escolha X › Colar aqui."));
+    g_hint.clear();  // a faixa verde já diz o que fazer
 }
 
 static void clipPaste() {
@@ -5776,9 +5791,10 @@ static void actionsMenu() {
     if(!pane.items.empty()) labels.push_back("Selecionar tudo");
     const int indexChoice=g_index.configured()?int(labels.size()):-1;
     if(indexChoice>=0)labels.push_back("Estado do índice: pausar / retomar");
-    const std::string subtitle = selectedMenu
-        ? std::to_string(state.selected) + " item(ns) selecionado(s) · " + pane.path
-        : pane.path;
+    const std::string where = friendlyPath(pane, 760, fS);
+    const std::string subtitle = sfm::i18n::literal(selectedMenu
+        ? sfm::i18n::trExact(std::to_string(state.selected) + " item(ns) selecionado(s)") + " · " + where
+        : where);
     // Tela única com algo copiado: Colar aqui vem primeiro.
     const bool pasteMenu = g_singlePane && g_clip.active;
     if (pasteMenu)
@@ -6090,7 +6106,7 @@ int main(int argc, char** argv) {
         if(R_FAILED(result)) {
             std::string error="Falha no next-load Result="+std::to_string(unsigned(result));
             sfm_diag::write("UPDATES",error);
-            message("Auxiliar nao iniciado",wrapText(error+". O NRO instalado permanece intacto.",48));
+            message("Atualização não iniciada","O Switch não deixou abrir o auxiliar de atualização.\nO app instalado continua igual. Detalhes no log.");
         }
     }
     sfm_diag::endSession();

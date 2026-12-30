@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.4 — 2026-12-30 (teste)
+
+- **7z completo:** além do que a 0.17.3 lia, agora abre 7z com PPMd e BZip2 e 7z dividido em partes (abra o .7z.001; as outras partes são lidas junto). Conferido com arquivos feitos no 7-Zip oficial, inclusive PPMd com senha e nomes protegidos e um "Ultra" de duas partes com senha.
+- **B pergunta antes de parar** uma cópia, extração ou download com barra de progresso ("Parar agora?", com Continuar já escolhido). No download do Drive o texto lembra que o que já veio fica guardado.
+- **Idiomas:** inglês e espanhol com cerca de 380 frases novas (tela única, colar, 7z, senhas, Drive, FTP, instalação, atualizador e mensagens de erro). Frases com números ("Instalar todos (3)"), "Rótulo: valor", várias frases na mesma linha e mensagens que o app quebra em linhas agora são traduzidas inteiras.
+- **Varredura geral:**
+  - Liberar espaço › Maiores arquivos/pastas: escolher um item agora abre a pasta dele (antes não fazia nada; também voltava para o cartão quando a tela mostrava o Drive).
+  - Cabeçalho da lista sobreposto em espanhol ("R3: DriveNombre") corrigido.
+  - Fila de cópias na tela única: só mostra o que funciona e explica como montar a fila (duas listas).
+  - Atualizador: textos sem acento ou técnicos reescritos ("O aplicativo vai fechar. Um auxiliar confere os arquivos..."); a versão instalada não aparece mais como "experimental".
+  - Depois de X › Copiar, só a faixa verde fica na tela (o aviso amarelo repetia a mesma coisa); o título do menu X mostra "microSD › pasta" em vez do caminho técnico.
+  - Textos que ainda falavam em "painel" e "outro painel" ajustados para a tela única; ajuda nova para Colar aqui e para a troca de tela.
+- **Rede:** o atualizador desiste se o servidor demorar mais de 30 s para responder; o retorno do login do Drive tem prazo de 15 s; um cliente FTP parado por 10 minutos libera a vaga.
+- Testes novos: PPMd, BZip2 e 7z em partes (incluindo parte faltando), motor de tradução, confirmação do B.
+
 ## 0.17.3 — 2026-12-29 (teste)
 
 - **Menu do botão + enxuto:** de 6 seções que repetiam o Início para 7 itens diretos (Fila de cópias e movimentos, Downloads do Google Drive, Favoritos e histórico, Opções de seleção, Configurações, Sobre, Sair). Nenhuma função saiu: cada uma ficou num lugar só (Início, X, R3 ou o +).

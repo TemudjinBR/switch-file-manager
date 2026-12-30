@@ -22,14 +22,19 @@ inline const std::string &genericDescription() {
     return text;
 }
 inline std::string description(const std::string &title, const std::string &option) {
+    {
+        const std::string plain = !option.empty() && option[0] == '\x01' ? option.substr(1) : option;
+        if (plain.rfind("Colar aqui:", 0) == 0 || plain.rfind("Paste here:", 0) == 0 || plain.rfind("Pegar aquí:", 0) == 0)
+            return "Copia ou move para esta pasta o que foi guardado com X > Copiar ou X > Mover. Nada é sobrescrito.";
+    }
     if (title == "Tarefas pendentes")
         return "Confira origem, destino e estado desta tarefa local. Voltar não executa a fila.";
     if (title == "Instalar homebrew para o Sphaira" || option == "Instalar para o Sphaira")
         return "Instala este homebrew (.nro) para aparecer no Sphaira. Não instala jogos.";
     if (title == "Índice do microSD" && option == "Pausar")
         return "Pausa a indexação de tamanhos do microSD. Retome quando quiser pelo mesmo menu.";
-    if (option == "Voltar este painel ao cartão SD")
-        return "Troca este painel do Google Drive de volta para o cartão SD. O outro painel não muda.";
+    if (option == "Voltar este painel ao cartão SD" || option == "Voltar ao cartão SD")
+        return "Sai do Google Drive e volta para a pasta do cartão SD. Nada é apagado.";
     if (option == "Ver o que ocupa espaço")
         return "Mostra os maiores itens desta pasta do microSD, sem excluir nada.";
     if (option == "Estado do índice: pausar / retomar")
@@ -55,7 +60,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Confirmar", "Confirma a ação descrita nesta tela. Confira o aviso antes de prosseguir; Cancelar "
                       "mantém o estado atual."},
         {"Abrir o Google Drive",
-         "Abre a nuvem no painel ativo. Pode pedir conexão; o outro painel permanece como estava."},
+         "Abre a nuvem na lista. Pode pedir conexão. Volte ao cartão pelo mesmo menu ou com R3."},
         {"Abrir",
          "Abre o item ou programa indicado. Leia o aviso sobre encerrar o aplicativo antes de confirmar."},
         {"Adicionar movimentação",
@@ -117,7 +122,7 @@ inline std::string description(const std::string &title, const std::string &opti
          "Toque para reativar o aviso de arquivo maior que 4 GiB."},
         {"Continuar no aplicativo",
          "Mantém o aplicativo aberto. Nenhuma operação é cancelada por esta escolha."},
-        {"Fila de cópias e movimentos", "Veja, pause ou cancele as cópias e movimentos que estão na fila."},
+        {"Fila de cópias e movimentos", "Veja, execute ou limpe as cópias e movimentos guardados na fila (montada com as duas listas ligadas)."},
         {"Downloads do Google Drive", "Acompanhe, retome ou cancele os downloads do Google Drive."},
         {"Favoritos e histórico", "Abra pastas favoritas e as últimas pastas visitadas."},
         {"Configurações", "Tema, idioma, tela de abertura, tour e as opções do sistema."},
@@ -202,11 +207,11 @@ inline std::string description(const std::string &title, const std::string &opti
          "Escolha grupos ou padrões de nomes. A seleção prepara ações, mas não altera arquivos por si só."},
         {"Ordenar e buscar",
          "Escolha ordem e busca por nome para o painel ativo. Não altera o conteúdo dos arquivos."},
-        {"Atualizar painéis", "Relê as duas pastas e limpa as marcações. Não cancela os serviços de rede."},
+        {"Meus arquivos: uma tela", "Troca para duas listas lado a lado (L/R muda de lado). Copiar e mover passam a ir direto para o outro lado."},
+        {"Meus arquivos: duas listas lado a lado", "Troca para uma pasta por vez, com X > Copiar e X > Colar aqui."},
         {"Favoritos e histórico",
          "Gerencie referências de pastas favoritas e recentes. Não são cópias dos arquivos."},
-        {"Alternar microSD",
-         "Troca a origem do painel ativo entre microSD e Drive, mantendo o outro painel."},
+
         {"Reconectar", "Tenta usar a autorização já salva. Erros transitórios não apagam sua conta."},
         {"Manter conectado",
          "Altera a preferência de reconexão do Drive ao abrir. A autorização existente é preservada."},

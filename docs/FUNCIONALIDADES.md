@@ -1,6 +1,6 @@
 # Inventário completo de funcionalidades
 
-## Versão atual — 0.17.3 (teste; estável: 0.16.0)
+## Versão atual — 0.17.4 (teste; estável: 0.16.0)
 
 O [catálogo para o usuário](../README.md#o-que-o-app-faz) apresenta os
 recursos; este documento permite conferi-los no código. As seções sobre
@@ -117,7 +117,7 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 - Extrair o ZIP selecionado no outro painel (só com as duas listas ligadas).
 - Informações do ZIP.
 
-Abrir um ZIP ou 7z oferece Cancelar, Extrair aqui, Extrair no outro painel (só com as duas listas) e Informações. ZIP com senha (ZipCrypto, AES-128 e AES-256) pede a senha pelo teclado do Switch; também dá para extrair só os itens sem senha. 7z abre com e sem senha (LZMA, LZMA2, BCJ, BCJ2, ARM, ARM64, Delta, cópia e nomes protegidos por senha).
+Abrir um ZIP ou 7z oferece Cancelar, Extrair aqui, Extrair no outro painel (só com as duas listas) e Informações. ZIP com senha (ZipCrypto, AES-128 e AES-256) pede a senha pelo teclado do Switch; também dá para extrair só os itens sem senha. 7z abre com e sem senha (LZMA, LZMA2, PPMd, BZip2, BCJ, BCJ2, ARM, ARM64, Delta, cópia e nomes protegidos por senha), inclusive dividido em partes (abra o .7z.001).
 
 ### Propriedades e espaço
 
