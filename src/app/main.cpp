@@ -477,7 +477,12 @@ struct Pane {
         } else {
             items.clear();
             historyAdd(path);
-            for (auto& n : listNames(path)) {
+            std::vector<std::string> listed;
+            std::string listError;
+            // Pasta que não pôde ser lida não pode parecer vazia.
+            if (!sfm::storage::readDirectory(path, listed, listError))
+                g_hint = "Não foi possível ler esta pasta inteira (sem permissão ou erro no cartão).";
+            for (auto& n : listed) {
                 struct stat st;
                 if (stat(join(path, n).c_str(), &st) != 0) continue;
                 Entry e;
@@ -1721,7 +1726,10 @@ static bool ulTree(const std::string& src, const std::string& parentId) {
     if (isDir(src)) {
         std::string nid;
         if (!gd::createFolder(parentId, baseName(src), nid)) { g_err = gd::lastError(); return false; }
-        for (auto& n : listNames(src))
+        // Uma subpasta ilegível interrompe o envio com erro: nunca sobe "pela metade" dizendo que deu certo.
+        std::vector<std::string> names;
+        if (!sfm::storage::readDirectory(src, names, g_err)) return false;
+        for (auto& n : names)
             if (!ulTree(join(src, n), nid)) return false;
         return true;
     }

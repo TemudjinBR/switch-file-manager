@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.5 — 2026-12-30 (teste)
+
+- **Backup de saves não diz mais "ok" com arquivo faltando.** Uma subpasta do save que o sistema não deixava ler (sem permissão ou erro no cartão) era tratada como pasta vazia: o backup terminava com sucesso e ficava sem os arquivos dela. Achado por um teste externo (Codex). O defeito existia desde a 0.16.0 publicada. Agora qualquer pasta ilegível faz o backup parar com aviso ("Não foi possível ler todos os arquivos da origem. Nada foi copiado.") e, no fim, o número de arquivos copiados é conferido com o contado antes. A restauração também não diz mais que limpou uma pasta que não conseguiu ler.
+- O mesmo cuidado no envio de pastas para o Google Drive (uma subpasta ilegível interrompe com erro) e na lista de arquivos (uma pasta ilegível mostra aviso em vez de parecer vazia).
+- Teste novo na suíte que simula a pasta ilegível; ele falha com o código antigo (mesma saída do teste externo) e passa com o novo.
+
 ## 0.17.4 — 2026-12-30 (teste)
 
 - **7z completo:** além do que a 0.17.3 lia, agora abre 7z com PPMd e BZip2 e 7z dividido em partes (abra o .7z.001; as outras partes são lidas junto). Conferido com arquivos feitos no 7-Zip oficial, inclusive PPMd com senha e nomes protegidos e um "Ultra" de duas partes com senha.

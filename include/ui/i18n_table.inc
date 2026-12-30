@@ -1490,3 +1490,8 @@
 {"O Switch não deixou abrir o auxiliar de atualização.", "The Switch didn't allow opening the update helper.", "La Switch no dejó abrir el auxiliar de actualización."},
 {"O app instalado continua igual. Detalhes no log.", "The installed app stays the same. Details in the log.", "La app instalada sigue igual. Detalles en el registro."},
 {"Este jeito de abrir o app não permite atualizar por dentro. Abra pelo Homebrew Menu.", "This way of opening the app doesn't allow updating from inside. Open it from the Homebrew Menu.", "Esta forma de abrir la app no permite actualizar desde dentro. Ábrela desde el Homebrew Menu."},
+{"Não foi possível ler esta pasta inteira (sem permissão ou erro no cartão).", "This whole folder couldn't be read (no permission or card error).", "No se pudo leer esta carpeta entera (sin permiso o error en la tarjeta)."},
+{"Não foi possível ler todos os arquivos da origem. Nada foi copiado.", "Not all source files could be read. Nothing was copied.", "No se pudieron leer todos los archivos del origen. No se copió nada."},
+{"A cópia ficou com # de # arquivos. O backup não está completo.", "The copy has # of # files. The backup isn't complete.", "La copia tiene # de # archivos. La copia de seguridad no está completa."},
+{"Não foi possível ler a pasta para apagar.", "The folder couldn't be read to delete it.", "No se pudo leer la carpeta para borrarla."},
+{"Não foi possível ler a pasta principal do save.", "The save's main folder couldn't be read.", "No se pudo leer la carpeta principal de la partida."},

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Canal estável: v0.16.0 · Versão de teste: v0.17.4 (repaginada) ·
+  Canal estável: v0.16.0 · Versão de teste: v0.17.5 (repaginada) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
