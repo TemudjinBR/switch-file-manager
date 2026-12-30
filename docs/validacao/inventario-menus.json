@@ -6992,7 +6992,7 @@
   {
     "id": 454,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 562,
+    "linha": 564,
     "funcao": "drawWrapped",
     "tipo": "drawText",
     "titulo_expr": "lines[i]",

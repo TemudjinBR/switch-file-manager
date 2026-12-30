@@ -459,7 +459,7 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 451 | src/ui/renderer.cpp:413 | drawIcon | drawText | "?" |
 | 452 | src/ui/renderer.cpp:484 | drawKeyHint | drawText | key |
 | 453 | src/ui/renderer.cpp:486 | drawKeyHint | drawText | label |
-| 454 | src/ui/renderer.cpp:562 | drawWrapped | drawText | lines\[i\] |
+| 454 | src/ui/renderer.cpp:564 | drawWrapped | drawText | lines\[i\] |
 | 455 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
 | 456 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
 | 457 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
