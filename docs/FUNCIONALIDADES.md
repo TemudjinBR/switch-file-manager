@@ -1,6 +1,6 @@
 # Inventário completo de funcionalidades
 
-## Versão atual — 0.16.0
+## Versão atual — 0.17.5 (teste; estável: 0.16.0)
 
 O [catálogo para o usuário](../README.md#o-que-o-app-faz) apresenta os
 recursos; este documento permite conferi-los no código. As seções sobre
@@ -22,7 +22,7 @@ vale esta.
 | FTP | `src/network/wifi_transfer.cpp` |
 | ZIP e RAR | `src/archives/` |
 
-**Detalhes de tamanhos (somente leitura)**, em Organização → Ordenar e buscar,
+**Detalhes de tamanhos (somente leitura)**, em X → Ordenar e buscar,
 mostra bytes do catálogo/descritor, origem dos valores e errno/Result, sem
 somar pastas recursivamente.
 
@@ -53,13 +53,13 @@ As funções da aplicação mencionadas estão em [src/app/main.cpp](../src/app/
 
 ## Menu global e contextual — 0.10.15
 
-**+** abre sempre Painel atual → Transferências → Organização → Sistema → Sobre, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** abre Conexões (Drive e FTP; sair fica no +). [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
+**+** abre sempre Fila de cópias e movimentos → Downloads do Google Drive → Favoritos e histórico → Opções de seleção → Configurações → Sobre → Sair, sem depender de foco ou marcações. **X** oferece só as ações do alvo; sem alvo, orienta selecionar. **−** abre Conexões (Drive e FTP; sair fica no +). [Inventário antes/depois, opções e checklist](MENU_CONTEXTUAL.md).
 
 Menu X único: ações do item/seleção seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo). Com um item local: Copiar → Mover → Renomear → Compactar em ZIP ou Extrair ZIP → Propriedades → Excluir (por último). Com vários: Desmarcar tudo antes de Excluir e sem Renomear. No Drive, Mover e ZIP não são oferecidos. Opções de seleção e propriedades permanecem em ZL+Y e ZL+X.
 
 Sistema mantém Atualizações, Versão e diagnósticos e Migração e logs. Configuração do atualizador permanece na própria tela de Atualizações, sem entrada duplicada. Sobre fica diretamente na raiz e usa arte oficial em RGB888 nativo; apoio opcional aparece abaixo das informações do aplicativo.
 
-A alternância de armazenamento está em Painel atual e na conta Drive; na 0.11.0, **R3 alterna o painel ativo entre Google Drive e cartão SD**. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
+A alternância de armazenamento está no R3 e na conta Drive (Início › Google Drive); na 0.11.0, **R3 alterna o painel ativo entre Google Drive e cartão SD**. Transferências apresenta acessos reais à fila local, FTP e Drive, que continuam independentes. Não há implementação nova de fila unificada, gerenciador universal de arquivos remotos ou retomada de uploads.
 
 ## Mapa histórico dos menus anteriores à reorganização
 
@@ -69,8 +69,8 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 
 | Opção | Onde está documentada |
 | --- | --- |
-| Copiar para o outro painel | Arquivos/pastas e armazenamento. |
-| Mover para o outro painel | Arquivos/pastas, bloqueio SD↔Drive e fallback local. |
+| Copiar (tela única: X › Colar aqui; duas listas: direto no outro lado) | Arquivos/pastas e armazenamento. |
+| Mover (tela única: X › Colar aqui; duas listas: direto no outro lado) | Arquivos/pastas, bloqueio SD↔Drive e fallback local. |
 | Renomear | Arquivos/pastas e Drive. |
 | Nova pasta | Arquivos/pastas e Drive. |
 | Apagar | Arquivos/pastas, confirmação e lixeira Drive. |
@@ -114,10 +114,10 @@ Os rótulos abaixo são históricos (pré-patch), mantidos apenas para rastrear 
 - Compactar a seleção (rápido).
 - Compactar a seleção (sem compressão).
 - Extrair o ZIP selecionado aqui.
-- Extrair o ZIP selecionado no outro painel.
+- Extrair o ZIP selecionado no outro painel (só com as duas listas ligadas).
 - Informações do ZIP.
 
-Abrir um ZIP também oferece Cancelar, Extrair aqui, Extrair no outro painel e Informações. O aviso de ZIP com senha permite cancelar ou continuar com itens que forem suportados.
+Abrir um ZIP ou 7z oferece Cancelar, Extrair aqui, Extrair no outro painel (só com as duas listas) e Informações. ZIP com senha (ZipCrypto, AES-128 e AES-256) pede a senha pelo teclado do Switch; também dá para extrair só os itens sem senha. 7z abre com e sem senha (LZMA, LZMA2, PPMd, BZip2, BCJ, BCJ2, ARM, ARM64, Delta, cópia e nomes protegidos por senha), inclusive dividido em partes (abra o .7z.001).
 
 ### Propriedades e espaço
 

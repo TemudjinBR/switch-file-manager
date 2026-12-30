@@ -37,10 +37,10 @@ int main(int argc, char **argv) {
             assert(actions::contextualCommands(context) == before);
             (void)pane;
           }
-    assert(nav::sections.size() == 6);
-    assert(std::string(nav::sections[5]) == "Sair do aplicativo");
+    assert(nav::sections.size() == 7);
+    assert(std::string(nav::sections[6]) == "Sair do aplicativo");
     for (const auto *name : nav::sections) assert(std::string(name) != "Ajuda e atalhos");
-    assert(std::string(nav::sections[4]) == "Sobre");
+    assert(std::string(nav::sections[5]) == "Sobre");
   } else if (test == "context") {
     for (bool cloud : {false, true}) {
       assert(actions::contextualCommands({false, 0, 0, false, cloud}).empty());

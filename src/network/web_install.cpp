@@ -18,6 +18,11 @@
 #include <unistd.h>
 
 #include "network/socket_runtime.h"
+#include <random>
+#include <chrono>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #include "storage/big_file.h"
 
 namespace sfm::web {
@@ -32,26 +37,31 @@ h1{font-size:20px}.box{background:#161d2b;border-radius:12px;padding:16px;margin
 button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:#3eaef1;color:#0b0f18;font-size:18px;font-weight:bold;text-align:center;margin-top:10px}
 progress{width:100%;height:18px}.ok{color:#54d68c}.err{color:#f46a6a}li{margin:6px 0;word-break:break-all}
 </style></head><body>
-<h1>Enviar jogos para o Switch</h1>
-<div class="box">Escolha um ou mais jogos (NSP, NSZ, XCI ou XCZ). Mantenha esta página aberta e a tela do celular ligada até terminar.
-<label class="b">Escolher jogos<input id="f" type="file" multiple accept=".nsp,.nsz,.xci,.xcz" style="display:none"></label>
+<h1>@TITULO@</h1>
+<div class="box">@TEXTO@ Mantenha esta página aberta e a tela do celular ligada até terminar.
+<label class="b">@BOTAO@<input id="f" type="file" multiple @ACEITA@ style="display:none"></label>
 <button id="go">Enviar</button></div>
+@LINKBOX@
 <div class="box"><div id="now">Nada enviado ainda.</div><progress id="p" max="100" value="0"></progress><ul id="list"></ul></div>
 <script>
 var f=document.getElementById('f'),go=document.getElementById('go'),now=document.getElementById('now'),p=document.getElementById('p'),list=document.getElementById('list');
-f.onchange=function(){now.textContent=f.files.length+' jogo(s) escolhido(s). Toque em Enviar.';};
+f.onchange=function(){now.textContent=f.files.length+' arquivo(s) escolhido(s). Toque em Enviar.';};
 function item(t,c){var li=document.createElement('li');li.textContent=t;li.className=c;list.appendChild(li);}
 function send(i){
- if(i>=f.files.length){now.textContent='Pronto. Volte ao Switch para instalar.';go.disabled=false;return;}
+ if(i>=f.files.length){now.textContent='Pronto. Pode voltar ao Switch.';go.disabled=false;return;}
  var file=f.files[i],x=new XMLHttpRequest();
  now.textContent='Enviando '+(i+1)+' de '+f.files.length+': '+file.name;
- x.open('PUT','/upload?name='+encodeURIComponent(file.name));
+ x.open('PUT','upload?name='+encodeURIComponent(file.name));
  x.upload.onprogress=function(e){if(e.lengthComputable)p.value=Math.floor(e.loaded*100/e.total);};
  x.onload=function(){if(x.status==200)item('Recebido: '+file.name,'ok');else item('Recusado: '+file.name+' ('+x.responseText+')','err');p.value=0;send(i+1);};
  x.onerror=function(){item('Falhou: '+file.name+' (conexão caiu)','err');p.value=0;send(i+1);};
  x.send(file);
 }
-go.onclick=function(){if(!f.files.length){now.textContent='Escolha os jogos primeiro.';return;}go.disabled=true;send(0);};
+go.onclick=function(){if(!f.files.length){now.textContent='Escolha os arquivos primeiro.';return;}go.disabled=true;send(0);};
+var lk=document.getElementById('lk'),lgo=document.getElementById('lgo');
+if(lgo)lgo.onclick=function(){var u=lk.value.trim();if(!/^https?:\/\//i.test(u)){now.textContent='Cole um link que comece com http:// ou https://';return;}
+ var x=new XMLHttpRequest();x.open('POST','link');x.onload=function(){if(x.status==200){item('Link recebido: '+u,'ok');lk.value='';}else item('Link recusado ('+x.responseText+')','err');};
+ x.onerror=function(){item('Falhou ao mandar o link','err');};x.send(u);};
 </script></body></html>
 )HTML";
 
@@ -83,7 +93,8 @@ std::string uniquePath(const std::string& folder, const std::string& name) {
     std::string path = folder + name;
     struct stat st {};
     if (stat(path.c_str(), &st) != 0) return path;
-    const std::size_t dot = name.find_last_of('.');
+    std::size_t dot = name.find_last_of('.');
+    if (dot == std::string::npos || dot == 0) dot = name.size(); // nome sem extensão
     for (int i = 2; i < 1000; ++i) {
         path = folder + name.substr(0, dot) + " (" + std::to_string(i) + ")" + name.substr(dot);
         if (stat(path.c_str(), &st) != 0) return path;
@@ -109,7 +120,50 @@ std::string percentDecode(const std::string& raw) {
     return out;
 }
 
-std::string safeUploadName(const std::string& raw) {
+static std::string pageFor(bool gamesOnly) {
+    std::string page = kPage;
+    auto put = [&](const std::string& key, const std::string& value) {
+        const std::size_t at = page.find(key);
+        if (at != std::string::npos) page.replace(at, key.size(), value);
+    };
+    put("@TITULO@", gamesOnly ? "Enviar jogos para o Switch" : "Enviar arquivos para o Switch");
+    put("@TEXTO@", gamesOnly ? "Escolha um ou mais jogos (NSP, NSZ, XCI ou XCZ)."
+                             : "Escolha fotos, vídeos, jogos ou qualquer arquivo.");
+    put("@BOTAO@", gamesOnly ? "Escolher jogos" : "Escolher arquivos");
+    put("@ACEITA@", gamesOnly ? "accept=\".nsp,.nsz,.xci,.xcz\"" : "");
+    put("@LINKBOX@", gamesOnly ? "" :
+        "<div class=\"box\">Ou cole aqui um link (Google Drive, Dropbox ou site) e o Switch baixa sozinho."
+        "<input id=\"lk\" type=\"url\" placeholder=\"https://\" style=\"width:100%;box-sizing:border-box;padding:14px;"
+        "margin-top:10px;border-radius:10px;border:0;font-size:16px\"><button id=\"lgo\">Enviar link</button></div>");
+    return page;
+}
+
+// Senha curta no caminho do endereço: só quem vê a tela do Switch (ou o QR)
+// consegue enviar. Sem ela o servidor recusa tudo, mesmo na mesma rede.
+static std::string newToken() {
+    static const char alphabet[] = "abcdefghijkmnpqrstuvwxyz23456789";
+    unsigned char raw[8] = {};
+#ifdef __SWITCH__
+    randomGet(raw, sizeof raw);
+#else
+    std::random_device device;
+    for (auto& b : raw) b = static_cast<unsigned char>(device());
+#endif
+    std::string token;
+    for (unsigned char b : raw) token += alphabet[b % (sizeof alphabet - 1)];
+    return token;
+}
+
+bool safeLink(const std::string& raw) {
+    if (raw.size() < 10 || raw.size() > 4096) return false;
+    const std::string l = lower(raw.substr(0, 8));
+    if (l.rfind("https://", 0) != 0 && l.rfind("http://", 0) != 0) return false;
+    for (unsigned char c : raw)
+        if (c < 0x21 || c == 0x7F) return false;
+    return true;
+}
+
+std::string safeUploadName(const std::string& raw, bool gamesOnly) {
     std::string name = raw;
     const std::size_t slash = name.find_last_of("/\\");
     if (slash != std::string::npos) name = name.substr(slash + 1);
@@ -117,13 +171,21 @@ std::string safeUploadName(const std::string& raw) {
         if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') return {};
     if (name.empty() || name.size() > 200 || name[0] == '.') return {};
     const std::string l = lower(name);
+    // Nome reservado para envios incompletos: nunca aceito de fora.
+    if (l.size() >= 9 && l.compare(l.size() - 9, 9, ".sfm-part") == 0) return {};
+    if (!gamesOnly) return name;
     for (const char* ext : {".nsp", ".nsz", ".xci", ".xcz"})
         if (l.size() > 4 && l.compare(l.size() - 4, 4, ext) == 0) return name;
     return {};
 }
 
 bool receiveGames(const std::string& folderIn, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
-                  std::vector<std::string>& received, std::string& error) {
+                  std::vector<std::string>& received, std::string& error, bool gamesOnly,
+                  std::vector<std::string>* links) {
+    const std::string page = pageFor(gamesOnly);
+    const std::string token = newToken();
+    const std::string base = "/" + token + "/";
+    if (links) links->clear();
     received.clear();
     const std::string folder = folderIn.empty() || folderIn.back() == '/' ? folderIn : folderIn + "/";
     if (!sfm::net::acquire(sfm::net::Client::InstallServer, error)) { error = "Sem rede. Confira o Wi-Fi do Switch."; return false; }
@@ -149,7 +211,7 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
     }
     if (!port || listen(server, 4) < 0) { close(server); error = "As portas 8080 a 8090 do Switch estão ocupadas."; return false; }
     ReceiveStatus status;
-    status.address = std::string("http://") + ip + (port == 80 ? "" : ":" + std::to_string(port));
+    status.address = std::string("http://") + ip + (port == 80 ? "" : ":" + std::to_string(port)) + base;
     mkdir(folder.c_str(), 0777);
     std::vector<char> buffer(1 << 20);
     bool running = true;
@@ -157,19 +219,43 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         status.current.clear();
         status.done = status.total = 0;
         if (!keepWaiting(status)) break;
-        if (!waitReadable(server, 200)) continue;
+        if (!waitReadable(server, 16)) continue; // ~60 leituras por segundo: o B e o toque não se perdem
         const int client = accept(server, nullptr, nullptr);
         if (client < 0) continue;
-        // Cabeçalho da requisição (até 16 KiB).
+        // Espera dados do cliente sem travar a tela: fatias curtas, a tela é
+        // atualizada entre elas (B e toque continuam valendo) e há um prazo
+        // total. Sem isso, um aparelho na rede mandando um byte a cada 9 s
+        // deixava o Switch parado por horas, antes mesmo de conferir o código.
+        using Clock = std::chrono::steady_clock;
+        auto waitClient = [&](Clock::time_point deadline) -> int { // 1 = dados, 0 = prazo, -1 = usuário parou
+            for (;;) {
+                if (!keepWaiting(status)) return -1;
+                if (Clock::now() >= deadline) return 0;
+                if (waitReadable(client, 50)) return 1;
+            }
+        };
+        // Cabeçalho da requisição (até 16 KiB, 5 s no total), lido em blocos.
         std::string head;
-        bool headOk = false;
+        bool headOk = false, stopped = false;
+        const auto headDeadline = Clock::now() + std::chrono::seconds(5);
         while (head.size() < 16384) {
-            if (!waitReadable(client, 10000)) break;
-            const ssize_t n = recv(client, buffer.data(), 1, 0);
+            const int ready = waitClient(headDeadline);
+            if (ready < 0) { stopped = true; break; }
+            if (ready == 0) break;
+            const std::size_t want = std::min<std::size_t>(4096, 16384 - head.size());
+            const ssize_t peeked = recv(client, buffer.data(), want, MSG_PEEK);
+            if (peeked <= 0) break;
+            // Só consome até o fim do cabeçalho; o resto é o corpo do envio.
+            const std::string tail = head.substr(head.size() >= 3 ? head.size() - 3 : 0);
+            const std::string window = tail + std::string(buffer.data(), std::size_t(peeked));
+            const std::size_t end = window.find("\r\n\r\n");
+            const std::size_t take = end == std::string::npos ? std::size_t(peeked) : end + 4 - tail.size();
+            const ssize_t n = recv(client, buffer.data(), take, 0);
             if (n <= 0) break;
-            head += buffer[0];
-            if (head.size() >= 4 && head.compare(head.size() - 4, 4, "\r\n\r\n") == 0) { headOk = true; break; }
+            head.append(buffer.data(), std::size_t(n));
+            if (end != std::string::npos && std::size_t(n) == take) { headOk = true; break; }
         }
+        if (stopped) { close(client); running = false; break; }
         if (!headOk) { close(client); continue; }
         const std::size_t sp1 = head.find(' '), sp2 = head.find(' ', sp1 + 1);
         const std::string method = head.substr(0, sp1);
@@ -179,15 +265,47 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
         bool hasLength = false;
         const std::size_t cl = lh.find("\r\ncontent-length:");
         if (cl != std::string::npos) { length = std::strtoull(lh.c_str() + cl + 17, nullptr, 10); hasLength = true; }
-        if (method == "GET" && (target == "/" || target.rfind("/?", 0) == 0)) {
-            respond(client, 200, "OK", "text/html; charset=utf-8", kPage);
-        } else if ((method == "PUT" || method == "POST") && target.rfind("/upload?name=", 0) == 0) {
-            const std::string name = safeUploadName(percentDecode(target.substr(13)));
-            if (name.empty()) respond(client, 400, "Bad Request", "text/plain; charset=utf-8", "só jogos NSP, NSZ, XCI ou XCZ");
+        const bool authorized = target.rfind(base, 0) == 0 || target == base.substr(0, base.size() - 1);
+        const std::string local = authorized ? "/" + target.substr(std::min(target.size(), base.size())) : "";
+        if (authorized && target.size() < base.size()) {
+            // Endereço digitado sem a barra final: manda para o endereço certo,
+            // senão os envios da página sairiam sem o código e seriam recusados.
+            sendAll(client, "HTTP/1.1 301 Moved Permanently\r\nLocation: " + base +
+                                "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        } else if (!authorized) {
+            respond(client, 403, "Forbidden", "text/plain; charset=utf-8",
+                    "Use o endereço ou o QR code que aparece na tela do Switch.");
+        } else if (method == "GET" && (local == "/" || local.rfind("/?", 0) == 0)) {
+            respond(client, 200, "OK", "text/html; charset=utf-8", page.c_str());
+        } else if (method == "POST" && local == "/link" && !gamesOnly) {
+            std::string body;
+            bool bodyOk = hasLength && length > 0 && length <= 4096;
+            const auto bodyDeadline = Clock::now() + std::chrono::seconds(5);
+            while (bodyOk && body.size() < length) {
+                const int ready = waitClient(bodyDeadline);
+                if (ready < 0) running = false;
+                if (ready <= 0) { bodyOk = false; break; }
+                const ssize_t n = recv(client, buffer.data(), std::size_t(length - body.size()), 0);
+                if (n <= 0) { bodyOk = false; break; }
+                body.append(buffer.data(), std::size_t(n));
+            }
+            while (!body.empty() && (body.back() == '\n' || body.back() == '\r' || body.back() == ' ')) body.pop_back();
+            if (!bodyOk || !safeLink(body)) {
+                respond(client, 400, "Bad Request", "text/plain; charset=utf-8", "link não aceito");
+            } else {
+                status.links.push_back(body);
+                if (links) links->push_back(body);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if ((method == "PUT" || method == "POST") && local.rfind("/upload?name=", 0) == 0) {
+            const std::string name = safeUploadName(percentDecode(local.substr(13)), gamesOnly);
+            if (name.empty()) respond(client, 400, "Bad Request", "text/plain; charset=utf-8",
+                                      gamesOnly ? "só jogos NSP, NSZ, XCI ou XCZ" : "nome de arquivo não aceito");
             else if (!hasLength || length == 0) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "tamanho não informado");
             else if (lh.find("transfer-encoding: chunked") != std::string::npos) respond(client, 411, "Length Required", "text/plain; charset=utf-8", "envio em partes não aceito");
             else if (struct statvfs fsInfo {}; statvfs(folder.c_str(), &fsInfo) == 0 &&
-                     std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize < length + (16ull << 20))
+                     (length > std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize ||
+                      std::uint64_t(fsInfo.f_bavail) * fsInfo.f_frsize - length < (16ull << 20)))
                 respond(client, 507, "Insufficient Storage", "text/plain; charset=utf-8", "falta espaço no cartão do Switch");
             else {
                 const std::string finalPath = uniquePath(folder, name);
@@ -203,8 +321,10 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
                     status.total = length;
                     bool ok = true, cancelled = false;
                     while (status.done < length) {
-                        if (!keepWaiting(status)) { cancelled = true; running = false; ok = false; break; }
-                        if (!waitReadable(client, 30000)) { ok = false; break; }
+                        // 30 s sem dados encerra; a tela segue respondendo enquanto espera.
+                        const int ready = waitClient(Clock::now() + std::chrono::seconds(30));
+                        if (ready < 0) { cancelled = true; running = false; ok = false; break; }
+                        if (ready == 0) { ok = false; break; }
                         const std::size_t want = std::size_t(std::min<std::uint64_t>(buffer.size(), length - status.done));
                         const ssize_t n = recv(client, buffer.data(), want, 0);
                         if (n <= 0) { ok = false; break; }

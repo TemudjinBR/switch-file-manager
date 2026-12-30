@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.17.5 — 2026-12-30 (teste)
+
+- **Backup de saves não diz mais "ok" com arquivo faltando.** Uma subpasta do save que o sistema não deixava ler (sem permissão ou erro no cartão) era tratada como pasta vazia: o backup terminava com sucesso e ficava sem os arquivos dela. Achado por um teste externo (Codex). O defeito existia desde a 0.16.0 publicada. Agora qualquer pasta ilegível faz o backup parar com aviso ("Não foi possível ler todos os arquivos da origem. Nada foi copiado.") e, no fim, o número de arquivos copiados é conferido com o contado antes. A restauração também não diz mais que limpou uma pasta que não conseguiu ler.
+- O mesmo cuidado no envio de pastas para o Google Drive (uma subpasta ilegível interrompe com erro) e na lista de arquivos (uma pasta ilegível mostra aviso em vez de parecer vazia).
+- Teste novo na suíte que simula a pasta ilegível; ele falha com o código antigo (mesma saída do teste externo) e passa com o novo.
+
+## 0.17.4 — 2026-12-30 (teste)
+
+- **7z completo:** além do que a 0.17.3 lia, agora abre 7z com PPMd e BZip2 e 7z dividido em partes (abra o .7z.001; as outras partes são lidas junto). Conferido com arquivos feitos no 7-Zip oficial, inclusive PPMd com senha e nomes protegidos e um "Ultra" de duas partes com senha.
+- **B pergunta antes de parar** uma cópia, extração ou download com barra de progresso ("Parar agora?", com Continuar já escolhido). No download do Drive o texto lembra que o que já veio fica guardado.
+- **Idiomas:** inglês e espanhol com cerca de 380 frases novas (tela única, colar, 7z, senhas, Drive, FTP, instalação, atualizador e mensagens de erro). Frases com números ("Instalar todos (3)"), "Rótulo: valor", várias frases na mesma linha e mensagens que o app quebra em linhas agora são traduzidas inteiras.
+- **Varredura geral:**
+  - Liberar espaço › Maiores arquivos/pastas: escolher um item agora abre a pasta dele (antes não fazia nada; também voltava para o cartão quando a tela mostrava o Drive).
+  - Cabeçalho da lista sobreposto em espanhol ("R3: DriveNombre") corrigido.
+  - Fila de cópias na tela única: só mostra o que funciona e explica como montar a fila (duas listas).
+  - Atualizador: textos sem acento ou técnicos reescritos ("O aplicativo vai fechar. Um auxiliar confere os arquivos..."); a versão instalada não aparece mais como "experimental".
+  - Depois de X › Copiar, só a faixa verde fica na tela (o aviso amarelo repetia a mesma coisa); o título do menu X mostra "microSD › pasta" em vez do caminho técnico.
+  - Textos que ainda falavam em "painel" e "outro painel" ajustados para a tela única; ajuda nova para Colar aqui e para a troca de tela.
+- **Rede:** o atualizador desiste se o servidor demorar mais de 30 s para responder; o retorno do login do Drive tem prazo de 15 s; um cliente FTP parado por 10 minutos libera a vaga.
+- Testes novos: PPMd, BZip2 e 7z em partes (incluindo parte faltando), motor de tradução, confirmação do B.
+
+## 0.17.3 — 2026-12-29 (teste)
+
+- **Menu do botão + enxuto:** de 6 seções que repetiam o Início para 7 itens diretos (Fila de cópias e movimentos, Downloads do Google Drive, Favoritos e histórico, Opções de seleção, Configurações, Sobre, Sair). Nenhuma função saiu: cada uma ficou num lugar só (Início, X, R3 ou o +).
+- **7z:** abre com e sem senha, inclusive com os nomes protegidos. Lê LZMA, LZMA2, cópia, BCJ, BCJ2 (o "Ultra" do 7-Zip), ARM, ARM64, PPC, SPARC, IA64, RISC-V e Delta. Extrai aos poucos, sem carregar o arquivo inteiro na memória, confere o CRC de cada arquivo e grava como .sfm-part até terminar. PPMd, BZip2 e 7z em partes (.7z.001) ainda não abrem: o app avisa qual método falta.
+- **ZIP com senha:** ZipCrypto, AES-128 e AES-256 (WinZip/7-Zip). A senha é digitada pelo teclado do Switch, senha errada é avisada antes de gravar e dá para extrair só os itens sem senha.
+- **Meus arquivos em uma tela:** mostra uma pasta por vez, com a lista na largura toda. Copiar e mover viram X › Copiar (ou Mover), abrir a pasta de destino e X › Colar aqui; uma faixa verde lembra o que está guardado. As duas listas lado a lado continuam em Configurações → Meus arquivos.
+- Testes novos: 14 arquivos de teste 7z e ZIP (com e sem senha, cada método, danificado), conferidos também contra arquivos feitos no 7-Zip oficial; telas de senha certa e errada; copiar e mover pela tela única. Nada disso testado no Switch.
+
+## 0.17.2 — 2026-12-29 (teste)
+
+- O indicador do microSD mostra o espaço livre e o total juntos ("10.0 GB livres / 59.5 GB"), na tela Início e na tela de arquivos.
+- O botão Início do rodapé voltou a mostrar o sinal de menos: a fonte do Switch não tem o símbolo "−", então o círculo ficava vazio. Os sinais de menos e de mais agora são desenhados, e símbolos que a fonte não tiver usam o parecido mais próximo.
+
+## 0.17.1 — 2026-12-29 (teste, pente fino)
+
+- **Saves mais seguros:** restaurar um save não pode mais ser interrompido no meio pelo B; se algo falhar, o app devolve sozinho o save que estava antes (backup automático). Um backup do Drive com arquivos que não puderam ser lidos não substitui mais o save do console.
+- **Pacotes de jogo malformados** (NSP, XCI): o cabeçalho é conferido antes de usar os números do arquivo (magia, número de partes, tabela de nomes, CNMT). Antes, um arquivo corrompido ou montado de má-fé podia travar o app ou reservar gigabytes de memória.
+- **Envio pelo celular:** um aparelho que manda o pedido aos poucos é desligado em 5 s e a tela continua respondendo (antes podia deixar o Switch parado por horas); o B e o toque em Concluir não se perdem; o envio não é mais freado pelo redesenho da tela.
+- **Arquivos:** ZIP cancelado ou com erro não deixa mais arquivo cortado com o nome final (grava como .sfm-part e só renomeia no fim); cópia de arquivos acima de 4 GB no FAT32 usa o arquivo grande do Horizon (antes parava em 4 GB); mover jogo entre cartão e console confere a gravação do registro antes de apagar a origem; download por link e reenvio por FTP não ficam mais travados por restos de uma tentativa anterior.
+- **Desempenho:** a tela de arquivos parada não redesenha 60 vezes por segundo; janelas não redesenham sem parar durante a indexação; sombras 4,6 vezes mais rápidas (mesmo desenho); ordenar pastas grandes ficou cerca de 11 vezes mais leve; o Drive grava o ponto de retomada a cada 8 MiB (antes a cada 1 MiB).
+- **Interface:** gatinho do "Me pague um cafezinho!" com a imagem escolhida pelo autor; amostra de cores do tema numa faixa só; contorno do cursor no lado inativo; botões de toque com 44 px ou mais; amarelo dos temas claros com mais contraste; aviso com um só botão mostra o texto antes do OK; tema e tour valem na sessão mesmo quando o cartão não aceita gravar (e o app avisa).
+- **Traduções:** mais 801 frases em inglês e espanhol (cerca de 1.100 no total); a Ajuda agora é traduzida; nomes de arquivos, jogos e pastas nunca são traduzidos.
+- Testes novos: cabeçalhos malformados (com AddressSanitizer), cliente lento no servidor do celular, ZIP cancelado sem identidade de arquivo, sombra idêntica pixel a pixel. Nada disso testado no Switch.
+
+## 0.17.0 — 2026-12-29 (teste, repaginada)
+
+- **Visual novo:** tela Início com cartões grandes (Meus arquivos, Adicionar arquivos, Instalar jogos, Google Drive, Jogos instalados, Liberar espaço, Configurações, Ajuda), cabeçalho com botões de toque (Início, Adicionar, Ajuda), ícones por tipo de arquivo, rodapé com os botões do controle e textos menores com 17 px no mínimo.
+- **Janelas de mensagem do tamanho do texto:** largura e altura se ajustam à mensagem (600 a 1040 px), com cor e ícone pelo tipo (aviso, erro, sucesso, pergunta), páginas quando o texto é longo e a janela não muda de tamanho enquanto o texto é atualizado.
+- **Adicionar e tirar arquivos à vista** (botão Adicionar ou − → Início → Adicionar arquivos): do celular pelo navegador (QR Code na tela, qualquer tipo de arquivo, ou colar um link), do Google Drive (QR Code para liberar arquivos), por link, por FTP, tirar arquivos do Drive desta lista e como apagar do cartão.
+- **Envio pelo celular mais seguro:** o endereço leva um código aleatório; sem ele o Switch recusa. Os arquivos não vão para pastas do sistema (Atmosphère, bootloader, Nintendo): nesse caso vão para `switch/SwitchFileManager/recebidos`. Parar no meio de um envio pede confirmação.
+- **10 temas** (Configurações → Tema), com prévia ao vivo e contraste conferido; **idioma** português, inglês ou espanhol (tradução parcial; padrão português); tour de boas-vindas de 4 cartões e opção de abrir no Início.
+- **−** volta para o Início de qualquer menu (não interrompe uma instalação ou cópia em andamento).
+- Testes do Flávio (navegador e prints): setas que disparavam com um toque (agora o toque é um passo, a repetição exige tempo e quadros, e o analógico tem folga para não ligar e desligar sozinho); tema com bolinha de escolha única e aviso "Tema aplicado"; tour e ajudas reescritos para o visual novo; logotipo oficial dentro do app; botão "Me pague um cafezinho!" no Início com a mesma doação da tela Sobre.
+- Varredura: a tecla que fechava o tour ou o Início também abria o item da lista; a Ajuda reaberta não se desenhava; avisos com um só botão mostravam o OK antes do texto; a pasta "recebidos" não era criada no download por link; o B na tela do celular podia se perder; textos de "Conexões" e "Sistema" desatualizados no app, na ajuda e nos manuais.
+- Corrigido: RAR desligado no Switch. O Makefile ligava o RAR só para o código C e não para o C++, então os .nro de teste desde a 0.14.0 saíram sem abrir RAR. Agora o C++ recebe a flag e um teste confere.
+- Corrigido: o cursor sumia ao descer a lista do Google Drive (a faixa do Drive ocupava uma linha e a rolagem não contava com isso).
+- Testes de host: telas geradas em imagem, cursor visível ao descer, janelas com textos curtos e longos, contraste dos 10 temas, traduções, servidor do celular com código e links. Nada disso testado no Switch.
+
 ## 0.16.0 — 2026-12-28 (estável)
 
 - **Instalar pelo navegador do celular** (− → Instalar jogos): o Switch mostra um endereço (porta 8080) e o celular, no mesmo Wi-Fi, abre esse endereço no navegador e envia um ou vários jogos, sem outro app. Os arquivos vão para `switch/SwitchFileManager/recebidos` e, ao apertar B, o app oferece instalar e apagar os que instalarem. Só NSP, NSZ, XCI e XCZ; recusa nomes com pastas e falta de espaço; envio cortado não deixa arquivo.

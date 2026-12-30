@@ -150,7 +150,120 @@ static void sort57DriveTies() {
 int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
+    // Os testes antigos usam as duas listas (L/R, toque à direita); a tela
+    // única tem testes próprios (modos "single-...").
+    g_singlePane = mode.rfind("single-", 0) == 0;
     seed();
+    // Coleta de frases sem tradução: SFM_TEST_LANG=en|es roda as telas no idioma.
+    if (const char *lang = getenv("SFM_TEST_LANG")) sfm::i18n::set(sfm::i18n::fromCode(lang));
+    if (mode == "shots") {
+        // Prints das telas para revisão visual (tools/preview/shots.py).
+        const std::string out = argc == 3 ? argv[2] : ".";
+        auto shot = [&](const std::string &name) { snapshot(out + "/" + name + ".ppm"); };
+        panes[1].path = "sdmc:/fixtures/folder space";
+        panes[1].reload();
+        // Cartão de exemplo para o indicador de espaço (livre e total).
+        g_free = 10ULL * 1024 * 1024 * 1024; g_total = 63864569856ULL;
+        g_singlePane = true;  // padrão desde a 0.17.3
+        drawMain(); shot("01-principal");
+        {
+            Dialog d("Cópia concluída", "3 arquivos copiados para a pasta Jogos.", {"OK"}, 0,
+                     [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Cópia concluída", "", 1, false));
+            drawMain(); d.draw(); shot("02-mensagem-curta");
+        }
+        {
+            Dialog d("Apagar 2 itens?", "Os arquivos vão para sempre do cartão. Esta ação não pode ser desfeita.",
+                     {"Cancelar", "Apagar"}, 0, [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Apagar 2 itens?", "", 2, true), "Ações › Apagar");
+            drawMain(); d.draw(); shot("03-confirmacao");
+        }
+        {
+            Dialog d("Sem rede", "Não foi possível conectar ao Wi-Fi. Confira se o modo avião está desligado e tente de novo.",
+                     {"OK"}, 0, [](const std::string &v) { return textWidth(fM, v); }, {}, false,
+                     inferTone("Sem rede", "Não foi possível", 1, false));
+            drawMain(); d.draw(); shot("04-erro");
+        }
+        auto frames = [](std::vector<u64> f) { host_input::reset(); host_input::frames = std::move(f); };
+        frames({0, 0, HidNpadButton_B}); homeScreen(); shot("05-inicio");
+        frames({0, HidNpadButton_Right, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B}); homeScreen(); shot("06-inicio-selecao");
+        frames({0, 0, HidNpadButton_B}); addFilesWizard(); shot("07-adicionar");
+        {
+            sfm::web::ReceiveStatus st;
+            st.address = "http://192.168.0.23:8080";
+            st.current = "Zelda Tears of the Kingdom.nsp";
+            st.done = 3ull << 30; st.total = 16ull << 30;
+            st.received = {"Captura 2026.jpg"};
+            frames({0}); phoneWait(st, panes[0].path); shot("08-celular-qr");
+        }
+        frames({0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B});
+        themePicker(); shot("09-tema-previa");
+        // Escolher Rubi (7º tema) e salvar com A: aparece a confirmação.
+        frames({0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_Down, 0,
+                HidNpadButton_Down, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0, 0, HidNpadButton_A});
+        themePicker(); shot("17-tema-aplicado");
+        applyTheme(0); saveLines("tema.txt", {sfm::ui::kThemes[0].name}); g_hint.clear();
+        drawMain(); drawDonation(); shot("18-cafezinho");
+        frames({0, 0, HidNpadButton_B}); welcomeTour(); shot("10-boas-vindas");
+        frames({0, 0, HidNpadButton_B}); settingsMenu(); shot("11-configuracoes");
+        applyTheme(1); drawMain(); shot("12-tema-claro"); applyTheme(0);
+        sfm::i18n::set(sfm::i18n::Lang::En);
+        drawMain(); shot("13-ingles-principal");
+        frames({0, 0, HidNpadButton_B}); homeScreen(); shot("14-ingles-inicio");
+        sfm::i18n::set(sfm::i18n::Lang::Es);
+        frames({0, 0, HidNpadButton_B}); addFilesWizard(); shot("15-espanhol-adicionar");
+        sfm::i18n::set(sfm::i18n::Lang::Pt);
+        {
+            panes[0].drive = true; panes[0].path = "Google Drive:/Jogos";
+            panes[0].items.clear();
+            for (int i = 0; i < 20; ++i) { Entry e; e.name = "Jogo " + std::to_string(i + 1) + ".nsp"; e.key = e.name; e.size = 1ull << 30; e.sizeKnown = true; panes[0].items.push_back(e); }
+            panes[0].cur = 0; panes[0].scroll = 0;
+            for (int i = 0; i < 14; ++i) { panes[0].cur++; panes[0].ensureVisible(); }
+            drawMain(); shot("16-drive-rolagem");
+        }
+        {
+            panes[0] = {}; panes[0].path = "sdmc:/fixtures"; panes[0].reload();
+            panes[1] = {}; panes[1].path = "sdmc:/fixtures/folder space"; panes[1].reload();
+            active = 0;
+            g_singlePane = false; g_hint.clear();
+            drawMain(); shot("19-duas-listas");
+            g_singlePane = true;
+            for (size_t i = 0; i < panes[0].items.size(); ++i) if (panes[0].items[i].name == "Leia-me.txt") panes[0].cur = int(i);
+            panes[0].contextFocused = true;
+            clipCopy(false);
+            panes[0].path = "sdmc:/fixtures/folder space"; panes[0].cur = 0; panes[0].scroll = 0; panes[0].reload();
+            drawMain(); shot("20-pronto-para-colar");
+            Dialog d("Ações", panes[0].path,
+                     {sfm::i18n::literal(sfm::i18n::trExact("Colar aqui:") + " Leia-me.txt"), "Desistir de copiar ou mover",
+                      "Nova pasta", "Ordenar e buscar", "Propriedades da pasta atual", "Ver o que ocupa espaço",
+                      "Atualizar lista e tamanhos"}, 0,
+                     [](const std::string &v) { return textWidth(fM, v); });
+            drawMain(); d.draw(); shot("21-colar-aqui");
+        }
+        return 0;
+    }
+    if (mode == "scroll-visible") {
+        // O destaque precisa estar dentro da área visível em qualquer posição,
+        // no microSD e no Drive (faixa de aviso ocupa uma linha).
+        for (bool drive : {false, true}) {
+            Pane &p = panes[0];
+            p = {};
+            p.drive = drive;
+            for (int i = 0; i < 30; ++i) { Entry e; e.name = "f" + std::to_string(i); e.key = e.name; p.items.push_back(e); }
+            const int clipBottom = LIST_TOP + ROWS * ROW_H + 6;
+            for (int step = 0; step < 29; ++step) {
+                ++p.cur; p.ensureVisible();
+                const int rowTop = p.listTop() + (p.cur - p.scroll) * ROW_H;
+                assert(rowTop >= p.listTop() && rowTop + ROW_H - 2 <= clipBottom);
+            }
+            for (int step = 0; step < 29; ++step) {
+                --p.cur; p.ensureVisible();
+                const int rowTop = p.listTop() + (p.cur - p.scroll) * ROW_H;
+                assert(rowTop >= p.listTop() && rowTop + ROW_H - 2 <= clipBottom);
+            }
+        }
+        return 0;
+    }
     if(mode=="index59-ui") {
         clearPreviewText();drawSplash("Localizando itens",7,0,20,9);
         bool elapsed=false,tip=false;for(auto&r:previewText()){assert(r.original.find('%')==std::string::npos);elapsed|=r.original.find("Tempo decorrido: 0:09")!=std::string::npos;tip|=r.original.find("Selecionar tudo")!=std::string::npos;}assert(elapsed&&tip);
@@ -344,13 +457,13 @@ int main(int argc, char **argv) {
     } else if (mode == "ux20-no-help-menu") {
         clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
         int choices=0;
-        for (const auto &row : previewText()) if (row.y>=Dialog::contentY && row.y<360) {
+        for (const auto &row : previewText()) if (row.y>=80 && row.y<600) {
             assert(row.original != "Ajuda e atalhos");
             if(row.original=="Sair do aplicativo") ++choices;
         }
         assert(choices==1 && !g_quit);
         host_input::reset();clearPreviewText();host_input::frames={0,HidNpadButton_B,0};quickMenu();
-        for(const auto &row:previewText()) if(row.y>=Dialog::contentY && row.y<360) assert(row.original!="Ajuda e atalhos");
+        for(const auto &row:previewText()) if(row.y>=80 && row.y<600) assert(row.original!="Ajuda e atalhos");
     } else if (mode == "ux20-wait-cancel" || mode == "ux20-wait-touch") {
         showBusy({"Google Drive","Preparando seus arquivos para exibição","Carregando informações do Google Drive..."});
         assert(g_operationControls.cancel.w == 0);
@@ -456,7 +569,7 @@ int main(int argc, char **argv) {
     } else if (mode == "ux19-help-back") {
         clearPreviewText();drawMain();bool visible = false;
         for (const auto &row : previewText())
-            if (row.original == "Ajuda e atalhos") { visible = true;assert(row.px == fM.px && row.y + row.px <= 638); }
+            if (row.original == "Ajuda") { visible = true;assert(row.px == fS.px && row.y + row.px <= 60); } // botão do topo (0.17)
         assert(visible);
         host_input::tap(HidNpadButton_A); // capítulo
         host_input::tap(HidNpadButton_B); // índice
@@ -524,7 +637,7 @@ int main(int argc, char **argv) {
         assert(panes[0].cur == before + 1);
     } else if (mode == "ux-help-touch") {
         host_input::frames = {0, 0, 0, HidNpadButton_B, 0};
-        host_input::touches = {{true, 150, 620}, {false, 150, 620}};
+        host_input::touches = {{true, 969, 34}, {false, 969, 34}}; // botão Ajuda do topo
         padUpdate(&pad);
         updateTouch();
         handleInput();
@@ -546,7 +659,7 @@ int main(int argc, char **argv) {
         quickMenu();
         assert(!g_quit && !g_cancel && socketInitCalls == 0);
     } else if (mode == "ux-main-exit") {
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 6; ++i) // "Sair do aplicativo" é o 7º item do menu +
             host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_A);
         for (int i = 0; i < 5; ++i)
@@ -555,6 +668,90 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_A);
         globalMenu();
         assert(g_quit && g_cancel);
+    } else if (mode == "i18n-engine") {
+        namespace t = sfm::i18n;
+        t::set(t::Lang::En);
+        assert(t::tr("Parar agora?") == "Stop now?");
+        // Frase-modelo com números e tamanhos.
+        assert(t::tr("Instalar todos (12)") == "Install all (12)");
+        assert(t::tr("A extração precisa de 3.2 GB, mas há 512 MB livres no cartão.") ==
+               "Extraction needs 3.2 GB, but the card has 512 MB free.");
+        // "Rótulo: valor" e várias frases numa linha.
+        assert(t::tr("Meus arquivos: uma tela") == "My files: one screen");
+        assert(t::tr("Origem e destino são a mesma pasta. Abra a pasta de destino antes de colar.") ==
+               "Source and destination are the same folder. Open the destination folder before pasting.");
+        // Mensagem quebrada pelo app em linhas: junta antes de traduzir.
+        assert(t::tr("O que já terminou fica guardado. O item que\nestava pela metade é desfeito.") ==
+               "What already finished is kept. The item that was halfway is undone.");
+        // Nome de arquivo marcado como literal nunca é traduzido; frase desconhecida fica igual.
+        assert(t::tr(t::literal("Abrir")) == "Abrir");
+        assert(t::tr("frase que não existe 7") == "frase que não existe 7");
+        // Toda frase-modelo precisa casar com números de verdade no lugar dos "#"
+        // (uma chave com número fixo, como "limite 20", nunca casaria).
+        for (const auto &entry : t::kTable) {
+            const std::string key = entry.pt;
+            if (key.find('#') == std::string::npos) continue;
+            std::string sample;
+            for (char c : key) sample += c == '#' ? std::string("7") : std::string(1, c);
+            std::string out;
+            if (!t::lookup(sample, t::Lang::En, out)) { fprintf(stderr, "modelo sem casar: %s\n", key.c_str()); assert(false); }
+        }
+        t::set(t::Lang::Es);
+        assert(t::tr("Instalar todos (3)") == "Instalar todos (3)");
+        assert(t::tr("Parar agora?") == "¿Detener ahora?");
+        t::set(t::Lang::Pt);
+        assert(t::tr("Parar agora?") == "Parar agora?");
+    } else if (mode == "empty-tree") {
+        // Limpeza após extração que falhou: só pastas vazias saem; arquivos ficam.
+        mkdir("sdmc:/vazia", 0777); mkdir("sdmc:/vazia/a", 0777); mkdir("sdmc:/vazia/a/b", 0777);
+        assert(removeEmptyTree("sdmc:/vazia"));
+        assert(!std::ifstream("sdmc:/vazia").good() && access("sdmc:/vazia", F_OK) != 0);
+        mkdir("sdmc:/meio", 0777); mkdir("sdmc:/meio/a", 0777); mkdir("sdmc:/meio/a/b", 0777); mkdir("sdmc:/meio/c", 0777);
+        std::ofstream("sdmc:/meio/c/arquivo.txt") << "fica";
+        assert(!removeEmptyTree("sdmc:/meio"));
+        assert(access("sdmc:/meio/a", F_OK) != 0);
+        assert(std::ifstream("sdmc:/meio/c/arquivo.txt").good());
+    } else if (mode == "single-copy-paste" || mode == "single-move-paste") {
+        // Tela única: escolhe o arquivo, X › Copiar, abre outra pasta, X › Colar aqui.
+        const bool move = mode == "single-move-paste";
+        std::ofstream("sdmc:/fixtures/folder space/colar-origem.txt") << "conteudo";
+        panes[0].path = "sdmc:/fixtures/folder space"; panes[0].reload();
+        for (size_t i = 0; i < panes[0].items.size(); ++i) if (panes[0].items[i].name == "colar-origem.txt") panes[0].cur = int(i);
+        panes[0].contextFocused = true;
+        clipCopy(move);
+        assert(g_clip.active && g_clip.count == 1 && g_clip.label == "colar-origem.txt");
+        assert(panes[0].marks.empty());  // a tela fica limpa; a origem está guardada
+        if (move) {
+            // Colar na mesma pasta é recusado e a cópia continua guardada.
+            host_input::frames = {0, 0, HidNpadButton_A};
+            clipPaste();
+            assert(g_clip.active && g_clip.count == 1);
+        }
+        // Criar uma pasta que entra no topo da lista recarrega os painéis;
+        // antes isso fazia Colar pegar outro arquivo (o que estava sob o cursor).
+        mkdir("sdmc:/fixtures/folder space/aaa-nova", 0777);
+        reloadBoth(); panes[1].reload();
+        mkdir("sdmc:/fixtures/folder space/destino", 0777);
+        panes[0].path = "sdmc:/fixtures/folder space/destino"; panes[0].reload();
+        host_input::frames = {0};
+        clipPaste();
+        assert(!g_clip.active && active == 0 && g_viewPane == -1);
+        assert(std::ifstream("sdmc:/fixtures/folder space/destino/colar-origem.txt").good());
+        assert(std::ifstream("sdmc:/fixtures/folder space/colar-origem.txt").good() == !move);
+        assert(!std::ifstream("sdmc:/fixtures/folder space/destino/aaa-nova").good());
+        assert(!std::ifstream("sdmc:/fixtures/folder space/destino/Atualizacao v1.2.nsp").good());
+        assert(panes[0].path == "sdmc:/fixtures/folder space/destino");
+    } else if (mode == "ux-7z-senha" || mode == "ux-7z-senha-errada" || mode == "ux-zip-senha") {
+        // Fluxo real das telas: aviso -> teclado de senha -> conferência -> extração.
+        assert(argc == 3);
+        const std::string source = argv[2];
+        host_input::frames = {0};
+        host_input::text = mode == "ux-7z-senha-errada" ? "errada" : "senha123";
+        host_input::tap(HidNpadButton_A);  // 7z: OK no aviso; ZIP: "Digitar a senha" (foco)
+        if (mode == "ux-7z-senha-errada") host_input::tap(HidNpadButton_B);  // "Senha incorreta": desiste
+        const bool ok = mode == "ux-zip-senha" ? doExtractZip(source, "sdmc:/arquivos") : doExtract7z(source, "sdmc:/arquivos");
+        assert(ok == (mode != "ux-7z-senha-errada"));
+        assert(!g_quit);
     } else if (mode == "ux-fav-clear" || mode == "ux-fav-cancel" || mode == "ux-fav-io") {
         g_favs = {"sdmc:/fixtures", "sdmc:/fixtures/folder space"};
         saveLines("favoritos.txt", g_favs);
@@ -667,7 +864,7 @@ int main(int argc, char **argv) {
             globalMenu();
         } else if (mode == "preview-sort") {
             nav::MenuScope root(g_menuStack, "Menu principal");
-            nav::MenuScope org(g_menuStack, "Organização");
+            nav::MenuScope org(g_menuStack, "Ordenar e buscar");
             host_input::frames = {0, HidNpadButton_B, 0};
             sortMenu();
         } else {
@@ -688,9 +885,9 @@ int main(int argc, char **argv) {
     } else if (mode == "hierarchy") {
         host_input::tap(HidNpadButton_Down);
         host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A); // Organização
-        host_input::tap(HidNpadButton_A); // Ordenar e buscar
-        host_input::tap(HidNpadButton_B); // volta Organização
+        host_input::tap(HidNpadButton_A); // Favoritos e histórico
+        host_input::tap(HidNpadButton_B); // volta raiz
+        host_input::tap(HidNpadButton_A); // Favoritos e histórico de novo
         host_input::tap(HidNpadButton_B); // volta raiz
         host_input::tap(HidNpadButton_B); // fecha raiz
         globalMenu();
@@ -704,13 +901,19 @@ int main(int argc, char **argv) {
         Dialog dialog("Teste integral", longText, options, 0,
                       [](const std::string &t) { return textWidth(fM, t); });
         assert(dialog.pages.size() > 10);
-        for (const auto &page : dialog.pages) {
-            assert(page.size() <= 13);
-            for (const auto &row : page)
-                assert(textWidth(fM, row.text) <= Dialog::width - 80);
+        for (size_t p = 0; p < dialog.pages.size(); ++p) {
+            dialog.page = p;
+            for (size_t r = 0; r < dialog.pages[p].size(); ++r) {
+                assert(textWidth(fM, dialog.pages[p][r].text) <= dialog.width - 80);
+                const int rowH = dialog.pages[p][r].option >= 0 ? Dialog::optionHeight : Dialog::lineHeight;
+                assert(dialog.rowY(r) + rowH <= dialog.contentY + dialog.contentHeight);
+            }
         }
-        assert(Dialog::contentY + 13 * Dialog::lineHeight < 574);
-        assert(Dialog::y + Dialog::height < 646);
+        // Janela inteira dentro da tela, com margem; rodapé abaixo do conteúdo.
+        assert(dialog.x >= 36 && dialog.x + dialog.width <= 1280 - 36);
+        assert(dialog.y >= 20 && dialog.y + dialog.height <= 720 - 20);
+        assert(dialog.contentY + dialog.contentHeight <= dialog.backButton.y);
+        dialog.page = 0;
         dialog.draw();
     } else if (mode == "selection-combination") {
         host_input::frames = {
@@ -823,7 +1026,9 @@ int main(int argc, char **argv) {
         g_dlActive = true;
         g_dlPaused = false;
         beginTransferProgress();
-        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0};
+        // B pergunta "Parar agora?": Continuar (padrão) segue; Parar cancela.
+        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0, HidNpadButton_A, 0,
+                              HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
         tickProgress(true);
         assert(g_bridge.action() == gd::downloads::Action::Pause);
         tickProgress(true);
@@ -832,7 +1037,20 @@ int main(int argc, char **argv) {
         assert(g_bridge.action() == gd::downloads::Action::Continue);
         tickProgress(true);
         tickProgress(true);
-        assert(g_bridge.action() == gd::downloads::Action::Cancel);
+        assert(!g_cancel && g_bridge.action() == gd::downloads::Action::Continue);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_cancel && g_bridge.action() == gd::downloads::Action::Cancel);
+        // Depois de um + (menu fica pendente), o B ainda pergunta e para.
+        g_cancel = false;
+        host_input::reset();
+        host_input::frames = {HidNpadButton_Plus, 0, HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
+        tickProgress(true);
+        assert(g_session.menuPending);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_cancel && g_session.menuPending);
+        g_session = {};
         g_dlActive = false;
     } else if (mode == "exit-progress") {
         // − abre Conexões (Drive/FTP), sem Sair: fechar não encerra nada.

@@ -5,7 +5,8 @@
 #include <string>
 #include <vector>
 namespace sfm::ui::navigation {
-enum class Action { None, Open, Up, Mark, Context, Pane, Menu, Exit, QuickMenu, Help, Selection, Properties };
+// QuickMenu abre a tela Início (antes: Conexões). Add abre o assistente Adicionar arquivos.
+enum class Action { None, Open, Up, Mark, Context, Pane, Menu, Exit, QuickMenu, Help, Selection, Properties, Add };
 struct Buttons {
   uint64_t a = 1, b = 2, x = 4, y = 8, l = 16, r = 32, zl = 64, plus = 128,
            minus = 256;
@@ -38,10 +39,20 @@ inline constexpr std::array<Footer, 6> footer = {{{"A", "Abrir", Action::Open},
                                                   {"Y", "Marcar", Action::Mark},
                                                   {"X", "Ações", Action::Context},
                                                   {"+", "Menu", Action::Menu},
-                                                  {"−", "Conexões", Action::QuickMenu}}};
+                                                  {"−", "Início", Action::QuickMenu}}};
+// Botões de toque do topo da tela principal (desenho e toque usam os mesmos).
+struct HeaderButton {
+  int x, y, w, h;
+  const char *label;
+  Action action;
+};
+inline constexpr std::array<HeaderButton, 3> header = {{{560, 12, 150, 44, "Início", Action::QuickMenu},
+                                                       {722, 12, 176, 44, "Adicionar", Action::Add},
+                                                       {910, 12, 118, 44, "Ajuda", Action::Help}}};
 inline Action touch(int x, int y) {
-    if (x >= 22 && x < 312 && y >= 604 && y < 638)
-        return Action::Help;
+    for (const auto &b : header)
+        if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)
+            return b.action;
     for (unsigned i = 0; i < footer.size(); ++i) {
         int left = 22 + int(i) * 206;
         if (x >= left && x < left + 196 && y >= 646 && y < 704)
@@ -49,9 +60,12 @@ inline Action touch(int x, int y) {
     }
   return Action::None;
 }
-inline constexpr std::array<const char *, 6> sections = {
-    "Painel atual", "Transferências",    "Organização", "Sistema", "Sobre",
-    "Sair do aplicativo"};
+// Menu +: só o que não tem outro lugar. Drive, FTP, liberar espaço e
+// configurações também estão no Início; ordenar, buscar, nova pasta e
+// atualizar ficam no X; R3 alterna microSD / Drive.
+inline constexpr std::array<const char *, 7> sections = {
+    "Fila de cópias e movimentos", "Downloads do Google Drive", "Favoritos e histórico",
+    "Opções de seleção", "Configurações", "Sobre", "Sair do aplicativo"};
 // Estado explícito dos níveis; escopos acompanham a pilha de chamadas da UI.
 struct MenuLevel {
     std::string name;
@@ -80,16 +94,26 @@ struct MenuScope {
     void selection(int value) { stack.levels[depth].selected = value; }
 };
 struct Session {
-  bool quit = false, cancel = false, menuPending = false;
+  // homeTarget: o pedido pendente é a tela Início (tecla −), não o menu +.
+  bool quit = false, cancel = false, menuPending = false, homeTarget = false;
   void menu() {
-    if (!quit)
+    if (!quit) {
       menuPending = true;
+      homeTarget = false;
+    }
+  }
+  void home() {
+    if (!quit) {
+      menuPending = true;
+      homeTarget = true;
+    }
   }
   void exit(bool confirmed) {
     if (confirmed) {
       cancel = true;
       quit = true;
       menuPending = false;
+      homeTarget = false;
     }
   }
 };

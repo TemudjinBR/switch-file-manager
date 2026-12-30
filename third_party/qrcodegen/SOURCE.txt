@@ -1,0 +1,1 @@
+Nayuki QR Code generator (C), commit 9a217d4, https://github.com/nayuki/QR-Code-generator — MIT License (aviso no topo dos arquivos).

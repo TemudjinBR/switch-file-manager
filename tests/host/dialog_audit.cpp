@@ -44,27 +44,29 @@ int main(int argc, char **argv) {
         std::map<int, std::string> recoveredOptions;
         for (size_t page = 0; page < dialog.pages.size(); ++page) {
             dialog.page = page;
-            assert(dialog.pages[page].size() <= size_t(Dialog::rows));
             for (size_t row = 0; row < dialog.pages[page].size(); ++row) {
                 const auto &value = dialog.pages[page][row];
-                assert(textWidth(fM, value.text) <= Dialog::width - 80);
-                assert(Dialog::contentY + int(row) * Dialog::lineHeight + fM.px < 574);
+                assert(textWidth(fM, value.text) <= dialog.width - 80);
+                // Toda linha dentro da área de conteúdo, acima do rodapé (0.17: altura sob medida).
+                assert(dialog.rowY(row) >= dialog.contentY);
+                assert(dialog.rowY(row) + Dialog::lineHeight <= dialog.contentY + dialog.contentHeight);
+                assert(dialog.contentY + dialog.contentHeight <= dialog.backButton.y);
                 if (value.option < 0)
                     recoveredBody += value.text;
                 else {
                     recoveredOptions[value.option] += value.text;
-                    assert(dialog.touch(Dialog::x + 50, Dialog::contentY + int(row) * Dialog::lineHeight +
-                                                            8) == value.option);
+                    assert(dialog.touch(dialog.x + 50, dialog.rowY(row) + 8) == value.option);
                 }
             }
+            assert(dialog.x >= 36 && dialog.x + dialog.width <= W - 36 && dialog.y >= 20 && dialog.y + dialog.height <= H - 20);
             if (page == 0 || page + 1 == dialog.pages.size()) {
                 fillRect(0, 0, W, H, C_BG);
                 dialog.draw();
             }
-            assert(dialog.touch(200, 590) == -1); // B visível em todas as páginas
+            assert(dialog.touch(dialog.backButton.x + 5, dialog.backButton.y + 5) == -1); // B em todas as páginas
         }
         assert(recoveredBody ==
-               (textWidth(fL, title) > Dialog::width - 56 ? plain(title) : std::string()) + plain(body));
+               (dialog.titleWrapped() ? plain(title) : std::string()) + plain(body));
         for (size_t i = 0; i < options.size(); ++i)
             assert(recoveredOptions[int(i)] == plain(options[i]));
         assert(dialog.touch(0, 0) == -1);

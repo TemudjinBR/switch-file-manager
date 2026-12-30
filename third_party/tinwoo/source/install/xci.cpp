@@ -25,6 +25,9 @@ SOFTWARE.
 #include "error.hpp"
 #include "debug.h"
 
+#include "install/header_check.hpp"
+#include <cstddef>
+
 namespace tin::install::xci
 {
 	XCI::XCI()
@@ -51,9 +54,13 @@ namespace tin::install::xci
 		if (header->magic != MAGIC_HFS0)
 			THROW_FORMAT("hfs0 magic doesn't match at 0x%lx\n", hfs0Offset);
 
-		size_t remainingHeaderSize = header->numFiles * sizeof(HFS0FileEntry) + header->stringTableSize;
+		const u32 rootFiles = header->numFiles, rootStrings = header->stringTableSize;
+		size_t remainingHeaderSize = check::remainingSize(header->magic, MAGIC_HFS0, rootFiles, rootStrings,
+		                                                  sizeof(HFS0FileEntry), "XCI");
 		m_headerBytes.resize(sizeof(HFS0BaseHeader) + remainingHeaderSize, 0);
 		this->BufferData(m_headerBytes.data() + sizeof(HFS0BaseHeader), hfs0Offset + sizeof(HFS0BaseHeader), remainingHeaderSize);
+		check::names(m_headerBytes, sizeof(HFS0BaseHeader), rootFiles, rootStrings, sizeof(HFS0FileEntry),
+		             offsetof(HFS0FileEntry, stringTableOffset), "XCI");
 
 		LOG_DEBUG("Base header: \n");
 		printBytes(m_headerBytes.data(), sizeof(HFS0BaseHeader) + remainingHeaderSize, true);
@@ -79,9 +86,13 @@ namespace tin::install::xci
 				THROW_FORMAT("hfs0 magic doesn't match at 0x%lx\n", m_secureHeaderOffset);
 
 			// Retrieve full header
-			remainingHeaderSize = this->GetSecureHeader()->numFiles * sizeof(HFS0FileEntry) + this->GetSecureHeader()->stringTableSize;
+			const u32 secureFiles = this->GetSecureHeader()->numFiles, secureStrings = this->GetSecureHeader()->stringTableSize;
+			remainingHeaderSize = check::remainingSize(this->GetSecureHeader()->magic, MAGIC_HFS0, secureFiles, secureStrings,
+			                                           sizeof(HFS0FileEntry), "XCI");
 			m_secureHeaderBytes.resize(sizeof(HFS0BaseHeader) + remainingHeaderSize, 0);
 			this->BufferData(m_secureHeaderBytes.data() + sizeof(HFS0BaseHeader), m_secureHeaderOffset + sizeof(HFS0BaseHeader), remainingHeaderSize);
+			check::names(m_secureHeaderBytes, sizeof(HFS0BaseHeader), secureFiles, secureStrings, sizeof(HFS0FileEntry),
+			             offsetof(HFS0FileEntry, stringTableOffset), "XCI");
 
 			LOG_DEBUG("Base header: \n");
 			printBytes(m_secureHeaderBytes.data(), sizeof(HFS0BaseHeader) + remainingHeaderSize, true);
@@ -182,4 +193,4 @@ namespace tin::install::xci
 	{
 		return hfs0GetFileName(this->GetSecureHeader(), fileEntry);
 	}
-}
+}

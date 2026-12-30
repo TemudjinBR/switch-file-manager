@@ -7,6 +7,7 @@ using Result = unsigned;
 inline std::atomic<unsigned> socketInitCalls{0}, socketExitCalls{0}, socketFailNext{0};
 inline bool socketServiceUp = false;
 inline bool R_FAILED(Result result) { return result != 0; }
+inline bool R_SUCCEEDED(Result result) { return result == 0; }
 struct SocketInitConfig { unsigned num_bsd_sessions = 3; };
 inline SocketInitConfig socketDefaults{};
 inline const SocketInitConfig* socketGetDefaultInitConfig() { return &socketDefaults; }

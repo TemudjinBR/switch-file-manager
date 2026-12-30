@@ -240,7 +240,13 @@ bool getHttps(const std::string &initial, uint64_t limit, const Sink &sink, std:
         std::string head, pending;
         char buffer[32768];
         size_t end;
+        // Prazo total para o cabeçalho: um servidor que manda um byte por vez não prende o app.
+        const auto headerDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
         while ((end = head.find("\r\n\r\n")) == std::string::npos) {
+            if (std::chrono::steady_clock::now() > headerDeadline) {
+                error = "O servidor demorou demais para responder";
+                return false;
+            }
             long n = c.read(buffer, sizeof buffer);
             if (n <= 0) {
                 if (error.empty())

@@ -6,9 +6,9 @@ Estado: **implementado**, com miniz real nos testes de host. Integração no con
 
 Com itens locais selecionados, **X → Compactar em ZIP** abre Cancelar, Rápida e Sem compressão (níveis 1 e 0). Reúne arquivos/pastas em um ZIP, preservando o motor existente.
 
-Quando toda a seleção é ZIP, aparece **Extrair ZIP** ou **Extrair ZIPs**. O diálogo oferece Cancelar, Na pasta do painel ativo e Na pasta do outro painel; cada ZIP gera uma pasta exclusiva, e o destino precisa estar no microSD.
+Quando toda a seleção é ZIP, aparece **Extrair ZIP** ou **Extrair ZIPs**. O diálogo oferece Cancelar e Extrair aqui (com as duas listas ligadas: Na pasta do painel ativo e Na pasta do outro painel); cada ZIP gera uma pasta exclusiva, e o destino precisa estar no microSD.
 
-**A** em um ZIP local mantém Cancelar, Extrair aqui, Extrair no outro painel e Informações. A inspeção mostra arquivos, pastas, tamanho descompactado e indicação de senha. A API admite outros níveis de compressão, mas a UI só oferece rápido/sem compressão.
+**A** em um ZIP local mostra Cancelar, Extrair aqui, Extrair no outro painel (só com as duas listas) e Informações. ZIP com senha pede a senha (ZipCrypto, AES-128, AES-256); senha errada é recusada antes de gravar. A inspeção mostra arquivos, pastas, tamanho descompactado e indicação de senha. A API admite outros níveis de compressão, mas a UI só oferece rápido/sem compressão.
 
 ## Verificações e cancelamento
 

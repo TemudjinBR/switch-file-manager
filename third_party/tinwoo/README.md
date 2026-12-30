@@ -18,3 +18,8 @@ sem esse cabeçalho (leitura do microSD, criptografia e layouts NCA/HFS0)
 - `include/install/nsp.hpp`: `util/network_util.hpp` (rede, não usado aqui)
   trocado por `<memory>`.
 - Compilados com `-fexceptions -frtti` e `packed_compat.h`, só nestes objetos.
+- 0.17.0: `source/install/nsp.cpp` e `source/install/xci.cpp` conferem o
+  cabeçalho PFS0/HFS0 (magia, número de partes, tamanho da tabela de nomes e
+  cada nome terminado dentro da tabela) com `include/install_compat/install/header_check.hpp`
+  antes de reservar memória; `source/nx/content_meta.cpp` confere que o CNMT
+  cabe nos bytes lidos; o ajuste do nome "cert" ignora nomes curtos demais.

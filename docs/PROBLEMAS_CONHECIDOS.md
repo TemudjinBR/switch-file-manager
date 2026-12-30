@@ -1,13 +1,25 @@
 # Problemas conhecidos
 
-## Versão atual — 0.16.0
+## Versão atual — 0.17.5 (teste; estável: 0.16.0)
+
+- Repaginada (0.17.0): telas novas, temas, idiomas e o assistente Adicionar
+  arquivos só foram conferidos no computador. Inglês e espanhol cobrem as
+  telas e mensagens principais (0.17.5); textos técnicos de diagnóstico,
+  registros e nomes de arquivos ficam como estão.
+- Com uma janela de pergunta aberta no meio de uma cópia, download ou envio
+  pelo celular (ex.: "Parar agora?" ou os detalhes do ZR), a transferência
+  espera a resposta; deixar a janela aberta por muito tempo pode fazer a
+  conexão cair (o Drive retoma depois; o envio pelo celular precisa recomeçar).
+- 7z: os métodos Deflate, Deflate64 e outros raros ainda não abrem (o app
+  avisa qual falta). A senha do 7z e do ZIP é conferida sem a aceleração do
+  processador do Switch: abrir um 7z com senha pode levar alguns segundos.
 
 - Fora a instalação pelo microSD, as funções de jogos (0.12.1 a 0.16.0)
   ainda não foram testadas no Switch; ver "Estado dos testes" no
   [README](../README.md#estado-dos-testes).
 - HD/pendrive em NTFS e EXT: só leitura; arquivos comprimidos ou
   criptografados pelo Windows não são lidos.
-- Envio pelo navegador do celular e FTP sem senha: use só em rede de casa.
+- FTP sem senha; o envio pelo celular aceita só quem tem o endereço com o código (0.17.0). Use só em rede de casa.
 - Mover jogo entre cartão e console usa cópia própria do app (o atalho do
   sistema só existe até o firmware 9.2.0) e confere cada parte; ainda sem
   teste no aparelho.

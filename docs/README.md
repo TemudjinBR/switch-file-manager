@@ -1,6 +1,6 @@
 # Documentação do Switch File Manager
 
-Versão atual: **0.16.0**. O que o app faz e o estado dos testes estão no
+Versão atual: **0.17.5** (teste; a estável é a 0.16.0). O que o app faz e o estado dos testes estão no
 [README principal](../README.md).
 
 ## Para usar

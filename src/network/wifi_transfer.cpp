@@ -276,7 +276,8 @@ int acceptData(int passive, int control) {
 bool readLine(int fd, std::string& result) {
     result.clear();
     while (active && result.size() < 2048) {
-        if (!waitSocket(fd, false, 0)) return false;
+        // Cliente parado 10 min (celular que saiu do Wi-Fi sem avisar) libera a vaga.
+        if (!waitSocket(fd, false, 600000)) return false;
         char c;
         ssize_t got = recv(fd, &c, 1, 0);
         if (got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
@@ -785,8 +786,15 @@ void session(int fd, int slotIndex) {
                     restartAt = 0;
                     continue;
                 }
+                // Um parcial que sobrou de um envio que falhou é preservado (pode
+                // ser o arquivo inteiro), mas não pode travar o reenvio: usa o
+                // próximo nome livre "<nome>.N.sfm-part".
                 temporary = path + ".sfm-part";
                 int out = open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+                for (int n = 2; out < 0 && errno == EEXIST && n < 50; ++n) {
+                    temporary = path + "." + std::to_string(n) + ".sfm-part";
+                    out = open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+                }
                 if (out >= 0) file = fdopen(out, "wb");
                 if (!file) {
                     openCause = errno;

@@ -1,9 +1,21 @@
 // Teste de host da parte portátil do backup de saves.
 #include "games/save_backup.h"
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <dirent.h>
 #include <string>
 using namespace sfm::games;
+
+// Simula uma pasta que o sistema não deixa ler (sem permissão, cartão com
+// erro): SFM_FAIL_DIR=trecho faz opendir falhar para caminhos com esse trecho.
+extern "C" DIR* __real_opendir(const char* path);
+extern "C" DIR* __wrap_opendir(const char* path) {
+    const char* fail = std::getenv("SFM_FAIL_DIR");
+    if (fail && *fail && std::strstr(path, fail)) { errno = EACCES; return nullptr; }
+    return __real_opendir(path);
+}
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const std::string mode = argv[1];

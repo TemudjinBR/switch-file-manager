@@ -7,6 +7,7 @@ próprias licenças:
 | Componente | Uso | Licença |
 | --- | --- | --- |
 | [miniz](third_party/miniz/) 3.0.0 | Compactação e extração ZIP (deflate/inflate) | Domínio público / Unlicense (declaração nos próprios arquivos) |
+| [QR Code generator](third_party/qrcodegen/) (Project Nayuki, C) | Desenha o QR code que o celular lê para abrir o endereço de envio | MIT (aviso no topo dos próprios arquivos) |
 | [stb_truetype](third_party/stb/stb_truetype.h) 1.26 | Rasterização da fonte do sistema | MIT ou domínio público (escolha do usuário; declaração no próprio arquivo) |
 | [Tinfoil](https://github.com/Adubbz/Tinfoil) / [TinWoo](https://github.com/hax4dazy/TinWoo) (arquivos com cabeçalho de Adubbz) | Motor de instalação de jogos NSP/NSZ/XCI/XCZ, em [third_party/tinwoo](third_party/tinwoo/) | MIT (Copyright (c) 2017-2018 Adubbz) — texto em [third_party/tinwoo/LICENSE](third_party/tinwoo/LICENSE) |
 | [libusbhsfs](https://github.com/DarkMatterCore/libusbhsfs) (versão ISC, sem ntfs-3g/lwext4; NTFS/EXT lidos pelo código próprio em `src/storage/rofs`) | HD e pendrive pela porta USB, em [third_party/libusbhsfs](third_party/libusbhsfs/) | ISC (Copyright (c) 2020-2023 DarkMatterCore; 2020-2021 XorTroll) — texto em [third_party/libusbhsfs/LICENSE_ISC.md](third_party/libusbhsfs/LICENSE_ISC.md) |

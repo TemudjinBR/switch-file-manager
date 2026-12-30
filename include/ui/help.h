@@ -14,15 +14,27 @@ inline bool confirmation(const std::vector<std::string> &options) {
         return true;
     return options.size() == 2 && options.front() == "Cancelar";
 }
+// Texto padrão quando não há descrição própria. As janelas (0.17) não mostram
+// a caixa para ele: fica menor e mais limpa, sem um aviso que não ajuda.
+inline const std::string &genericDescription() {
+    static const std::string text = "Mostra as opções desta função. Leia a próxima tela; ações que alteram ou excluem "
+                                    "dados continuam exigindo os avisos previstos.";
+    return text;
+}
 inline std::string description(const std::string &title, const std::string &option) {
+    {
+        const std::string plain = !option.empty() && option[0] == '\x01' ? option.substr(1) : option;
+        if (plain.rfind("Colar aqui:", 0) == 0 || plain.rfind("Paste here:", 0) == 0 || plain.rfind("Pegar aquí:", 0) == 0)
+            return "Copia ou move para esta pasta o que foi guardado com X > Copiar ou X > Mover. Nada é sobrescrito.";
+    }
     if (title == "Tarefas pendentes")
         return "Confira origem, destino e estado desta tarefa local. Voltar não executa a fila.";
     if (title == "Instalar homebrew para o Sphaira" || option == "Instalar para o Sphaira")
         return "Instala este homebrew (.nro) para aparecer no Sphaira. Não instala jogos.";
     if (title == "Índice do microSD" && option == "Pausar")
         return "Pausa a indexação de tamanhos do microSD. Retome quando quiser pelo mesmo menu.";
-    if (option == "Voltar este painel ao cartão SD")
-        return "Troca este painel do Google Drive de volta para o cartão SD. O outro painel não muda.";
+    if (option == "Voltar este painel ao cartão SD" || option == "Voltar ao cartão SD")
+        return "Sai do Google Drive e volta para a pasta do cartão SD. Nada é apagado.";
     if (option == "Ver o que ocupa espaço")
         return "Mostra os maiores itens desta pasta do microSD, sem excluir nada.";
     if (option == "Estado do índice: pausar / retomar")
@@ -48,7 +60,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Confirmar", "Confirma a ação descrita nesta tela. Confira o aviso antes de prosseguir; Cancelar "
                       "mantém o estado atual."},
         {"Abrir o Google Drive",
-         "Abre a nuvem no painel ativo. Pode pedir conexão; o outro painel permanece como estava."},
+         "Abre a nuvem na lista. Pode pedir conexão. Volte ao cartão pelo mesmo menu ou com R3."},
         {"Abrir",
          "Abre o item ou programa indicado. Leia o aviso sobre encerrar o aplicativo antes de confirmar."},
         {"Adicionar movimentação",
@@ -101,7 +113,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Seguir mesmo assim",
          "Continua a operação com o arquivo maior que 4 GiB. Seguro em exFAT; em FAT32 pode falhar ou corromper."},
         {"[ ] Não mostrar este aviso novamente",
-         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Reative em Sistema."},
+         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Para ver o aviso de novo: + Menu › Configurações › Sistema."},
         {"[x] Não mostrar este aviso novamente",
          "Desmarca: o aviso de arquivo maior que 4 GiB volta a aparecer nas próximas vezes."},
         {"Aviso de arquivo maior que 4 GiB: ativado",
@@ -110,12 +122,10 @@ inline std::string description(const std::string &title, const std::string &opti
          "Toque para reativar o aviso de arquivo maior que 4 GiB."},
         {"Continuar no aplicativo",
          "Mantém o aplicativo aberto. Nenhuma operação é cancelada por esta escolha."},
-        {"Painel atual",
-         "Alterne microSD/Drive neste painel (atalho R3) e veja espaço e caminho. Copiar, mover e organizar ficam no menu X."},
-        {"Transferências",
-         "Escolha FTP, Google Drive ou fila local. São serviços separados, com estados próprios."},
-        {"Organização", "Ordene listas, pesquise nomes, cuide dos favoritos e atualize os painéis."},
-        {"Sistema", "Consulte atualizações, versão, sessão e diagnósticos do aplicativo."},
+        {"Fila de cópias e movimentos", "Veja, execute ou limpe as cópias e movimentos guardados na fila (montada com as duas listas ligadas)."},
+        {"Downloads do Google Drive", "Acompanhe, retome ou cancele os downloads do Google Drive."},
+        {"Favoritos e histórico", "Abra pastas favoritas e as últimas pastas visitadas."},
+        {"Configurações", "Tema, idioma, tela de abertura, tour e as opções do sistema."},
         {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
         {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
                  "recuperáveis são preservados."},
@@ -146,8 +156,10 @@ inline std::string description(const std::string &title, const std::string &opti
          "Consulte a sessão e a organização dos dados. Erros técnicos ficam disponíveis nos detalhes."},
         {"Baixar", "Baixa os arquivos da versão escolhida e confere integridade. O aplicativo instalado "
                    "ainda não é substituído."},
-        {"Instalar", "Pede confirmação para encerrar o aplicativo e atualizar principal e auxiliar com "
-                     "backup verificável."},
+        {"Instalar download verificado", "Pede confirmação para encerrar o aplicativo e atualizar principal e "
+                     "auxiliar com backup verificável."},
+        {"Instalar jogo", "Instala o jogo no Switch. Ele pergunta antes de começar."},
+        {"Instalar agora", "Instala agora. O aplicativo pergunta antes de começar."},
         {"Recuperar",
          "Pede confirmação para restaurar o par de executáveis anterior usando uma transação verificada."},
         {"Cancelar tarefa",
@@ -169,10 +181,11 @@ inline std::string description(const std::string &title, const std::string &opti
          "Remove somente a referência escolhida da lista. A pasta e seu conteúdo são preservados."},
         {"Pastas recentes", "Abra uma pasta visitada nesta instalação ou limpe as referências do histórico."},
         {"Ir para a pasta", "Abre esta pasta no painel ativo. Os arquivos não são alterados."},
-        {"Copiar", "Cria uma cópia da seleção no outro painel. A origem é preservada; confira o destino "
-                   "antes de confirmar."},
-        {"Mover", "Transfere a seleção para o outro painel. A origem é retirada após a operação; confira "
-                  "origem e destino."},
+        {"Copiar", "Guarda a seleção para copiar. Abra a pasta de destino e escolha X > Colar aqui. Com duas "
+                   "listas, copia direto para o outro lado. A origem é preservada."},
+        {"Mover", "Guarda a seleção para mover. Abra a pasta de destino e escolha X > Colar aqui. Com duas "
+                  "listas, move direto para o outro lado. A origem sai depois da cópia."},
+        {"Desistir de copiar ou mover", "Esquece o que estava guardado para colar. Nenhum arquivo é alterado."},
         {"Excluir", "Apaga a seleção somente após confirmação. No microSD pode ser irreversível; no Drive "
                     "usa a lixeira."},
         {"Apagar", "Apaga os itens indicados após sua confirmação. Leia o aviso: arquivos no microSD podem "
@@ -194,11 +207,11 @@ inline std::string description(const std::string &title, const std::string &opti
          "Escolha grupos ou padrões de nomes. A seleção prepara ações, mas não altera arquivos por si só."},
         {"Ordenar e buscar",
          "Escolha ordem e busca por nome para o painel ativo. Não altera o conteúdo dos arquivos."},
-        {"Atualizar painéis", "Relê as duas pastas e limpa as marcações. Não cancela os serviços de rede."},
+        {"Meus arquivos: uma tela", "Troca para duas listas lado a lado (L/R muda de lado). Copiar e mover passam a ir direto para o outro lado."},
+        {"Meus arquivos: duas listas lado a lado", "Troca para uma pasta por vez, com X > Copiar e X > Colar aqui."},
         {"Favoritos e histórico",
          "Gerencie referências de pastas favoritas e recentes. Não são cópias dos arquivos."},
-        {"Alternar microSD",
-         "Troca a origem do painel ativo entre microSD e Drive, mantendo o outro painel."},
+
         {"Reconectar", "Tenta usar a autorização já salva. Erros transitórios não apagam sua conta."},
         {"Manter conectado",
          "Altera a preferência de reconexão do Drive ao abrir. A autorização existente é preservada."},
@@ -235,6 +248,12 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Versão e diagnósticos", "Veja a versão incorporada, o caminho do NRO e os diagnósticos desta sessão."},
         {"Atualizações",
          "Verifique versões disponíveis e configure consultas. Instalação sempre depende de confirmação."},
+        {"Atualizações e DLCs", "Procura atualizações e DLCs dos seus jogos nesta pasta do cartão."},
+        {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora; A salva e confirma."},
+        {"Idioma: ", "Português, inglês ou espanhol. Automático segue o idioma do console."},
+        {"Começar pela tela Início", "Abre o aplicativo na tela Início, com os botões grandes, em vez de Meus arquivos."},
+        {"Ver de novo o tour", "Mostra outra vez os quatro cartões de boas-vindas."},
+        {"Sistema, atualizações e diagnósticos", "Atualizações, versão, migração, logs e avisos de instalação."},
     };
     const Pair *best = nullptr;
     for (const auto &entry : entries)
@@ -253,18 +272,20 @@ inline std::string description(const std::string &title, const std::string &opti
         return "Examina esta cópia por leitura e mostra versão, build e hash. Nenhum NRO é excluído.";
     if (title == "Ajuda e atalhos")
         return "Leia este capítulo do guia. B retorna à lista de assuntos; não modifica seus arquivos.";
-    return "Mostra as opções desta função. Leia a próxima tela; ações que alteram ou excluem dados continuam "
-           "exigindo os avisos previstos.";
+    return genericDescription();
 }
 inline std::vector<std::pair<std::string, std::string>> chapters() {
     return {
-        {"Primeiros passos: dois painéis",
-         "Cada painel mostra uma pasta. O painel destacado é a origem; L/R escolhe o outro. Abra a pasta de "
-         "destino no painel ao lado antes de copiar ou mover. A abre um item e B sobe uma pasta.\nUse os "
-         "direcionais ou qualquer analógico para percorrer a lista. No microSD, esquerda/direita escolhem o "
-         "painel. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
-         "escolhido ou dos itens marcados. − abre Conexões (Drive e FTP). Nenhuma dessas telas apaga arquivos "
-         "sozinha."},
+        {"Primeiros passos: Início e Meus arquivos",
+         "Aperte − a qualquer momento para ir à tela Início, com os botões grandes: Meus arquivos, Adicionar "
+         "arquivos, Instalar jogos, Jogos instalados, Google Drive, Computador (FTP), Liberar espaço e "
+         "Configurações.\nPara trazer arquivos, toque em Adicionar: do celular (aponte a câmera para o código "
+         "da tela, no mesmo Wi-Fi), do Google Drive, por link ou pelo computador.\n"
+         "Meus arquivos mostra uma pasta por vez, como no celular. A abre um item e B sobe uma pasta. Para "
+         "copiar, escolha X > Copiar, abra a pasta de destino e escolha X > Colar aqui. Quem prefere duas "
+         "listas lado a lado (L/R troca de lado) liga em Configurações.\nUse os "
+         "direcionais ou qualquer analógico para percorrer a lista. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
+         "escolhido ou dos itens marcados. − abre a tela Início. Nenhuma dessas telas apaga arquivos sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
          "Opções de seleção; ZL+X mostra propriedades.\nOrganização oferece busca por nome, ordem, "
@@ -272,28 +293,28 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "Atualizar painéis limpa as marcas.\nFavoritos e histórico guardam referências a pastas. Limpar "
          "essas listas nunca exclui as pastas reais."},
         {"Copiar, mover e excluir",
-         "1. Escolha a origem no painel ativo. 2. Abra o destino no painel ao lado. 3. Marque os itens com Y "
-         "e use X > Copiar ou Mover.\nCopiar preserva a origem. Mover retira a origem após a transferência "
+         "1. Marque os itens com Y (ou fique sobre um). 2. Escolha X > Copiar ou Mover. 3. Abra a pasta de "
+         "destino e escolha X > Colar aqui. Com duas listas, abra o destino no outro lado antes do passo 2.\nCopiar preserva a origem. Mover retira a origem após a transferência "
          "local; movimento envolvendo Drive permanece bloqueado. Confira os caminhos mostrados.\nExcluir "
          "pede confirmação com Cancelar selecionado. No microSD a exclusão pode ser irreversível; no Drive "
          "os itens vão à lixeira. B solicita cancelamento somente nas operações que oferecem esse controle."},
         {"ZIP e RAR: compactar e extrair",
          "Para compactar, selecione arquivos locais e escolha X > Compactar em ZIP. Os originais são "
          "preservados. ZIP não opera diretamente em arquivos do Drive.\nPara extrair, abra um ZIP com A ou "
-         "use Extrair ZIP no menu. Escolha a pasta local de destino. Confira os avisos de nomes "
+         "use Extrair ZIP no menu X. Escolha a pasta local de destino. Confira os avisos de nomes "
          "existentes. O progresso mostra bytes, porcentagem e tempo restante.\nRAR abre com A e aceita "
          "senha (ASCII) quando o arquivo pede. ZIP com senha é detectado e os itens protegidos são "
          "ignorados com aviso; 7z não é suportado.\nUm homebrew (.nro) aberto com A pode ser aberto na "
          "hora ou instalado para aparecer no Sphaira."},
         {"FTP pelo Wi-Fi",
-         "Abra Transferências > Servidor FTP ou use Conexões (−). Após autorizar, copie o endereço "
+         "Aperte − e toque em Computador (FTP). Após autorizar, copie o endereço "
          "exibido para o cliente FTP do Android ou computador. Porta: 2121.\nO cliente FTP escolhe a pasta "
          "remota; ela não acompanha o painel do aplicativo. Confira origem, destino e arquivos no "
          "cliente.\nUse uma rede confiável: o servidor não tem senha. Configurações privadas e os NROs "
          "ativos são protegidos. Para instalar um pacote pelo leitor de SD, feche o app e desligue o console "
          "antes de retirar o cartão. Parar FTP pode interromper clientes."},
         {"Google Drive e downloads",
-         "Em Transferências > Google Drive e conta, conecte ou reconecte sua conta. Manter conectado "
+         "Aperte − e toque em Google Drive para conectar ou reconectar sua conta. Para trazer arquivos do Drive, use Adicionar › Do meu Google Drive. Manter conectado "
          "controla a reconexão ao abrir. Desconectar preserva a autorização; trocar de conta pede "
          "confirmação.\nSD para Drive é upload; Drive para SD é download. Use Copiar com uma pasta de cada "
          "origem nos dois painéis. Documentos nativos do Google não são baixados por este fluxo.\nDownloads "
@@ -308,17 +329,17 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar painel ([L]/[R] no cabeçalho).\n+: menu principal. −: Conexões (Drive e FTP; sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
          "confirmação."},
         {"Atualizações, logs e migração",
-         "Sistema > Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
+         "+ Menu › Configurações › Sistema › Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
          "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
          "resultado anterior guardado não significa que uma nova consulta deu certo. Offline ou falha são "
-         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\nSistema > "
-         "Versão e diagnósticos > Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
+         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\n+ Menu › "
+         "Configurações › Sistema › Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
          "originais e backups. As fases sem total conhecido usam indicador indeterminado, sem porcentagem "
          "inventada."}};
 }

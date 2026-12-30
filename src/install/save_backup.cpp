@@ -19,14 +19,27 @@ std::string join(const std::string& a, const std::string& b) {
     return a.back() == '/' ? a + b : a + "/" + b;
 }
 
+// Lista a pasta. Falha ao abrir ou no meio da leitura é erro: uma pasta que não
+// pôde ser lida nunca pode passar por vazia (o backup ficaria sem ela e diria "ok").
+bool names(const std::string& dir, std::vector<std::string>& out) {
+    out.clear();
+    DIR* d = opendir(dir.c_str());
+    if (!d) return false;
+    int code = 0;
+    for (;;) {
+        errno = 0;
+        dirent* e = readdir(d);
+        if (!e) { code = errno; break; }
+        if (std::strcmp(e->d_name, ".") != 0 && std::strcmp(e->d_name, "..") != 0) out.push_back(e->d_name);
+    }
+    if (closedir(d) != 0 && !code) code = errno;
+    std::sort(out.begin(), out.end());
+    return code == 0;
+}
+
 std::vector<std::string> names(const std::string& dir) {
     std::vector<std::string> out;
-    DIR* d = opendir(dir.c_str());
-    if (!d) return out;
-    while (dirent* e = readdir(d))
-        if (std::strcmp(e->d_name, ".") != 0 && std::strcmp(e->d_name, "..") != 0) out.push_back(e->d_name);
-    closedir(d);
-    std::sort(out.begin(), out.end());
+    names(dir, out);
     return out;
 }
 
@@ -73,15 +86,19 @@ bool copyFile(const std::string& src, const std::string& dst, std::uint64_t& don
 }
 
 bool copyRec(const std::string& src, const std::string& dst, const std::string& rel, std::uint64_t& done,
-             std::uint64_t total, const CopyProgress& progress, const std::function<bool()>& afterFile, std::string& error) {
+             std::uint64_t total, const CopyProgress& progress, const std::function<bool()>& afterFile,
+             std::size_t& copied, std::string& error) {
     if (!makeDirs(dst)) { error = "Não foi possível criar a pasta " + (rel.empty() ? dst : rel) + "."; return false; }
-    for (const auto& n : names(src)) {
+    std::vector<std::string> list;
+    if (!names(src, list)) { error = "Não foi possível ler a pasta " + (rel.empty() ? std::string("principal do save") : rel) + "."; return false; }
+    for (const auto& n : list) {
         const std::string s = join(src, n), d = join(dst, n), r = rel.empty() ? n : rel + "/" + n;
         if (isDir(s)) {
-            if (!copyRec(s, d, r, done, total, progress, afterFile, error)) return false;
+            if (!copyRec(s, d, r, done, total, progress, afterFile, copied, error)) return false;
         } else {
             if (!copyFile(s, d, done, total, progress, r, error)) return false;
             if (afterFile && !afterFile()) { error = "O console recusou gravar " + r + "."; return false; }
+            ++copied;
         }
     }
     return true;
@@ -89,7 +106,9 @@ bool copyRec(const std::string& src, const std::string& dst, const std::string& 
 
 bool removeRec(const std::string& path) {
     if (isDir(path)) {
-        for (const auto& n : names(path))
+        std::vector<std::string> list;
+        if (!names(path, list)) return false;
+        for (const auto& n : list)
             if (!removeRec(join(path, n))) return false;
         return rmdir(path.c_str()) == 0;
     }
@@ -131,7 +150,9 @@ bool treeSize(const std::string& path, std::uint64_t& bytes, std::size_t& files)
     struct stat st {};
     if (stat(path.c_str(), &st) != 0) return false;
     if (!S_ISDIR(st.st_mode)) { bytes += std::uint64_t(st.st_size); ++files; return true; }
-    for (const auto& n : names(path))
+    std::vector<std::string> list;
+    if (!names(path, list)) return false;
+    for (const auto& n : list)
         if (!treeSize(join(path, n), bytes, files)) return false;
     return true;
 }
@@ -139,13 +160,24 @@ bool treeSize(const std::string& path, std::uint64_t& bytes, std::size_t& files)
 bool copyTree(const std::string& src, const std::string& dst, const CopyProgress& progress,
               const std::function<bool()>& afterFile, std::string& error) {
     std::uint64_t total = 0, done = 0;
-    std::size_t files = 0;
-    if (!treeSize(src, total, files)) { error = "Não foi possível ler a origem."; return false; }
-    return copyRec(src, dst, "", done, total, progress, afterFile, error);
+    std::size_t files = 0, copied = 0;
+    if (!treeSize(src, total, files)) {
+        error = "Não foi possível ler todos os arquivos da origem. Nada foi copiado.";
+        return false;
+    }
+    if (!copyRec(src, dst, "", done, total, progress, afterFile, copied, error)) return false;
+    // Conferência final: o número de arquivos copiados tem de bater com o contado antes.
+    if (copied != files) {
+        error = "A cópia ficou com " + std::to_string(copied) + " de " + std::to_string(files) + " arquivos. O backup não está completo.";
+        return false;
+    }
+    return true;
 }
 
 bool clearTree(const std::string& dir, std::string& error) {
-    for (const auto& n : names(dir))
+    std::vector<std::string> list;
+    if (!names(dir, list)) { error = "Não foi possível ler a pasta para apagar."; return false; }
+    for (const auto& n : list)
         if (!removeRec(join(dir, n))) { error = "Não foi possível apagar " + n + "."; return false; }
     return true;
 }

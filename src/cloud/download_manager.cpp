@@ -638,7 +638,10 @@ bool run(const std::string& area, const std::string& owner, const std::string& i
                 if (written <= 0) { storageFailure = true; return sd(error, "gravar-parcial", written ? errno : EIO); }
                 sum = crc(sum, data + offset, size_t(written)); received += uint64_t(written); offset += size_t(written);
             }
-            if (received - lastSaved >= 1024u * 1024u) {
+            // Ponto de retomada a cada 8 MiB: cada um faz fsync do parcial e grava o
+            // registro (com mais leituras e renomeações); a cada 1 MiB isso
+            // limitava a velocidade do cartão. Na retomada, perde no máximo 8 MiB.
+            if (received - lastSaved >= 8u * 1024u * 1024u) {
                 job.offset = start + received; job.checksum = sum;
                 if (!checkpoint(State::Downloading)) { storageFailure = true; return false; }
                 lastSaved = received;

@@ -128,9 +128,10 @@ class DialogInventoryTests(unittest.TestCase):
         functions = {e["funcao"] for e in entries}
         for name in [
             "globalMenu",
-            "filesAndFoldersMenu",
-            "transfersMenu",
-            "organizationMenu",
+            "transferQueueMenu",
+            "favMenu",
+            "doExtract7z",
+            "askArchivePassword",
             "systemMenu",
             "sortMenu",
             "selectionMenu",

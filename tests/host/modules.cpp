@@ -35,7 +35,8 @@ struct Cancel : zx::Progress {
 struct ReplaceDuringCancel : zx::Progress {
     std::string target;
     bool tick(uint64_t, const char*) override {
-        if (std::rename(target.c_str(), (target + ".detached").c_str()) != 0) return false;
+        // Outro programa grava o nome final enquanto o ZIP ainda está no
+        // .sfm-part: esse arquivo é dele e precisa continuar intacto.
         std::ofstream(target, std::ios::binary) << "pessoal-substituto";
         return false;
     }
