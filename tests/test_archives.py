@@ -6,6 +6,7 @@ conteúdo esperado vem de tests/archive_fixture_data.py.
 """
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -122,16 +123,42 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout)
         self.assert_tree(dest)
 
-    def test_7z_unsupported_methods_are_named(self):
-        for name, method in (('ppmd', 'PPMd'), ('bzip2', 'BZip2')):
+    def test_7z_ppmd_and_bzip2_extract_exactly(self):
+        # Feitos pelo 7-Zip oficial (árvore inteira) e pelo py7zr (um arquivo).
+        for name in ['ppmd-7zip', 'bzip2-7zip']:
             with self.subTest(name=name):
-                p = self.run_tool('7z-inspect', FIX / f'{name}.7z')
-                self.assertEqual(self.field(p.stdout, 'supported'), 0)
-                self.assertIn('method=' + method, p.stdout)
                 dest = self.root / name
                 p = self.run_tool('7z-extract', FIX / f'{name}.7z', dest)
-                self.assertEqual(self.field(p.stdout, 'status'), UNSUPPORTED)
-                self.assertFalse(dest.exists())  # nada criado antes de saber que não dá
+                self.assertEqual(p.returncode, 0, p.stdout)
+                self.assert_tree(dest)
+        for name in ['ppmd', 'bzip2']:
+            with self.subTest(name=name):
+                dest = self.root / name
+                p = self.run_tool('7z-extract', FIX / f'{name}.7z', dest)
+                self.assertEqual(p.returncode, 0, p.stdout)
+                self.assertEqual((dest / 'leia-me.txt').read_bytes(), tree()['leia-me.txt'])
+
+    def test_7z_split_into_parts(self):
+        dest = self.root / 'partes'
+        p = self.run_tool('7z-extract', FIX / 'partes.7z.001', dest)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assert_tree(dest)
+        # Falta a última parte: avisa, sem deixar arquivo pela metade.
+        for part in ('001', '002'):
+            shutil.copy(FIX / f'partes.7z.{part}', self.root / f'faltando.7z.{part}')
+        dest = self.root / 'faltando'
+        p = self.run_tool('7z-extract', self.root / 'faltando.7z.001', dest)
+        self.assertNotEqual(self.field(p.stdout, 'status'), OK)
+        self.assertEqual([x for x in dest.rglob('*.sfm-part')] if dest.exists() else [], [])
+
+    def test_7z_unsupported_methods_are_named(self):
+        p = self.run_tool('7z-inspect', FIX / 'deflate.7z')
+        self.assertEqual(self.field(p.stdout, 'supported'), 0)
+        self.assertIn('method=Deflate', p.stdout)
+        dest = self.root / 'deflate'
+        p = self.run_tool('7z-extract', FIX / 'deflate.7z', dest)
+        self.assertEqual(self.field(p.stdout, 'status'), UNSUPPORTED)
+        self.assertFalse(dest.exists())  # nada criado antes de saber que não dá
 
     def test_7z_damaged_is_reported_and_keeps_no_partial(self):
         dest = self.root / 'd'

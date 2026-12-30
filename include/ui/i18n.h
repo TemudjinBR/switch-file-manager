@@ -6,6 +6,11 @@
 #pragma once
 #include <string>
 #include <unordered_map>
+#include <vector>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace sfm::i18n {
 
@@ -55,21 +60,97 @@ inline const std::unordered_map<std::string, const Entry *> &index() {
     return map;
 }
 
-inline std::string trLine(const std::string &pt, Lang lang, bool split = true) {
+inline const char *pick(const Entry *e, Lang lang) { return lang == Lang::En ? e->en : e->es; }
+
+// Números e tamanhos viram "#" para achar a frase-modelo ("Instalar todos (3)"
+// -> "Instalar todos (#)"); na tradução cada "#" recebe o valor original, na ordem.
+inline bool templated(const std::string &pt, Lang lang, std::string &out) {
+    static const char *const units[] = {"KiB", "MiB", "GiB", "TiB", "KB", "MB", "GB", "TB", "B", "%"};
+    std::string key;
+    std::vector<std::string> values;
+    for (size_t i = 0; i < pt.size();) {
+        const unsigned char c = static_cast<unsigned char>(pt[i]);
+        const bool wordBefore = i > 0 && (isalpha(static_cast<unsigned char>(pt[i - 1])) || pt[i - 1] == '_');
+        if (!isdigit(c) || wordBefore) { key += pt[i++]; continue; }
+        size_t j = i;
+        while (j < pt.size() && isdigit(static_cast<unsigned char>(pt[j]))) ++j;
+        if (j + 1 < pt.size() && (pt[j] == '.' || pt[j] == ',') && isdigit(static_cast<unsigned char>(pt[j + 1]))) {
+            ++j;
+            while (j < pt.size() && isdigit(static_cast<unsigned char>(pt[j]))) ++j;
+        }
+        size_t k = j;
+        if (k < pt.size() && pt[k] == ' ') ++k;
+        for (const char *u : units) {
+            const size_t n = strlen(u);
+            if (pt.compare(k, n, u) == 0 && (k + n == pt.size() || !isalnum(static_cast<unsigned char>(pt[k + n])))) { j = k + n; break; }
+        }
+        values.push_back(pt.substr(i, j - i));
+        key += '#';
+        i = j;
+    }
+    if (values.empty()) return false;
+    const auto &map = index();
+    const auto it = map.find(key);
+    if (it == map.end()) return false;
+    out.clear();
+    size_t v = 0;
+    for (const char *t = pick(it->second, lang); *t; ++t) {
+        if (*t == '#' && v < values.size()) out += values[v++];
+        else out += *t;
+    }
+    return true;
+}
+
+// Frase inteira ou frase-modelo com números.
+inline bool lookup(const std::string &pt, Lang lang, std::string &out) {
     const auto &map = index();
     const auto it = map.find(pt);
-    if (it != map.end()) return lang == Lang::En ? it->second->en : it->second->es;
-    if (!split) return pt;
+    if (it != map.end()) { out = pick(it->second, lang); return true; }
+    return templated(pt, lang, out);
+}
+
+#ifdef HOST_TEST
+// Testes no computador: SFM_I18N_MISSES=arquivo anota toda frase sem tradução.
+inline void noteMiss(const std::string &pt) {
+    if (const char *file = getenv("SFM_I18N_MISSES"))
+        if (FILE *f = fopen(file, "a")) { fprintf(f, "%s\n", pt.c_str()); fclose(f); }
+}
+#else
+inline void noteMiss(const std::string &) {}
+#endif
+
+inline std::string trLine(const std::string &pt, Lang lang, bool split = true) {
+    std::string out;
+    if (lookup(pt, lang, out)) return out;
+    if (!split) { noteMiss(pt); return pt; }
     const size_t colon = pt.find(": ");
     if (colon != std::string::npos && colon > 0) {
-        const auto head = map.find(pt.substr(0, colon));
-        const auto tail = map.find(pt.substr(colon + 2));
-        if (head != map.end() || tail != map.end())
-            return (head != map.end() ? (lang == Lang::En ? head->second->en : head->second->es) : pt.substr(0, colon)) +
-                   std::string(": ") +
-                   (tail != map.end() ? (lang == Lang::En ? tail->second->en : tail->second->es) : pt.substr(colon + 2));
+        std::string head, tail;
+        const bool h = lookup(pt.substr(0, colon), lang, head), t = lookup(pt.substr(colon + 2), lang, tail);
+        if (h || t) {
+            if (!t) noteMiss(pt.substr(colon + 2));
+            return (h ? head : pt.substr(0, colon)) + ": " + (t ? tail : pt.substr(colon + 2));
+        }
     }
-    return pt;
+    // Várias frases numa linha ("Download não iniciado. " + motivo): uma por uma.
+    std::string result;
+    bool any = false;
+    size_t at = 0;
+    while (at < pt.size()) {
+        size_t end = std::string::npos;
+        for (const char *mark : {". ", "? ", "! "}) {
+            const size_t m = pt.find(mark, at);
+            if (m != std::string::npos && (end == std::string::npos || m < end)) end = m;
+        }
+        const std::string sentence = pt.substr(at, end == std::string::npos ? std::string::npos : end + 1 - at);
+        std::string piece;
+        if (lookup(sentence, lang, piece)) { result += piece; any = true; }
+        else { result += sentence; if (sentence.size() > 2) noteMiss(sentence); }
+        if (end == std::string::npos) break;
+        result += ' ';
+        at = end + 2;
+    }
+    return any ? result : pt;
 }
 
 // Só a frase inteira, sem dividir "Rótulo: valor" nem linhas. Usada no
@@ -86,22 +167,40 @@ inline std::string trExact(const std::string &pt) {
     return trLine(pt, lang, false);
 }
 
+inline std::string joinLines(const std::vector<std::string> &lines, size_t from, size_t to) {
+    std::string out = lines[from];
+    for (size_t k = from + 1; k <= to; ++k) out += ' ' + lines[k];
+    return out;
+}
+
 // Traduz frase inteira e, se não achar, cada linha separada por \n.
 inline std::string tr(const std::string &pt) {
     if (isLiteral(pt)) return pt.substr(1);
     const Lang lang = effective();
     if (lang == Lang::Pt || pt.empty()) return pt;
     if (pt.find('\n') == std::string::npos) return trLine(pt, lang);
-    const auto &map = index();
-    if (map.count(pt)) return trLine(pt, lang);
-    std::string out;
-    size_t at = 0;
-    while (true) {
+    std::string whole;
+    if (lookup(pt, lang, whole)) return whole;
+    // Mensagem quebrada em linhas pelo app (wrapText): junta as linhas que
+    // formam uma frase conhecida antes de traduzir; a janela quebra de novo.
+    std::vector<std::string> lines;
+    for (size_t at = 0;;) {
         const size_t end = pt.find('\n', at);
-        out += trLine(pt.substr(at, end == std::string::npos ? std::string::npos : end - at), lang);
+        lines.push_back(pt.substr(at, end == std::string::npos ? std::string::npos : end - at));
         if (end == std::string::npos) break;
-        out += '\n';
         at = end + 1;
+    }
+    std::string out;
+    for (size_t i = 0; i < lines.size();) {
+        size_t used = i;
+        std::string piece;
+        bool found = false;
+        for (size_t j = lines.size() - 1; j > i && !found; --j)
+            if (lookup(joinLines(lines, i, j), lang, piece)) { found = true; used = j; }
+        if (!found) piece = trLine(lines[i], lang);
+        if (!out.empty()) out += '\n';
+        out += piece;
+        i = used + 1;
     }
     return out;
 }

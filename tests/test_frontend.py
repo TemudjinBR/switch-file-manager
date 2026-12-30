@@ -130,6 +130,7 @@ class FrontendTests(unittest.TestCase):
                         "third_party/miniz",
                         "third_party/qrcodegen",
                         "third_party/lzma",
+                        "third_party/bzip2",
                         "include/archives",
                         "build/generated",
                     ]
@@ -190,6 +191,9 @@ class FrontendTests(unittest.TestCase):
                 for rel, content in tree().items():
                     self.assertEqual((out / rel).read_bytes(), content, rel)
             self.assertEqual((folder / fixture).read_bytes(), data)  # o original não muda
+
+    def test_translation_engine_numbers_sentences_and_wrapped_lines(self):
+        self.run_case("i18n-engine")
 
     def test_failed_extraction_removes_only_empty_folders(self):
         self.run_case("empty-tree")

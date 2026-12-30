@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import os
+
 import py7zr
 import pyzipper
 
@@ -46,6 +48,17 @@ def seven(name, filters, password=None, header_encryption=False, files=None):
                 z.write(item, rel)
 
 
+def official(name, *switches):
+    """Arquivo feito pelo 7-Zip oficial (7za/7z; caminho em SEVENZIP)."""
+    exe = os.environ.get('SEVENZIP', '7za')
+    with tempfile.TemporaryDirectory() as tmp:
+        src = source_dir(tmp)
+        for old in OUT.glob(name + '*'):
+            old.unlink()
+        subprocess.run([exe, 'a', '-bd', '-y', *switches, str(OUT / name), '.'], cwd=src, check=True,
+                       stdout=subprocess.DEVNULL)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     seven('lzma2.7z', [{'id': py7zr.FILTER_LZMA2, 'preset': 6}])
@@ -60,6 +73,11 @@ def main():
           password=PASSWORD, header_encryption=True)
     seven('ppmd.7z', [{'id': py7zr.FILTER_PPMD}], files={'leia-me.txt'})
     seven('bzip2.7z', [{'id': py7zr.FILTER_BZIP2}], files={'leia-me.txt'})
+    # 7-Zip oficial: PPMd, BZip2 (multitarefa, vários fluxos) e 7z dividido em partes.
+    official('ppmd-7zip.7z', '-m0=PPMd:mem=16m:o=6')
+    official('bzip2-7zip.7z', '-m0=BZip2', '-mmt=2')
+    official('partes.7z', '-m0=LZMA2', '-mx=1', '-v40k')
+    official('deflate.7z', '-m0=Deflate')  # método que o app ainda não lê
     # Danificado: um byte trocado no meio dos dados compactados.
     data = bytearray((OUT / 'lzma2.7z').read_bytes())
     data[len(data) // 3] ^= 0x55

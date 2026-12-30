@@ -154,6 +154,8 @@ int main(int argc, char **argv) {
     // única tem testes próprios (modos "single-...").
     g_singlePane = mode.rfind("single-", 0) == 0;
     seed();
+    // Coleta de frases sem tradução: SFM_TEST_LANG=en|es roda as telas no idioma.
+    if (const char *lang = getenv("SFM_TEST_LANG")) sfm::i18n::set(sfm::i18n::fromCode(lang));
     if (mode == "shots") {
         // Prints das telas para revisão visual (tools/preview/shots.py).
         const std::string out = argc == 3 ? argv[2] : ".";
@@ -666,6 +668,29 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_A);
         globalMenu();
         assert(g_quit && g_cancel);
+    } else if (mode == "i18n-engine") {
+        namespace t = sfm::i18n;
+        t::set(t::Lang::En);
+        assert(t::tr("Parar agora?") == "Stop now?");
+        // Frase-modelo com números e tamanhos.
+        assert(t::tr("Instalar todos (12)") == "Install all (12)");
+        assert(t::tr("A extração precisa de 3.2 GB, mas há 512 MB livres no cartão.") ==
+               "Extraction needs 3.2 GB, but the card has 512 MB free.");
+        // "Rótulo: valor" e várias frases numa linha.
+        assert(t::tr("Meus arquivos: uma tela") == "My files: one screen");
+        assert(t::tr("Origem e destino são a mesma pasta. Abra a pasta de destino antes de colar.") ==
+               "Source and destination are the same folder. Open the destination folder before pasting.");
+        // Mensagem quebrada pelo app em linhas: junta antes de traduzir.
+        assert(t::tr("O que já terminou fica guardado. O item que\nestava pela metade é desfeito.") ==
+               "What already finished is kept. The item that was halfway is undone.");
+        // Nome de arquivo marcado como literal nunca é traduzido; frase desconhecida fica igual.
+        assert(t::tr(t::literal("Abrir")) == "Abrir");
+        assert(t::tr("frase que não existe 7") == "frase que não existe 7");
+        t::set(t::Lang::Es);
+        assert(t::tr("Instalar todos (3)") == "Instalar todos (3)");
+        assert(t::tr("Parar agora?") == "¿Detener ahora?");
+        t::set(t::Lang::Pt);
+        assert(t::tr("Parar agora?") == "Parar agora?");
     } else if (mode == "empty-tree") {
         // Limpeza após extração que falhou: só pastas vazias saem; arquivos ficam.
         mkdir("sdmc:/vazia", 0777); mkdir("sdmc:/vazia/a", 0777); mkdir("sdmc:/vazia/a/b", 0777);
@@ -991,7 +1016,9 @@ int main(int argc, char **argv) {
         g_dlActive = true;
         g_dlPaused = false;
         beginTransferProgress();
-        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0};
+        // B pergunta "Parar agora?": Continuar (padrão) segue; Parar cancela.
+        host_input::frames = {HidNpadButton_X, 0, HidNpadButton_X, 0, HidNpadButton_B, 0, HidNpadButton_A, 0,
+                              HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
         tickProgress(true);
         assert(g_bridge.action() == gd::downloads::Action::Pause);
         tickProgress(true);
@@ -1000,7 +1027,10 @@ int main(int argc, char **argv) {
         assert(g_bridge.action() == gd::downloads::Action::Continue);
         tickProgress(true);
         tickProgress(true);
-        assert(g_bridge.action() == gd::downloads::Action::Cancel);
+        assert(!g_cancel && g_bridge.action() == gd::downloads::Action::Continue);
+        tickProgress(true);
+        tickProgress(true);
+        assert(g_cancel && g_bridge.action() == gd::downloads::Action::Cancel);
         g_dlActive = false;
     } else if (mode == "exit-progress") {
         // − abre Conexões (Drive/FTP), sem Sair: fechar não encerra nada.

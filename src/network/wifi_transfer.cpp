@@ -276,7 +276,8 @@ int acceptData(int passive, int control) {
 bool readLine(int fd, std::string& result) {
     result.clear();
     while (active && result.size() < 2048) {
-        if (!waitSocket(fd, false, 0)) return false;
+        // Cliente parado 10 min (celular que saiu do Wi-Fi sem avisar) libera a vaga.
+        if (!waitSocket(fd, false, 600000)) return false;
         char c;
         ssize_t got = recv(fd, &c, 1, 0);
         if (got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;

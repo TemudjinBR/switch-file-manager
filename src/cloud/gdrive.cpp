@@ -2345,7 +2345,10 @@ static int serverPoll(PickerResult* pickerResult) {
     char b[4096];
     size_t headEnd = std::string::npos;
     size_t need = 0;
+    // Prazo total do pedido (cada recv já tem 4 s): conexão que pinga devagar não trava o login.
+    const auto requestDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
     for (;;) {
+        if (std::chrono::steady_clock::now() > requestDeadline) break;
         long n = recv(c, b, sizeof b, 0);
         if (n <= 0) break;
         req.append(b, (size_t)n);

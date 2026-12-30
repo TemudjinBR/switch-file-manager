@@ -23,3 +23,13 @@ Alterações, marcadas com "SFM" no código:
 - `7z.h`: até 8 coders e 7 ligações por pasta (era 4 e 3), para ler 7z com BCJ2 e senha.
 A extração em fluxo, a senha (7zAES) e o ZIP com senha (ZipCrypto e AES do WinZip) ficam no código do app
 (`src/archives/sevenz.cpp` e `src/archives/zipx.cpp`).
+
+## lzma: PPMd (0.17.4)
+
+`Ppmd7.c`, `Ppmd7Dec.c`, `Ppmd7.h` e `Ppmd.h` vieram do mesmo pacote do 7-Zip 24.09, sem alterações, para ler 7z com PPMd.
+
+## bzip2 (0.17.4)
+
+`third_party/bzip2/`: libbzip2 1.0.8 de Julian Seward (licença BSD em `LICENSE`), copiada sem alterações de
+`bzip2_1.0.8.orig.tar.gz` do espelho do Ubuntu (SHA-256 `ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269`).
+Compilada com `BZ_NO_STDIO`; o app usa só a descompressão, para 7z com BZip2.

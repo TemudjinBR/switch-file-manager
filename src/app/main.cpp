@@ -703,9 +703,12 @@ static void drawMain() {
     drawLogo(18, 8, 50);
     drawText(fM, "Switch File Manager", 80, 10, C_TXT, 460);
     std::string sub = "v" SFM_VERSION;
-    if (wifi::running())
-        sub += "  ·  FTP ligado (" + std::to_string(wifi::activeClients()) + " conectado" +
-               (wifi::activeClients() == 1 ? ")" : "s)");
+    if (wifi::running()) {
+        // Traduzido em partes para a versão não entrar na frase-modelo.
+        const std::string ftp = "FTP ligado (" + std::to_string(wifi::activeClients()) +
+                                (wifi::activeClients() == 1 ? " conectado)" : " conectados)");
+        sub = sfm::i18n::literal(sub + "  ·  " + sfm::i18n::trExact(ftp));
+    }
     drawText(fXS, sub, 81, 42, wifi::running() ? C_GRN : C_DIM, 470);
     for (const auto& b : nav::header) drawHeaderButton(b);
     if (g_total > 0) {
@@ -757,7 +760,8 @@ static void drawMain() {
                                 sfm::i18n::trExact("X › Colar aqui")), C_GRN);
     const auto &notice = !g_initNotice.empty() ? g_initNotice : !g_indexNotice.empty() ? g_indexNotice : !g_driveNotice.empty() ? g_driveNotice : g_updateNotice;
     const std::string& line = !g_hint.empty() ? g_hint : notice;
-    if (!line.empty()) drawText(fXS, line, W - 22, 615, g_hint.empty() ? C_READ : C_YEL, W - 44 - chipX, 1);
+    // Avisos costumam ser "Rótulo: valor": tr() traduz as duas partes e frases com números.
+    if (!line.empty()) drawText(fXS, sfm::i18n::literal(sfm::i18n::tr(line)), W - 22, 615, g_hint.empty() ? C_READ : C_YEL, W - 44 - chipX, 1);
     drawFooter();
 }
 
@@ -1146,10 +1150,20 @@ static void drawProgressOverlay() {
     panel.draw(progressNowMs() / 120);
 }
 
+// Parar uma cópia, extração ou download longo por um B sem querer custa caro:
+// com a barra de progresso na tela, pergunta antes. Esperas curtas param direto.
+static void askStop() {
+    if (g_cancel) return;
+    if (!g_progressVisible) { g_cancel = true; return; }
+    const int choice = modal("Parar agora?", "O que já terminou fica guardado. O item que estava pela metade é desfeito.",
+                             {"Continuar", "Parar"}, 0);
+    if (choice == 1) g_cancel = true;
+}
+
 static void operationTouch() {
     if (!tp.released || tp.moved) return;
     switch (g_operationControls.hit(tp.x, tp.y)) {
-        case PanelAction::Cancel: g_cancel = true; break;
+        case PanelAction::Cancel: askStop(); break;
         case PanelAction::Pause: if (g_dlActive) g_dlPaused = !g_dlPaused; break;
         case PanelAction::Previous: --g_operationPage; break;
         case PanelAction::Next: ++g_operationPage; break;
@@ -1171,7 +1185,7 @@ static void tickProgress(bool force = false) {
                 g_pTitle + "\n" +
                     (g_transferContextTitle == g_pTitle ? g_transferContext + "\n" : std::string()) +
                     g_pName + "\n" + fmtSize(g_pDone) + " / " + fmtSize(g_pTotal) + "\n" + g_dlStatus.reason);
-    if (down & HidNpadButton_B) g_cancel = true;
+    if (down & HidNpadButton_B) askStop();
 
     updateTouch();
     if (down & HidNpadButton_Left) --g_operationPage;
@@ -1878,6 +1892,16 @@ static bool open7z(const std::string& path, sz::Info& info, std::string& passwor
     return true;
 }
 
+// "nome.7z.002", ".003"...: parte do meio de um 7z dividido.
+static bool isLaterSevenZipPart(const std::string& name) {
+    if (name.size() < 8) return false;
+    std::string tail = name.substr(name.size() - 7);
+    for (auto& c : tail) c = char(tolower(static_cast<unsigned char>(c)));
+    return tail.compare(0, 4, ".7z.") == 0 && isdigit(static_cast<unsigned char>(tail[4])) &&
+           isdigit(static_cast<unsigned char>(tail[5])) && isdigit(static_cast<unsigned char>(tail[6])) &&
+           tail.compare(4, 3, "001") != 0;
+}
+
 static bool doExtract7z(const std::string& path, const std::string& destParent) {
     g_treeIndex.clear(); g_index.invalidate(panes[active].path); g_index.invalidate(panes[1 - active].path);
     sz::Info info;
@@ -1903,7 +1927,13 @@ static bool doExtract7z(const std::string& path, const std::string& destParent) 
             }, password))
             return false;
     }
-    std::string dest = uniqueName(join(destParent, safeName(stemOf(baseName(path)))));
+    std::string name = baseName(path);
+    std::string lower = name;
+    for (auto& c : lower) c = char(tolower(static_cast<unsigned char>(c)));
+    // "Jogo.7z.001" vira a pasta "Jogo" (as outras partes são lidas junto).
+    if (lower.size() > 7 && lower.compare(lower.size() - 7, 7, ".7z.001") == 0) name.resize(name.size() - 7);
+    else name = stemOf(name);
+    std::string dest = uniqueName(join(destParent, safeName(name)));
     g_cancel = false;
     g_pTitle = "Extraindo...";
     g_pDone = 0;
@@ -2527,6 +2557,8 @@ static void openCur() {
             if (panes[1 - active].drive) message("ZIP", "O outro painel precisa ser uma pasta do cartão SD.");
             else doExtractZip(zp, panes[1 - active].path);
         } else if (r == 3) showZipInfo(zp);
+    } else if (!p.drive && isLaterSevenZipPart(e.name)) {
+        message("7z dividido", "Este arquivo é uma das partes de um 7z.\nAbra a parte que termina em .001: as outras são lidas junto.");
     } else if (!p.drive && sz::isSevenZipName(e.name)) {
         int r = g_singlePane ? modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Informações"}, 1)
                              : modal("Arquivo 7z", "\"" + e.name + "\"", {"Cancelar", "Extrair aqui", "Extrair no outro painel", "Informações"}, 1);
@@ -5357,9 +5389,9 @@ static void themeSaved(size_t index) {
     const std::string name = sfm::ui::kThemes[index].name;
     g_hint = sfm::i18n::literal(sfm::i18n::trExact("Tema aplicado") + ": " + sfm::i18n::trExact(name));
     if (stored)
-        message("Tema aplicado", "O tema " + name + " foi aplicado e fica salvo para as próximas vezes.");
+        message("Tema aplicado", "Tema: " + name + "\nFica salvo para as próximas vezes.");
     else
-        message("Tema aplicado", "O tema " + name + " foi aplicado agora, mas não ficou salvo no cartão: a preparação "
+        message("Tema aplicado", "Tema: " + name + "\nVale agora, mas não ficou salvo no cartão: a preparação "
                 "dos dados ainda não terminou (veja + Menu › Configurações › Sistema).");
 }
 static void themePicker() {

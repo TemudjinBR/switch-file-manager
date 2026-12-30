@@ -9,7 +9,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 
 TARGET := SwitchFileManager
 BUILD := build
-SOURCES := src/app src/core src/ui src/storage src/storage/rofs src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz third_party/qrcodegen third_party/lzma \
+SOURCES := src/app src/core src/ui src/storage src/storage/rofs src/cloud src/network src/archives src/diagnostics src/security src/updates third_party/miniz third_party/qrcodegen third_party/lzma third_party/bzip2 \
            src/install third_party/tinwoo/source/install third_party/tinwoo/source/nx third_party/tinwoo/source/nx/ipc \
            third_party/tinwoo/source/data third_party/tinwoo/source/util third_party/usbcomms \
            third_party/libusbhsfs/source third_party/libusbhsfs/source/fatfs third_party/libusbhsfs/source/sxos
@@ -27,7 +27,7 @@ endif
 
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS := -g -Wall -O2 -ffunction-sections $(ARCH) $(DEFINES)
-CFLAGS += $(INCLUDE) -D__SWITCH__ -DSFM_7Z_FOLDER_HOOK
+CFLAGS += $(INCLUDE) -D__SWITCH__ -DSFM_7Z_FOLDER_HOOK -DBZ_NO_STDIO
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
@@ -93,7 +93,7 @@ INSTALL_ENGINE_OFILES := game_install.o install_crypto.o sdmc_package.o remote_p
 $(INSTALL_ENGINE_OFILES): CXXFLAGS += -fexceptions -frtti -include $(TOPDIR)/include/install_compat/packed_compat.h
 es.o ns_ext.o: CFLAGS += -include $(TOPDIR)/include/install_compat/packed_compat.h
 # LZMA SDK (7z e ZIP com senha): cabeçalhos só para quem usa, sem sombrear outros nomes.
-zipx.o sevenz.o: CXXFLAGS += -I$(TOPDIR)/third_party/lzma
+zipx.o sevenz.o: CXXFLAGS += -I$(TOPDIR)/third_party/lzma -I$(TOPDIR)/third_party/bzip2
 # libusbhsfs (versão ISC: FAT/exFAT), com as opções do próprio projeto.
 USBHSFS_OFILES := usbhsfs_drive.o usbhsfs_log.o usbhsfs_manager.o usbhsfs_mount.o usbhsfs_request.o \
     usbhsfs_scsi.o usbhsfs_utils.o diskio.o ff.o ff_dev.o ffsystem.o ffunicode.o usbfs.o usbfs_dev.o

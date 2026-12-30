@@ -21,6 +21,8 @@ extern "C" {
 #include "Bra.h"
 #include "Delta.h"
 #include "Lzma2Dec.h"
+#include "Ppmd7.h"
+#include "bzlib.h"
 #include "LzmaDec.h"
 #include "Sha256.h"
 }
@@ -40,6 +42,9 @@ static inline void wipeSecret(void* p, size_t n) {
     volatile unsigned char* b = static_cast<volatile unsigned char*>(p);
     while (n--) *b++ = 0;
 }
+
+// Exigido pela libbzip2 compilada com BZ_NO_STDIO: falha interna = bug, nunca dado do usuário.
+extern "C" void bz_internal_error(int) { abort(); }
 
 namespace sfm::sevenz {
 namespace {
@@ -311,6 +316,104 @@ struct LzmaStage : Buffered {
     }
 };
 
+// PPMd (variante H do 7-Zip): decodifica um byte por vez a partir do buffer.
+struct PpmdStage : Buffered {
+    struct ByteIn { IByteIn vt; PpmdStage* self; } byteIn;
+    CPpmd7 ppmd;
+    UInt64 left;
+    bool ready = false, started = false, extra = false;
+    SRes upstream = SZ_OK;
+    PpmdStage(Stage* u, UInt64 size) : Buffered(u), left(size) {
+        byteIn.vt.Read = readByte;
+        byteIn.self = this;
+        Ppmd7_Construct(&ppmd);
+    }
+    ~PpmdStage() override { if (ready) Ppmd7_Free(&ppmd, &kAlloc); }
+    static Byte readByte(IByteInPtr p) {
+        PpmdStage* self = reinterpret_cast<const ByteIn*>(p)->self;
+        if (self->inPos == self->inLen) {
+            if (!self->inEnd) { const SRes r = self->refill(); if (r != SZ_OK) self->upstream = r; }
+            if (self->inPos == self->inLen) { self->extra = true; return 0; }
+        }
+        return self->in[self->inPos++];
+    }
+    SRes init(const Byte* props, unsigned size) {
+        if (size < 5 || size > 7) return SZ_ERROR_UNSUPPORTED;  // como o 7-Zip: 5 bytes, o py7zr grava 7
+        const unsigned order = props[0];
+        const UInt32 mem = le32(props + 1);
+        if (order < PPMD7_MIN_ORDER || order > PPMD7_MAX_ORDER || mem < PPMD7_MIN_MEM_SIZE || mem > PPMD7_MAX_MEM_SIZE)
+            return SZ_ERROR_UNSUPPORTED;
+        if (!Ppmd7_Alloc(&ppmd, mem, &kAlloc)) return SZ_ERROR_MEM;
+        ready = true;
+        Ppmd7_Init(&ppmd, order);
+        return SZ_OK;
+    }
+    SRes read(Byte* out, size_t want, size_t& got) override {
+        got = 0;
+        if (left == 0) return SZ_OK;
+        if (!started) {
+            started = true;
+            ppmd.rc.dec.Stream = &byteIn.vt;
+            if (!Ppmd7z_RangeDec_Init(&ppmd.rc.dec)) return upstream != SZ_OK ? upstream : SZ_ERROR_DATA;
+        }
+        while (got < want && left > 0) {
+            const int sym = Ppmd7z_DecodeSymbol(&ppmd);
+            if (extra || sym < 0) return upstream != SZ_OK ? upstream : SZ_ERROR_DATA;
+            out[got++] = Byte(sym);
+            --left;
+        }
+        if (left == 0 && !Ppmd7z_RangeDec_IsFinishedOK(&ppmd.rc.dec)) return SZ_ERROR_DATA;
+        return SZ_OK;
+    }
+};
+
+// BZip2 pela libbzip2 (aceita vários fluxos seguidos, como o 7-Zip multitarefa grava).
+struct Bzip2Stage : Buffered {
+    bz_stream strm;
+    UInt64 left;
+    bool ready = false;
+    explicit Bzip2Stage(Stage* u, UInt64 size) : Buffered(u), left(size) { memset(&strm, 0, sizeof strm); }
+    ~Bzip2Stage() override { if (ready) BZ2_bzDecompressEnd(&strm); }
+    SRes init() {
+        const int r = BZ2_bzDecompressInit(&strm, 0, 0);
+        if (r == BZ_MEM_ERROR) return SZ_ERROR_MEM;
+        if (r != BZ_OK) return SZ_ERROR_UNSUPPORTED;
+        ready = true;
+        return SZ_OK;
+    }
+    SRes read(Byte* out, size_t want, size_t& got) override {
+        got = 0;
+        while (left > 0 && got < want) {
+            if (inPos == inLen && !inEnd) { const SRes r = refill(); if (r != SZ_OK) return r; }
+            if (inPos == inLen && inEnd) return SZ_ERROR_INPUT_EOF;
+            const size_t room = size_t(want - got < left ? want - got : left);
+            strm.next_in = reinterpret_cast<char*>(in.data() + inPos);
+            strm.avail_in = unsigned(inLen - inPos);
+            strm.next_out = reinterpret_cast<char*>(out + got);
+            strm.avail_out = unsigned(room < (1u << 30) ? room : (1u << 30));
+            const unsigned before = strm.avail_out;
+            const int r = BZ2_bzDecompress(&strm);
+            inPos = inLen - strm.avail_in;
+            const size_t made = before - strm.avail_out;
+            got += made;
+            left -= made;
+            if (r == BZ_STREAM_END) {
+                if (left == 0) break;
+                BZ2_bzDecompressEnd(&strm);  // outro fluxo bzip2 logo em seguida
+                ready = false;
+                memset(&strm, 0, sizeof strm);
+                const SRes again = init();
+                if (again != SZ_OK) return again;
+                continue;
+            }
+            if (r == BZ_MEM_ERROR) return SZ_ERROR_MEM;
+            if (r != BZ_OK) return SZ_ERROR_DATA;
+            if (made == 0 && inPos == inLen && inEnd) return SZ_ERROR_INPUT_EOF;
+        }
+        return SZ_OK;
+    }
+};
+
 struct Lzma2Stage : Buffered {
     CLzma2Dec dec;
     UInt64 left;
@@ -479,7 +582,7 @@ std::string methodName(UInt32 m) {
 bool knownMethod(UInt32 m) {
     switch (m) {
     case kCopy: case kLzma: case kLzma2: case kAes: case kBcj: case kArm: case kArmt: case kArm64:
-    case kPpc: case kSparc: case kIa64: case kRiscv: case kDelta: case kBcj2: return true;
+    case kPpc: case kSparc: case kIa64: case kRiscv: case kDelta: case kBcj2: case kPpmd: case kBzip2: return true;
     default: return false;
     }
 }
@@ -539,6 +642,8 @@ uint64_t dictionaryOf(const CSzCoderInfo& c, const Byte* props) {
         if (p >= 40) return 0xFFFFFFFFull;
         return uint64_t(2 | (p & 1)) << (p / 2 + 11);
     }
+    if (c.MethodID == kPpmd && c.PropsSize >= 5) return le32(props + c.PropsOffset + 1);  // memória do modelo
+    if (c.MethodID == kBzip2) return 4u << 20;  // um bloco de 900 KB pede uns 3,6 MB
     return 0;
 }
 
@@ -588,6 +693,16 @@ struct Builder {
             if ((res = l->init(props, c.PropsSize)) != SZ_OK) { delete l; return nullptr; }
             return l;
         }
+        case kPpmd: {
+            auto* l = new PpmdStage(s, size);
+            if ((res = l->init(props, c.PropsSize)) != SZ_OK) { delete l; return nullptr; }
+            return l;
+        }
+        case kBzip2: {
+            auto* l = new Bzip2Stage(s, size);
+            if ((res = l->init()) != SZ_OK) { delete l; return nullptr; }
+            return l;
+        }
         case kLzma2: {
             auto* l = new Lzma2Stage(s, size);
             if (c.PropsSize != 1) { delete l; res = SZ_ERROR_UNSUPPORTED; return nullptr; }
@@ -633,26 +748,64 @@ SRes readFull(Stage& s, Byte* out, size_t size) {
 
 // ---------------------------------------------------------------- arquivo
 
+// Um 7z dividido (.7z.001, .7z.002, ...) é só o arquivo cortado em pedaços:
+// o fluxo lê as partes em sequência como se fossem um arquivo só.
 struct FileStream {
     ISeekInStream vt;
-    FILE* file = nullptr;
+    FILE* file = nullptr;          // primeira parte (também indica "aberto")
+    std::vector<FILE*> parts;
+    std::vector<UInt64> starts;    // posição de cada parte no todo
+    UInt64 total = 0, pos = 0;
+    ~FileStream() { for (FILE* f : parts) fclose(f); }
+    bool add(FILE* f) {
+        if (fseeko(f, 0, SEEK_END) != 0) { fclose(f); return false; }
+        const off_t size = ftello(f);
+        if (size < 0) { fclose(f); return false; }
+        parts.push_back(f);
+        starts.push_back(total);
+        total += UInt64(size);
+        if (!file) file = f;
+        return true;
+    }
 };
 
 SRes fileRead(ISeekInStreamPtr p, void* buf, size_t* size) {
-    const FileStream* self = Z7_CONTAINER_FROM_VTBL_CONST(p, FileStream, vt);
-    const size_t want = *size;
-    *size = want ? fread(buf, 1, want, self->file) : 0;
-    return (*size < want && ferror(self->file)) ? SZ_ERROR_READ : SZ_OK;
+    FileStream* self = const_cast<FileStream*>(Z7_CONTAINER_FROM_VTBL_CONST(p, FileStream, vt));
+    size_t want = *size, done = 0;
+    *size = 0;
+    while (want > 0 && self->pos < self->total) {
+        size_t k = self->parts.size() - 1;
+        while (k > 0 && self->starts[k] > self->pos) --k;
+        const UInt64 partEnd = k + 1 < self->parts.size() ? self->starts[k + 1] : self->total;
+        const UInt64 avail = partEnd - self->pos;
+        const size_t n = size_t(want < avail ? want : avail);
+        if (fseeko(self->parts[k], off_t(self->pos - self->starts[k]), SEEK_SET) != 0) return SZ_ERROR_READ;
+        const size_t got = fread(static_cast<Byte*>(buf) + done, 1, n, self->parts[k]);
+        done += got;
+        want -= got;
+        self->pos += got;
+        if (got < n) { *size = done; return ferror(self->parts[k]) ? SZ_ERROR_READ : SZ_OK; }
+    }
+    *size = done;
+    return SZ_OK;
 }
 
 SRes fileSeek(ISeekInStreamPtr p, Int64* pos, ESzSeek origin) {
-    const FileStream* self = Z7_CONTAINER_FROM_VTBL_CONST(p, FileStream, vt);
-    const int whence = origin == SZ_SEEK_SET ? SEEK_SET : origin == SZ_SEEK_CUR ? SEEK_CUR : SEEK_END;
-    if (fseeko(self->file, off_t(*pos), whence) != 0) return SZ_ERROR_READ;
-    const off_t now = ftello(self->file);
-    if (now < 0) return SZ_ERROR_READ;
-    *pos = Int64(now);
+    FileStream* self = const_cast<FileStream*>(Z7_CONTAINER_FROM_VTBL_CONST(p, FileStream, vt));
+    const Int64 base = origin == SZ_SEEK_SET ? 0 : origin == SZ_SEEK_CUR ? Int64(self->pos) : Int64(self->total);
+    const Int64 next = base + *pos;
+    if (next < 0) return SZ_ERROR_READ;
+    self->pos = UInt64(next);
+    *pos = next;
     return SZ_OK;
+}
+
+// "nome.7z.001" -> "nome.7z."; vazio se não for a primeira parte de um 7z dividido.
+std::string volumeStem(const std::string& path) {
+    if (path.size() < 8) return std::string();
+    std::string tail = path.substr(path.size() - 7);
+    for (auto& c : tail) c = char(tolower(static_cast<unsigned char>(c)));
+    return tail == ".7z.001" ? path.substr(0, path.size() - 3) : std::string();
 }
 
 struct Archive {
@@ -673,11 +826,18 @@ struct Archive {
     }
     ~Archive() {
         if (opened) SzArEx_Free(&db, &kAlloc);
-        if (file.file) fclose(file.file);
     }
     SRes open(const std::string& path) {
-        file.file = fopen(path.c_str(), "rb");
-        if (!file.file) return SZ_ERROR_READ;
+        FILE* first = fopen(path.c_str(), "rb");
+        if (!first || !file.add(first)) return SZ_ERROR_READ;
+        const std::string stem = volumeStem(path);
+        for (unsigned n = 2; !stem.empty() && n <= 999; ++n) {
+            char number[8];
+            snprintf(number, sizeof number, "%03u", n);
+            FILE* next = fopen((stem + number).c_str(), "rb");
+            if (!next) break;
+            if (!file.add(next)) return SZ_ERROR_READ;
+        }
         const SRes res = SzArEx_Open(&db, &look.vt, &kAlloc, &kAlloc);
         opened = res == SZ_OK;
         return res;
@@ -718,7 +878,7 @@ std::string messageFor(Status s, const std::string& detail = std::string()) {
     case Status::WrongPassword: return "Senha incorreta (ou o arquivo 7z está danificado).";
     case Status::Unsupported:
         return "Este 7z usa um método que o app não lê" + (detail.empty() ? std::string(".") : " (" + detail + ").") +
-               " O app lê LZMA, LZMA2, cópia, filtros de executáveis e senha AES.";
+               " O app lê LZMA, LZMA2, PPMd, BZip2, cópia, filtros de executáveis e senha AES.";
     case Status::NoMemory:
         return "Este 7z precisa de mais memória do que o app tem agora" + (detail.empty() ? std::string(".") : " (" + detail + ").") +
                " Abra o app por cima de um jogo (segurando R ao abrir o jogo) para ter mais memória.";
@@ -806,7 +966,7 @@ bool isSevenZipName(const std::string& name) {
     if (name.size() < 4) return false;
     std::string ext = name.substr(name.size() - 3);
     for (auto& c : ext) c = char(tolower(static_cast<unsigned char>(c)));
-    return ext == ".7z";
+    return ext == ".7z" || !volumeStem(name).empty();
 }
 
 Status inspect(const std::string& path, const std::string& password, Info& out, std::string& error) {
