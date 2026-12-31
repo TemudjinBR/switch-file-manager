@@ -318,6 +318,7 @@ Icon iconForName(const std::string &name, bool dir) {
         return false;
     };
     if (in({"nsp", "nsz", "xci", "xcz"})) return Icon::Game;
+    if (in({"torrent"})) return Icon::Torrent;
     if (in({"zip", "rar", "7z", "tar", "gz", "sfm-part"})) return Icon::Archive;
     if (in({"nro", "ovl"})) return Icon::App;
     if (in({"png", "jpg", "jpeg", "bmp", "gif", "webp"})) return Icon::Image;
@@ -343,6 +344,7 @@ Col iconColor(Icon icon) {
     case Icon::Wifi: return Col{0, 200, 210, 255};
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
     case Icon::Cat: return Col{246, 176, 92, 255};
+    case Icon::Torrent: return Col{70, 215, 170, 255};
     default: return Col{125, 137, 163, 255};
     }
 }
@@ -406,6 +408,17 @@ void drawIcon(Icon icon, int x, int y, int size) {
         return;
     case Icon::Cat: // o gatinho escolhido pelo autor (assets/branding/gatinho-cafezinho.png)
         blitRgbaDown(x, y, size, cat::kSize, cat::kRgba);
+        return;
+    case Icon::Torrent: // peers P2P ligados a uma seta de download
+        fillCircle(x + S(5), y + S(6), S(3), mix(c, white, 60));
+        fillCircle(x + S(27), y + S(6), S(3), mix(c, white, 60));
+        fillCircle(x + S(16), y + S(3), S(2), mix(c, white, 60));
+        drawLine(x + S(7), y + S(8), x + S(13), y + S(11), std::max(1, S(2)), mix(c, white, 60));
+        drawLine(x + S(25), y + S(8), x + S(19), y + S(11), std::max(1, S(2)), mix(c, white, 60));
+        fillRound(x + S(14), y + S(10), S(4), S(10), S(2), c);
+        drawLine(x + S(9), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
+        drawLine(x + S(23), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
+        fillRound(x + S(6), y + S(26), S(20), S(4), S(2), c);
         return;
     case Icon::Help: {
         fillCircle(x + S(16), y + S(16), S(15), c);

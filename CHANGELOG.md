@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 — 2026-12-31 (teste)
+
+- **Download por torrente (magnet ou .torrent):** cartão novo "Por torrente" em Adicionar arquivos. O app baixa de outros usuários (P2P): trackers HTTP e UDP, troca de metadados BEP 9 para magnets sem .torrent, agendamento rarest-first das peças entre vários peers, verificação SHA-1 peça a peça e escrita fora de ordem (as peças chegam avulsas), com arquivos acima de 4 GiB no cartão FAT32. Ao terminar, jogo instalável (.nsp/.nsz/.xci/.xcz) pode ser instalado na hora. B cancela com a mesma barra de progresso dos outros downloads. Implementação original — inspirada no conjunto de funções do TorrentShopNX, sem código copiado dele.
+- **Interface mais polida (inspiração TorrentShopNX):** badges de conta nos cartões do Início (clientes FTP ligados, fila de transferências), halo de foco suave no cartão selecionado, sparkline de velocidade no painel de progresso (estilo SpeedSparklineView) e ícone próprio para arquivos .torrent.
+- **Testes novos:** tests/test_torrent.py — sha1 (vetores conhecidos), bencode, parser de .torrent (arquivo único e múltiplos), magnet (hex e base32), codec de mensagens do peer, agendador rarest-first, troca BEP 9 e a sessão download() de ponta a ponta com peers falsos injetados (sem rede). Nada disso testado no Switch.
+
 ## 0.17.5 — 2026-12-30 (teste)
 
 - **Backup de saves não diz mais "ok" com arquivo faltando.** Uma subpasta do save que o sistema não deixava ler (sem permissão ou erro no cartão) era tratada como pasta vazia: o backup terminava com sucesso e ficava sem os arquivos dela. Achado por um teste externo (Codex). O defeito existia desde a 0.16.0 publicada. Agora qualquer pasta ilegível faz o backup parar com aviso ("Não foi possível ler todos os arquivos da origem. Nada foi copiado.") e, no fim, o número de arquivos copiados é conferido com o contado antes. A restauração também não diz mais que limpou uma pasta que não conseguiu ler.

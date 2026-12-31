@@ -5,7 +5,7 @@
 // "Rótulo: valor" é traduzido em duas partes ("Tema: Claro" -> "Theme: Light").
 #pragma once
 #include <string>
-#include <unordered_map>
+#include <map>
 #include <vector>
 #include <cctype>
 #include <cstdio>
@@ -51,9 +51,12 @@ inline Lang fromCode(const std::string &code) {
     return Lang::Auto;
 }
 
-inline const std::unordered_map<std::string, const Entry *> &index() {
-    static const std::unordered_map<std::string, const Entry *> map = [] {
-        std::unordered_map<std::string, const Entry *> m;
+// std::map em vez de unordered_map: mesmo lookup por frase, sem depender
+// dos símbolos fora de linha do unordered_map (mais portável entre
+// toolchains — ver testes de host no termux/clang).
+inline const std::map<std::string, const Entry *> &index() {
+    static const std::map<std::string, const Entry *> map = [] {
+        std::map<std::string, const Entry *> m;
         for (const auto &e : kTable) m.emplace(e.pt, &e);
         return m;
     }();

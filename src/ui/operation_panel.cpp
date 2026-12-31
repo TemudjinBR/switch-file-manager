@@ -123,6 +123,24 @@ void OperationPanel::draw(uint64_t frame) const {
         for (unsigned i = 0; i < 4; ++i)
             fillRound(r.x + 32 + int(i) * 14, box.indicatorY + 4, 7, 7, 3, i == frame % 4 ? C_ACC : C_PAN2);
     }
+    // Sparkline de velocidade (estilo SpeedSparklineView do TorrentShopNX):
+    // faixa entre a barra de progresso e os botões do rodapé; valores já
+    // normalizados pelo chamador (0..1), polyline fina na cor de destaque.
+    if (!sparkline.empty()) {
+        const int sx = r.x + 32, sy = box.indicatorY + 34, sw = r.w - 64, sh = 20;
+        double mx = 0;
+        for (double v : sparkline) mx = std::max(mx, v);
+        if (mx <= 0) mx = 1;
+        fillRound(sx, sy + sh - 1, sw, 1, 0, C_PAN2); // linha de base
+        const size_t n = sparkline.size();
+        for (size_t i = 1; i < n; ++i) {
+            const int x0 = sx + int((i - 1) * sw / double(n - 1));
+            const int x1 = sx + int(i * sw / double(n - 1));
+            const int y0 = sy + sh - 1 - int(sparkline[i - 1] / mx * double(sh - 2));
+            const int y1 = sy + sh - 1 - int(sparkline[i] / mx * double(sh - 2));
+            drawLine(x0, y0, x1, y1, 2, C_ACC);
+        }
+    }
     auto button = [](const PanelRect &area, const std::string &text) {
         if (!area.w)
             return;

@@ -50,7 +50,7 @@ void drawShadow(int x, int y, int w, int h, int r, int spread = 10);
 Col mix(Col a, Col b, int t); // t de 0 (a) a 255 (b)
 // Ícone por tipo de arquivo, desenhado com formas (sem imagens externas).
 enum class Icon { Folder, Game, Archive, App, Image, Video, Audio, Text, Cloud, File,
-                  Add, Install, Drive, Clean, Wifi, Settings, Installed, Help, Home, Phone, Link, Cat };
+                  Add, Install, Drive, Clean, Wifi, Settings, Installed, Help, Home, Phone, Link, Cat, Torrent };
 Icon iconForName(const std::string &name, bool dir);
 Col iconColor(Icon icon);
 void drawIcon(Icon icon, int x, int y, int size);

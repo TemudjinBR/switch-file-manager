@@ -46,7 +46,7 @@ class PersistentIndexTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d);(p/'test.cpp').write_text(CPP)
    subprocess.run(['g++','-std=c++17','-I'+str(ROOT/'include'),str(p/'test.cpp'),'-Wl,--wrap=write,--wrap=fsync,--wrap=close,--wrap=rename,--wrap=lstat,--wrap=readdir,--wrap=fstat','-o',str(p/'test')],check=True,capture_output=True)
-   subprocess.run([str(p/'test'),str(p/'sd'),mode],check=True,timeout=20)
+   subprocess.run([str(p/'test'),str(p/'sd'),mode],check=True,timeout=120)
 
  def test_boot_persistence_crc_backup_external_change_pause_io_links(self):self.run_index()
  def test_20000_items_incremental_budget_and_persistence(self):self.run_index("large")

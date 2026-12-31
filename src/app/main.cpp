@@ -76,6 +76,7 @@ using namespace sfm::ui;
 #endif
 #include "archives/sevenz.h"
 #include "wifi_transfer.h"
+#include "network/torrent.h"
 
 static PadState pad;
 namespace nav = sfm::ui::navigation;
@@ -1168,6 +1169,25 @@ static void drawProgressOverlay() {
         panel.done = g_pDone;
         panel.total = g_pTotal;
     }
+    // Sparkline de velocidade (estilo SpeedSparklineView do TorrentShopNX):
+    // amostra por desenho; a janela zera quando uma operação nova começa.
+    static u64 sparkOpStart = 0, sparkLastMs = 0, sparkLastBytes = 0;
+    static std::vector<double> sparkSamples;
+    if (g_pStartMs != sparkOpStart) {
+        sparkOpStart = g_pStartMs;
+        sparkLastMs = 0;
+        sparkSamples.clear();
+    }
+    const u64 sparkNow = progressNowMs();
+    if (sparkLastMs && sparkNow > sparkLastMs) {
+        double inst = double(g_pDone - sparkLastBytes) * 1000.0 / double(sparkNow - sparkLastMs);
+        if (inst < 0) inst = 0;
+        sparkSamples.push_back(inst);
+        if (sparkSamples.size() > 40) sparkSamples.erase(sparkSamples.begin());
+    }
+    sparkLastMs = sparkNow;
+    sparkLastBytes = g_pDone;
+    if (sparkSamples.size() >= 2) panel.sparkline = sparkSamples;
     panel.turn(g_operationPage); g_operationPage = int(panel.page);
     g_operationControls = panel.layout().controls;
     panel.draw(progressNowMs() / 120);
@@ -4930,6 +4950,9 @@ static bool freeSpaceMenu() {
         message("Liberar espaço", wrapText(summary, 52));
         return false;
     }
+    // saía do laço com g_quit/menuPending sem devolver nada (aviso do clang):
+    // fecha como "nada a abrir no painel", igual ao choice <= 0.
+    return false;
 }
 
 static void aboutScreen() {
@@ -5047,7 +5070,7 @@ static bool drawQr(const std::string& text, int x, int y, int size) {
     return true;
 }
 
-struct Tile { Icon icon; std::string title, subtitle; };
+struct Tile { Icon icon; std::string title, subtitle; std::string badge; };
 
 // Grade de cartões grandes, usada pela tela Início e pelo assistente Adicionar.
 static void drawTiles(const std::vector<Tile>& tiles, int cols, int x0, int y0, int w, int h, int gap, int selected) {
@@ -5056,6 +5079,8 @@ static void drawTiles(const std::vector<Tile>& tiles, int cols, int x0, int y0, 
         const bool focus = int(i) == selected;
         const int ty = focus ? ty0 - 4 : ty0;
         if (focus) {
+            // halo suave atrás do cartão em foco (estilo TorrentShopNX)
+            fillRound(tx - 8, ty - 8, w + 16, h + 16, 32, mix(C_BG, C_ACC, 40));
             drawShadow(tx, ty, w, h, 24, 12);
             fillRound(tx - 3, ty - 3, w + 6, h + 6, 27, C_ACC);
         }
@@ -5075,6 +5100,13 @@ static void drawTiles(const std::vector<Tile>& tiles, int cols, int x0, int y0, 
                                         [](const std::string& v) { return textWidth(fS, v); });
         for (size_t l = 0; l < lines.size() && l < 2; ++l)
             drawText(fS, l == 1 && lines.size() > 2 ? lines[l] + "…" : lines[l], textX, textY + 38 + int(l) * 25, C_READ, subW);
+        // Badge de conta no canto do cartão (estilo DashboardTile.setBadge do
+        // TorrentShopNX): pílula compacta com texto curto, sem quebrar o título.
+        if (!tiles[i].badge.empty()) {
+            const int bw = textWidth(fXS, tiles[i].badge) + 22;
+            fillRound(tx + w - bw - 14, ty + 12, bw, 24, 12, C_ACCD);
+            drawText(fXS, tiles[i].badge, tx + w - 25, ty + 16, C_TXT, 0, 1);
+        }
     }
 }
 
@@ -5374,6 +5406,101 @@ static void addFromLink() {
     addLinkUrl(sfm::games::normalizeLink(typed), receiveFolder());
 }
 
+// Download por torrente: link magnet ou arquivo .torrent do cartão.
+// A sessão torrent é cooperativa: o observer pumpa a UI (tickProgress) e
+// devolve false quando o usuário pede parada (g_cancel, tecla B).
+static void addFromTorrent() {
+    const std::string dest = receiveFolder();
+    std::string typed;
+    if (!askText("Link magnet ou caminho do .torrent", "magnet:?xt=urn:btih:", typed)) return;
+    if (typed.empty()) return;
+    sfm::net::torrent::MetaInfo meta;
+    std::string err;
+    if (typed.compare(0, 7, "magnet:") == 0) {
+        if (!sfm::net::torrent::parseMagnet(typed, meta, err)) {
+            message("Torrente inválida", wrapText(err, 52));
+            return;
+        }
+    } else {
+        // Caminho absoluto ou relativo à pasta de recebimento.
+        const std::string path = (typed[0] == '/' || typed.compare(0, 5, "sdmc:") == 0)
+                                     ? typed
+                                     : join(dest, typed);
+        std::string bytes;
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) {
+            message("Torrente inválida", "Não achei o arquivo:\n" + path);
+            return;
+        }
+        char buf[65536];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof buf, f)) > 0) bytes.append(buf, n);
+        fclose(f);
+        if (bytes.empty() || bytes.size() > (32u << 20) ||
+            !sfm::net::torrent::parseTorrentBytes(bytes, meta, err)) {
+            message("Torrente inválida",
+                    wrapText(err.empty() ? "Arquivo vazio, grande demais ou .torrent malformado." : err, 52));
+            return;
+        }
+    }
+    // Nome e espaço livre, com o mesmo cuidado de downloadLinkToCard.
+    std::string name = safeName(meta.name.empty() ? std::string("torrent") : meta.name);
+    if (!askText("Nome do arquivo no microSD", name, name)) return;
+    name = safeName(name);
+    if (name.empty()) name = "torrent";
+    const std::string outPath = join(dest, name);
+    if (g_total > 0 && meta.totalSize > g_free) {
+        message("Espaço insuficiente",
+                "O torrente tem " + fmtSize(meta.totalSize) + " e há " + fmtSize(g_free) + " livres no microSD.");
+        return;
+    }
+    struct TorrentObs : sfm::net::torrent::Observer {
+        bool update(const sfm::net::torrent::Status& s) override {
+            g_pDone = s.doneBytes;
+            if (s.totalBytes) g_pTotal = s.totalBytes;
+            tickProgress();
+            return !g_cancel;
+        }
+    } obs;
+    g_pTitle = "Baixar torrente";
+    g_pName = name;
+    g_pTotal = meta.totalSize;
+    g_pDone = 0;
+    g_pCountFiles = false;
+    g_progressVisible = true;
+    g_pStartMs = progressNowMs();
+    g_transferContext = "Origem: torrente P2P (trackers + peers)";
+    g_transferContextTitle = g_pTitle;
+    g_cancel = false;
+    bool ok = false;
+    {
+        WakeLock wake("torrente");
+        OperationScope operation;
+        sfm::net::torrent::Options opts;
+        // Single-file: outPath é o arquivo completo; multi-file: pasta base
+        // (o motor cria os subdiretórios a partir dos filePaths do torrent).
+        opts.destination = outPath;
+        opts.maxPeers = 10;
+        ok = sfm::net::torrent::download(meta, opts, &obs, err);
+    }
+    g_progressVisible = false;
+    refreshSpace();
+    reloadBoth();
+    if (!ok) {
+        if (!g_cancel) message("Torrente", wrapText(err, 52));
+        return;
+    }
+    // Jogo instalável? Oferece instalar direto (mesmo padrão de addFromPhone).
+    if (!meta.multiFile && sfm::games::isInstallable(name)) {
+        const int choice = modal("Torrente concluída",
+            "\"" + name + "\" chegou em " + friendlyFolder(dest) + ".",
+            {"Deixar no cartão", "Instalar os jogos agora"}, 1);
+        if (choice == 1) installJobs(localJobs({outPath}));
+        return;
+    }
+    message("Torrente concluída", "Arquivos em " + friendlyFolder(dest) + ".");
+}
+
 static bool addFilesWizard() {
     static int selected = 0;
     for (;;) {
@@ -5381,11 +5508,13 @@ static bool addFilesWizard() {
             {Icon::Phone, "Do celular", "Fotos, vídeos, jogos ou links, pelo navegador do celular."},
             {Icon::Drive, "Do meu Google Drive", "Escolha no celular quais arquivos do Drive vão aparecer aqui."},
             {Icon::Link, "Por link da internet", "Cole o link no celular ou digite aqui. O Switch baixa sozinho."},
+            {Icon::Torrent, "Por torrente", "Magnet ou .torrent: baixa P2P direto no cartão."},
             {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."},
             {Icon::Cloud, "Tirar arquivos do Drive daqui", "Tira só deste app; continua no seu Google Drive."},
             {Icon::Clean, "Apagar do cartão", "Marque com Y e escolha X › Excluir."}};
+        // 7 cartões em 2 colunas: 4 linhas de 118 px com gap 14 (cabe acima do rodapé).
         const int choice = tileScreen("Adicionar arquivos", "Os arquivos vão para: " + friendlyFolder(receiveFolder()),
-                                      tiles, 2, 60, 128, 570, 146, 16, selected,
+                                      tiles, 2, 60, 124, 570, 118, 14, selected,
                                       {{"A", "Escolher"}, {"B", "Voltar"}}, false);
         if (choice < 0 || g_quit || g_session.menuPending) return false;
         if (choice == 0) addFromPhone();
@@ -5401,12 +5530,13 @@ static bool addFilesWizard() {
                 return true;
             }
         } else if (choice == 2) addFromLink();
-        else if (choice == 3) wifiMenu();
-        else if (choice == 4) {
+        else if (choice == 3) addFromTorrent();
+        else if (choice == 4) wifiMenu();
+        else if (choice == 5) {
             if (!awaitDrivePreparation()) continue;
             if (!gd::isLoggedIn()) message("Tirar arquivos do Drive daqui", "Conecte o Google Drive primeiro: ainda não há arquivos dele aqui.");
             else removePickedFlow();
-        } else if (choice == 5) {
+        } else if (choice == 6) {
             message("Apagar do cartão", "Em Meus arquivos, aperte Y em cada item para marcar. Depois aperte X e escolha "
                     "Excluir. O aplicativo pergunta antes de apagar qualquer coisa.");
         }
@@ -5642,13 +5772,17 @@ static void homeScreen() {
     static int selected = 0;
     g_hint.clear();
     for (;;) {
+        // Badges de conta (estilo DashboardTile.setBadge do TorrentShopNX):
+        // fila de transferências em "Meus arquivos" e clientes FTP ligados.
         const std::vector<Tile> tiles = {
-            {Icon::Folder, "Meus arquivos", "Navegar, copiar, mover e apagar."},
-            {Icon::Add, "Adicionar arquivos", "Do celular, do Google Drive ou por link."},
+            {Icon::Folder, "Meus arquivos", "Navegar, copiar, mover e apagar.",
+             g_transferQueue.empty() ? std::string() : std::to_string(g_transferQueue.size())},
+            {Icon::Add, "Adicionar arquivos", "Do celular, Drive, link ou torrente."},
             {Icon::Install, "Instalar jogos", "Do cartão, Drive, celular, link ou HD."},
             {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
             {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},
-            {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi."},
+            {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi.",
+             wifi::running() ? std::to_string(wifi::activeClients()) : std::string()},
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
             {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
         const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 4, 36, 136, 287, 214, 20,

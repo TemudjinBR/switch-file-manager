@@ -6,6 +6,20 @@
 #ifdef HOST_TEST
 #include <sys/random.h>
 #include <cerrno>
+#if defined(__ANDROID__)
+#include <cstdio>
+// bionic (termux) não declara getrandom em <sys/random.h> (SDK mínimo 24):
+// função local equivalente lendo /dev/urandom. Fora do Android, o
+// getrandom do cabeçalho continua sendo usado; no Switch nem este bloco
+// nem o getrandom existem (ramo #else do csrng).
+static ssize_t getrandom(void* data, size_t len, unsigned) {
+    FILE* f = fopen("/dev/urandom", "rb");
+    if (!f) return -1;
+    const size_t n = fread(data, 1, len, f);
+    fclose(f);
+    return ssize_t(n);
+}
+#endif
 #else
 #include <switch.h>
 #endif

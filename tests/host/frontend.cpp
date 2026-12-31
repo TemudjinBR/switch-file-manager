@@ -471,7 +471,7 @@ int main(int argc, char **argv) {
         auto cancel=g_operationControls.cancel;assert(cancel.w>0);
         host_input::reset();tp={};
         if(mode=="ux20-wait-touch") {
-            host_input::frames={0,0};const int x=cancel.x+cancel.w/2,y=cancel.y+cancel.h/2;
+            host_input::frames={0,0};const unsigned x=unsigned(cancel.x+cancel.w/2),y=unsigned(cancel.y+cancel.h/2);
             host_input::touches={{true,x,y},{false,x,y}};
             assert(driveNetworkPump());assert(!driveNetworkPump());
         } else {host_input::frames={HidNpadButton_B};assert(!driveNetworkPump());}
@@ -561,7 +561,7 @@ int main(int argc, char **argv) {
         host_input::reset();tp = {};
         host_input::frames = {0,0};
         const auto next = g_operationControls.next;
-        const int nx = next.x + next.w / 2, ny = next.y + next.h / 2;
+        const unsigned nx = unsigned(next.x + next.w / 2), ny = unsigned(next.y + next.h / 2);
         host_input::touches = {{true,nx,ny},{false,nx,ny}};
         g_lastUI = 0; assert(driveNetworkPump());
         g_lastUI = 0; assert(driveNetworkPump());

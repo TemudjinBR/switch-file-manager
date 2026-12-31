@@ -72,6 +72,8 @@ class FrontendTests(unittest.TestCase):
             "src/archives/sevenz.cpp",
             "src/network/socket_runtime.cpp",
             "src/network/wifi_transfer.cpp",
+            "src/network/torrent.cpp",
+            "src/network/torrent_net.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
             "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",
@@ -140,6 +142,8 @@ class FrontendTests(unittest.TestCase):
                 str(qr_obj),
                 *archive_build.lzma_objects(cls.tmp.name),
                 "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
+                # libcurl: torrent_net.cpp (announce HTTP dos trackers).
+                "-lcurl",
                 "-o",
                 str(cls.binary),
             ],

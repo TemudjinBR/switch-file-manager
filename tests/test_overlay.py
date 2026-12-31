@@ -12,6 +12,7 @@ prelude = r'''
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <vector>
 using u64 = uint64_t;
 using namespace sfm::ui;
 namespace gd { namespace downloads {
@@ -34,6 +35,7 @@ struct OperationPanel {
  int page=0,percentOverride=-1;
  u64 done=0,total=0;
  bool cancellable=false,quick=false,download=false,paused=false;
+ std::vector<double> sparkline;
  OperationPanel(const std::string&,const std::string& text){rendered=text;}
  void turn(int i){page=i;}
  struct Layout {int controls;};

@@ -31,6 +31,10 @@ class OperationPanel {
     bool cancellable = false, download = false, paused = false, quick = false, active = true;
     uint64_t done = 0, total = 0;
     int percentOverride = -1;
+    // Velocidades recentes (quaisquer unidades, normalizadas pelo maior valor)
+    // desenhadas como sparkline acima da barra de progresso — estilo
+    // SpeedSparklineView do TorrentShopNX. Vazio = nada desenhado.
+    std::vector<double> sparkline;
     OperationPanel(std::string title, const std::string &primary, const std::string &secondary = "");
     void turn(int delta);
     PanelLayout layout() const;
