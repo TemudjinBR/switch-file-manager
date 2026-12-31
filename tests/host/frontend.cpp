@@ -1040,13 +1040,27 @@ int main(int argc, char **argv) {
         // 0.17.6: + durante a operação só avisa como sair; o B continua parando.
         g_cancel = false;
         host_input::reset();
-        host_input::frames = {HidNpadButton_Plus, 0, HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
-        tickProgress(true);
-        assert(!g_session.menuPending && g_hint == "Para sair, termine a operação ou pare com B.");
-        tickProgress(true);
+        clearPreviewText();
+        host_input::frames = {HidNpadButton_Plus, 0, HidNpadButton_B, 0,
+                              HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
+        tickProgress(true); // + abre a explicação; B fecha sem parar nada
+        {
+            bool explained = false;
+            for (const auto &row : previewText()) explained |= row.original.find("Para sair, termine a operação") != std::string::npos;
+            assert(explained && !g_cancel && !g_session.menuPending);
+        }
+        tickProgress(true); // B pergunta; Parar confirma
         tickProgress(true);
         assert(g_cancel && !g_session.menuPending);
-        g_hint.clear();
+        // + dentro de uma janela aberta durante a operação não cancela nada.
+        g_cancel = false;
+        host_input::reset();
+        host_input::frames = {0, HidNpadButton_Plus, 0, HidNpadButton_B, 0};
+        {
+            OperationScope busy;
+            message("Detalhes", "teste");
+        }
+        assert(!g_session.menuPending && !g_cancel && !g_quit);
         g_session = {};
         g_dlActive = false;
     } else if (mode == "exit-progress") {

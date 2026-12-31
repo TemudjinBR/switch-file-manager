@@ -865,8 +865,11 @@ static int modal(const std::string& title, const std::string& text, const std::v
         pump();
         const u64 d = padGetButtonsDown(&pad);
         if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Plus)) {
-            g_session.menu();
-            return -1;
+            // Durante uma operação o + não faz nada aqui (sair só depois de terminar ou parar com B).
+            if (!operationActiveNow()) {
+                g_session.menu();
+                return -1;
+            }
         }
         if (!g_exitDialog && !g_startupBusy && (d & HidNpadButton_Minus)) {
             // − leva à tela Início fechando as janelas abertas. Durante uma
@@ -901,7 +904,7 @@ static int modal(const std::string& title, const std::string& text, const std::v
         }
         if (tp.released && !tp.moved) {
             const auto footer = nav::touch(tp.x, tp.y);
-            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::Menu) {
+            if (!g_exitDialog && !g_startupBusy && footer == nav::Action::Menu && !operationActiveNow()) {
                 g_session.menu();
                 return -1;
             }
@@ -1185,13 +1188,19 @@ static void operationTouch() {
     }
 }
 
+// + durante cópia, extração ou download: explica numa janela (a tela de
+// progresso ocupa tudo, então uma dica no rodapé não apareceria).
+static void plusDuringOperation() {
+    message("Sair do aplicativo", "Para sair, termine a operação ou pare com B.");
+}
+
 static void tickProgress(bool force = false) {
     OperationScope operation;
     u64 now = progressNowMs();
     // Capturar B em toda chamada, mesmo quando o desenho da tela é limitado a 80 ms.
     padUpdate(&pad);
     u64 down = padGetButtonsDown(&pad);
-    if (down & HidNpadButton_Plus) g_hint = "Para sair, termine a operação ou pare com B.";
+    if (down & HidNpadButton_Plus) plusDuringOperation();
     if (down & HidNpadButton_Minus)
         quickMenu(true);
     if (down & HidNpadButton_ZR)
@@ -1258,7 +1267,7 @@ static bool driveNetworkPump() {
     else {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
-        if (down & HidNpadButton_Plus) g_hint = "Para sair, termine a operação ou pare com B.";
+        if (down & HidNpadButton_Plus) plusDuringOperation();
         if (down & HidNpadButton_Minus)
             quickMenu(true);
         if (down & HidNpadButton_ZR)
@@ -4818,7 +4827,7 @@ static void quickMenu(bool operationActive) {
     while (!g_quit && !g_session.menuPending) {
         int choice = modal("Durante a operação",
                            operationActive ? "Há uma operação em andamento. Abrir este menu não a cancela."
-                                           : "Escolha um serviço. Para sair, use o menu +.",
+                                           : "Escolha um serviço. Para sair, use o botão +.",
                            {driveMenuLabel(),
                             "Servidor FTP (" + std::string(wifi::running() ? "ativo" : "desligado") + ")",
                             "Instalar jogos (link, rede, cabo USB, HD)"},

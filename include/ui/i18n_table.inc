@@ -122,7 +122,7 @@
 {"Cancelar", "Cancel", "Cancelar"},
 {"Sair com segurança", "Exit safely", "Salir con seguridad"},
 {"Conexões", "Connections", "Conexiones"},
-{"Escolha um serviço. Para sair, use o menu +.", "Choose a service. To exit, use the + menu.", "Elige un servicio. Para salir, usa el menú +."},
+{"Escolha um serviço. Para sair, use o botão +.", "Choose a service. To exit, use the + button.", "Elige un servicio. Para salir, usa el botón +."},
 {"Ajuda e atalhos", "Help and shortcuts", "Ayuda y atajos"},
 {"Sobre o Switch File Manager", "About Switch File Manager", "Acerca de Switch File Manager"},
 {"Atualizações", "Updates", "Actualizaciones"},

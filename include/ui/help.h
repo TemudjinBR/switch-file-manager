@@ -339,7 +339,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "− Início › Configurações › Sistema › Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
          "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
          "resultado anterior guardado não significa que uma nova consulta deu certo. Offline ou falha são "
-         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\n+ Menu › "
+         "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\n− Início › "
          "Configurações › Sistema › Migração e logs mostra a sessão, versão, build e horários. Migração guarda "
          "originais e backups. As fases sem total conhecido usam indicador indeterminado, sem porcentagem "
          "inventada."}};
