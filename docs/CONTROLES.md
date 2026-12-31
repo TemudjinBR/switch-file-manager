@@ -1,5 +1,7 @@
 # Controles e navegação — 0.17.0
 
+Onde foi parar o antigo menu do + (0.17.6): **Fila de cópias e movimentos**, **Favoritos e histórico** e **Opções de seleção** → X (ações da pasta); **Downloads do Google Drive** → − Início › Google Drive; **Sobre o Switch File Manager** → − Início › Configurações; **Configurações** continua no Início.
+
 B em quatro níveis e seleção/navegação foram aprovados no relato físico da 0.10.15. A 0.10.20 preserva os controles aprovados e deixa a ajuda somente na tela inicial. Testes antigos 6/19 estão suspensos; o [relato 0.10.19](historico/RESULTADOS_FISICOS_0_10_19.md) registra as aprovações mais recentes. A política compartilhada está em [navigation.h](../include/ui/navigation.h), integrada por `handleInput`, `dispatch` e pelo rodapé em [main.cpp](../src/app/main.cpp).
 
 Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Preparação Drive ocorre em segundo plano; ao abrir Drive durante essa preparação, B cancela a espera cooperativamente sem apagar a conta. B na raiz Drive permanece nela, sem requisição de pasta ancestral; falhas de listagem conservam a pasta anterior. [Detalhes](historico/INICIALIZACAO_E_DRIVE_0_10_21.md).
@@ -8,7 +10,7 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 
 | Entrada | Ação |
 | --- | --- |
-| + | Menu global, sempre: Painel atual, Transferências, Organização, Configurações, Sobre, Sair do aplicativo. Não altera seleção. |
+| + | Sair do aplicativo, com confirmação (desde a 0.17.6). Dentro de um menu, fecha os menus e pergunta. Durante cópia, extração ou download, só avisa que é preciso terminar ou parar com B. Não altera seleção. |
 | X | Menu único de ações: do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, Excluir por último) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes. |
 | − | Tela Início, de qualquer menu (sair fica no +). Durante uma cópia ou instalação, abre "Durante a operação" sem cancelar nada. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
@@ -20,7 +22,7 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 | ↑/↓ ou qualquer analógico vertical | Mover foco; manter pressionado repete após atraso. |
 | ZL / ZR isolados | Página acima / abaixo. |
 
-Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Menu, − Início** (no topo: botões de toque Início, Adicionar e Ajuda) ([L]/[R] ficam no cabeçalho dos painéis). Usa a mesma política dos comandos físicos. Para SD↔Drive: **R3** (clique do analógico direito) alterna no painel ativo preservando a última pasta de cada origem; também **+ → Painel atual → Alternar** ou **− → Google Drive** (tela Início). B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
+Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Sair, − Início** (no topo: botões de toque Início, Adicionar e Ajuda) ([L]/[R] ficam no cabeçalho dos painéis). Usa a mesma política dos comandos físicos. Para SD↔Drive: **R3** (clique do analógico direito) alterna no painel ativo preservando a última pasta de cada origem; também **− → Google Drive** (tela Início). B volta um nível em todos os menus; não há itens “Voltar” duplicando o B.
 
 ## Menus, Sobre e toque
 

@@ -10,7 +10,7 @@ Base PR #7 (`72ca843de6c592013dd2de1811d7d9fddfc5c640`), branch `codex/legibilid
 
 Implementado e testável no host; **sem homologação física**. A instalação inicial da candidata continua pelo [pacote Android](VERSAO_E_INSTALACAO.md#instalação-pelo-android). Nenhuma Release é publicada nesta missão. Enquanto o repositório não tiver Releases compatíveis com `update.json`, a consulta não encontrará uma candidata instalável. A versão pública anterior pode não ter esse manifesto.
 
-Em **+ Menu → Sistema → Atualizações**, por controles ou toque:
+Em **− Início → Configurações → Sistema → Atualizações**, por controles ou toque:
 
 1. Conferir versão instalada, canal e estado. O diálogo atualiza estado/bytes enquanto o worker trabalha; notas têm páginas próprias.
 2. ESTÁVEL é o padrão. Mudar para EXPERIMENTAL exige escolha no diálogo que informa ausência de homologação.

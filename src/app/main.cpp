@@ -86,6 +86,7 @@ static bool& g_cancel = g_session.cancel;
 static bool g_exitDialog = false;
 static bool requestExit();
 static void globalMenu();
+static void downloadsMenu();
 static void quickMenu(bool operationActive = false);
 static u64 progressNowMs();
 static void helpMenu();
@@ -1190,7 +1191,7 @@ static void tickProgress(bool force = false) {
     // Capturar B em toda chamada, mesmo quando o desenho da tela é limitado a 80 ms.
     padUpdate(&pad);
     u64 down = padGetButtonsDown(&pad);
-    if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
+    if (down & HidNpadButton_Plus) g_hint = "Para sair, termine a operação ou pare com B.";
     if (down & HidNpadButton_Minus)
         quickMenu(true);
     if (down & HidNpadButton_ZR)
@@ -1257,7 +1258,7 @@ static bool driveNetworkPump() {
     else {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
-        if (down & HidNpadButton_Plus) { g_session.menu(); g_hint = "Menu disponível após encerrar esta operação"; }
+        if (down & HidNpadButton_Plus) g_hint = "Para sair, termine a operação ou pare com B.";
         if (down & HidNpadButton_Minus)
             quickMenu(true);
         if (down & HidNpadButton_ZR)
@@ -1280,7 +1281,7 @@ static void startDrivePreparation() {
 }
 static bool awaitDrivePreparation() {
     if (!sfm::paths::storageReady) {
-        message("Configuração protegida", "Conclua a verificação da migração em + Menu › Configurações › Sistema antes de usar o Drive.");
+        message("Configuração protegida", "Conclua a verificação da migração em − Início › Configurações › Sistema antes de usar o Drive.");
         return false;
     }
     if (!gd::preparation::running()) { gd::preparation::finish(); return !g_quit; }
@@ -2710,7 +2711,7 @@ static void cloudMenu() {
     if (!awaitDrivePreparation()) return;
     nav::MenuScope level(g_menuStack, "Google Drive e conta");
     restoreDriveForMenu();
-    enum class Act { Primary, Simple, Picker, RemovePicked, BackToSd, Keep, Disconnect, Switch, Forget };
+    enum class Act { Primary, Simple, Picker, RemovePicked, BackToSd, Downloads, Keep, Disconnect, Switch, Forget };
     for (;;) {
         const auto session = gd::sessionStatus();
         // Uma ação por item, sem repetir rótulos. Só existe o acesso simplificado.
@@ -2735,6 +2736,8 @@ static void cloudMenu() {
         }
         if (panes[active].drive)
             add(g_singlePane ? "Voltar ao cartão SD" : "Voltar este painel ao cartão SD", Act::BackToSd);
+        // Antes no menu do +: acompanhar, retomar ou cancelar downloads.
+        add("Downloads do Google Drive", Act::Downloads);
         add(std::string("Manter conectado: ") + (gd::keepConnected() ? "ativado" : "desativado"),
             Act::Keep);
         if (session.saved || session.connected) {
@@ -2790,6 +2793,9 @@ static void cloudMenu() {
         case Act::BackToSd:
             toggleDrive();
             return;
+        case Act::Downloads:
+            downloadsMenu();
+            break;
         case Act::Keep:
             if (!gd::setKeepConnected(!gd::keepConnected())) message("Google Drive", wrapText(gd::lastError(), 52));
             break;
@@ -5173,7 +5179,7 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             }
             const int hit = tileAt(tp.x, tp.y, tiles.size(), cols, x0, y0, w, h, gap);
             if (hit >= 0) { selected = hit; return hit; }
-            // Dicas do rodapé também são botões: A abre o cartão, B volta, + abre o menu.
+            // Dicas do rodapé também são botões: A abre o cartão, B volta, + pergunta se quer sair.
             int kx = 36;
             for (const auto& k : keys) {
                 const int kw = keyHintWidth(k.first, k.second);
@@ -5426,7 +5432,7 @@ static void themeSaved(size_t index) {
         message("Tema aplicado", "Tema: " + name + "\nFica salvo para as próximas vezes.");
     else
         message("Tema aplicado", "Tema: " + name + "\nVale agora, mas não ficou salvo no cartão: a preparação "
-                "dos dados ainda não terminou (veja + Menu › Configurações › Sistema).");
+                "dos dados ainda não terminou (veja − Início › Configurações › Sistema).");
 }
 static void themePicker() {
     const auto saved = loadLines("tema.txt");
@@ -5609,7 +5615,8 @@ static void settingsMenu() {
                                   std::string("Idioma: ") + sfm::i18n::languageName(sfm::i18n::current()),
                                   std::string("Começar pela tela Início: ") + (home ? "sim" : "não"),
                                   std::string("Meus arquivos: ") + (g_singlePane ? "uma tela" : "duas listas lado a lado"),
-                                  "Ver de novo o tour de boas-vindas", "Sistema, atualizações e diagnósticos"},
+                                  "Ver de novo o tour de boas-vindas", "Sistema, atualizações e diagnósticos",
+                                  "Sobre o Switch File Manager"},
                                  level.selection());
         if (choice < 0) return;
         level.selection(choice);
@@ -5634,6 +5641,7 @@ static void settingsMenu() {
         }
         else if (choice == 4) welcomeTour();
         else if (choice == 5) systemMenu();
+        else if (choice == 6) aboutScreen();
     }
 }
 
@@ -5652,7 +5660,7 @@ static void homeScreen() {
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
             {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
         const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 4, 36, 136, 287, 214, 20,
-                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true, true);
+                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Sair"}}, true, true);
         if (choice <= 0 || g_quit) return;
         if (g_session.menuPending) return;
         const bool busy = g_progressVisible || g_operationDepth > 0;
@@ -5673,50 +5681,12 @@ static void homeScreen() {
 }
 
 
+// Botão + (0.17.6): só sair. Fila, downloads, favoritos, seleção e Sobre
+// estão em X (ações da pasta), no Google Drive e em Configurações.
 static void globalMenu() {
     g_session.menuPending = false;
     g_hint.clear();
-    nav::MenuScope level(g_menuStack, "Menu principal");
-    const std::vector<std::string> sections(nav::sections.begin(), nav::sections.end());
-    while (!g_quit) {
-        // Uma linha de situação no topo: o que está acontecendo em segundo plano.
-        std::vector<gd::downloads::Job> jobs;
-        unsigned invalid = 0;
-        const bool known = !gd::preparation::running() && sfm::paths::storageReady && gd::pendingDownloads(jobs, invalid);
-        std::string status = "Fila: " + std::to_string(g_transferQueue.size()) +
-                             "  ·  Drive: " + (known ? std::to_string(jobs.size()) + " download(s)" : std::string("—")) +
-                             "  ·  FTP: " + (wifi::running() ? std::string("ligado") : std::string("desligado"));
-        int choice = modal("Menu — v" SFM_VERSION, status, sections, level.selection());
-        if (g_session.menuPending && g_session.homeTarget) return;
-        if (g_session.menuPending) {
-            g_session.menuPending = false;
-            level.selection(0);
-            continue;
-        }
-        if (choice < 0)
-            return;
-        level.selection(choice);
-        sfm_diag::write("MENU", sections[choice]);
-        if (choice == 0)
-            transferQueueMenu();
-        else if (choice == 1)
-            downloadsMenu();
-        else if (choice == 2)
-            favMenu();
-        else if (choice == 3)
-            selectionMenu();
-        else if (choice == 4)
-            settingsMenu();
-        else if (choice == 5)
-            aboutScreen();
-        else if (choice == 6)
-            requestExit();
-        if (g_session.menuPending && g_session.homeTarget) return;
-        if (g_session.menuPending) {
-            g_session.menuPending = false;
-            level.selection(0);
-        }
-    }
+    requestExit();
 }
 // ---------------------------------------------------------------- tela única: copiar e colar
 static void clipCopy(bool move) {
@@ -5810,6 +5780,13 @@ static void actionsMenu() {
     if(!pane.items.empty()) labels.push_back("Selecionar tudo");
     const int indexChoice=g_index.configured()?int(labels.size()):-1;
     if(indexChoice>=0)labels.push_back("Estado do índice: pausar / retomar");
+    // Antes no menu do +: ficam junto das ações da pasta.
+    const int favChoice=int(labels.size());
+    labels.push_back("Favoritos e histórico");
+    const int selectOptionsChoice=pane.items.empty()?-1:int(labels.size());
+    if(selectOptionsChoice>=0)labels.push_back("Opções de seleção");
+    const int queueChoice=(!g_singlePane||!g_transferQueue.empty())?int(labels.size()):-1;
+    if(queueChoice>=0)labels.push_back("Fila de cópias e movimentos");
     const std::string where = friendlyPath(pane, 760, fS);
     const std::string subtitle = sfm::i18n::literal(selectedMenu
         ? sfm::i18n::trExact(std::to_string(state.selected) + " item(ns) selecionado(s)") + " · " + where
@@ -5828,6 +5805,9 @@ static void actionsMenu() {
         labels.erase(labels.begin(), labels.begin() + 2);
     }
     if(active!=originalActive || pane.path!=originalPath || pane.drive!=state.cloud)return;
+    if(choice==favChoice){favMenu();return;}
+    if(choice==selectOptionsChoice){selectionMenu();return;}
+    if(choice==queueChoice){transferQueueMenu();return;}
     if(choice==indexChoice){int action=modal("Índice do microSD","Itens conferidos: "+std::to_string(g_index.discovered())+"\nTempo decorrido: "+std::to_string(g_index.elapsed())+"s\n"+(g_index.pending()?"Atualização em andamento":g_index.error()?"Conferência incompleta; tamanhos podem estar desatualizados. Detalhes no log.":"Reconciliação terminada"),{"Pausar","Continuar / tentar novamente","Reconferir todo o microSD"});if(action==0)g_index.pause();if(action==1)g_index.resume();if(action==2)g_index.start();return;}
     if(size_t(choice)>=folderBase){
         const size_t folderChoice = size_t(choice) - folderBase;
@@ -5980,11 +5960,11 @@ static void initializeLocalUi() {
     if (migration.ready) {
         if (!sfm::migration::retireLegacyExecutables(warning)) {
             sfm_diag::event(sfm_diag::Level::Warning, "INSTALACAO", "copia-nao-desativada", 0, warning);
-            g_initNotice = "Instalação precisa de atenção; detalhes em + Menu › Configurações › Sistema.";
+            g_initNotice = "Instalação precisa de atenção; detalhes em − Início › Configurações › Sistema.";
         }
         sfm_diag::write("INICIO", "etapa=migracao-verificada pronta=1");
     } else {
-        g_initNotice = "Configurações protegidas: conclua a migração em + Menu › Configurações › Sistema.";
+        g_initNotice = "Configurações protegidas: conclua a migração em − Início › Configurações › Sistema.";
         int choice = modal("Preparação dos dados não concluída", migrationSummary(migration),
                            {"Continuar no aplicativo", "Detalhes técnicos"});
         if (choice == 1) message("Detalhes técnicos", "Etapa: " + migration.stage + "\nerrno=" +

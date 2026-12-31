@@ -38,7 +38,7 @@ inline constexpr std::array<Footer, 6> footer = {{{"A", "Abrir", Action::Open},
                                                   {"B", "Voltar", Action::Up},
                                                   {"Y", "Marcar", Action::Mark},
                                                   {"X", "Ações", Action::Context},
-                                                  {"+", "Menu", Action::Menu},
+                                                  {"+", "Sair", Action::Menu},
                                                   {"−", "Início", Action::QuickMenu}}};
 // Botões de toque do topo da tela principal (desenho e toque usam os mesmos).
 struct HeaderButton {

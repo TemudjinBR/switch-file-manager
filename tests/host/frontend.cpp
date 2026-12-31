@@ -455,13 +455,14 @@ int main(int argc, char **argv) {
     } else if(mode=="preview-splash") {
         drawSplash("Verificando dados do aplicativo",0,0,30);snapshot(argv[2]);
     } else if (mode == "ux20-no-help-menu") {
+        // 0.17.6: o + só pergunta se quer sair (sem menu e sem Ajuda).
         clearPreviewText();host_input::frames={0,HidNpadButton_B,0};globalMenu();
         int choices=0;
-        for (const auto &row : previewText()) if (row.y>=80 && row.y<600) {
+        for (const auto &row : previewText()) {
             assert(row.original != "Ajuda e atalhos");
-            if(row.original=="Sair do aplicativo") ++choices;
+            if(row.original=="Sair do aplicativo?") ++choices;
         }
-        assert(choices==1 && !g_quit);
+        assert(choices==1 && !g_quit && !g_session.menuPending);
         host_input::reset();clearPreviewText();host_input::frames={0,HidNpadButton_B,0};quickMenu();
         for(const auto &row:previewText()) if(row.y>=80 && row.y<600) assert(row.original!="Ajuda e atalhos");
     } else if (mode == "ux20-wait-cancel" || mode == "ux20-wait-touch") {
@@ -659,9 +660,7 @@ int main(int argc, char **argv) {
         quickMenu();
         assert(!g_quit && !g_cancel && socketInitCalls == 0);
     } else if (mode == "ux-main-exit") {
-        for (int i = 0; i < 6; ++i) // "Sair do aplicativo" é o 7º item do menu +
-            host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
+        // 0.17.6: o + vai direto para a confirmação de saída.
         for (int i = 0; i < 5; ++i)
             host_input::tap(HidNpadButton_ZR);
         host_input::tap(HidNpadButton_Down);
@@ -883,14 +882,14 @@ int main(int argc, char **argv) {
         }
         snapshot(argv[2]);
     } else if (mode == "hierarchy") {
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A); // Favoritos e histórico
-        host_input::tap(HidNpadButton_B); // volta raiz
-        host_input::tap(HidNpadButton_A); // Favoritos e histórico de novo
-        host_input::tap(HidNpadButton_B); // volta raiz
-        host_input::tap(HidNpadButton_B); // fecha raiz
-        globalMenu();
+        // Configurações › Sobre: B volta um nível (para Configurações), não fecha tudo.
+        for (int i = 0; i < 6; ++i) host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A); // Sobre o Switch File Manager
+        host_input::tap(HidNpadButton_B); // volta para Configurações
+        host_input::tap(HidNpadButton_A); // Sobre de novo
+        host_input::tap(HidNpadButton_B); // volta para Configurações
+        host_input::tap(HidNpadButton_B); // fecha Configurações
+        settingsMenu();
         assert(host_input::position >= host_input::frames.size() - 1);
         assert(!g_quit);
     } else if (mode == "layout-long") {
@@ -986,18 +985,15 @@ int main(int argc, char **argv) {
         panes[0].marks = {"Beta.bin"};
         panes[0].contextFocused = true;
         panes[0].cur = 2;
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
-        host_input::tap(HidNpadButton_A);
+        // + dentro de um submenu fecha os menus e pergunta se quer sair; B cancela.
+        for (int i = 0; i < 6; ++i) host_input::tap(HidNpadButton_Down);
+        host_input::tap(HidNpadButton_A); // Sobre
         host_input::tap(HidNpadButton_Plus);
-        for (int i = 0; i < 4; ++i)
-            host_input::tap(HidNpadButton_Down);
-        host_input::tap(HidNpadButton_A);
-        host_input::tap(HidNpadButton_B);
+        settingsMenu();
+        assert(g_session.menuPending && g_menuStack.levels.empty());
         host_input::tap(HidNpadButton_B);
         globalMenu();
-        assert(!g_quit && g_menuStack.levels.empty());
+        assert(!g_quit && !g_session.menuPending && g_menuStack.levels.empty());
         assert(panes[0].marks == std::set<std::string>{"Beta.bin"} && panes[0].cur == 2);
         assert(host_input::position >= host_input::frames.size() - 1);
     } else if (mode == "touch-footer") {
@@ -1041,15 +1037,16 @@ int main(int argc, char **argv) {
         tickProgress(true);
         tickProgress(true);
         assert(g_cancel && g_bridge.action() == gd::downloads::Action::Cancel);
-        // Depois de um + (menu fica pendente), o B ainda pergunta e para.
+        // 0.17.6: + durante a operação só avisa como sair; o B continua parando.
         g_cancel = false;
         host_input::reset();
         host_input::frames = {HidNpadButton_Plus, 0, HidNpadButton_B, 0, HidNpadButton_Down, 0, HidNpadButton_A, 0};
         tickProgress(true);
-        assert(g_session.menuPending);
+        assert(!g_session.menuPending && g_hint == "Para sair, termine a operação ou pare com B.");
         tickProgress(true);
         tickProgress(true);
-        assert(g_cancel && g_session.menuPending);
+        assert(g_cancel && !g_session.menuPending);
+        g_hint.clear();
         g_session = {};
         g_dlActive = false;
     } else if (mode == "exit-progress") {

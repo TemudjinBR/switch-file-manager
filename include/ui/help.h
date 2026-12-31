@@ -113,7 +113,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Seguir mesmo assim",
          "Continua a operação com o arquivo maior que 4 GiB. Seguro em exFAT; em FAT32 pode falhar ou corromper."},
         {"[ ] Não mostrar este aviso novamente",
-         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Para ver o aviso de novo: + Menu › Configurações › Sistema."},
+         "Marca para não mostrar o aviso de arquivo maior que 4 GiB nas próximas vezes. Para ver o aviso de novo: − Início › Configurações › Sistema."},
         {"[x] Não mostrar este aviso novamente",
          "Desmarca: o aviso de arquivo maior que 4 GiB volta a aparecer nas próximas vezes."},
         {"Aviso de arquivo maior que 4 GiB: ativado",
@@ -127,6 +127,7 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Favoritos e histórico", "Abra pastas favoritas e as últimas pastas visitadas."},
         {"Configurações", "Tema, idioma, tela de abertura, tour e as opções do sistema."},
         {"Sobre", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
+        {"Sobre o Switch File Manager", "Mostra autoria, versão, canal, repositório e apoio voluntário. Não altera configurações."},
         {"Sair", "Pede confirmação antes de encerrar serviços. A fila local não é salva; downloads "
                  "recuperáveis são preservados."},
         {"Google Drive",
@@ -284,7 +285,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "Meus arquivos mostra uma pasta por vez, como no celular. A abre um item e B sobe uma pasta. Para "
          "copiar, escolha X > Copiar, abra a pasta de destino e escolha X > Colar aqui. Quem prefere duas "
          "listas lado a lado (L/R troca de lado) liga em Configurações.\nUse os "
-         "direcionais ou qualquer analógico para percorrer a lista. O toque também abre pastas e opções.\n+ abre o menu principal. X abre ações da pasta e do item "
+         "direcionais ou qualquer analógico para percorrer a lista. O toque também abre pastas e opções.\n+ sai do app (com confirmação). X abre ações da pasta e do item "
          "escolhido ou dos itens marcados. − abre a tela Início. Nenhuma dessas telas apaga arquivos sozinha."},
         {"Selecionar e organizar",
          "Y marca ou desmarca o item atual. Marque vários e use X para agir sobre o conjunto. ZL+Y abre "
@@ -329,13 +330,13 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: sair do app (pergunta antes). −: tela Início. ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "
          "confirmação."},
         {"Atualizações, logs e migração",
-         "+ Menu › Configurações › Sistema › Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
+         "− Início › Configurações › Sistema › Atualizações abre as ações de consulta, canal, novidades e configuração automática. "
          "ESTÁVEL é o padrão; EXPERIMENTAL exige sua escolha. Nada é instalado automaticamente.\nUm "
          "resultado anterior guardado não significa que uma nova consulta deu certo. Offline ou falha são "
          "informados separadamente. Instalar exige confirmação e valida os dois NROs com backup.\n+ Menu › "

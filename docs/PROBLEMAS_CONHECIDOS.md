@@ -1,6 +1,6 @@
 # Problemas conhecidos
 
-## Versão atual — 0.17.5 (teste; estável: 0.16.0)
+## Versão atual — 0.17.6 (teste; estável: 0.16.0)
 
 - Repaginada (0.17.0): telas novas, temas, idiomas e o assistente Adicionar
   arquivos só foram conferidos no computador. Inglês e espanhol cobrem as

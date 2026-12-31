@@ -70,9 +70,21 @@ class NavigationTests(unittest.TestCase):
         self.assertLess(code.index('wifi::stop();', code.index('g_updates.stop();')),
                         code.index('gd::netExit();', code.index('g_updates.stop();')))
         self.assertNotIn('B_CLOUD', code)
-        self.assertRegex(code, r'if\s*\(choice\s*==\s*0\)\s*\n\s*transferQueueMenu\(\);')
+        # 0.17.6: + só sai; o que ficava no menu do + mudou de lugar.
+        plus = code[code.index('static void globalMenu() {'):]
+        plus = plus[:plus.index('\n}\n')]
+        self.assertIn('requestExit();', plus)
+        actions = code[code.index('static void actionsMenu('):]
+        actions = actions[:actions.index('\nstatic ')]
+        for call in ('transferQueueMenu();', 'favMenu();', 'selectionMenu();'):
+            self.assertIn(call, actions)
+        settings = code[code.index('static void settingsMenu()'):]
+        self.assertIn('aboutScreen();', settings[:settings.index('\nstatic ')])
+        cloud = code[code.index('static void cloudMenu()'):]
+        self.assertIn('downloadsMenu();', cloud[:cloud.index('\nstatic ')])
         self.assertIn('toggleDrive();', code)  # R3 e a conta do Drive continuam alternando
-        system = code[code.index('static void systemMenu()'):code.index('static void globalMenu() {')]
+        system = code[code.index('static void systemMenu()'):]
+        system = system[:system.index('\n}\n')]
         self.assertNotIn('Sobre', system)
         self.assertNotIn('Configurações do atualizador', system)
 

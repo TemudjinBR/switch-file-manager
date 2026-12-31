@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Canal estável: v0.16.0 · Versão de teste: v0.17.5 (repaginada) ·
+  Canal estável: v0.16.0 · Versão de teste: v0.17.6 (repaginada) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -95,7 +95,7 @@ Os testes automáticos (mais de 500) rodam no GitHub a cada envio.
 | L / R | Alternar o painel ativo |
 | R3 | Alternar o painel ativo entre Google Drive e cartão SD |
 | ZL / ZR | Página acima / abaixo |
-| + | Menu principal (Painel atual, Transferências, Organização, Configurações, Sobre, Sair) |
+| + | Sair do aplicativo (pergunta antes). Fila, favoritos e seleção ficam no X; downloads do Drive no Google Drive; Sobre em Configurações |
 | − | Tela Início (na 0.16.0: Conexões) |
 | Toque | Selecionar, abrir, rolar listas e acionar menus |
 

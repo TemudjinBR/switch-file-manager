@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.6 — 2026-12-31 (teste)
+
+- **O botão + agora só sai do aplicativo**, sempre com a pergunta "Sair do aplicativo?" (Cancelar já escolhido). Dentro de qualquer menu, o + fecha os menus e faz a mesma pergunta. Durante cópia, extração ou download, o + não abre nada e só avisa: "Para sair, termine a operação ou pare com B."
+- O que ficava no antigo menu do + mudou de lugar, nada foi removido:
+  - **Fila de cópias e movimentos**, **Favoritos e histórico** e **Opções de seleção**: no X (ações da pasta), no fim da lista. A fila aparece na tela única só quando já há algo nela.
+  - **Downloads do Google Drive**: − Início › Google Drive.
+  - **Sobre o Switch File Manager**: − Início › Configurações (último item).
+  - **Configurações** continua no Início, como antes.
+- Rodapé, ajuda, guia e traduções (inglês e espanhol) trocados de "+ Menu" para "+ Sair". Os caminhos que diziam "+ Menu › Configurações" agora dizem "− Início › Configurações".
+
 ## 0.17.5 — 2026-12-30 (teste)
 
 - **Backup de saves não diz mais "ok" com arquivo faltando.** Uma subpasta do save que o sistema não deixava ler (sem permissão ou erro no cartão) era tratada como pasta vazia: o backup terminava com sucesso e ficava sem os arquivos dela. Achado por um teste externo (Codex). O defeito existia desde a 0.16.0 publicada. Agora qualquer pasta ilegível faz o backup parar com aviso ("Não foi possível ler todos os arquivos da origem. Nada foi copiado.") e, no fim, o número de arquivos copiados é conferido com o contado antes. A restauração também não diz mais que limpou uma pasta que não conseguiu ler.

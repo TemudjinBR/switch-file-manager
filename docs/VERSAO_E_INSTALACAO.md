@@ -8,7 +8,7 @@
 
 O proprietário observou cópias antigas/ocultas no microSD e versões anteriores exibidas. Arquivos ocultos **não forçam execução por si mesmos**: o Homebrew Menu executa o caminho escolhido. Não atribuir automaticamente a divergência ao usuário, à extensão ou ao cache. Confirmar versão, build, caminho quando o launcher o fornece, NACP e hash da cópia concreta.
 
-**+ Menu → Sistema → Versão e diagnósticos:** Caminho em execução e Conferir cópias no SD. A busca inclui nomes ocultos, usa limites de profundidade/quantidade/bytes e informa cancelamento/busca incompleta. Ao escolher uma cópia, mostra NACP, build e SHA-256 calculado somente por leitura. Falha de hash é informada. Se argv[0] estiver ausente, a UI indica indisponibilidade. Nenhum arquivo é removido.
+**− Início → Configurações → Sistema → Versão e diagnósticos:** Caminho em execução e Conferir cópias no SD. A busca inclui nomes ocultos, usa limites de profundidade/quantidade/bytes e informa cancelamento/busca incompleta. Ao escolher uma cópia, mostra NACP, build e SHA-256 calculado somente por leitura. Falha de hash é informada. Se argv[0] estiver ausente, a UI indica indisponibilidade. Nenhum arquivo é removido.
 
 Também disponível para cópia de teste em nuvem:
 
