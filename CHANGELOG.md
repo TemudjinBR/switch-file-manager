@@ -15,6 +15,11 @@
   - *Downloads:* tela com capa, porcentagem, baixado/total, velocidade, tempo restante, peers, seeds e etapas (conectar, baixar, verificar, instalar).
   - *Grade 3×3:* nove capas inteiras por página. Cima e baixo andam uma linha; L e R trocam de página.
   - *Capas:* cartão primeiro, no máximo duas conexões, intervalo entre pedidos, espera após 429 (respeita `Retry-After`) e troca de espelho.
+- **Loja reorganizada (comparação com a referência visual TorrentShopNX, código próprio):**
+  - *Entrada:* duas colunas. À esquerda, Biblioteca (Todos, Jogos, Mods, Ports, Homebrew e a seção nova Favoritos) e Gerenciar (Downloads, Atualizar catálogo, Configurações), com contagem. À direita, faixa da seção e prévia de cinco capas; a capa abre direto no detalhe.
+  - *Detalhe:* botão Baixar torrente e situação embaixo da capa, selos de categoria, formato e gênero, ficha em duas colunas sem campos vazios, três capturas, descrição e conteúdo do pacote com rolagem (cima e baixo).
+  - *Downloads, filtros e vazios:* mesmo desenho; fila de instalação e Drive vazios ganharam tela própria; telas de estado mostram a ação principal como botão (também por toque).
+  - *Idiomas:* textos da loja que ficavam em português no inglês e no espanhol foram traduzidos; "Baixar torrente" aparecia como "Downloading torrent".
 - **Testes novos (loja):** tests/test_store.py — parser do catálogo (schema i3sey/catalog-data), filtros/ordenação, coleções, favoritos, registro de instalados com estado de atualização e a camada de rede contra servidor HTTP local (manifest delta por sha256, redirecionamentos, modo offline).
 - **Testes novos:** tests/test_torrent.py — sha1 (vetores conhecidos), bencode, parser de .torrent (arquivo único e múltiplos), magnet (hex e base32), codec de mensagens do peer, agendador rarest-first, troca BEP 9 e a sessão download() de ponta a ponta com peers falsos injetados (sem rede). Nada disso testado no Switch.
 

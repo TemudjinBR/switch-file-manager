@@ -44,6 +44,9 @@ void drawText(const Fnt& f, std::string s, int x, int y, Col c, int maxW = 0, in
 int drawWrapped(const Fnt& f, const std::string& s, int x, int y, int maxW, int lineH, Col c, int align = 0);
 // ---- kit visual da repaginada (0.17): formas, sombras, ícones e teclas.
 void fillCircle(int cx, int cy, int r, Col c);
+// Faixa arredondada com transição horizontal de cor (destaque das seções).
+void fillRoundGradientH(int x, int y, int w, int h, int r, Col left, Col right);
+void drawStar(int cx, int cy, int r, Col c);
 void drawLine(int x0, int y0, int x1, int y1, int thick, Col c);
 void fillGradientV(int x, int y, int w, int h, Col top, Col bottom);
 // Indicador de atividade: 10 pontos em círculo, o mais claro gira com frame.
@@ -53,7 +56,7 @@ Col mix(Col a, Col b, int t); // t de 0 (a) a 255 (b)
 // Ícone por tipo de arquivo, desenhado com formas (sem imagens externas).
 enum class Icon { Folder, Game, Archive, App, Image, Video, Audio, Text, Cloud, File,
                   Add, Install, Drive, Clean, Wifi, Settings, Installed, Help, Home, Phone, Link, Cat, Torrent,
-                  Store };
+                  Store, Star };
 Icon iconForName(const std::string &name, bool dir);
 Col iconColor(Icon icon);
 void drawIcon(Icon icon, int x, int y, int size);

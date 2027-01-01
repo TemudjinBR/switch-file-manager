@@ -285,6 +285,42 @@ void drawSpinner(int cx, int cy, int radius, uint64_t frame, Col c) {
     }
 }
 
+void fillRoundGradientH(int x, int y, int w, int h, int r, Col left, Col right) {
+    for (int i = 0; i < w; ++i) {
+        const Col c = mix(left, right, i * 255 / std::max(1, w - 1));
+        const int edge = std::min(i, w - 1 - i);
+        float inset = 0;
+        if (edge < r) {
+            const float dx = float(r - edge) - 0.5f;
+            inset = float(r) - sqrtf(std::max(0.f, float(r * r) - dx * dx));
+        }
+        const int whole = int(std::ceil(inset));
+        fillRect(x + i, y + whole, 1, h - 2 * whole, c);
+        Col soft = c; // borda suave nos cantos
+        soft.a = uint8_t(c.a * (float(whole) - inset));
+        if (soft.a) { fillRect(x + i, y + whole - 1, 1, 1, soft); fillRect(x + i, y + h - whole, 1, 1, soft); }
+    }
+}
+
+void drawStar(int cx, int cy, int r, Col c) {
+    // Cinco pontas: cada ponto compara o raio com a borda da estrela naquele ângulo.
+    constexpr float kTip = 6.2831853f / 5, kInner = 0.5f;
+    for (int j = -r; j <= r; ++j)
+        for (int i = -r; i <= r; ++i) {
+            const float dist = sqrtf(float(i * i + j * j));
+            float angle = atan2f(float(i), float(-j));
+            angle = std::fabs(angle - kTip * std::round(angle / kTip)); // 0 na ponta, kTip/2 no vale
+            // Reta entre a ponta (raio r) e o vale (raio r*kInner), em coordenadas polares.
+            const float half = kTip / 2, a = float(r), b = float(r) * kInner;
+            const float edge = a * b * sinf(half) / (a * sinf(angle) + b * sinf(half - angle));
+            const float cover = std::clamp(edge - dist + 0.5f, 0.f, 1.f);
+            if (cover <= 0) continue;
+            Col dot = c;
+            dot.a = uint8_t(c.a * cover);
+            fillRect(cx + i, cy + j, 1, 1, dot);
+        }
+}
+
 void drawLine(int x0, int y0, int x1, int y1, int thick, Col c) {
     const float dx = float(x1 - x0), dy = float(y1 - y0);
     const float len = std::max(1.f, sqrtf(dx * dx + dy * dy));
@@ -380,6 +416,7 @@ Col iconColor(Icon icon) {
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
     case Icon::Cat: return Col{246, 176, 92, 255};
     case Icon::Torrent: return Col{70, 215, 170, 255};
+    case Icon::Star: return Col{250, 196, 50, 255};
     case Icon::Store: return Col{255, 170, 64, 255}; // laranja "vitrine" da loja
     default: return Col{125, 137, 163, 255};
     }
@@ -456,6 +493,7 @@ void drawIcon(Icon icon, int x, int y, int size) {
         drawLine(x + S(23), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
         fillRound(x + S(6), y + S(26), S(20), S(4), S(2), c);
         return;
+    case Icon::Star: drawStar(x + S(16), y + S(17), S(15), c); return;
     case Icon::Store: // lojinha: toldo listrado, fachada, porta e vitrines
         fillRound(x + S(3), y + S(13), S(26), S(16), S(3), c);
         fillRound(x + S(2), y + S(6), S(28), S(8), S(3), mix(c, white, 30));
@@ -530,19 +568,25 @@ void drawIcon(Icon icon, int x, int y, int size) {
     }
 }
 
+// Uma ou duas letras cabem no círculo; "L/R" pede uma pílula.
+static int keyBadgeWidth(const std::string &key) {
+    return key.size() < 3 || key == "−" ? 34 : std::max(34, textWidth(fS, key) + 18);
+}
 int keyHintWidth(const std::string &key, const std::string &label) {
-    return 34 + 8 + textWidth(fS, sfm::i18n::trExact(label)) + 18;
+    return keyBadgeWidth(key) + 8 + textWidth(fS, sfm::i18n::trExact(label)) + 18;
 }
 
 int drawKeyHint(const std::string &key, const std::string &label, int x, int y, Col text) {
-    fillCircle(x + 17, y + 17, 17, C_PAN2);
+    const int badge = keyBadgeWidth(key);
+    if (badge == 34) fillCircle(x + 17, y + 17, 17, C_PAN2);
+    else fillRound(x, y, badge, 34, 17, C_PAN2);
     if (key == "−" || key == "+") { // desenhados: a fonte do Switch não tem o "−"
         fillRound(x + 17 - 7, y + 17 - 2, 14, 3, 1, C_ACC);
         if (key == "+") fillRound(x + 17 - 1, y + 17 - 7, 3, 14, 1, C_ACC);
     } else {
-        drawText(fS, key, x + 17, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
+        drawText(fS, key, x + badge / 2, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
     }
-    drawText(fS, label, x + 42, y + 17 - fS.px * 2 / 3 + 1, text);
+    drawText(fS, label, x + badge + 8, y + 17 - fS.px * 2 / 3 + 1, text);
     return keyHintWidth(key, label);
 }
 

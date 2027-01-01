@@ -398,6 +398,14 @@ static void testImages() {
     assert(pix(16, 16) == 0x0000FF); // meio = faixa azul
     assert(pix(16, 27) == 0xFFFF00); // última linha da imagem = faixa amarela
     // Arquivo inexistente → false + err
+    // Cantos redondos: canto transparente, centro opaco, sobras transparentes em qualquer tema.
+    assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", Shelf::previewWidth, Shelf::previewHeight, 0,
+        Shelf::fit, rgba, err, 10));
+    {
+        const auto alpha = [&](int x, int y) { return int(rgba[(size_t(y) * Shelf::previewWidth + size_t(x)) * 4 + 3]); };
+        assert(alpha(0, 0) == 0 && alpha(Shelf::previewWidth - 1, Shelf::previewHeight - 1) == 0);
+        assert(alpha(Shelf::previewWidth / 2, Shelf::previewHeight / 2) == 255);
+    }
     assert(!sfm::store::images::decodeFileToRgba("/tmp/nao-existe-xyz.png", 8, 8, 0,
                                                  sfm::store::images::Fit::Contain, rgba, err));
     assert(!err.empty());

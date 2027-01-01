@@ -19,12 +19,15 @@ struct Shelf {
     static constexpr int columns = 3, rows = 3, gap = 12, left = 36, top = 104;
     static constexpr int width = 394, height = 170, artWidth = 104, artHeight = 158;
     static constexpr int detailWidth = 256, detailHeight = 398;
+    static constexpr int previewColumns = 5, previewWidth = 140, previewHeight = 228; // prévia da seção
+    static constexpr int shotWidth = 240, shotHeight = 135;
     static constexpr Fit fit = Fit::Contain;
 };
 
 // Decodifica JPEG/PNG de `path` e reduz para w×h no modo escolhido.
-// Retorna false + err na falha.
+// radius > 0: cantos da imagem arredondados e sobras transparentes, para a capa
+// assentar em qualquer fundo ou tema (bgRgba é ignorado). Retorna false + err na falha.
 bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba, Fit fit,
-                      std::vector<uint8_t>& out, std::string& err);
+                      std::vector<uint8_t>& out, std::string& err, int radius = 0);
 
 } // namespace sfm::store::images

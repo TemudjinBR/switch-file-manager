@@ -155,6 +155,9 @@ static void seedStore(int games, int covers) {
     const char *names[] = {"Aventura nas Ilhas", "Corrida Estelar Deluxe", "Fazenda do Vale Tranquilo: edição completa com todos os pacotes",
                            "Port do Clássico Espacial", "Quebra-cabeça Noturno", "Tênis de Mesa", "Mod de texturas em alta resolução"};
     std::ofstream out(kStore + "/PT_BR_catalog.json", std::ios::binary);
+    std::string description;
+    for (int i = 0; i < 9; ++i) description += "Texto de exemplo para a tela de detalhes, com o resumo do jogo em algumas linhas. ";
+    description += "FIM-DO-TEXTO";
     out << "[";
     for (int i = 0; i < games; ++i) {
         out << (i ? "," : "") << "{\"title\":\"" << names[i % 7] << (i < 7 ? "" : " " + std::to_string(i + 1))
@@ -163,15 +166,19 @@ static void seedStore(int games, int covers) {
             << "\",\"topic_id\":\"" << 1000 + i << "\",\"cover\":\"http://127.0.0.1:9/covers/" << 1000 + i
             << ".jpg\",\"developer\":\"Estúdio Exemplo\",\"languages\":\"Português, Inglês\","
                "\"magnet\":\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=exemplo\","
-               "\"description\":\"Texto de exemplo para a tela de detalhes, com o resumo do jogo em algumas linhas.\"}";
+               "\"screenshots\":[\"http://127.0.0.1:9/s/a.jpg\",\"http://127.0.0.1:9/s/b.jpg\",\"http://127.0.0.1:9/s/c.jpg\"],"
+               "\"description\":\"" << description << "\"}";
     }
     out << "]";
-    for (int i = 0; i < covers; ++i) {
-        if (i % 7 == 5) continue; // algumas ficam para a rede
-        std::ofstream image(kStore + "/covers/" + std::to_string(1000 + i) + ".jpg", std::ios::binary);
-        image << "P6\n184 300\n255\n";
-        for (int y = 0; y < 300; ++y)
-            for (int x = 0; x < 184; ++x) {
+    assert(system(("mkdir -p '" + kStore + "/screenshots'").c_str()) == 0);
+    for (int i = 0; i < covers + 3; ++i) {
+        if (i < covers && i % 7 == 5) continue; // algumas ficam para a rede
+        const bool shot = i >= covers;
+        const int width = shot ? 480 : 184, height = shot ? 270 : 300;
+        std::ofstream image(kStore + (shot ? std::string("/screenshots/") + char('a' + i - covers) : "/covers/" + std::to_string(1000 + i)) + ".jpg", std::ios::binary);
+        image << "P6\n" << width << " " << height << "\n255\n";
+        for (int y = 0; y < height; ++y)
+            for (int x = 0; x < width; ++x) {
                 const bool sun = (x - 92) * (x - 92) + (y - 110) * (y - 110) < 2500;
                 const int band = (y + x / 3) / 40;
                 image << char(sun ? 250 : (i * 53 + band * 18) % 200 + 30) << char(sun ? 210 : (i * 97 + y / 3) % 180 + 20)
@@ -237,24 +244,36 @@ static bool shows(const std::string &part) {
 // Aperta uma tecla quando um texto aparece na tela; limpa o registro depois.
 struct Script {
     std::vector<std::pair<std::string, u64>> steps;
-    size_t at = 0;
+    size_t at = 0, ready = 0;
     std::vector<std::string> seen;
     std::function<void(size_t)> onStep;
     void run() {
         host_input::reset();
         clearPreviewText();
+        ready = 0;
         host_input::frames.assign(20000, 0);
         host_input::mutation = [this](size_t position) {
             usleep(1000);
-            if (at >= steps.size() || position + 2 >= host_input::frames.size() || !shows(steps[at].first)) return;
+            if (position < ready) { clearPreviewText(); return; } // só vale a tela desenhada depois da tecla
+            if (at >= steps.size() || position + 3 >= host_input::frames.size() || !shows(steps[at].first)) return;
             if (onStep) onStep(at);
             seen.push_back(steps[at].first);
-            host_input::frames[position + 1] = steps[at].second;
+            host_input::frames[position + 2] = steps[at].second; // um quadro solto antes: a mesma seta pode repetir
+            ready = position + 3;
             ++at;
             clearPreviewText();
         };
     }
-    ~Script() { host_input::mutation = {}; }
+    ~Script() {
+        host_input::mutation = {};
+    }
+    bool finished() const {
+        if (at == steps.size()) return true;
+        fprintf(stderr, "roteiro parou no passo %zu, esperando: %s\nna tela:", at, steps[at].first.c_str());
+        for (const auto &text : shownTexts()) fprintf(stderr, " [%s]", text.c_str());
+        fprintf(stderr, "\n");
+        return false;
+    }
 };
 
 static void storeLibraryTest() {
@@ -285,10 +304,54 @@ static void storeLibraryTest() {
     };
     script.run();
     storeScreen();
-    assert(!g_quit && script.at == script.steps.size());
+    assert(script.finished() && !g_quit);
     assert(titles >= 9); // nove jogos na primeira página
     assert(!g_storeCovers.empty());
     for (const auto &cell : g_storeCovers) assert(cell.rgba.size() == size_t(cell.w) * size_t(cell.h) * 4);
+
+    // Duas colunas: a prévia abre o jogo direto, X guarda nos favoritos e a seção passa a listar.
+    {
+        g_storeFavs.clear();
+        g_storeSearch = "nada combina com isto"; // filtro antigo não pode esconder a escolha
+        Script pick;
+        std::string chosen;
+        pick.steps = {{"Atualizar catálogo", HidNpadButton_Right}, {"Mais recentes", HidNpadButton_Right}, {"Mais recentes", HidNpadButton_A},
+                      {"Loja  /  Detalhes", HidNpadButton_X}, {"Loja  /  Detalhes", HidNpadButton_B}, {"Loja  /  Catálogo", HidNpadButton_B},
+                      {"Atualizar catálogo", HidNpadButton_B}};
+        pick.onStep = [&](size_t step) { if (step == 4) { assert(g_storeFavs.size() == 1); chosen = g_storeFavs[0].title; } };
+        pick.run();
+        storeScreen();
+        assert(pick.finished() && !g_quit && !chosen.empty() && g_storeSearch.empty());
+        // Favoritos: um título; desmarcar no detalhe não troca o jogo aberto; depois a lista fica vazia.
+        Script fav;
+        for (const char* section : {"Explore a biblioteca", "Jogos para Nintendo", "Modificações para", "Adaptações para", "Aplicativos e projetos"})
+            fav.steps.push_back({section, HidNpadButton_Down});
+        fav.steps.insert(fav.steps.end(), {{"Os títulos que você guardou", HidNpadButton_A},
+            {"Favoritos: 1", HidNpadButton_A}, {"Loja  /  Detalhes", HidNpadButton_X}, {"Loja  /  Detalhes", HidNpadButton_B},
+            {"Loja  /  Catálogo", HidNpadButton_B}, {"Os títulos que você guardou", HidNpadButton_B}});
+        fav.onStep = [&](size_t step) { if (step == 7 || step == 8) assert(shows(chosen)); };
+        fav.run();
+        storeScreen();
+        assert(fav.finished() && !g_quit && g_storeFavs.empty());
+        // O detalhe rola até o fim da descrição longa.
+        Script scroll;
+        scroll.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_A}};
+        for (int i = 0; i < 5; ++i) scroll.steps.push_back({"Loja  /  Detalhes", HidNpadButton_Down});
+        scroll.steps.insert(scroll.steps.end(), {{"FIM-DO-TEXTO", HidNpadButton_B}, {"Página 1/5", HidNpadButton_B}, {"Atualizar catálogo", HidNpadButton_B}});
+        scroll.run();
+        storeScreen();
+        assert(scroll.finished() && !g_quit);
+        // Downloads em duas colunas: fila vazia explica o que fazer.
+        Script downloads;
+        for (const char* section : {"Explore a biblioteca", "Personalize", "Verifique se há"})
+            downloads.steps.push_back({section, HidNpadButton_Up});
+        downloads.steps.insert(downloads.steps.end(), {{"Receba links", HidNpadButton_A}, {"O Switch mostra um", HidNpadButton_Down},
+            {"Um arquivo .torrent", HidNpadButton_Down}, {"A fila está vazia", HidNpadButton_A}, {"Marque jogos e use", HidNpadButton_B},
+            {"Receba links", HidNpadButton_B}});
+        downloads.run();
+        storeScreen();
+        assert(downloads.finished() && !g_quit);
+    }
 
     // Atualizar sem internet: a tela responde, a biblioteca fica, o motivo aparece.
     Script offline;
@@ -398,27 +461,60 @@ static void storeShots(const std::string &out) {
     host_input::frames.assign(600, 0); realTime();
     assert(storeWaitLibrary());
     Script script;
-    script.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_Right}, {"Página 1/5", HidNpadButton_A},
-                    {"Loja  /  Detalhes", HidNpadButton_B}, {"Página 1/5", HidNpadButton_X}, {"Nenhum jogo encontrado", HidNpadButton_B},
-                    {"Atualizar catálogo", HidNpadButton_B}};
-    host_input::text = "";
-    script.onStep = [&](size_t step) {
-        const char *names[] = {"33-loja-painel", "", "34-loja-grade", "35-loja-detalhe", "", "36-loja-vazio", ""};
-        if (*names[step]) shot(names[step]);
-        if (step == 4) host_input::text = "jogo que não existe";
-    };
+    storeToggleFav(g_storeListGames[7].id, g_storeListGames[7].title);
+    const std::vector<std::pair<const char*, std::pair<const char*, u64>>> tour = {
+        {"33-loja-secoes", {"Atualizar catálogo", HidNpadButton_Right}}, {"33b-loja-previa", {"Mais recentes", HidNpadButton_Left}},
+        {"", {"Mais recentes", HidNpadButton_A}}, {"34-loja-grade", {"Página 1/5", HidNpadButton_Right}}, {"", {"Página 1/5", HidNpadButton_A}},
+        {"35-loja-detalhe", {"Loja  /  Detalhes", HidNpadButton_Down}}, {"", {"Loja  /  Detalhes", HidNpadButton_Down}},
+        {"", {"Loja  /  Detalhes", HidNpadButton_Down}}, {"35b-loja-detalhe-rolado", {"Loja  /  Detalhes", HidNpadButton_B}},
+        {"", {"Página 1/5", HidNpadButton_Plus}}, {"37-loja-filtros", {"Limpar filtros", HidNpadButton_B}},
+        {"", {"Página 1/5", HidNpadButton_X}}, {"36-loja-vazio", {"Nenhum jogo encontrado", HidNpadButton_B}},
+        {"", {"Atualizar catálogo", HidNpadButton_Up}}, {"", {"Personalize", HidNpadButton_Up}},
+        {"38-loja-atualizar", {"Verifique se há", HidNpadButton_Up}}, {"39-loja-downloads", {"Receba links", HidNpadButton_A}},
+        {"39b-downloads-servidor", {"O Switch mostra um", HidNpadButton_Down}}, {"", {"Um arquivo .torrent", HidNpadButton_Down}},
+        {"39c-downloads-fila", {"A fila está vazia", HidNpadButton_A}}, {"39d-fila-vazia", {"Marque jogos e use", HidNpadButton_B}},
+        {"", {"Receba links", HidNpadButton_B}}};
+    script.steps.clear();
+    for (const auto& step : tour) script.steps.push_back(step.second);
+    script.onStep = [&](size_t step) { if (*tour[step].first) shot(tour[step].first); };
     script.run();
+    host_input::text = "jogo que não existe"; // run() zera a entrada
     // Espera as capas antes de cada captura.
     auto base = host_input::mutation;
     host_input::mutation = [&, base](size_t position) {
         static size_t waited = 0, last = 99;
         if (script.at != last) { last = script.at; waited = 0; }
-        if (++waited < 250) { usleep(1000); return; }
+        if (++waited < 120) { usleep(1000); return; }
         base(position);
     };
     storeScreen();
-    assert(!g_quit);
+    assert(script.finished() && !g_quit);
     host_input::mutation = {};
+    // Tema claro e outros idiomas: as mesmas telas, sem texto cortado nem cor presa ao escuro.
+    const auto lang = sfm::i18n::chosen();
+    applyTheme(1);
+    for (const bool english : {true, false}) {
+        sfm::i18n::set(english ? sfm::i18n::Lang::En : sfm::i18n::Lang::Es);
+        const std::string prefix = english ? "47-claro-en-" : "48-claro-es-";
+        g_storeSearch.clear();
+        assert(system(("cp '" + kStore + "/PT_BR_catalog.json' '" + kStore + (english ? "/EN_catalog.json'" : "/ES_catalog.json'")).c_str()) == 0);
+        Script light;
+        light.steps = {{"Mais recentes", HidNpadButton_Right}, {"Mais recentes", HidNpadButton_A}, {"Descrição", HidNpadButton_B},
+                       {english ? "Page" : "Página", HidNpadButton_B}, {"Mais recentes", HidNpadButton_B}};
+        light.onStep = [&](size_t step) { const char* names[] = {"secoes", "", "detalhe", "grade", ""}; if (*names[step]) shot(prefix + names[step]); };
+        light.run();
+        auto next = host_input::mutation;
+        size_t waited = 0, last = 99;
+        host_input::mutation = [&, next](size_t position) {
+            if (light.at != last) { last = light.at; waited = 0; }
+            if (++waited < 80) { usleep(1000); return; }
+            next(position);
+        };
+        storeScreen();
+        assert(light.finished() && !g_quit);
+    }
+    sfm::i18n::set(lang);
+    applyTheme(0);
     // Downloads: conectando, baixando, verificando e instalando.
     sfm::net::torrent::Status status;
     g_pName = "Corrida Estelar Deluxe"; g_pTitle = "Torrente"; g_pCountFiles = false;

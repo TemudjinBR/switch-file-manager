@@ -1200,7 +1200,7 @@ static void drawTransferScreen() {
     fillRound(36, 104, 1208, 528, 24, C_PANEL);
     // Capa do jogo ou ícone da origem.
     const int ax = 64, ay = 132, aw = 256, ah = 398;
-    fillRound(ax, ay, aw, ah, 20, mix(C_PANEL, C_ACC, 28));
+    if (g_transferArt.rgba.empty()) fillRound(ax, ay, aw, ah, 20, mix(C_PANEL, C_ACC, 28));
     if (!g_transferArt.rgba.empty())
         blitRgba(ax + (aw - g_transferArt.w) / 2, ay + (ah - g_transferArt.h) / 2, g_transferArt.w, g_transferArt.h,
                  g_transferArt.w * 4, g_transferArt.rgba.data());
@@ -1393,6 +1393,12 @@ struct StateView {
     u64 done = 0, total = 0; // total 0 = sem porcentagem
     std::vector<std::pair<std::string, std::string>> keys;
 };
+// Botão da ação principal, dentro do cartão (também por toque).
+static PanelRect stateButton(const StateView& view) {
+    if (view.kind == StateKind::Busy || view.keys.empty() || view.keys[0].first != "A") return {0, 0, 0, 0};
+    const int width = std::max(220, textWidth(fM, sfm::i18n::tr(view.keys[0].second)) + 64);
+    return {(W - width) / 2, 510, width, 54};
+}
 static void drawStateScreen(const StateView& view) {
     const u64 frame = progressNowMs() / 120;
     const Col tone = view.kind == StateKind::Error ? C_RED : view.kind == StateKind::Done ? C_GRN : C_ACC;
@@ -1430,12 +1436,20 @@ static void drawStateScreen(const StateView& view) {
         }
         if (view.total) drawText(fS, std::to_string(std::min<u64>(100, view.done * 100 / view.total)) + "%", bx + bw, by + 28, C_TXT, 0, 1);
         drawText(fS, view.detail, bx, by + 28, C_READ, bw - 90);
-    } else if (!view.detail.empty()) drawText(fXS, view.detail, cx, y + h - 46, C_READ, w - 80, 2);
+    } else {
+        if (const PanelRect button = stateButton(view); button.w) {
+            fillRound(button.x, button.y, button.w, button.h, 16, C_ACC);
+            drawText(fM, view.keys[0].second, cx, button.y + 11, C_BG, button.w - 20, 2);
+        }
+        if (!view.detail.empty()) drawText(fXS, view.detail, cx, y + h - 40, C_READ, w - 80, 2);
+    }
     int kx = 36;
     for (const auto& key : view.keys) kx += drawKeyHint(key.first, key.second, kx, 656, C_TXT) + 22;
 }
 // Lê A/B e o toque nas dicas do rodapé. 0 = primeira tecla, 1 = segunda, -1 = nada.
 static int stateKey(const StateView& view, u64 down) {
+    const PanelRect button = stateButton(view);
+    if (button.w && tp.released && !tp.moved && inRect(tp.x, tp.y, button.x, button.y, button.w, button.h)) return 0;
     int kx = 36;
     for (size_t i = 0; i < view.keys.size(); ++i) {
         const int width = keyHintWidth(view.keys[i].first, view.keys[i].second);
@@ -3465,7 +3479,7 @@ static void downloadsMenu() {
             details += issue.stage + "; errno=" + std::to_string(issue.code) +
                        "\nCaminho técnico: " + issue.path + "\n" + issue.action + "\n\n";
         if (jobs.empty() && issues.empty()) {
-            message("Downloads do Drive", "Nenhum download pendente desta conta.");
+            resultScreen(StateKind::Empty, "Nenhum download pendente", "Os downloads interrompidos desta conta aparecem aqui.", {{"B", "Voltar"}});
             return;
         }
         std::vector<std::string> labels;
@@ -4365,17 +4379,21 @@ static void runInstallQueue() {
 
 static void installQueueMenu() {
     while (!g_quit && !g_session.menuPending) {
+        if (g_installQueue.empty()) {
+            resultScreen(StateKind::Empty, "A fila está vazia",
+                "Marque jogos e use X → Pôr na fila de instalação, ou escolha a fila ao instalar do HD.", {{"B", "Voltar"}});
+            return;
+        }
         std::vector<std::string> options = {"Voltar"};
-        if (!g_installQueue.empty()) {
+        {
             options.push_back("Instalar a fila agora (" + std::to_string(g_installQueue.size()) + ")");
             options.push_back("Esvaziar a fila");
         }
         for (const auto& job : g_installQueue) options.push_back("Tirar da fila: " + job.name);
-        const std::string text = g_installQueue.empty()
-            ? "A fila está vazia. Marque jogos e use X → Pôr na fila de instalação, ou escolha a fila ao instalar do HD."
-            : "Os jogos são instalados um atrás do outro: primeiro os jogos, depois as atualizações e as DLCs. "
+        const std::string text =
+              "Os jogos são instalados um atrás do outro: primeiro os jogos, depois as atualizações e as DLCs. "
               "Os que falharem continuam na fila.";
-        const int choice = modal("Fila de instalação", text, options, g_installQueue.empty() ? 0 : 1);
+        const int choice = modal("Fila de instalação", text, options, 1);
         if (choice <= 0) return;
         if (choice == 1) { runInstallQueue(); continue; }
         if (choice == 2) {
@@ -6187,7 +6205,7 @@ static void settingsMenu() {
 // Ecossistema de conteúdo: catálogo de jogos (schema i3sey/catalog-data, as
 // mesmas fontes do TorrentShopNX) + download por torrente + instalação.
 // UI: seletor de categoria (Todos/Jogos/Mods/Ports/Homebrew) → grade de capas
-// 6×1 (capas sob demanda, cache permanente por topic_id), índice leve em
+// 3×3 (capas sob demanda, cache permanente por topic_id), índice leve em
 // cache no SD (lista/filtro/ordenação não reparseiam o catálogo de 22 MB),
 // busca por nome via swkbd, filtros refinados e detalhe com capa grande e
 // screenshots. Favoritos/registro persistem em cache/store/.
@@ -6449,7 +6467,6 @@ const StoreSortOpt kStoreSorts[] = {
 };
 constexpr int kStoreSortCount = int(sizeof(kStoreSorts) / sizeof(kStoreSorts[0]));
 
-uint32_t storeCoverBackground() { return uint32_t(C_PANEL.r) << 16 | uint32_t(C_PANEL.g) << 8 | C_PANEL.b; }
 
 const CoverCell* storeCell(const std::string& key, int w, int h) {
     for (const CoverCell& c : g_storeCovers)
@@ -6554,8 +6571,8 @@ class StoreArtwork {
         CoverCell cell;
         cell.key = job.key; cell.w = job.w; cell.h = job.h;
         std::string error;
-        const bool ok = exists && sfm::store::images::decodeFileToRgba(job.path, job.w, job.h, storeCoverBackground(),
-                                                                       sfm::store::images::Fit::Contain, cell.rgba, error);
+        const bool ok = exists && sfm::store::images::decodeFileToRgba(job.path, job.w, job.h, 0, sfm::store::images::Fit::Contain,
+                                                                       cell.rgba, error, job.w > 200 ? 16 : 10);
         bool first = false;
         if (ok && !job.topic.empty()) {
             std::lock_guard<std::mutex> guard(lock_);
@@ -6636,64 +6653,270 @@ class StoreArtwork {
     int count_ = 0;
 };
 
-// live (opcional): atualiza as linhas a cada volta; a tela redesenha quando mudam.
-static int storePanel(const std::string& title, std::vector<Tile> rows, int& selected, bool filters = false,
-                      const std::function<void(std::vector<Tile>&)>& live = {}) {
+// Painel da loja em duas colunas: seções à esquerda; à direita, a faixa de
+// destaque da seção e, embaixo, a prévia dos jogos ou os cartões explicativos.
+struct StorePanel {
+    std::string title, subtitle, open = "Abrir";
+    std::vector<Tile> rows;
+    std::vector<std::pair<int, std::string>> groups; // primeira linha de cada grupo e o nome dele
+    bool values = false, search = false;             // values: a linha mostra o valor atual (filtros)
+    std::function<void(std::vector<Tile>&)> live;    // atualiza as linhas; a tela redesenha quando mudam
+    std::function<std::string(int)> pill;            // texto curto na faixa (contagem)
+    std::function<const std::vector<const sfm::store::StoreGame*>*(int)> games; // nulo = a seção não lista jogos
+    std::function<std::vector<Tile>(int)> cards;
+    std::function<std::pair<std::string, std::string>(int)> empty; // título e dica quando games vem vazio
+    std::string gamesTitle = "Mais recentes";
+    std::function<std::string(int)> cardsTitle; // título acima dos cartões
+};
+struct StorePick {
+    int row = -1;
+    const sfm::store::StoreGame* game = nullptr; // capa escolhida na prévia
+    bool search = false;
+};
+
+constexpr const char* kEmptyCard = "vazio"; // cartão único que vira a tela de "nada aqui"
+constexpr int kPaneX = 448, kPaneW = 796, kPaneTop = 108;
+
+static void drawPaneHeading(const std::string& text, int x, int y) {
+    fillRound(x, y + 2, 5, 20, 2, C_ACC);
+    drawText(fS, text, x + 16, y, C_TXT, 700);
+}
+// Capa (ou o lugar dela). Devolve true enquanto a imagem está a caminho.
+static bool drawStoreCover(StoreArtwork& artwork, const sfm::store::StoreGame& game, int x, int y, int w, int h, u64 frame) {
+    const auto key = storeCoverKey(game);
+    if (const CoverCell* cover = storeCell(key, w, h)) {
+        blitRgba(x, y, w, h, w * 4, cover->rgba.data());
+        return false;
+    }
+    fillRound(x, y, w, h, w > 200 ? 16 : 10, mix(C_PANEL, C_ACC, 22));
+    const bool large = w > 200;
+    if (game.cover.empty() || artwork.missing(key)) {
+        const int icon = large ? 80 : 44;
+        drawIcon(Icon::Game, x + (w - icon) / 2, y + h / 2 - icon * 3 / 4, icon);
+        drawText(large ? fS : fXS, "Sem capa", x + w / 2, y + h / 2 + icon / 2, C_READ, w - 8, 2);
+        return false;
+    }
+    drawSpinner(x + w / 2, y + h / 2 - (large ? 16 : 0), large ? 26 : 16, frame, C_ACC);
+    if (large) drawText(fS, "Carregando a capa", x + w / 2, y + h / 2 + 30, C_READ, w - 20, 2);
+    return true;
+}
+static void storeWantCovers(StoreArtwork& artwork, const std::vector<const sfm::store::StoreGame*>& games, int w, int h) {
+    std::vector<StoreArtwork::Want> wants;
+    for (const auto* game : games) {
+        const auto key = storeCoverKey(*game);
+        if (!game->cover.empty() && !key.empty() && !storeCell(key, w, h))
+            wants.push_back({key, game->cover, storeCoverPath(key), game->topicId, w, h});
+    }
+    artwork.want(std::move(wants));
+}
+
+static StorePick storePanel(StorePanel panel, int& selected, StoreArtwork& artwork) {
     DirectionRepeat repeat;
-    int shown = -1;
-    std::string lastRows;
+    auto& rows = panel.rows;
+    const int n = int(rows.size());
+    const int rowH = std::min(64, (498 - 34 * int(panel.groups.size())) / n);
+    auto rowY = [&](int i) {
+        int y = 116 + i * rowH;
+        for (const auto& group : panel.groups) if (group.first <= i) y += 34;
+        return y;
+    };
+    constexpr int pw = Shelf::previewWidth, ph = Shelf::previewHeight, coverY = 346;
+    constexpr int coverStep = (kPaneW - pw) / (Shelf::previewColumns - 1);
+    int cover = -1; // -1 = foco na lista
+    std::string drawn, wanted;
+    unsigned version = 0;
+    bool waiting = false;
     for (;;) {
-        if (live) {
-            live(rows);
-            std::string now;
-            for (const Tile& row : rows) now += row.subtitle + "|" + row.badge + "|";
-            if (now != lastRows) { lastRows = now; shown = -1; }
-        }
-        if (g_quit || g_session.menuPending) return -1;
-        if (!appletMainLoop()) { g_quit = true; return -1; }
+        if (g_quit || g_session.menuPending) return {};
+        if (!appletMainLoop()) { g_quit = true; return {}; }
         padUpdate(&pad);
         updateTouch();
         pump();
+        if (panel.live) panel.live(rows);
+        if (artwork.collect()) ++version;
         const u64 d = padGetButtonsDown(&pad);
-        if (d & HidNpadButton_B) return -1;
-        if (d & HidNpadButton_Minus) { g_session.home(); return -1; }
-        if (d & HidNpadButton_Plus) { g_session.menu(); return -1; }
-        const int n = int(rows.size());
-        selected = (selected + readDirection(repeat).y + n) % n;
-        if (d & HidNpadButton_A) return selected;
+        if (d & HidNpadButton_B) return {};
+        if (d & HidNpadButton_Minus) { g_session.home(); return {}; }
+        if (d & HidNpadButton_Plus) { g_session.menu(); return {}; }
+        if (panel.search && (d & HidNpadButton_X)) return {selected, nullptr, true};
+        const auto dir = readDirection(repeat);
+        if (dir.y) { selected = (selected + dir.y + n) % n; cover = -1; }
+        const auto* games = panel.games ? panel.games(selected) : nullptr;
+        const int covers = games ? std::min(int(games->size()), int(Shelf::previewColumns)) : 0;
+        if (dir.x) cover = std::clamp(cover + dir.x, -1, covers - 1);
+        if (cover >= covers) cover = -1;
+        if (d & HidNpadButton_A) return {selected, cover >= 0 ? (*games)[size_t(cover)] : nullptr, false};
         if (tp.released && !tp.moved) {
             if (inRect(tp.x, tp.y, kScreenHelp.x, kScreenHelp.y, kScreenHelp.w, kScreenHelp.h)) {
                 helpMenu();
-                shown = -1;
+                drawn.clear();
                 continue;
             }
-            const int width = keyHintWidth("A", filters ? "Alterar" : "Abrir");
-            if (inRect(tp.x, tp.y, 30, 648, width+12, 46)) return selected;
-            if (inRect(tp.x, tp.y, 52+width, 648, keyHintWidth("B", "Voltar")+12, 46)) return -1;
+            int kx = 30;
+            const int openW = keyHintWidth("A", panel.open) + 22;
+            if (inRect(tp.x, tp.y, kx, 648, openW - 10, 46)) return {selected, cover >= 0 ? (*games)[size_t(cover)] : nullptr, false};
+            kx += openW;
+            if (panel.search) {
+                const int searchW = keyHintWidth("X", "Buscar") + 22;
+                if (inRect(tp.x, tp.y, kx, 648, searchW - 10, 46)) return {selected, nullptr, true};
+                kx += searchW;
+            }
+            if (inRect(tp.x, tp.y, kx, 648, keyHintWidth("B", "Voltar") + 12, 46)) return {};
+            if (inRect(tp.x, tp.y, kPaneX, kPaneTop, kPaneW, 176)) return {selected, nullptr, false};
+            for (int i = 0; i < covers; ++i)
+                if (inRect(tp.x, tp.y, kPaneX + i * coverStep, coverY, pw, ph + 48)) return {selected, (*games)[size_t(i)], false};
+            for (int i = 0; i < n; ++i)
+                if (inRect(tp.x, tp.y, 36, rowY(i), 392, rowH)) return {selected = i, nullptr, false};
         }
-        for (int i = 0; i < n; ++i)
-            if (tp.released && !tp.moved && inRect(tp.x, tp.y, 452, 108 + i*65, 790, 59))
-                return selected = i;
-        if (shown == selected) { svcSleepThread(10000000LL); continue; }
-        shown = selected;
-        drawScreenHeader(title, filters ? "Refine os resultados do catálogo" : "Biblioteca   /   Downloads   /   Configurações");
-        fillRound(36, 108, 392, 514, 24, C_PANEL);
-        fillRound(64, 144, 90, 90, 24, mix(C_PANEL, C_ACC, 36));
-        drawIcon(rows[selected].icon, 81, 161, 56);
-        drawText(fL, rows[selected].title, 64, 268, C_TXT, 338);
-        drawWrapped(fS, rows[selected].subtitle, 64, 332, 332, 28, C_READ);
-        drawText(fS, fmtSizeShort(g_free) + " livres no microSD", 64, 564, C_ACC, 330);
+        const std::string need = std::to_string(selected) + ":" + std::to_string(g_storeGeneration) + ":" +
+                                 (covers ? games->front()->id + std::to_string(covers) : std::string());
+        if (need != wanted) {
+            wanted = need;
+            storeWantCovers(artwork, covers ? std::vector<const sfm::store::StoreGame*>(games->begin(), games->begin() + covers)
+                                            : std::vector<const sfm::store::StoreGame*>(), pw, ph);
+        }
+        const u64 frame = progressNowMs() / 150;
+        std::string sig = need + ":" + std::to_string(cover) + ":" + std::to_string(version) + (waiting ? ":" + std::to_string(frame) : "");
+        for (const Tile& row : rows) sig += "|" + row.subtitle + "|" + row.badge;
+        if (sig == drawn) { svcSleepThread(10000000LL); continue; }
+        drawn = sig;
+        waiting = false;
+
+        drawScreenHeader(panel.title, panel.subtitle);
+        // ---- seções
+        fillRound(36, kPaneTop, 392, 514, 22, C_PANEL);
+        for (const auto& group : panel.groups) {
+            const int y = rowY(group.first) - 30;
+            fillRound(54, y + 2, 4, 18, 2, C_ACC);
+            drawText(fXS, group.second, 68, y, C_ACC, 330);
+        }
         for (int i = 0; i < n; ++i) {
-            const int y = 108 + i*65;
+            const int y = rowY(i), tile = std::min(40, rowH - 10);
             const bool focus = i == selected;
-            if (focus) fillRound(450, y-2, 794, 63, 16, C_ACC);
-            fillRound(452, y, 790, 59, 14, focus ? C_ACCD : C_PANEL);
-            drawText(fM, rows[i].title, 476, y+12, C_TXT, 354);
-            drawText(fS, filters ? rows[i].subtitle : rows[i].badge, 1216, y+15, C_READ, 368, 1);
+            const Col tone = iconColor(rows[size_t(i)].icon);
+            if (focus) {
+                fillRound(46, y, 372, rowH - 2, 13, cover < 0 ? C_ACC : mix(C_PANEL, C_ACC, 110));
+                fillRound(48, y + 2, 368, rowH - 6, 11, mix(C_PANEL, C_ACC, 44));
+            }
+            fillRound(58, y + (rowH - 2 - tile) / 2, tile, tile, 10, mix(C_PANEL, tone, 62));
+            drawIcon(rows[size_t(i)].icon, 58 + (tile - 24) / 2, y + (rowH - 2 - 24) / 2, 24);
+            const int tx = 58 + tile + 14;
+            if (panel.values) {
+                drawText(fXS, rows[size_t(i)].title, tx, y + 7, C_READ, 406 - tx);
+                drawText(fS, rows[size_t(i)].subtitle, tx, y + rowH / 2 - 2, C_TXT, 406 - tx);
+            } else {
+                const int badge = rows[size_t(i)].badge.empty() ? 0 : std::min(170, textWidth(fXS, sfm::i18n::tr(rows[size_t(i)].badge)));
+                drawText(fS, rows[size_t(i)].title, tx, y + (rowH - 2 - 26) / 2, C_TXT, 396 - badge - tx);
+                drawText(fXS, rows[size_t(i)].badge, 406, y + (rowH - 2 - 20) / 2, C_READ, 170, 1);
+            }
         }
-        drawScreenFooter({{"A", filters ? "Alterar" : "Abrir"}, {"B", "Voltar"}}, false);
+        // ---- faixa de destaque
+        const Tile& row = rows[size_t(selected)];
+        const Col tone = iconColor(row.icon), black{0, 0, 0, 255}, white{255, 255, 255, 255};
+        drawShadow(kPaneX, kPaneTop, kPaneW, 176, 20, 8);
+        fillRoundGradientH(kPaneX, kPaneTop, kPaneW, 176, 20, mix(tone, black, 130), mix(tone, black, 215));
+        fillCircle(kPaneX + kPaneW - 300, kPaneTop + 88, 66, mix(mix(tone, black, 180), white, 18));
+        drawIcon(row.icon, kPaneX + kPaneW - 300 - 42, kPaneTop + 88 - 42, 84);
+        const std::string pill = panel.pill ? panel.pill(selected) : std::string();
+        int ty = kPaneTop + 34;
+        if (!pill.empty()) {
+            ty = kPaneTop + 54;
+            fillRound(kPaneX + 26, kPaneTop + 18, textWidth(fXS, sfm::i18n::tr(pill)) + 24, 28, 8, mix(mix(tone, black, 130), white, 40));
+            drawText(fXS, pill, kPaneX + 38, kPaneTop + 21, white, 400);
+        }
+        drawText(fL, row.title, kPaneX + 26, ty, white, 400);
+        drawWrapped(fXS, row.subtitle, kPaneX + 26, ty + 48, 400, 23, Col{232, 236, 242, 255});
+        const int bw = textWidth(fS, sfm::i18n::tr(panel.open)) + 74, bx = kPaneX + kPaneW - 26 - bw, by = kPaneTop + 64;
+        fillRound(bx, by, bw, 48, 14, Col{244, 246, 250, 255});
+        fillCircle(bx + 26, by + 24, 14, mix(tone, black, 130));
+        drawText(fXS, "A", bx + 26, by + 14, white, 0, 2, false);
+        drawText(fS, panel.open, bx + 50, by + 12, Col{22, 28, 40, 255});
+        // ---- jogos da seção ou cartões
+        auto emptyNote = [](Icon icon, const std::pair<std::string, std::string>& text) {
+            constexpr int cx = kPaneX + kPaneW / 2;
+            fillCircle(cx, 410, 54, mix(C_BG, C_ACC, 36));
+            drawIcon(icon, cx - 34, 376, 68);
+            drawText(fM, text.first, cx, 484, C_TXT, kPaneW - 40, 2);
+            drawWrapped(fS, text.second, kPaneX + 90, 526, kPaneW - 180, 28, C_READ, 2);
+        };
+        if (games) {
+            drawPaneHeading(panel.gamesTitle, kPaneX, 304);
+            if (!covers) emptyNote(row.icon, panel.empty ? panel.empty(selected) : std::make_pair(std::string("Nenhum jogo encontrado"), std::string()));
+            for (int i = 0; i < covers; ++i) {
+                const auto& game = *(*games)[size_t(i)];
+                const int x = kPaneX + i * coverStep;
+                if (i == cover) fillRound(x - 5, coverY - 5, pw + 10, ph + 10, 14, C_ACC);
+                if (drawStoreCover(artwork, game, x, coverY, pw, ph, frame)) waiting = true;
+                drawText(fXS, game.title, x, coverY + ph + 8, i == cover ? C_ACC : C_TXT, pw + 8, 0, false);
+                drawText(fXS, game.size, x, coverY + ph + 30, C_READ, pw, 0, false);
+            }
+        } else if (panel.cards) {
+            const auto cards = panel.cards(selected);
+            const bool none = cards.size() == 1 && cards[0].badge == kEmptyCard;
+            if (!none && panel.cardsTitle) drawPaneHeading(panel.cardsTitle(selected), kPaneX, 304);
+            if (none) emptyNote(cards[0].icon, {cards[0].title, cards[0].subtitle});
+            else {
+                const int columns = cards.size() % 2 ? 3 : 2, count = int(cards.size());
+                const int cw = (kPaneW - (columns - 1) * 16) / columns, ch = count > columns ? 130 : 190;
+                for (int i = 0; i < count; ++i) {
+                    const int x = kPaneX + i % columns * (cw + 16), y = 342 + i / columns * (ch + 16);
+                    const Col cardTone = iconColor(cards[size_t(i)].icon);
+                    fillRound(x, y, cw, ch, 16, C_PANEL);
+                    fillRound(x + 18, y + 16, 44, 44, 11, mix(C_PANEL, cardTone, 62));
+                    drawIcon(cards[size_t(i)].icon, x + 27, y + 25, 26);
+                    if (!cards[size_t(i)].badge.empty()) {
+                        const std::string badge = fitText(fXS, sfm::i18n::tr(cards[size_t(i)].badge), cw - 110);
+                        const int width = textWidth(fXS, badge) + 20;
+                        fillRound(x + cw - 16 - width, y + 24, width, 28, 8, mix(C_PANEL, C_ACC, 50));
+                        drawText(fXS, badge, x + cw - 6 - width, y + 27, C_TXT, 0, 0, false);
+                    }
+                    const int textY = ch > 150 ? y + 80 : y + 68;
+                    drawText(ch > 150 ? fM : fS, cards[size_t(i)].title, x + 18, textY, C_TXT, cw - 36);
+                    drawWrapped(fXS, cards[size_t(i)].subtitle, x + 18, textY + (ch > 150 ? 38 : 30), cw - 36, 22, C_READ);
+                }
+            }
+        }
+        if (panel.search) drawScreenFooter({{"A", panel.open}, {"X", "Buscar"}, {"B", "Voltar"}}, false);
+        else drawScreenFooter({{"A", panel.open}, {"B", "Voltar"}}, false);
         present();
     }
+}
+
+static void storeDownloadsPanel(StoreArtwork& artwork) {
+    StorePanel panel;
+    panel.title = "Loja  /  Downloads";
+    panel.subtitle = "Receber, abrir, acompanhar e retomar";
+    panel.groups = {{0, "Receber"}, {2, "Acompanhar"}};
+    panel.rows = {
+        {Icon::Phone, "Ligar servidor", "Envie um magnet ou link pelo celular. Jogos serão instalados no microSD.", ""},
+        {Icon::Torrent, "Abrir torrente", "Escolha um arquivo no cartão ou envie pelo celular.", ""},
+        {Icon::Install, "Fila de instalação", "Veja os jogos aguardando instalação.", std::to_string(g_installQueue.size())},
+        {Icon::Drive, "Google Drive", "Retome downloads interrompidos.", ""}};
+    panel.cardsTitle = [](int row) { return std::string(row < 2 ? "Como funciona" : row == 2 ? "Próximos da fila" : "Resumo"); };
+    panel.cards = [](int row) -> std::vector<Tile> {
+        if (row == 0) return {{Icon::Wifi, "Ligue", "O Switch mostra um código QR.", "1"},
+                              {Icon::Phone, "Abra no celular", "Aponte a câmera para o código.", "2"},
+                              {Icon::Link, "Envie o link", "O download começa aqui no Switch.", "3"}};
+        if (row == 1) return {{Icon::File, "Escolha", "Um arquivo .torrent do cartão.", "1"},
+                              {Icon::Torrent, "Acompanhe", "Velocidade, peers e tempo restante.", "2"},
+                              {Icon::Install, "Instale", "Jogos são instalados no fim.", "3"}};
+        if (row == 2) {
+            if (g_installQueue.empty())
+                return {{Icon::Install, "A fila está vazia", "Marque jogos e use X → Pôr na fila de instalação.", kEmptyCard}};
+            std::vector<Tile> queued;
+            for (size_t i = 0; i < g_installQueue.size() && i < 4; ++i)
+                queued.push_back({Icon::Game, sfm::i18n::literal(g_installQueue[i].name), "Aguardando instalação", std::to_string(i + 1)});
+            return queued;
+        }
+        return {{Icon::Drive, "Downloads interrompidos", "Escolha um para continuar.", ""},
+                {Icon::File, "Arquivos", "São salvos no microSD.", ""}};
+    };
+    int selected = 0;
+    const int action = storePanel(panel, selected, artwork).row;
+    if (action == 0) addFromPhone();
+    if (action == 1) addFromTorrent();
+    if (action == 2) installQueueMenu();
+    if (action == 3) downloadsMenu();
 }
 
 // Espera a primeira biblioteca com a tela viva. false = voltou ou não há biblioteca.
@@ -6752,8 +6975,11 @@ static void storeScreen() {
     unsigned artVersion = 0; // muda quando chega imagem
     std::vector<const sfm::store::StoreGame*> list;
     std::string detailKey;
-    bool detailLoaded = false;
+    bool detailLoaded = false, onlyFavorites = false;
     sfm::store::StoreGame detailFull;
+    std::string openId;      // jogo escolhido na prévia: abre direto no detalhe
+    std::string favoriteSig; // congelado no detalhe: desmarcar não troca o jogo aberto
+    int detailScroll = 0, detailMax = 0;
 
     for (;;) {
         if (g_quit || g_session.menuPending) return;
@@ -6765,12 +6991,6 @@ static void storeScreen() {
         const auto dir = readDirection(repeat);
         constexpr int perPage = kPerPage;
         storePoll();
-        static uint32_t background = 0;
-        if (background != storeCoverBackground()) { // trocou o tema: as margens das capas mudam
-            background = storeCoverBackground();
-            g_storeCovers.clear();
-            wantSig.clear();
-        }
         if (artwork.collect()) ++artVersion;
         if ((view == View::Grid || view == View::Detail) && tp.released && !tp.moved &&
             inRect(tp.x, tp.y, kScreenHelp.x, kScreenHelp.y, kScreenHelp.w, kScreenHelp.h)) {
@@ -6781,63 +7001,109 @@ static void storeScreen() {
 
         // ---- seletor de categoria (antes da grade)
         if (view == View::Category) {
-            static const sfm::store::StoreCategory kCats[5] = {
+            static const sfm::store::StoreCategory kCats[6] = {
                 sfm::store::StoreCategory::All, sfm::store::StoreCategory::Game,
                 sfm::store::StoreCategory::Mod, sfm::store::StoreCategory::Port,
-                sfm::store::StoreCategory::Homebrew};
-            const std::vector<Tile> tiles = {
-                {Icon::Store, "Todos", "Explore a biblioteca completa ou busque um título com X.", std::to_string(g_storeCatCounts[0])},
-                {Icon::Game, "Jogos", "Jogos para Nintendo Switch", std::to_string(g_storeCatCounts[1])},
-                {Icon::Settings, "Mods", "Modificações para seus jogos", std::to_string(g_storeCatCounts[2])},
-                {Icon::Archive, "Ports", "Adaptações para o Switch", std::to_string(g_storeCatCounts[3])},
-                {Icon::App, "Homebrew", "Aplicativos e projetos da comunidade", std::to_string(g_storeCatCounts[4])},
-                {Icon::Torrent, "Downloads", "Receba links, abra arquivos .torrent ou acompanhe a fila de instalação."},
-                {Icon::Cloud, "Atualizar catálogo", "Verifique se há novos títulos na internet."},
-                {Icon::Settings, "Configurações", "Personalize o tema e o idioma do aplicativo."}
+                sfm::store::StoreCategory::Homebrew, sfm::store::StoreCategory::All};
+            constexpr int kFavorites = 5, kDownloads = 6, kUpdate = 7;
+            // Prévia de cada seção, calculada uma vez por versão do catálogo.
+            std::map<int, std::vector<const sfm::store::StoreGame*>> previews;
+            unsigned previewGeneration = g_storeGeneration;
+            StorePanel panel;
+            panel.title = "Loja de jogos";
+            panel.subtitle = "Biblioteca   /   Downloads   /   Configurações";
+            panel.search = true;
+            panel.groups = {{0, "Biblioteca"}, {kDownloads, "Gerenciar"}};
+            panel.cardsTitle = [](int row) { return std::string(row == kDownloads ? "Receber e acompanhar" : row == kUpdate ? "Resumo" : "O que dá para mudar"); };
+            panel.rows = {
+                {Icon::Store, "Todos", "Explore a biblioteca completa ou busque um título com X.", ""},
+                {Icon::Game, "Jogos", "Jogos para Nintendo Switch", ""},
+                {Icon::Image, "Mods", "Modificações para seus jogos", ""},
+                {Icon::Archive, "Ports", "Adaptações para o Switch", ""},
+                {Icon::App, "Homebrew", "Aplicativos e projetos da comunidade", ""},
+                {Icon::Star, "Favoritos", "Os títulos que você guardou com X.", ""},
+                {Icon::Torrent, "Downloads", "Receba links, abra arquivos .torrent ou acompanhe a fila de instalação.", ""},
+                {Icon::Cloud, "Atualizar catálogo", "Verifique se há novos títulos na internet.", ""},
+                {Icon::Settings, "Configurações", "Personalize o tema e o idioma do aplicativo.", ""}
             };
-            const int choice = storePanel("Loja de jogos", tiles, catSel, false, [](std::vector<Tile>& rows) {
+            panel.games = [&](int row) -> const std::vector<const sfm::store::StoreGame*>* {
+                if (row > kFavorites) return nullptr;
+                if (previewGeneration != g_storeGeneration) { previews.clear(); previewGeneration = g_storeGeneration; }
+                const auto known = previews.find(row);
+                if (known != previews.end()) return &known->second;
+                StoreTimer timer{"previa"};
+                sfm::store::StoreQuery q;
+                q.category = kCats[row];
+                q.sort = sfm::store::SortKey::Year;
+                q.ascending = false;
+                auto found = sfm::store::applyQuery(g_storeListGames, q);
+                if (row == kFavorites)
+                    found.erase(std::remove_if(found.begin(), found.end(), [](const auto* g) { return !storeIsFav(g->id); }), found.end());
+                if (found.size() > size_t(Shelf::previewColumns)) found.resize(size_t(Shelf::previewColumns));
+                return &(previews[row] = std::move(found));
+            };
+            panel.empty = [](int row) -> std::pair<std::string, std::string> {
+                if (row == kFavorites) return {"Nenhum favorito ainda", "Abra um jogo e aperte X para guardar aqui."};
+                return {"Nenhum jogo nesta seção", "Atualize o catálogo para conferir novos títulos."};
+            };
+            panel.pill = [&](int row) -> std::string {
+                if (row < kFavorites) return std::to_string(g_storeCatCounts[row]) + " títulos";
+                if (row == kFavorites) return std::to_string(g_storeFavs.size()) + " títulos";
+                return row == kUpdate ? panel.rows[kUpdate].badge : std::string();
+            };
+            panel.cards = [](int row) -> std::vector<Tile> {
+                if (row == kDownloads) return {
+                    {Icon::Phone, "Ligar servidor", "Envie links pelo celular.", ""},
+                    {Icon::Torrent, "Abrir torrente", "Use um arquivo do cartão.", ""},
+                    {Icon::Install, "Fila de instalação", "Jogos aguardando.", std::to_string(g_installQueue.size())},
+                    {Icon::Drive, "Google Drive", "Retome o que parou.", ""}};
+                if (row == kUpdate) return {
+                    {Icon::Store, std::to_string(g_storeCatCounts[0]) + " títulos", "Salvos no cartão, abrem sem internet.", ""},
+                    {Icon::Cloud, g_library.snapshot().running ? "Verificando" : g_storeNews.empty() ? "Pronto" : g_storeNews,
+                     "A loja continua funcionando durante a atualização.", ""}};
+                return {{Icon::Settings, "Tema", "Cores claras ou escuras.", ""},
+                        {Icon::Text, "Idioma", "Português, inglês ou espanhol.", ""}};
+            };
+            panel.live = [](std::vector<Tile>& rows) {
                 storePoll();
                 for (int i = 0; i < 5; ++i) rows[size_t(i)].badge = std::to_string(g_storeCatCounts[i]);
+                rows[kFavorites].badge = std::to_string(g_storeFavs.size());
                 const auto now = g_library.snapshot();
-                rows[6].badge = !now.running ? g_storeNews
+                rows[kUpdate].badge = !now.running ? g_storeNews
                     : now.total ? std::to_string(now.done * 100 / now.total) + "%" : "Verificando…";
-                rows[6].subtitle = now.running ? storeStageText(now) + ". Pode continuar usando a loja."
+                rows[kUpdate].subtitle = now.running ? storeStageText(now) + ". Pode continuar usando a loja."
                     : !g_storeError.empty() ? "A biblioteca salva no cartão continua valendo. " + g_storeError
                     : "Verifique se há novos títulos na internet.";
-            });
-            if (choice >= 5) {
-                if (choice == 5) {
-                    int selected = 0;
-                    const int action = storePanel("Loja  /  Downloads", {
-                        {Icon::Phone, "Ligar servidor", "Envie um magnet ou link pelo celular. Jogos serão instalados no microSD."},
-                        {Icon::Torrent, "Abrir torrente", "Escolha um arquivo no cartão ou envie pelo celular."},
-                        {Icon::Install, "Fila de instalação", "Veja os jogos aguardando instalação.", std::to_string(g_installQueue.size())},
-                        {Icon::Drive, "Google Drive", "Retome downloads interrompidos."}}, selected);
-                    if (action == 0) addFromPhone();
-                    if (action == 1) addFromTorrent();
-                    if (action == 2) installQueueMenu();
-                    if (action == 3) downloadsMenu();
-                } else if (choice == 6) storeStart(true); // em segundo plano: o cartão mostra o andamento
-                else {
-                    settingsMenu();
-                    if (g_quit || g_session.menuPending || !storeWaitLibrary()) return; // o idioma pode ter mudado
-                }
+            };
+            const StorePick pick = storePanel(panel, catSel, artwork);
+            wantSig.clear(); // a fila de capas passou a ser da prévia
+            lastDrawn.clear();
+            if (pick.row < 0) return; // volta ao Início
+            if (pick.search) {
+                std::string text = g_storeSearch;
+                if (!storeSearchPrompt(text, text)) continue;
+                g_storeSearch = text;
+            } else if (pick.row == kDownloads) { storeDownloadsPanel(artwork); continue; }
+            else if (pick.row == kUpdate) { storeStart(true); continue; } // em segundo plano: a linha mostra o andamento
+            else if (pick.row > kUpdate) {
+                settingsMenu();
+                if (g_quit || g_session.menuPending || !storeWaitLibrary()) return; // o idioma pode ter mudado
                 continue;
             }
-            if (choice < 0) { if (g_quit) return; return; } // volta ao Início
-            if (choice < 5) {
-                g_storeCategory = kCats[choice];
-                sel = 0;
-                view = View::Grid;
-                lastDrawn.clear();
-            }
+            const int row = pick.row <= kFavorites ? pick.row : 0;
+            g_storeCategory = kCats[row];
+            onlyFavorites = row == kFavorites;
+            sel = 0;
+            view = View::Grid;
+            openId = pick.game ? pick.game->id : std::string();
             continue;
         }
 
         // ---- consulta: list = catálogo filtrado/categorizado/ordenado.
         // Recalculada só quando algo muda (ordenar 7.385 itens a cada quadro
         // de 10 ms queimava CPU à toa).
-        querySig = std::to_string(int(g_storeCategory)) + "|" + g_storeSearch + "|" +
+        if (view != View::Detail) favoriteSig = onlyFavorites ? "f" + std::to_string(g_storeFavs.size()) : std::string();
+        querySig = std::to_string(int(g_storeCategory)) + favoriteSig + "|" + g_storeSearch + "|" +
                    g_storeGenre + "|" + g_storeFormat + "|" + g_storeLanguage + "|" +
                    std::to_string(g_storeYearMin) + "|" + std::to_string(g_storeSizeMax) + "|" +
                    std::to_string(g_storeSortIdx) + "|" + std::to_string(g_storeGeneration);
@@ -6855,7 +7121,21 @@ static void storeScreen() {
             q.sort = kStoreSorts[g_storeSortIdx].key;
             q.ascending = kStoreSorts[g_storeSortIdx].ascending;
             list = sfm::store::applyQuery(g_storeListGames, q);
+            if (onlyFavorites)
+                list.erase(std::remove_if(list.begin(), list.end(), [](const auto* g) { return !storeIsFav(g->id); }), list.end());
             detailKey.clear(); // lista mudou: detalhe será relido
+        }
+        if (!openId.empty()) {
+            const auto found = std::find_if(list.begin(), list.end(), [&](const auto* g) { return g->id == openId; });
+            const bool filtered = g_storeYearMin || g_storeSizeMax || !(g_storeSearch + g_storeGenre + g_storeFormat + g_storeLanguage).empty();
+            if (found == list.end() && filtered) {
+                // Um filtro anterior escondia o jogo escolhido: a escolha vale mais.
+                g_storeSearch.clear(); g_storeGenre.clear(); g_storeFormat.clear(); g_storeLanguage.clear();
+                g_storeYearMin = 0; g_storeSizeMax = 0;
+                continue;
+            }
+            openId.clear();
+            if (found != list.end()) { sel = int(found - list.begin()); view = View::Detail; }
         }
         if (sel >= int(list.size())) sel = list.empty() ? 0 : int(list.size()) - 1;
         int first = sel / perPage * perPage;
@@ -6910,11 +7190,14 @@ static void storeScreen() {
                     g_storeListEntries.empty() ? nullptr :
                     g_storeListEntries[size_t(list[idx] - g_storeListGames.data())];
                 detailLoaded = storeDetailGame(entry, *list[idx], detailFull);
+                detailScroll = detailMax = 0;
             }
+            detailScroll = std::clamp(detailScroll + dir.y * 60, 0, detailMax);
             haveDetail = detailLoaded;
             if (!haveDetail) { view = View::Grid; continue; }
             if (d & HidNpadButton_B) { view = View::Grid; lastDrawn.clear(); continue; }
-            else if (d & HidNpadButton_A) {
+            else if ((d & HidNpadButton_A) || (tp.released && !tp.moved &&
+                     inRect(tp.x, tp.y, 36, 112 + Shelf::detailHeight + 14, Shelf::detailWidth, 50))) {
                 if (detailFull.magnet.empty())
                     message("Detalhe indisponível", "Não deu para ler o registro deste jogo no catálogo.");
                 else {
@@ -6940,15 +7223,30 @@ static void storeScreen() {
         } else { // Filtros
             const std::vector<Tile> tiles = {
                 {Icon::Game, "Gênero", g_storeGenre.empty() ? "Todos os gêneros" : g_storeGenre},
-                {Icon::Game, "Formato", g_storeFormat.empty() ? "Qualquer formato" : g_storeFormat},
-                {Icon::Game, "Idioma", g_storeLanguage.empty() ? "Qualquer idioma" : g_storeLanguage},
-                {Icon::Game, "Ano mínimo", g_storeYearMin == 0 ? "Qualquer ano" : std::to_string(g_storeYearMin)},
-                {Icon::Game, "Tamanho máx.", g_storeSizeMax == 0 ? "Qualquer tamanho" : fmtSizeShort(g_storeSizeMax)},
-                {Icon::Game, "Ordenar por", kStoreSorts[g_storeSortIdx].label},
+                {Icon::File, "Formato", g_storeFormat.empty() ? "Qualquer formato" : g_storeFormat},
+                {Icon::Text, "Idioma", g_storeLanguage.empty() ? "Qualquer idioma" : g_storeLanguage},
+                {Icon::Installed, "Ano mínimo", g_storeYearMin == 0 ? "Qualquer ano" : std::to_string(g_storeYearMin)},
+                {Icon::Archive, "Tamanho máx.", g_storeSizeMax == 0 ? "Qualquer tamanho" : fmtSizeShort(g_storeSizeMax)},
+                {Icon::Settings, "Ordenar por", kStoreSorts[g_storeSortIdx].label},
                 {Icon::Clean, "Limpar filtros", "Incluir todos os títulos"},
                 {Icon::Store, "Ver resultados", "Voltar ao catálogo"},
             };
-            const int choice = storePanel("Loja  /  Filtros", tiles, filterSel, true);
+            StorePanel panel;
+            panel.title = "Loja  /  Filtros";
+            panel.subtitle = "Refine os resultados do catálogo";
+            panel.open = "Alterar";
+            panel.values = true;
+            panel.rows = tiles;
+            panel.gamesTitle = "Resultados com estes filtros";
+            panel.games = [&](int) { return &list; };
+            panel.pill = [&](int) { return std::to_string(list.size()) + " títulos"; };
+            panel.empty = [](int) -> std::pair<std::string, std::string> {
+                return {"Nenhum jogo encontrado", "Mude um filtro ou escolha Limpar filtros."};
+            };
+            const StorePick pick = storePanel(panel, filterSel, artwork);
+            wantSig.clear();
+            const int choice = pick.game ? 7 : pick.row;
+            if (pick.game) openId = pick.game->id;
             if (choice == 0) {
                 std::vector<std::string> cyc;
                 cyc.push_back(std::string());
@@ -7011,10 +7309,10 @@ static void storeScreen() {
             if (view == View::Detail) {
                 const auto key = storeCoverKey(detailFull);
                 need({key, detailFull.cover, storeCoverPath(key), detailFull.topicId, Shelf::detailWidth, Shelf::detailHeight});
-                for (size_t i = 0; i < detailFull.screenshots.size() && i < 2; ++i) {
+                for (size_t i = 0; i < detailFull.screenshots.size() && i < 3; ++i) {
                     const auto& url = detailFull.screenshots[i];
                     const auto path = storeCachedImage(url, "shot" + std::to_string(i), "screenshots");
-                    need({path, url, path, "", 124, 72});
+                    need({path, url, path, "", Shelf::shotWidth, Shelf::shotHeight});
                 }
             } else for (int i = first; i < first + perPage && i < int(list.size()); ++i) {
                 const auto key = storeCoverKey(*list[size_t(i)]);
@@ -7025,7 +7323,7 @@ static void storeScreen() {
         // ---- desenho (cache por assinatura, como nas outras telas)
         static bool loadingArt = false; // há capa a caminho: anima o indicador
         const u64 frame = progressNowMs() / 150;
-        const std::string sig = screen + ":" + std::to_string(sel) + ":" + std::to_string(artVersion) +
+        const std::string sig = screen + ":" + std::to_string(sel) + ":" + std::to_string(artVersion) + ":" + std::to_string(detailScroll) +
                                 (loadingArt ? ":" + std::to_string(frame) : std::string());
         if (sig == lastDrawn) { svcSleepThread(10000000LL); continue; }
         lastDrawn = sig;
@@ -7034,14 +7332,13 @@ static void storeScreen() {
         loadingArt = false;
 
         if (view == View::Grid) {
-            std::string sub = std::string(sfm::store::storeCategoryName(g_storeCategory)) +
-                              ": " + std::to_string(list.size()) + " de " +
-                              std::to_string(g_storeCatCounts[0]);
+            std::string sub = sfm::i18n::tr(onlyFavorites ? "Favoritos" : sfm::store::storeCategoryName(g_storeCategory)) +
+                              ": " + sfm::i18n::trExact(std::to_string(list.size()) + " de " + std::to_string(g_storeCatCounts[0]));
             if (!list.empty())
-                sub += " · Página " + std::to_string(sel / perPage + 1) + "/" +
-                       std::to_string((int(list.size()) + perPage - 1) / perPage) + " · " +
+                sub += " · " + sfm::i18n::trExact("Página " + std::to_string(sel / perPage + 1) + "/" +
+                       std::to_string((int(list.size()) + perPage - 1) / perPage)) + " · " +
                        sfm::i18n::trExact(kStoreSorts[g_storeSortIdx].label);
-            if (!g_storeSearch.empty()) sub += " · busca: " + g_storeSearch;
+            if (!g_storeSearch.empty()) sub += " · " + sfm::i18n::trExact("busca") + ": " + g_storeSearch;
             if (!g_storeGenre.empty()) sub += " · " + g_storeGenre;
             if (!g_storeFormat.empty()) sub += " · " + g_storeFormat;
             if (!g_storeLanguage.empty()) sub += " · " + g_storeLanguage;
@@ -7053,8 +7350,10 @@ static void storeScreen() {
                 empty.kind = StateKind::Empty;
                 empty.header = title;
                 empty.place = sub;
-                empty.title = "Nenhum jogo encontrado";
-                empty.text = g_storeSearch.empty() ? "Nenhum título combina com esses filtros. Aperte + para ajustar."
+                const bool noFavorites = onlyFavorites && g_storeFavs.empty();
+                empty.icon = noFavorites ? Icon::Star : Icon::Store;
+                empty.title = noFavorites ? "Nenhum favorito ainda" : "Nenhum jogo encontrado";
+                empty.text = noFavorites ? "Abra um jogo e aperte X para guardar aqui." : g_storeSearch.empty() ? "Nenhum título combina com esses filtros. Aperte + para ajustar."
                                                    : "Nenhum título combina com a busca. Aperte X para buscar de novo ou + para rever os filtros.";
                 drawStateScreen(empty);
             } else {
@@ -7069,30 +7368,22 @@ static void storeScreen() {
                     // Capa inteira à esquerda, dados à direita.
                     constexpr int aw = Shelf::artWidth, ah = Shelf::artHeight;
                     const int ax = x + 6, ay = y + 6;
-                    const auto key = storeCoverKey(g);
-                    if (const CoverCell* cover = storeCell(key, aw, ah)) {
-                        blitRgba(ax, ay, aw, ah, aw * 4, cover->rgba.data());
-                    } else {
-                        fillRound(ax, ay, aw, ah, 12, mix(C_PANEL, C_ACC, 22));
-                        if (g.cover.empty() || artwork.missing(key)) {
-                            drawIcon(Icon::Game, ax + aw / 2 - 22, ay + 46, 44);
-                            drawText(fXS, "Sem capa", ax + aw / 2, ay + 102, C_READ, aw - 8, 2);
-                        } else {
-                            drawSpinner(ax + aw / 2, ay + ah / 2, 16, frame, C_ACC);
-                            loadingArt = true;
-                        }
-                    }
+                    if (drawStoreCover(artwork, g, ax, ay, aw, ah, frame)) loadingArt = true;
                     const int tx = ax + aw + 14, tw = x + kCellW - 12 - tx;
                     const auto lines = wrapMeasured(g.title, tw, [](const std::string& v) { return textWidth(fS, v); });
                     for (size_t l = 0; l < lines.size() && l < 3; ++l)
                         drawText(fS, l == 2 && lines.size() > 3 ? lines[l] + "…" : lines[l], tx, y + 10 + int(l) * 26, C_TXT, tw, 0, false);
                     drawText(fXS, g.genre, tx, y + 94, C_READ, tw);
-                    std::string facts;
-                    for (const auto& value : {g.imageFormat, g.size})
-                        if (!value.empty()) facts += (facts.empty() ? "" : "  ·  ") + value;
-                    drawText(fXS, facts, tx, y + 117, C_ACC, tw, 0, false);
-                    drawText(fXS, g.year, tx, y + 140, C_READ, tw - 24);
-                    if (storeIsFav(g.id)) fillCircle(x + kCellW - 20, y + kCellH - 20, 7, C_ACC);
+                    int fx = tx;
+                    if (!g.imageFormat.empty()) { // formato em selo, tamanho ao lado
+                        const int chip = textWidth(fXS, g.imageFormat) + 16;
+                        fillRound(fx, y + 116, chip, 24, 7, mix(C_PANEL, C_ACC, 60));
+                        drawText(fXS, g.imageFormat, fx + 8, y + 117, C_ACC, 0, 0, false);
+                        fx += chip + 10;
+                    }
+                    drawText(fXS, g.size, fx, y + 117, C_TXT, x + kCellW - 12 - fx, 0, false);
+                    drawText(fXS, g.year, tx, y + 143, C_READ, tw - 24);
+                    if (storeIsFav(g.id)) drawStar(x + kCellW - 22, y + kCellH - 20, 11, iconColor(Icon::Star));
                 }
             }
             if (list.empty()) drawScreenFooter({{"X", "Buscar"}, {"+", "Filtros"}, {"B", "Voltar"}}, false);
@@ -7100,73 +7391,116 @@ static void storeScreen() {
                                    {"+", "Filtros"}, {"B", "Voltar"}}, false);
         } else if (view == View::Detail && haveDetail) {
             drawScreenHeader("Loja  /  Detalhes", detailFull.title);
-            // Capa grande (Contain) + até 2 screenshots (melhor esforço).
             const int covW = Shelf::detailWidth, covH = Shelf::detailHeight;
-            const auto key = storeCoverKey(detailFull);
-            if (const CoverCell* cov = storeCell(key, covW, covH)) {
-                blitRgba(36, 112, covW, covH, covW * 4, cov->rgba.data());
-            } else {
-                fillRound(36, 112, covW, covH, 16, mix(C_PANEL, C_ACC, 18));
-                if (detailFull.cover.empty() || artwork.missing(key)) {
-                    drawIcon(Icon::Game, 36 + covW / 2 - 40, 112 + covH / 2 - 56, 80);
-                    drawText(fS, "Sem capa", 36 + covW / 2, 112 + covH / 2 + 36, C_READ, covW - 20, 2);
-                } else {
-                    drawSpinner(36 + covW / 2, 112 + covH / 2 - 16, 26, frame, C_ACC);
-                    drawText(fS, "Carregando a capa", 36 + covW / 2, 112 + covH / 2 + 30, C_READ, covW - 20, 2);
+            if (drawStoreCover(artwork, detailFull, 36, 112, covW, covH, frame)) loadingArt = true;
+            // Ação principal e situação, embaixo da capa.
+            const int by = 112 + covH + 14;
+            fillRound(36, by, covW, 50, 15, C_ACC);
+            drawText(fS, "Baixar torrente", 36 + covW / 2, by + 13, C_BG, covW - 20, 2);
+            const auto state = sfm::store::updateStatus(g_storeRegistry, detailFull.id, detailFull);
+            using sfm::store::UpdateStatus;
+            const Col stateTone = state == UpdateStatus::UpToDate ? C_GRN : state == UpdateStatus::UpdateAvailable ? C_YEL : C_READ;
+            fillRound(36, by + 60, covW, 36, 12, C_PANEL);
+            fillCircle(58, by + 78, 6, stateTone);
+            drawText(fXS, state == UpdateStatus::UpToDate ? "ATUALIZADO" : state == UpdateStatus::UpdateAvailable ? "ATUALIZAR"
+                         : state == UpdateStatus::NoVersion ? "SEM VERSÃO" : "Não instalado", 74, by + 68, C_TXT, covW - 50);
+            // Dados à direita, em blocos; o conteúdo rola com cima e baixo.
+            const int px = 36 + covW + 20, pw = W - 36 - px, tx = px + 28, tw = pw - 56;
+            fillRound(px, 112, pw, 508, 22, C_PANEL);
+            setClip(px, 120, pw, 492);
+            int y = 130 - detailScroll;
+            const auto measureL = [](const std::string& v) { return textWidth(fL, v); };
+            const auto measureS = [](const std::string& v) { return textWidth(fS, v); };
+            for (const auto& line : wrapMeasured(detailFull.title, tw - 40, measureL)) {
+                drawText(fL, line, tx, y, C_TXT, 0, 0, false);
+                y += 42;
+            }
+            if (storeIsFav(detailFull.id)) drawStar(px + pw - 40, 148 - detailScroll, 15, iconColor(Icon::Star));
+            y += 6;
+            // Selos: categoria, formato e cada gênero.
+            int chipX = tx;
+            auto chip = [&](const std::string& text, Col tone) {
+                const int width = textWidth(fXS, text) + 24;
+                if (text.empty() || width > tw) return;
+                if (chipX + width > tx + tw) { chipX = tx; y += 38; }
+                fillRound(chipX, y, width, 30, 9, mix(C_PANEL, tone, 62));
+                drawText(fXS, text, chipX + 12, y + 5, C_TXT, 0, 0, false);
+                chipX += width + 10;
+            };
+            chip(sfm::i18n::tr(sfm::store::storeCategoryName(sfm::store::classifyGame(detailFull.title, detailFull.genre, detailFull.imageFormat))), C_GRN);
+            chip(detailFull.imageFormat, C_ACC);
+            for (size_t at = 0; at < detailFull.genre.size();) {
+                size_t end = detailFull.genre.find(',', at);
+                if (end == std::string::npos) end = detailFull.genre.size();
+                while (at < end && detailFull.genre[at] == ' ') ++at;
+                chip(detailFull.genre.substr(at, end - at), C_READ);
+                at = end + 1;
+            }
+            y += 46;
+            // Ficha em duas colunas; campo vazio ou desconhecido não aparece.
+            std::vector<std::pair<std::string, std::string>> facts;
+            auto fact = [&](const char* name, const std::string& value) {
+                if (!value.empty() && value != "-" && value != "N/A" && value != "Unknown") facts.emplace_back(name, value);
+            };
+            fact("Tamanho", detailFull.size);
+            fact("Ano", detailFull.year);
+            fact("Desenvolvedora", detailFull.developer);
+            fact("Publisher", detailFull.publisher);
+            fact("Multijogador", detailFull.multiplayer);
+            fact("Desempenho", detailFull.performance);
+            fact("Idiomas", detailFull.interfaceLang.empty() ? detailFull.languages : detailFull.interfaceLang);
+            if (!facts.empty()) {
+                const int colW = (tw - 40 - 24) / 2, boxH = int(facts.size() + 1) / 2 * 54 + 16;
+                fillRound(tx, y, tw, boxH, 14, C_PAN2);
+                for (size_t i = 0; i < facts.size(); ++i) {
+                    const int fx = tx + 20 + int(i % 2) * (colW + 24), fy = y + 12 + int(i / 2) * 54;
+                    const int width = i + 1 == facts.size() && i % 2 == 0 ? tw - 40 : colW; // o último ocupa a linha
+                    drawText(fXS, facts[i].first, fx, fy, C_READ, width);
+                    drawText(fS, facts[i].second, fx, fy + 21, C_TXT, width, 0, false);
+                }
+                y += boxH + 20;
+            }
+            bool shots = false;
+            for (size_t i = 0; i < detailFull.screenshots.size() && i < 3; ++i) {
+                const auto path = storeCachedImage(detailFull.screenshots[i], "shot" + std::to_string(i), "screenshots");
+                const CoverCell* shot = storeCell(path, Shelf::shotWidth, Shelf::shotHeight);
+                if (!shot && artwork.missing(path)) continue;
+                if (!shots) { drawPaneHeading("Capturas de tela", tx, y); y += 36; }
+                shots = true;
+                const int sx = tx + int(i) * (Shelf::shotWidth + 16);
+                if (shot) blitRgba(sx, y, Shelf::shotWidth, Shelf::shotHeight, Shelf::shotWidth * 4, shot->rgba.data());
+                else {
+                    fillRound(sx, y, Shelf::shotWidth, Shelf::shotHeight, 12, C_PAN2);
+                    drawSpinner(sx + Shelf::shotWidth / 2, y + Shelf::shotHeight / 2, 16, frame, C_ACC);
                     loadingArt = true;
                 }
             }
-            const int sy = 112 + covH + 12;
-            for (size_t i = 0; i < detailFull.screenshots.size() && i < 2; ++i) {
-                const auto path = storeCachedImage(detailFull.screenshots[i], "shot" + std::to_string(i), "screenshots");
-                if (const CoverCell* shot = storeCell(path, 124, 72))
-                    blitRgba(36 + int(i) * 132, sy, 124, 72, 124 * 4, shot->rgba.data());
-            }
-            // Campos à direita.
-            const int px = 36 + covW + 20;
-            fillRound(px, 112, W - 36 - px, 508, 24, C_PANEL);
-            const int tx = px + 28;
-            drawText(fL, detailFull.title, tx, 126, C_TXT, W - 64 - tx, 0, false);
-            int y = 178;
-            auto add = [&](const std::string& l) {
-                if (l.empty()) return;
-                drawText(fS, l, tx, y, C_READ, W - tx - 64);
-                y += 26;
-            };
-            if (!detailFull.genre.empty()) add(sfm::i18n::tr("Gênero") + ": " + detailFull.genre);
-            if (!detailFull.year.empty()) add(sfm::i18n::tr("Ano") + ": " + detailFull.year);
-            if (!detailFull.developer.empty()) add(sfm::i18n::tr("Desenvolvedora") + ": " + detailFull.developer);
-            if (!detailFull.publisher.empty()) add(sfm::i18n::tr("Publisher") + ": " + detailFull.publisher);
-            if (!detailFull.imageFormat.empty()) add(sfm::i18n::tr("Formato") + ": " + detailFull.imageFormat);
-            if (!detailFull.size.empty()) add(sfm::i18n::tr("Tamanho") + ": " + detailFull.size);
-            if (!detailFull.interfaceLang.empty() || !detailFull.languages.empty())
-                add(sfm::i18n::tr("Idiomas") + ": " +
-                    (detailFull.interfaceLang.empty() ? detailFull.languages : detailFull.interfaceLang));
-            if (!detailFull.multiplayer.empty()) add(sfm::i18n::tr("Multijogador") + ": " + detailFull.multiplayer);
-            if (!detailFull.performance.empty()) add(sfm::i18n::tr("Desempenho") + ": " + detailFull.performance);
-            add(sfm::i18n::tr("Favorito") + ": " + (storeIsFav(detailFull.id) ? sfm::i18n::tr("Sim") : sfm::i18n::tr("Não")));
-            if (!detailFull.titles.empty()) {
-                add(sfm::i18n::tr("Inclui") + ":");
-                for (size_t t = 0; t < detailFull.titles.size() && t < 4; ++t) {
-                    std::string l = "  " + detailFull.titles[t].titleId;
-                    if (!detailFull.titles[t].version.empty()) l += " · v" + detailFull.titles[t].version;
-                    add(l);
-                }
-            }
-            {
-                const sfm::store::UpdateStatus st =
-                    sfm::store::updateStatus(g_storeRegistry, detailFull.id, detailFull);
-                const char* label = st == sfm::store::UpdateStatus::UpToDate ? "ATUALIZADO"
-                    : st == sfm::store::UpdateStatus::UpdateAvailable ? "ATUALIZAR"
-                    : st == sfm::store::UpdateStatus::NoVersion ? "SEM VERSÃO" : "Não instalado";
-                add(sfm::i18n::tr("Status") + ": " + sfm::i18n::tr(label));
-            }
+            if (shots) y += Shelf::shotHeight + 20;
             if (!detailFull.description.empty()) {
-                y += 6;
-                const auto lines = wrapMeasured(detailFull.description, W - tx - 64,
-                                                [](const std::string& v) { return textWidth(fS, v); });
-                for (size_t l = 0; l < lines.size() && y < 586; ++l, y += 26)
-                    drawText(fS, y + 26 >= 586 && l + 1 < lines.size() ? lines[l] + "…" : lines[l], tx, y, C_TXT, W - tx - 64, 0, false);
+                drawPaneHeading("Descrição", tx, y);
+                y += 34;
+                for (const auto& line : wrapMeasured(detailFull.description, tw, measureS)) {
+                    if (y > 90 && y < 620) drawText(fS, line, tx, y, C_READ, 0, 0, false);
+                    y += 27;
+                }
+                y += 16;
+            }
+            if (!detailFull.titles.empty()) {
+                drawPaneHeading("Conteúdo do pacote", tx, y);
+                y += 34;
+                for (const auto& title : detailFull.titles) {
+                    drawText(fXS, title.titleId + (title.version.empty() ? "" : "  ·  v" + title.version), tx, y, C_READ, tw, 0, false);
+                    y += 25;
+                }
+                y += 12;
+            }
+            resetClip();
+            detailMax = std::max(0, y + detailScroll - 612);
+            if (detailScroll > detailMax) lastDrawn.clear(); // o conteúdo encolheu
+            if (detailMax) { // posição na página
+                const int track = 460, thumb = std::max(40, track * 492 / (492 + detailMax));
+                fillRound(px + pw - 12, 136, 5, track, 2, C_PAN2);
+                fillRound(px + pw - 12, 136 + (track - thumb) * detailScroll / detailMax, 5, thumb, 2, C_ACC);
             }
             drawScreenFooter({{"A", sfm::i18n::tr("Baixar torrente")}, {"X", sfm::i18n::tr("Favoritar")},
                               {"Y", sfm::i18n::tr("Marcar instalado")}, {"B", "Voltar"}}, false);
