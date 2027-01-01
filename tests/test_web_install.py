@@ -18,12 +18,15 @@ class WebInstallTests(unittest.TestCase):
         cls.binary = cls.dir / "web"
         subprocess.run([shutil.which("g++"), "-std=c++17", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "include"),
                         str(ROOT / "tests/host/web_install_main.cpp"), str(ROOT / "src/network/web_install.cpp"),
-                        str(ROOT / "src/storage/big_file.cpp"), "-o", str(cls.binary)],
+                        str(ROOT / "src/network/torrent.cpp"), str(ROOT / "src/storage/big_file.cpp"), "-o", str(cls.binary)],
                        check=True, capture_output=True, text=True)
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def test_fila_magnet_e_url_atomica(self):
+        subprocess.run([str(self.binary), "--queue"], check=True)
 
     def test_nomes(self):
         lines = ["jogo.nsp", "Super%20Jogo%20%5B0100%5D.xci", "../../atmosphere/x.nsp", "a.exe", ".oculto.nsp",
@@ -117,7 +120,8 @@ class WebInstallTests(unittest.TestCase):
                 self.assertEqual(r.status, status, name)
                 r.read()
             for link, status in [("https://drive.google.com/file/d/abc/view", 200), ("javascript:alert(1)", 400),
-                                 ("https://com espaco", 400)]:
+                                 ("https://com espaco", 400), ("magnet:?xt=urn:btih:bad", 400),
+                                 ("magnet:?xt=urn:btih:" + "ab"*20, 200)]:
                 conn = http.client.HTTPConnection(host, int(port), timeout=10)
                 conn.request("POST", base + "link", body=link.encode())
                 r = conn.getresponse()
@@ -129,7 +133,8 @@ class WebInstallTests(unittest.TestCase):
             if proc.poll() is None:
                 proc.kill()
         self.assertIn("LINK https://drive.google.com/file/d/abc/view", out)
-        self.assertEqual(out.count("LINK "), 1)
+        self.assertIn("LINK magnet:?xt=urn:btih:" + "ab"*20, out)
+        self.assertEqual(out.count("LINK "), 2)
         # Nome com pasta vira só o nome: nada sai da pasta escolhida.
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["LEIAME", "LEIAME (2)", "fora.txt", "foto.jpg", "parar"])
 

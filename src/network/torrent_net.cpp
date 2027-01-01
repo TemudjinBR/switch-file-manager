@@ -588,6 +588,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
         }
     }
 
+    if (opts.resolved) *opts.resolved = meta;
     // ---------- fase 2: download das peças ----------
     const size_t pieceCount = meta.pieceLength ? (meta.totalSize + meta.pieceLength - 1) / meta.pieceLength : 0;
     if (meta.pieceLength == 0) { err = "torrent: piece length ausente após metadados"; return false; }

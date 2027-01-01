@@ -551,7 +551,8 @@ bool refreshCatalog(const NetOptions& opts, CatalogState& state, std::string& er
     std::string manErr, catErr;
     const bool haveLocalMan = readWholeFile(manPath, manText, manErr) &&
                               parseCatalogManifest(manText, localMan, manErr);
-    bool haveCache = readWholeFile(catPath, catText, catErr);
+    bool haveCache = opts.needGames ? readWholeFile(catPath, catText, catErr)
+                                    : std::ifstream(catPath, std::ios::binary | std::ios::ate).tellg() > 0;
 
     auto fromCache = [&](const std::string& version) {
         std::string e;

@@ -369,6 +369,14 @@ static void testImages() {
     // (letterbox de 4 linhas em cima e embaixo com a cor de fundo).
     std::vector<uint8_t> rgba;
     std::string err;
+    using Shelf = sfm::store::images::Shelf;
+    static_assert(Shelf::fit == sfm::store::images::Fit::Contain);
+    static_assert(Shelf::width < Shelf::artHeight && Shelf::detailWidth < Shelf::detailHeight);
+    static_assert(2 * Shelf::left + Shelf::columns * Shelf::width + (Shelf::columns - 1) * Shelf::gap <= 1280);
+    static_assert(Shelf::top + Shelf::height < 610);
+    assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png",
+        Shelf::width - 16, Shelf::artHeight - 16, 0x123456, Shelf::fit, rgba, err));
+    assert(rgba[0] == 0x12 && rgba[1] == 0x34 && rgba[2] == 0x56);
     assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 32, 32,
                                                 0x123456, sfm::store::images::Fit::Contain,
                                                 rgba, err));

@@ -1,6 +1,7 @@
 // Switch File Manager — servidor de envio pelo navegador (HTTP simples, um
 // cliente por vez, sem bibliotecas externas). A página é embutida no app.
 #include "network/web_install.h"
+#include "network/torrent.h"
 
 #include <arpa/inet.h>
 #include <algorithm>
@@ -32,16 +33,16 @@ const char* kPage = R"HTML(<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Switch File Manager</title>
 <style>
-body{font-family:sans-serif;background:#0b0f18;color:#e8edf7;margin:0;padding:20px}
+*{box-sizing:border-box}body{max-width:640px;margin:auto;font-family:sans-serif;background:#0b0f18;color:#e8edf7;padding:20px}
 h1{font-size:20px}.box{background:#161d2b;border-radius:12px;padding:16px;margin:12px 0}
 button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:#3eaef1;color:#0b0f18;font-size:18px;font-weight:bold;text-align:center;margin-top:10px}
 progress{width:100%;height:18px}.ok{color:#54d68c}.err{color:#f46a6a}li{margin:6px 0;word-break:break-all}
 </style></head><body>
 <h1>@TITULO@</h1>
+@LINKBOX@
 <div class="box">@TEXTO@ Mantenha esta página aberta e a tela do celular ligada até terminar.
 <label class="b">@BOTAO@<input id="f" type="file" multiple @ACEITA@ style="display:none"></label>
 <button id="go">Enviar</button></div>
-@LINKBOX@
 <div class="box"><div id="now">Nada enviado ainda.</div><progress id="p" max="100" value="0"></progress><ul id="list"></ul></div>
 <script>
 var f=document.getElementById('f'),go=document.getElementById('go'),now=document.getElementById('now'),p=document.getElementById('p'),list=document.getElementById('list');
@@ -59,8 +60,8 @@ function send(i){
 }
 go.onclick=function(){if(!f.files.length){now.textContent='Escolha os arquivos primeiro.';return;}go.disabled=true;send(0);};
 var lk=document.getElementById('lk'),lgo=document.getElementById('lgo');
-if(lgo)lgo.onclick=function(){var u=lk.value.trim();if(!/^https?:\/\//i.test(u)){now.textContent='Cole um link que comece com http:// ou https://';return;}
- var x=new XMLHttpRequest();x.open('POST','link');x.onload=function(){if(x.status==200){item('Link recebido: '+u,'ok');lk.value='';}else item('Link recusado ('+x.responseText+')','err');};
+if(lgo)lgo.onclick=function(){var u=lk.value.trim();if(!/^(https?:\/\/|magnet:\?)/i.test(u)){now.textContent='Cole um endereço HTTP, HTTPS ou magnet.';return;}
+ var x=new XMLHttpRequest();x.open('POST','link');x.onload=function(){if(x.status==200){item('Na fila do Switch. Acompanhe o progresso no console.','ok');lk.value='';}else item('Link recusado ('+x.responseText+')','err');};
  x.onerror=function(){item('Falhou ao mandar o link','err');};x.send(u);};
 </script></body></html>
 )HTML";
@@ -120,7 +121,7 @@ std::string percentDecode(const std::string& raw) {
     return out;
 }
 
-static std::string pageFor(bool gamesOnly) {
+static std::string pageFor(bool gamesOnly, bool listing) {
     std::string page = kPage;
     auto put = [&](const std::string& key, const std::string& value) {
         const std::size_t at = page.find(key);
@@ -131,10 +132,17 @@ static std::string pageFor(bool gamesOnly) {
                              : "Escolha fotos, vídeos, jogos ou qualquer arquivo.");
     put("@BOTAO@", gamesOnly ? "Escolher jogos" : "Escolher arquivos");
     put("@ACEITA@", gamesOnly ? "accept=\".nsp,.nsz,.xci,.xcz\"" : "");
-    put("@LINKBOX@", gamesOnly ? "" :
-        "<div class=\"box\">Ou cole aqui um link (Google Drive, Dropbox ou site) e o Switch baixa sozinho."
-        "<input id=\"lk\" type=\"url\" placeholder=\"https://\" style=\"width:100%;box-sizing:border-box;padding:14px;"
-        "margin-top:10px;border-radius:10px;border:0;font-size:16px\"><button id=\"lgo\">Enviar link</button></div>");
+    put("@LINKBOX@", listing ?
+        "<div class=\"box\">Cole o endereço da pasta no celular."
+        "<input id=\"lk\" type=\"url\" placeholder=\"http://\"><button id=\"lgo\">Abrir pasta</button></div>" :
+        gamesOnly ? "" :
+        "<div class=\"box\">Cole um magnet ou link direto por linha. Jogos serão instalados no microSD."
+        "<textarea id=\"lk\" rows=\"4\" maxlength=\"4096\" placeholder=\"magnet:? ou https://\" style=\"width:100%;box-sizing:border-box;padding:14px;"
+        "margin-top:10px;border-radius:10px;border:0;font-size:16px\"></textarea><button id=\"lgo\">Enviar link</button></div>");
+    if (listing) {
+        const auto start = page.find("<div class=\"box\">Escolha");
+        if (start != std::string::npos) page.insert(start + 4, " hidden");
+    }
     return page;
 }
 
@@ -157,10 +165,35 @@ static std::string newToken() {
 bool safeLink(const std::string& raw) {
     if (raw.size() < 10 || raw.size() > 4096) return false;
     const std::string l = lower(raw.substr(0, 8));
-    if (l.rfind("https://", 0) != 0 && l.rfind("http://", 0) != 0) return false;
+
     for (unsigned char c : raw)
         if (c < 0x21 || c == 0x7F) return false;
-    return true;
+    if (l == "magnet:?") {
+        sfm::net::torrent::MetaInfo meta;
+        std::string error;
+        return sfm::net::torrent::parseMagnet(raw, meta, error);
+    }
+    const size_t start = l == "https://" ? 8 : l.rfind("http://", 0) == 0 ? 7 : 0;
+    return start && raw.find_first_of("/?#", start) != start;
+}
+
+bool enqueueLinks(const std::string& body, std::vector<std::string>& queue, bool listing) {
+    if (body.empty() || body.size() > 4096) return false;
+    std::vector<std::string> batch;
+    size_t pos = 0;
+    while (pos < body.size()) {
+        const auto end = body.find_first_of("\r\n", pos);
+        const auto link = body.substr(pos, end - pos);
+        if (!link.empty()) {
+            if (queue.size() + batch.size() >= (listing ? 1u : 20u) || !safeLink(link) ||
+                (listing && lower(link.substr(0, 8)) == "magnet:?")) return false;
+            batch.push_back(link);
+        }
+        if (end == std::string::npos) break;
+        pos = end + 1;
+    }
+    queue.insert(queue.end(), batch.begin(), batch.end());
+    return !batch.empty();
 }
 
 std::string safeUploadName(const std::string& raw, bool gamesOnly) {
@@ -181,8 +214,8 @@ std::string safeUploadName(const std::string& raw, bool gamesOnly) {
 
 bool receiveGames(const std::string& folderIn, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
                   std::vector<std::string>& received, std::string& error, bool gamesOnly,
-                  std::vector<std::string>* links) {
-    const std::string page = pageFor(gamesOnly);
+                  std::vector<std::string>* links, bool listing) {
+    const std::string page = pageFor(gamesOnly, listing);
     const std::string token = newToken();
     const std::string base = "/" + token + "/";
     if (links) links->clear();
@@ -290,14 +323,13 @@ bool receiveGames(const std::string& folderIn, const std::function<bool(const Re
                 body.append(buffer.data(), std::size_t(n));
             }
             while (!body.empty() && (body.back() == '\n' || body.back() == '\r' || body.back() == ' ')) body.pop_back();
-            if (!bodyOk || !safeLink(body)) {
+            if (!bodyOk || !enqueueLinks(body, status.links, listing)) {
                 respond(client, 400, "Bad Request", "text/plain; charset=utf-8", "link não aceito");
             } else {
-                status.links.push_back(body);
-                if (links) links->push_back(body);
+                if (links) *links = status.links;
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
-        } else if ((method == "PUT" || method == "POST") && local.rfind("/upload?name=", 0) == 0) {
+        } else if (!listing && (method == "PUT" || method == "POST") && local.rfind("/upload?name=", 0) == 0) {
             const std::string name = safeUploadName(percentDecode(local.substr(13)), gamesOnly);
             if (name.empty()) respond(client, 400, "Bad Request", "text/plain; charset=utf-8",
                                       gamesOnly ? "só jogos NSP, NSZ, XCI ou XCZ" : "nome de arquivo não aceito");

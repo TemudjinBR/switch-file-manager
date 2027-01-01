@@ -551,9 +551,14 @@ std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, co
         return lower(a->title) < lower(b->title);
     };
     switch (q.sort) {
-        case SortKey::Name:
-            std::stable_sort(out.begin(), out.end(), byName);
+        case SortKey::Name: {
+            std::vector<std::string> keys(games.size());
+            for (auto game : out) keys[game - games.data()] = lower(game->title);
+            std::stable_sort(out.begin(), out.end(), [&](auto a, auto b) {
+                return keys[a - games.data()] < keys[b - games.data()];
+            });
             break;
+        }
         case SortKey::Size:
             std::stable_sort(out.begin(), out.end(), [](const StoreGame* a, const StoreGame* b) {
                 return a->sizeBytes < b->sizeBytes;
@@ -866,9 +871,54 @@ bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err)
     return writeWholeFile(path, out, err);
 }
 
+// Leitura direta do formato canônico produzido por indexSave. Para JSON
+// antigo, espaçado ou com campos em outra ordem, usa o parser geral abaixo.
+static bool loadCanonicalIndex(const std::string& text, StoreIndex& idx) {
+    JParser p(text);
+    auto field = [&](const char* prefix, std::string& target) {
+        JVal value;
+        if (!p.lit(prefix) || !p.string(value)) return false;
+        target = std::move(value.value);
+        return true;
+    };
+    auto number = [&](const char* prefix, auto& target) {
+        if (!p.lit(prefix)) return false;
+        const size_t begin = p.p;
+        uint64_t n = 0;
+        while (p.p < text.size() && text[p.p] >= '0' && text[p.p] <= '9') {
+            const unsigned digit = text[p.p++] - '0';
+            if (n > (UINT64_MAX - digit) / 10) return false;
+            n = n * 10 + digit;
+        }
+        target = n;
+        return p.p != begin;
+    };
+    StoreIndex result;
+    if (!field("{\"catalogFile\":", result.catalogFile) ||
+        !field(",\"catalogHash\":", result.catalogHash) || !p.lit(",\"entries\":[")) return false;
+    result.entries.reserve(text.size() / 240);
+    while (!p.lit("]}")) {
+        if (!result.entries.empty() && !p.lit(",")) return false;
+        StoreIndexEntry e;
+        if (!field("{\"id\":", e.id) || !number(",\"category\":", e.category) ||
+            !field(",\"title\":", e.title) || e.title.empty() ||
+            !field(",\"genre\":", e.genre) || !field(",\"year\":", e.year) ||
+            !field(",\"size\":", e.size) || !field(",\"topicId\":", e.topicId) ||
+            !field(",\"cover\":", e.cover) || !field(",\"format\":", e.format) ||
+            !field(",\"interfaceLang\":", e.interfaceLang) || !number(",\"sizeBytes\":", e.sizeBytes) ||
+            !number(",\"yearValue\":", e.yearValue) || !number(",\"offset\":", e.offset) ||
+            !p.lit("}")) return false;
+        result.entries.push_back(std::move(e));
+    }
+    if (p.p != text.size()) return false;
+    idx = std::move(result);
+    return true;
+}
+
 bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err) {
     std::string text;
     if (!readWholeFile(path, text, err)) { idx = StoreIndex{}; return false; }
+    if (loadCanonicalIndex(text, idx)) return true;
     JVal root;
     if (!parseStoreJson(text, root, err)) { idx = StoreIndex{}; return false; }
     idx = StoreIndex{};

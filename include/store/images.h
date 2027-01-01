@@ -13,6 +13,12 @@ namespace sfm::store::images {
 // Contain = mantém a proporção, centraliza, sobras com bgRgba 0xRRGGBB;
 // Crop = preenche a box (escala maior, centro centralizado, bordas cortadas).
 enum class Fit { Contain, Crop };
+struct Shelf {
+    static constexpr int columns = 6, gap = 16, left = 36, top = 114;
+    static constexpr int width = 188, artHeight = 282, height = artHeight + 62;
+    static constexpr int detailWidth = 256, detailHeight = 398;
+    static constexpr Fit fit = Fit::Contain;
+};
 
 // Decodifica JPEG/PNG de `path` e reduz para w×h no modo escolhido.
 // Retorna false + err na falha.

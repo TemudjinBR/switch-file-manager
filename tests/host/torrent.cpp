@@ -537,11 +537,14 @@ static void testDownloadMagnet() {
     ::remove(dest.c_str());
     RecordingObs obs;
     Options opts = baseOpts(dest, &peer);
+    MetaInfo resolved;
+    opts.resolved = &resolved;
     if (!download(m, opts, &obs, err)) {
         fprintf(stderr, "FALHOU download magnet: %s\n", err.c_str());
         assert(false);
     }
     assert(slurp(dest) == content);
+    assert(resolved.name == "MagnetTeste" && resolved.totalSize == 9000 && !resolved.multiFile);
     // Viu a fase de metadados antes do download.
     bool sawMetadata = false;
     for (const Status& s : obs.seen)

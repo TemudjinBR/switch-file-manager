@@ -150,6 +150,7 @@ struct Options {
     // Costuras de injeção para testes de host (padrão: rede real).
     std::function<std::vector<Peer>(const MetaInfo&)> announceFn;
     PeerFactory peerFactory;
+    MetaInfo* resolved = nullptr; // metadados efetivos após BEP 9
 };
 // Bloqueante e cooperativa: roda a sessão até concluir, cancelar (Observer
 // devolve false) ou falhar. true = completo; false com `err` = falha/cancela.
