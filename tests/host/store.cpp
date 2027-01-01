@@ -3,6 +3,7 @@
 // i3sey/catalog-data; testes de rede usam servidor HTTP local (sem internet).
 #include "store/catalog.h"
 #include "store/catalog_net.h"
+#include "store/images.h"
 
 #include <arpa/inet.h>
 #include <cassert>
@@ -362,6 +363,32 @@ static void testMirrors() {
     puts("espelhos ok");
 }
 
+static void testImages() {
+    // Fixture: PNG 64×48 com 4 faixas horizontais (vermelho/verde/azul/
+    // amarelo, 12 linhas cada) → box 32×32: contain fit → 32×24 centralizado
+    // (letterbox de 4 linhas em cima e embaixo com a cor de fundo).
+    std::vector<uint8_t> rgba;
+    std::string err;
+    assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 32, 32,
+                                                0x123456, rgba, err));
+    assert(rgba.size() == 32 * 32 * 4);
+    auto pix = [&](int x, int y) -> uint32_t {
+        const uint8_t* p = &rgba[size_t(y * 32 + x) * 4];
+        return (uint32_t(p[0]) << 16) | (uint32_t(p[1]) << 8) | p[2];
+    };
+    assert(pix(0, 0) == 0x123456);   // letterbox = fundo
+    assert(pix(31, 31) == 0x123456); // canto inferior = fundo
+    assert(pix(16, 4) == 0xFF0000);  // primeira linha da imagem = faixa vermelha
+    assert(pix(16, 16) == 0x0000FF); // meio = faixa azul
+    assert(pix(16, 27) == 0xFFFF00); // última linha da imagem = faixa amarela
+    // Arquivo inexistente → false + err
+    assert(!sfm::store::images::decodeFileToRgba("/tmp/nao-existe-xyz.png", 8, 8, 0, rgba, err));
+    assert(!err.empty());
+    // Box inválida → false
+    assert(!sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 0, 8, 0, rgba, err));
+    puts("imagens ok");
+}
+
 static void testIndex() {
     std::vector<StoreGame> games;
     std::string err;
@@ -681,6 +708,7 @@ int main() {
     testQueryExtended();
     testIndex();
     testFormatAndFolds();
+    testImages();
     testCollections();
     testFavorites();
     testRegistry();
