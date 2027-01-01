@@ -684,6 +684,8 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
     // Contadores de diagnóstico: quando a sessão estoura por estagnação, a
     // mensagem diz onde o fluxo parou (decode, request, sha1, escrita).
     uint64_t nMsgs = 0, nRequests = 0, nPiecesDone = 0, nSha1Bad = 0;
+    uint64_t nRecvs = 0, nPieceMsgs = 0;
+    int lastMsgId = -1;
     std::string lastDecodeErr;
     uint64_t speedWinBytes = 0;
     uint64_t speedWinMs = nowMs();
@@ -698,7 +700,9 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
             anyLive = true;
             // recv por prazo: timeout não interrompe o ciclo (decode vazio
             // sai rápido e o dispatch de requests roda abaixo de qualquer jeito).
+            const size_t rxBefore = sp.rx.size();
             sp.conn->recv(sp.rx, 60);
+            if (sp.rx.size() > rxBefore) ++nRecvs;
             for (;;) {
                 size_t consumed = 0;
                 Message msg;
@@ -710,6 +714,8 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 }
                 sp.rx.erase(0, consumed);
                 ++nMsgs;
+                lastMsgId = msg.id;
+                if (msg.id == 17) ++nPieceMsgs;
                 if (msg.id == 255) continue; // keepalive
                 if (msg.id == 4 && !msg.payload.empty()) { // bitfield
                     for (size_t i = 0; i < msg.payload.size() && i < pieceCount; ++i) {
@@ -843,6 +849,9 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                       std::to_string(nMsgs) + " reqs=" + std::to_string(nRequests) +
                       " pecas=" + std::to_string(nPiecesDone) +
                       " sha1ruins=" + std::to_string(nSha1Bad) +
+                      " recvs=" + std::to_string(nRecvs) +
+                      " piecemsgs=" + std::to_string(nPieceMsgs) +
+                      " ultimo_id=" + std::to_string(lastMsgId) +
                       " ultimo_decode=" + lastDecodeErr;
                 for (SessPeer& sp : sessionPeers) if (sp.conn) sp.conn->close();
                 return false;
