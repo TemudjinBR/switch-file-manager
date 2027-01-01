@@ -649,8 +649,20 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
             const uint64_t hi = std::min(off + data.size(), fileEnd);
             if (hi <= lo) continue;
             const uint64_t n = hi - lo;
-            const ssize_t w = pwrite(f.fd, data.data() + (lo - off), size_t(n), int64_t(lo - fileStart));
-            if (w < 0) { err = std::string("disco: write falhou (") + strerror(errno) + ")"; return false; }
+            // libnx/newlib (aarch64-none-elf) não tem pwrite: lseek + write em
+            // laço (seguro: download() é single-threaded e cooperativa; cada
+            // OutFile tem o próprio fd/posição). Lida short write do write().
+            if (::lseek(f.fd, int64_t(lo - fileStart), SEEK_SET) < 0) {
+                err = std::string("disco: seek falhou (") + strerror(errno) + ")";
+                return false;
+            }
+            uint64_t written = 0;
+            while (written < n) {
+                const ssize_t w = ::write(f.fd, data.data() + (lo - off) + written, size_t(n - written));
+                if (w < 0) { err = std::string("disco: write falhou (") + strerror(errno) + ")"; return false; }
+                if (w == 0) { err = "disco: write devolveu 0"; return false; }
+                written += uint64_t(w);
+            }
             covered += n;
             if (covered >= data.size()) break;
         }
