@@ -4,8 +4,11 @@
 // sslContextCreateConnection...) igual ao gdrive.cpp.
 #include "store/catalog_net.h"
 
+#include "network/io_wait.h"
 #include "network/socket_runtime.h"
 #include "security/sha256.h"
+
+#include "sfm_diag.h"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -215,55 +218,114 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
     std::string raw;
 #ifndef HOST_TEST
     if (p.scheme == "https") {
-        if (!sslInitOnce(err)) { close(fd); return false; }
+        // Padrão do gdrive.cpp/update_http.cpp: NoNonBlocking, o libnx devolve
+        // WouldBlock (0x1987B) enquanto negocia — sfm::net::waitIo repete só
+        // WouldBlock até o Result final (handshake 15 s; leitura/escrita 5 s).
+        if (!sslInitOnce(err)) {
+            sfm_diag::write("REDE", "etapa=loja-ssl-init falhou: " + err);
+            close(fd);
+            return false;
+        }
         SslConnection ssl;
         Result rc = sslContextCreateConnection(&g_storeSslCtx, &ssl);
         if (R_FAILED(rc)) {
             close(fd);
             err = "loja: conexão SSL falhou (" + rcHex(rc) + ")";
+            sfm_diag::write("REDE", "etapa=loja-contexto " + rcHex(rc));
             return false;
         }
         const int sslfd = socketSslConnectionSetSocketDescriptor(&ssl, fd);
-        sslConnectionSetHostName(&ssl, p.host.c_str(), u32(p.host.size()));
-        sslConnectionSetIoMode(&ssl, SslIoMode_NonBlocking);
-        // Mesmo tipo/chamada do gdrive.cpp (padrão já provado no NRO):
-        // certs é u32, não ponteiro X509.
-        u32 sz = 0, certs = 0;
-        rc = sslConnectionDoHandshake(&ssl, &sz, &certs, NULL, 0);
+        if (sslfd < 0 && errno != ENOENT) {
+            err = "loja: socket SSL (" + std::string(strerror(errno)) + ")";
+            sfm_diag::write("REDE", "etapa=loja-socket-ssl errno=" + std::to_string(errno));
+            sslConnectionClose(&ssl);
+            close(fd);
+            return false;
+        }
+        rc = sslConnectionSetHostName(&ssl, p.host.c_str(), u32(p.host.size()));
         if (R_FAILED(rc)) {
+            err = "loja: SSL hostname (" + rcHex(rc) + ")";
+            sfm_diag::write("REDE", "etapa=loja-ssl-hostname " + rcHex(rc));
             sslConnectionClose(&ssl);
             if (sslfd >= 0) close(sslfd);
             close(fd);
-            err = "loja: handshake SSL falhou (" + rcHex(rc) + ")";
             return false;
         }
-        // Escreve o pedido em pedaços (polling curto se NonBlocking devolver 0)
+        rc = sslConnectionSetVerifyOption(&ssl, SslVerifyOption_PeerCa | SslVerifyOption_HostName |
+                                                      SslVerifyOption_DateCheck);
+        if (R_FAILED(rc)) {
+            err = "loja: SSL verificação (" + rcHex(rc) + ")";
+            sfm_diag::write("REDE", "etapa=loja-ssl-verify " + rcHex(rc));
+            sslConnectionClose(&ssl);
+            if (sslfd >= 0) close(sslfd);
+            close(fd);
+            return false;
+        }
+        rc = sslConnectionSetIoMode(&ssl, SslIoMode_NonBlocking);
+        if (R_FAILED(rc)) {
+            err = "loja: SSL modo (" + rcHex(rc) + ")";
+            sfm_diag::write("REDE", "etapa=loja-ssl-iomode " + rcHex(rc));
+            sslConnectionClose(&ssl);
+            if (sslfd >= 0) close(sslfd);
+            close(fd);
+            return false;
+        }
+        // certs é u32 (mesmo tipo/chamada do gdrive.cpp).
+        u32 sz = 0, certs = 0;
+        rc = sfm::net::waitIo([&] { return sslConnectionDoHandshake(&ssl, &sz, &certs, NULL, 0); },
+                              [] { return true; }, 15000);
+        if (R_FAILED(rc)) {
+            err = "loja: handshake SSL falhou (" + rcHex(rc) + ")";
+            sfm_diag::write("REDE", "etapa=loja-handshake " + rcHex(rc) + " host=" + p.host);
+            sslConnectionClose(&ssl);
+            if (sslfd >= 0) close(sslfd);
+            close(fd);
+            return false;
+        }
+        // Escreve o pedido em pedaços via waitIo (5 s por chamada).
         size_t sent = 0;
         bool ok = true;
         while (sent < req.size()) {
             u32 out = 0;
             const size_t chunk = (std::min)(req.size() - sent, size_t(1 << 20));
-            rc = sslConnectionWrite(&ssl, req.data() + sent, u32(chunk), &out);
-            if (R_FAILED(rc)) { ok = false; break; }
+            Result wrc = sfm::net::waitIo(
+                [&] { return sslConnectionWrite(&ssl, req.data() + sent, u32(chunk), &out); },
+                [] { return true; }, 5000);
+            if (R_FAILED(wrc)) {
+                ok = false;
+                err = "loja: escrita SSL falhou (" + rcHex(wrc) + ")";
+                sfm_diag::write("REDE", "etapa=loja-ssl-write " + rcHex(wrc));
+                break;
+            }
+            if (out == 0) {
+                ok = false;
+                err = "loja: escrita SSL devolveu 0";
+                sfm_diag::write("REDE", "etapa=loja-ssl-write out=0");
+                break;
+            }
             sent += out;
-            if (out == 0) usleep(2000);
         }
-        // Lê até o fim (deadline fecha o laço se o peer não fechar)
+        // Lê até o fim: waitIo por chamada (5 s) + deadline geral do fetch.
         const uint64_t deadline = nowMs() + timeoutMs;
         while (ok) {
             char buf[16384];
             u32 out = 0;
-            rc = sslConnectionRead(&ssl, buf, u32(sizeof buf), &out);
-            if (R_FAILED(rc)) { ok = false; break; }
+            Result rrc = sfm::net::waitIo([&] { return sslConnectionRead(&ssl, buf, u32(sizeof buf), &out); },
+                                          [] { return true; }, 5000);
+            if (R_FAILED(rrc)) {
+                ok = false;
+                err = "loja: leitura SSL falhou (" + rcHex(rrc) + ")";
+                sfm_diag::write("REDE", "etapa=loja-ssl-read " + rcHex(rrc));
+                break;
+            }
             if (out > 0) {
                 raw.append(buf, out);
                 if (raw.size() > (32u << 20)) { err = "loja: resposta grande demais"; ok = false; break; }
             } else if (nowMs() > deadline) {
                 err = "loja: timeout SSL em " + p.host;
+                sfm_diag::write("REDE", "etapa=loja-ssl-timeout host=" + p.host);
                 ok = false;
                 break;
-            } else {
-                usleep(2000);
             }
         }
         sslConnectionClose(&ssl);
