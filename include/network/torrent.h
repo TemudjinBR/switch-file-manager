@@ -156,7 +156,7 @@ struct Options {
 bool download(const MetaInfo& meta, const Options& opts, Observer* obs, std::string& err);
 
 // ---- padrões de rede (em torrent_net.cpp; testáveis via injeção) ----
-// announceTrackers: HTTP (libcurl) e UDP; devolve peers deduplicados.
+// announceTrackers: HTTP (sockets BSD) e UDP; devolve peers deduplicados.
 std::vector<Peer> announceTrackers(const MetaInfo& meta, const std::string& peerId,
                                    int timeoutMs, std::string& err);
 // tcpPeerConnect: connect não bloqueante + select, depois modo bloqueante.

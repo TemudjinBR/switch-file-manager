@@ -13,9 +13,10 @@ class TorrentHostTests(unittest.TestCase):
         cls.build = tempfile.TemporaryDirectory(prefix="sfm-torrent-build-")
         cls.binary = Path(cls.build.name) / "torrent"
         files = ["tests/host/torrent.cpp", "src/network/torrent.cpp",
-                 "src/network/torrent_net.cpp", "src/storage/big_file.cpp"]
+                 "src/network/torrent_net.cpp", "src/storage/big_file.cpp",
+                 "src/network/socket_runtime.cpp", "src/diagnostics/logger.cpp"]
         subprocess.run(["g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-pthread",
-                        "-DHOST_TEST", "-I" + str(ROOT / "include"),
+                        "-DHOST_TEST", "-I" + str(ROOT / "include"), "-I" + str(ROOT / "tests/stubs"),
                         *[str(ROOT / p) for p in files], "-o", str(cls.binary)],
                        check=True, capture_output=True)
 

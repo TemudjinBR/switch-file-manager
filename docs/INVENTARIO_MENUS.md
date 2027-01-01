@@ -402,84 +402,86 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 394 | src/app/main.cpp:5845 | storeRefresh | message | "Loja de jogos" |
 | 395 | src/app/main.cpp:5862 | storeDownload | message | "Torrente inválida" |
 | 396 | src/app/main.cpp:5882 | storeScreen | drawText | "Atualizando catálogo…" |
-| 397 | src/app/main.cpp:5991 | storeScreen | drawText | "Nenhum jogo com esses filtros." |
-| 398 | src/app/main.cpp:5992 | storeScreen | drawText | "Aperte + para ajustar os filtros ou B para voltar." |
-| 399 | src/app/main.cpp:6006 | storeScreen | drawText | g.title |
-| 400 | src/app/main.cpp:6007 | storeScreen | drawText | meta |
-| 401 | src/app/main.cpp:6013 | storeScreen | drawText | badge |
-| 402 | src/app/main.cpp:6017 | storeScreen | drawText | "Página " + std::to_string(listSel / 8 + 1) + "/" + std::to_string(pages) |
-| 403 | src/app/main.cpp:6066 | storeScreen | drawText | l |
-| 404 | src/app/main.cpp:6108 | homeScreen | message | "Operação em andamento" |
-| 405 | src/app/main.cpp:6112 | homeScreen | message | "Operação em andamento" |
-| 406 | src/app/main.cpp:6136 | globalMenu | modal | "Menu — v" SFM_VERSION |
-| 407 | src/app/main.cpp:6174 | clipCopy | message | "Movimentação protegida" |
-| 408 | src/app/main.cpp:6196 | clipPaste | message | "Colar" |
-| 409 | src/app/main.cpp:6269 | actionsMenu | modal | "Ações" |
-| 410 | src/app/main.cpp:6278 | actionsMenu | modal | "Índice do microSD" |
-| 411 | src/app/main.cpp:6294 | actionsMenu | message | "Seleção alterada" |
-| 412 | src/app/main.cpp:6310 | actionsMenu | modal | "Compactar em ZIP" |
-| 413 | src/app/main.cpp:6435 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
-| 414 | src/app/main.cpp:6437 | initializeLocalUi | message | "Detalhes técnicos" |
-| 415 | src/app/main.cpp:6575 | main | message | "Atualização não iniciada" |
-| 416 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
-| 417 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
-| 418 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Arquivos, jogos, celular, FTP, ZIP e RAR" |
-| 419 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
-| 420 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
-| 421 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version |
-| 422 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
-| 423 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
-| 424 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
-| 425 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
-| 426 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
-| 427 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
-| 428 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
-| 429 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
-| 430 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
-| 431 | src/ui/about_view.cpp:64 | drawDonation | drawText | "Me pague um cafezinho!" |
-| 432 | src/ui/about_view.cpp:69 | drawDonation | drawText | "Apoie o desenvolvimento" |
-| 433 | src/ui/about_view.cpp:70 | drawDonation | drawText | "Contribuição voluntária, no valor que você escolher." |
-| 434 | src/ui/about_view.cpp:71 | drawDonation | drawText | "O aplicativo continua gratuito, com todos os recursos." |
-| 435 | src/ui/about_view.cpp:72 | drawDonation | drawText | "Beneficiário: Flavio Hessnauer Filho" |
-| 436 | src/ui/about_view.cpp:73 | drawDonation | drawText | "QR Pix original. Confira o destinatário no seu banco." |
-| 437 | src/ui/about_view.cpp:74 | drawDonation | drawText | "Abra o app do seu banco, escolha Pix › Ler QR code e aponte a câmera." |
-| 438 | src/ui/about_view.cpp:76 | drawDonation | drawText | "B  Voltar" |
-| 439 | src/ui/dialog.cpp:304 | toneGlyph | drawText | "?" |
-| 440 | src/ui/dialog.cpp:331 | Dialog::draw | drawText | shown |
-| 441 | src/ui/dialog.cpp:333 | Dialog::draw | drawText | titleWrapped() ? sfm::i18n::tr("Detalhes") : title_ |
-| 442 | src/ui/dialog.cpp:344 | Dialog::draw | drawText | "›" |
-| 443 | src/ui/dialog.cpp:346 | Dialog::draw | drawText | row.text |
-| 444 | src/ui/dialog.cpp:348 | Dialog::draw | drawText | row.text |
-| 445 | src/ui/dialog.cpp:355 | Dialog::draw | drawText | "SOBRE ESTA OPÇÃO" |
-| 446 | src/ui/dialog.cpp:360 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
-| 447 | src/ui/dialog.cpp:368 | Dialog::draw | drawText | std::to_string(page + 1) + " / " + std::to_string(pages.size()) |
-| 448 | src/ui/dialog.cpp:371 | Dialog::draw | drawText | "‹ Anterior" |
-| 449 | src/ui/dialog.cpp:374 | Dialog::draw | drawText | "Próxima ›" |
-| 450 | src/ui/guide.cpp:94 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
-| 451 | src/ui/guide.cpp:95 | Guide::draw | drawWrapped | fM |
-| 452 | src/ui/guide.cpp:104 | Guide::draw | drawText | topics\[i\] |
-| 453 | src/ui/guide.cpp:109 | wrapMeasured | drawText | row == 1 && lines.size() > 2 ? lines\[row\] + "…" : lines\[row\] |
-| 454 | src/ui/guide.cpp:117 | wrapMeasured | drawText | section.heading |
-| 455 | src/ui/guide.cpp:119 | wrapMeasured | drawText | section.lines\[i\] |
-| 456 | src/ui/guide.cpp:122 | wrapMeasured | drawText | sfm::i18n::trExact("Página") + " " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 457 | src/ui/guide.cpp:126 | wrapMeasured | drawText | "← Anterior" |
-| 458 | src/ui/guide.cpp:127 | wrapMeasured | drawText | "Próxima →" |
-| 459 | src/ui/guide.cpp:130 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
-| 460 | src/ui/guide.cpp:131 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
-| 461 | src/ui/menu_view.cpp:19 | drawFooter | drawText | key |
-| 462 | src/ui/menu_view.cpp:21 | drawFooter | drawText | navigation::footer\[i\].label |
-| 463 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
-| 464 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
-| 465 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
-| 466 | src/ui/operation_panel.cpp:148 | OperationPanel::draw | drawText | text |
-| 467 | src/ui/operation_panel.cpp:155 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
-| 468 | src/ui/operation_panel.cpp:159 | OperationPanel::draw | drawText | "ZR — Detalhes" |
-| 469 | src/ui/renderer.cpp:437 | drawIcon | drawText | "?" |
-| 470 | src/ui/renderer.cpp:508 | drawKeyHint | drawText | key |
-| 471 | src/ui/renderer.cpp:510 | drawKeyHint | drawText | label |
-| 472 | src/ui/renderer.cpp:588 | drawWrapped | drawText | lines\[i\] |
-| 473 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
-| 474 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
-| 475 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
-| 476 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
-| 477 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |
+| 397 | src/app/main.cpp:5992 | storeScreen | drawText | sfm::i18n::tr("O catálogo ainda não carregou.") |
+| 398 | src/app/main.cpp:5993 | storeScreen | drawText | sfm::i18n::tr("Aperte + para atualizar o catálogo ou B para voltar.") |
+| 399 | src/app/main.cpp:5996 | storeScreen | drawText | sfm::i18n::tr("Nenhum jogo com esses filtros.") |
+| 400 | src/app/main.cpp:5997 | storeScreen | drawText | sfm::i18n::tr("Aperte + para ajustar os filtros ou B para voltar.") |
+| 401 | src/app/main.cpp:6013 | storeScreen | drawText | g.title |
+| 402 | src/app/main.cpp:6014 | storeScreen | drawText | meta |
+| 403 | src/app/main.cpp:6020 | storeScreen | drawText | badge |
+| 404 | src/app/main.cpp:6024 | storeScreen | drawText | "Página " + std::to_string(listSel / 8 + 1) + "/" + std::to_string(pages) |
+| 405 | src/app/main.cpp:6073 | storeScreen | drawText | l |
+| 406 | src/app/main.cpp:6115 | homeScreen | message | "Operação em andamento" |
+| 407 | src/app/main.cpp:6119 | homeScreen | message | "Operação em andamento" |
+| 408 | src/app/main.cpp:6143 | globalMenu | modal | "Menu — v" SFM_VERSION |
+| 409 | src/app/main.cpp:6181 | clipCopy | message | "Movimentação protegida" |
+| 410 | src/app/main.cpp:6203 | clipPaste | message | "Colar" |
+| 411 | src/app/main.cpp:6276 | actionsMenu | modal | "Ações" |
+| 412 | src/app/main.cpp:6285 | actionsMenu | modal | "Índice do microSD" |
+| 413 | src/app/main.cpp:6301 | actionsMenu | message | "Seleção alterada" |
+| 414 | src/app/main.cpp:6317 | actionsMenu | modal | "Compactar em ZIP" |
+| 415 | src/app/main.cpp:6442 | initializeLocalUi | modal | "Preparação dos dados não concluída" |
+| 416 | src/app/main.cpp:6444 | initializeLocalUi | message | "Detalhes técnicos" |
+| 417 | src/app/main.cpp:6582 | main | message | "Atualização não iniciada" |
+| 418 | src/ui/about_view.cpp:32 | drawAbout | drawText | "Sobre o Switch File Manager" |
+| 419 | src/ui/about_view.cpp:35 | drawAbout | drawText | "Gerenciador de arquivos para Nintendo Switch" |
+| 420 | src/ui/about_view.cpp:37 | drawAbout | drawText | "Arquivos, jogos, celular, FTP, ZIP e RAR" |
+| 421 | src/ui/about_view.cpp:38 | drawAbout | drawText | "Google Drive experimental" |
+| 422 | src/ui/about_view.cpp:39 | drawAbout | drawText | "Desenvolvedor: TemudjinBR" |
+| 423 | src/ui/about_view.cpp:40 | drawAbout | drawText | "Versão: " + info.version |
+| 424 | src/ui/about_view.cpp:41 | drawAbout | drawText | "Build: " + info.build |
+| 425 | src/ui/about_view.cpp:42 | drawAbout | drawText | "Canal de atualizações: " + info.updateChannel |
+| 426 | src/ui/about_view.cpp:43 | drawAbout | drawText | "github.com/TemudjinBR/switch-file-manager" |
+| 427 | src/ui/about_view.cpp:47 | drawAbout | drawText | "Apoie o desenvolvimento" |
+| 428 | src/ui/about_view.cpp:48 | drawAbout | drawText | "Contribuição voluntária, no valor que você escolher." |
+| 429 | src/ui/about_view.cpp:50 | drawAbout | drawText | "O aplicativo continua gratuito, com todos os recursos." |
+| 430 | src/ui/about_view.cpp:52 | drawAbout | drawText | "Beneficiário: Flavio Hessnauer Filho" |
+| 431 | src/ui/about_view.cpp:53 | drawAbout | drawText | "QR Pix original. Confira o destinatário no seu banco." |
+| 432 | src/ui/about_view.cpp:56 | drawAbout | drawText | "B  Voltar" |
+| 433 | src/ui/about_view.cpp:64 | drawDonation | drawText | "Me pague um cafezinho!" |
+| 434 | src/ui/about_view.cpp:69 | drawDonation | drawText | "Apoie o desenvolvimento" |
+| 435 | src/ui/about_view.cpp:70 | drawDonation | drawText | "Contribuição voluntária, no valor que você escolher." |
+| 436 | src/ui/about_view.cpp:71 | drawDonation | drawText | "O aplicativo continua gratuito, com todos os recursos." |
+| 437 | src/ui/about_view.cpp:72 | drawDonation | drawText | "Beneficiário: Flavio Hessnauer Filho" |
+| 438 | src/ui/about_view.cpp:73 | drawDonation | drawText | "QR Pix original. Confira o destinatário no seu banco." |
+| 439 | src/ui/about_view.cpp:74 | drawDonation | drawText | "Abra o app do seu banco, escolha Pix › Ler QR code e aponte a câmera." |
+| 440 | src/ui/about_view.cpp:76 | drawDonation | drawText | "B  Voltar" |
+| 441 | src/ui/dialog.cpp:304 | toneGlyph | drawText | "?" |
+| 442 | src/ui/dialog.cpp:331 | Dialog::draw | drawText | shown |
+| 443 | src/ui/dialog.cpp:333 | Dialog::draw | drawText | titleWrapped() ? sfm::i18n::tr("Detalhes") : title_ |
+| 444 | src/ui/dialog.cpp:344 | Dialog::draw | drawText | "›" |
+| 445 | src/ui/dialog.cpp:346 | Dialog::draw | drawText | row.text |
+| 446 | src/ui/dialog.cpp:348 | Dialog::draw | drawText | row.text |
+| 447 | src/ui/dialog.cpp:355 | Dialog::draw | drawText | "SOBRE ESTA OPÇÃO" |
+| 448 | src/ui/dialog.cpp:360 | Dialog::draw | drawText | i + 1 == shown && lines.size() > shown ? lines\[i\] + " …" : lines\[i\] |
+| 449 | src/ui/dialog.cpp:368 | Dialog::draw | drawText | std::to_string(page + 1) + " / " + std::to_string(pages.size()) |
+| 450 | src/ui/dialog.cpp:371 | Dialog::draw | drawText | "‹ Anterior" |
+| 451 | src/ui/dialog.cpp:374 | Dialog::draw | drawText | "Próxima ›" |
+| 452 | src/ui/guide.cpp:94 | Guide::draw | drawText | chapter < 0 ? "Ajuda e atalhos" : chapters\[chapter\].first |
+| 453 | src/ui/guide.cpp:95 | Guide::draw | drawWrapped | fM |
+| 454 | src/ui/guide.cpp:104 | Guide::draw | drawText | topics\[i\] |
+| 455 | src/ui/guide.cpp:109 | wrapMeasured | drawText | row == 1 && lines.size() > 2 ? lines\[row\] + "…" : lines\[row\] |
+| 456 | src/ui/guide.cpp:117 | wrapMeasured | drawText | section.heading |
+| 457 | src/ui/guide.cpp:119 | wrapMeasured | drawText | section.lines\[i\] |
+| 458 | src/ui/guide.cpp:122 | wrapMeasured | drawText | sfm::i18n::trExact("Página") + " " + std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 459 | src/ui/guide.cpp:126 | wrapMeasured | drawText | "← Anterior" |
+| 460 | src/ui/guide.cpp:127 | wrapMeasured | drawText | "Próxima →" |
+| 461 | src/ui/guide.cpp:130 | wrapMeasured | drawText | chapter < 0 ? "B  Voltar" : "B  Assuntos" |
+| 462 | src/ui/guide.cpp:131 | wrapMeasured | drawText | chapter < 0 ? "A abrir  •  Direcional / analógicos / toque" : "←/→ ou ZL/ZR: páginas" |
+| 463 | src/ui/menu_view.cpp:19 | drawFooter | drawText | key |
+| 464 | src/ui/menu_view.cpp:21 | drawFooter | drawText | navigation::footer\[i\].label |
+| 465 | src/ui/operation_panel.cpp:107 | OperationPanel::draw | drawText | titleLines_\[i\] |
+| 466 | src/ui/operation_panel.cpp:112 | OperationPanel::draw | drawText | pages\[page\]\[i\] |
+| 467 | src/ui/operation_panel.cpp:120 | OperationPanel::draw | drawText | std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%" |
+| 468 | src/ui/operation_panel.cpp:148 | OperationPanel::draw | drawText | text |
+| 469 | src/ui/operation_panel.cpp:155 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
+| 470 | src/ui/operation_panel.cpp:159 | OperationPanel::draw | drawText | "ZR — Detalhes" |
+| 471 | src/ui/renderer.cpp:437 | drawIcon | drawText | "?" |
+| 472 | src/ui/renderer.cpp:508 | drawKeyHint | drawText | key |
+| 473 | src/ui/renderer.cpp:510 | drawKeyHint | drawText | label |
+| 474 | src/ui/renderer.cpp:588 | drawWrapped | drawText | lines\[i\] |
+| 475 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
+| 476 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
+| 477 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
+| 478 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
+| 479 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |

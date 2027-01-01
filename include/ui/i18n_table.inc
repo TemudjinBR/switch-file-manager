@@ -1536,3 +1536,7 @@
 {"Baixa o manifest e só o que mudou.", "Downloads the manifest and only what changed.", "Descarga el manifest y solo lo que cambió."},
 {"Escolha com A; B volta para a lista.", "Choose with A; B goes back to the list.", "Elige con A; B vuelve a la lista."},
 {"Marcar instalado", "Mark installed", "Marcar instalado"},
+{"O catálogo ainda não carregou.", "The catalog hasn't loaded yet.", "El catálogo aún no ha cargado."},
+{"Aperte + para atualizar o catálogo ou B para voltar.", "Press + to refresh the catalog or B to go back.", "Pulse + para actualizar el catálogo o B para volver."},
+{"Nenhum jogo com esses filtros.", "No games with these filters.", "Ningún juego con estos filtros."},
+{"Aperte + para ajustar os filtros ou B para voltar.", "Press + to adjust the filters or B to go back.", "Pulse + para ajustar los filtros o B para volver."},

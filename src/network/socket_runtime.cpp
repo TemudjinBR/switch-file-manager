@@ -10,8 +10,8 @@
 namespace sfm::net {
 namespace {
 std::mutex lock;
-bool owners[5] = {false, false, false, false, false};
-bool anyOwner() { return owners[0] || owners[1] || owners[2] || owners[3] || owners[4]; }
+bool owners[7] = {false, false, false, false, false, false, false};
+bool anyOwner() { return owners[0] || owners[1] || owners[2] || owners[3] || owners[4] || owners[5] || owners[6]; }
 unsigned sessionCount = 0;
 std::string detail = "sockets=nao-inicializados";
 #ifdef HOST_TEST
@@ -83,7 +83,7 @@ void release(Client client) {
 namespace sfm::net {
 std::string diagnostics() {
     std::lock_guard<std::mutex> guard(lock);
-    return detail + (sessionCount == 3 ? "\nmodo=recursos-reduzidos" : "") + std::string("\nbsd_sessoes=") + std::to_string(sessionCount) + " FTP=" + std::to_string(owners[0]) + " Drive=" + std::to_string(owners[1]) + " Atualizacoes=" + std::to_string(owners[2]) + " Instalacao=" + std::to_string(owners[3] || owners[4]);
+    return detail + (sessionCount == 3 ? "\nmodo=recursos-reduzidos" : "") + std::string("\nbsd_sessoes=") + std::to_string(sessionCount) + " FTP=" + std::to_string(owners[0]) + " Drive=" + std::to_string(owners[1]) + " Atualizacoes=" + std::to_string(owners[2]) + " Instalacao=" + std::to_string(owners[3] || owners[4]) + " Loja=" + std::to_string(owners[5]) + " Torrente=" + std::to_string(owners[6]);
 }
 bool localAddress(unsigned& address, std::string& error) {
     std::lock_guard<std::mutex> guard(lock);

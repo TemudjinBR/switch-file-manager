@@ -4,6 +4,7 @@
 // sslContextCreateConnection...) igual ao gdrive.cpp.
 #include "store/catalog_net.h"
 
+#include "network/socket_runtime.h"
 #include "security/sha256.h"
 
 #include <arpa/inet.h>
@@ -165,6 +166,17 @@ bool sslInitOnce(std::string& err) {
 // GET via socket simples; no NRO, https usa o SSL do libnx (NonBlocking +
 // polling curto, mesmo serviço do gdrive.cpp).
 bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutMs) {
+    // No NRO o socket() só funciona depois do socketInitialize() do libnx —
+    // sfm::net::acquire faz isso no primeiro dono (repetir é seguro).
+    std::string netErr;
+    if (!sfm::net::acquire(sfm::net::Client::Store, netErr)) {
+        err = "loja: rede não inicializou (" + netErr + ")";
+        return false;
+    }
+    struct NetRelease {
+        ~NetRelease() { sfm::net::release(sfm::net::Client::Store); }
+    } netRelease;
+
     struct addrinfo hints{};
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
@@ -178,7 +190,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
     int fd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
     if (fd < 0) {
         freeaddrinfo(res);
-        err = "loja: socket falhou";
+        err = "loja: socket falhou (" + std::string(strerror(errno)) + ")";
         return false;
     }
     struct timeval tv{};

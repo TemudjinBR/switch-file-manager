@@ -12,9 +12,10 @@ class StoreHostTests(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="sfm-store-build-")
         cls.binary = Path(cls.build.name) / "store"
-        files = ["tests/host/store.cpp", "src/store/catalog.cpp", "src/store/catalog_net.cpp"]
+        files = ["tests/host/store.cpp", "src/store/catalog.cpp", "src/store/catalog_net.cpp",
+                     "src/network/socket_runtime.cpp", "src/diagnostics/logger.cpp"]
         subprocess.run(["g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-pthread",
-                        "-DHOST_TEST", "-I" + str(ROOT / "include"),
+                        "-DHOST_TEST", "-I" + str(ROOT / "include"), "-I" + str(ROOT / "tests/stubs"),
                         *[str(ROOT / p) for p in files], "-o", str(cls.binary)],
                        check=True, capture_output=True)
 

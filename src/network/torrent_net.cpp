@@ -4,6 +4,7 @@
 // progresso/cancelamento pelo Observer — a UI pumpa com tickProgress().
 #include "network/torrent.h"
 
+#include "network/socket_runtime.h"
 #include "storage/big_file.h"
 
 #include <arpa/inet.h>
@@ -329,6 +330,12 @@ bool udpAnnounce(const std::string& url, const std::string& infoHash20,
 } // namespace
 
 std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port, int timeoutMs, std::string& err) {
+    // No NRO o socket() exige o socketInitialize() do libnx — sfm::net::acquire
+    // faz isso no primeiro dono (repetir acquire/release é seguro).
+    std::string netErr;
+    if (!sfm::net::acquire(sfm::net::Client::Torrent, netErr)) { err = netErr; return nullptr; }
+    struct NetRelease { ~NetRelease() { sfm::net::release(sfm::net::Client::Torrent); } } netRelease;
+
     struct sockaddr_in addr {};
     if (!resolveHost(ip, port, addr)) { err = "peer: DNS falhou para " + ip; return nullptr; }
     int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -355,6 +362,11 @@ std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port, i
 
 std::vector<Peer> announceTrackers(const MetaInfo& meta, const std::string& peerId,
                                    int timeoutMs, std::string& err) {
+    // Mesma posse de rede de tcpPeerConnect (Client::Torrent).
+    std::string netErr;
+    if (!sfm::net::acquire(sfm::net::Client::Torrent, netErr)) { err = netErr; return {}; }
+    struct NetRelease { ~NetRelease() { sfm::net::release(sfm::net::Client::Torrent); } } netRelease;
+
     std::vector<Peer> peers;
     std::string lastErr;
     const std::string infoHash = infoHashFromHex(meta.infoHashHex);

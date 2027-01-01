@@ -5988,8 +5988,15 @@ static void storeScreen() {
         if (view == View::List) {
             drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
             if (list.empty()) {
-                drawText(fM, "Nenhum jogo com esses filtros.", W / 2, 300, C_TXT, W - 80, 2);
-                drawText(fS, "Aperte + para ajustar os filtros ou B para voltar.", W / 2, 350, C_READ, W - 80, 2);
+                if (g_storeState.games.empty()) {
+                    drawText(fM, sfm::i18n::tr("O catálogo ainda não carregou."), W / 2, 300, C_TXT, W - 80, 2);
+                    drawText(fS, sfm::i18n::tr("Aperte + para atualizar o catálogo ou B para voltar."),
+                             W / 2, 350, C_READ, W - 80, 2);
+                } else {
+                    drawText(fM, sfm::i18n::tr("Nenhum jogo com esses filtros."), W / 2, 300, C_TXT, W - 80, 2);
+                    drawText(fS, sfm::i18n::tr("Aperte + para ajustar os filtros ou B para voltar."),
+                             W / 2, 350, C_READ, W - 80, 2);
+                }
             } else {
                 const int first = listSel / 8 * 8;
                 for (int i = 0; i < 8 && first + i < int(list.size()); ++i) {
