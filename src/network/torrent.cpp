@@ -425,7 +425,7 @@ bool decodeMessage(const std::string& buf, size_t& consumed, Message& out, std::
     }
     if (len > (8u << 20)) { err = "mensagem grande demais"; consumed = 0; return false; }
     if (buf.size() < 4 + len) { err = "incompleta"; consumed = 0; return false; }
-    out = Message{buf[4], buf.substr(5, len - 1)};
+    out = Message{uint8_t(buf[4]), buf.substr(5, len - 1)}; // cast: char→uint8_t (GCC -Wnarrowing)
     consumed = 4 + len;
     return true;
 }

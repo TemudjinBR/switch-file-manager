@@ -24,10 +24,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
-#include <mutex>
 #include <tuple>
-
-#include <curl/curl.h>
 
 namespace sfm::net::torrent {
 
@@ -107,35 +104,93 @@ private:
     int fd_ = -1;
 };
 
-// ---- announce HTTP via libcurl (mesma stack do http_source) ----
-size_t curlWriteCb(char* p, size_t s, size_t n, void* ud) {
-    static_cast<std::string*>(ud)->append(p, s * n);
-    return s * n;
-}
-
+// ---- announce HTTP via sockets BSD (sem libcurl: os testes de host não
+// dependem de cabeçalhos de desenvolvimento; redirects 301/302 não são
+// seguidos nesta v1 — announce de tracker raramente redireciona) ----
 bool httpAnnounce(const std::string& url, const std::string& infoHash20,
                   const std::string& peerId, uint64_t left, int timeoutMs,
                   std::vector<Peer>& out, std::string& err) {
-    std::once_flag curlOnce;
-    std::call_once(curlOnce, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
-    CURL* curl = curl_easy_init();
-    if (!curl) { err = "tracker http: curl_easy_init falhou"; return false; }
-    std::string full = url;
-    full += (full.find('?') == std::string::npos) ? '?' : '&';
-    full += "info_hash=" + urlEncodeBytes(infoHash20) +
-            "&peer_id=" + urlEncodeBytes(peerId) +
-            "&port=6881&uploaded=0&downloaded=0&left=" + std::to_string(left) +
-            "&compact=1&numwant=50";
+    // url: http://host[:port]/path[?query]
+    const std::string rest = url.compare(0, 7, "http://") == 0 ? url.substr(7) : url;
+    const size_t slash = rest.find('/');
+    const std::string hostPort = slash == std::string::npos ? rest : rest.substr(0, slash);
+    std::string host = hostPort, portS = "80";
+    const size_t colon = hostPort.find(':');
+    if (colon != std::string::npos) { host = hostPort.substr(0, colon); portS = hostPort.substr(colon + 1); }
+    const unsigned port = unsigned(atoi(portS.c_str()));
+    if (host.empty() || port == 0) { err = "tracker http: URL inválida"; return false; }
+    struct sockaddr_in addr {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(uint16_t(port));
+    addr.sin_addr.s_addr = inet_addr(host.c_str());
+    if (addr.sin_addr.s_addr == INADDR_NONE) {
+        hostent* he = gethostbyname(host.c_str());
+        if (!he || !he->h_addr_list[0]) { err = "tracker http: DNS falhou para " + host; return false; }
+        memcpy(&addr.sin_addr.s_addr, he->h_addr_list[0], 4);
+    }
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) { err = strerror(errno); return false; }
+    fcntl(fd, F_SETFL, O_NONBLOCK);
+    if (connect(fd, (sockaddr*)&addr, sizeof addr) < 0 && errno != EINPROGRESS) {
+        err = "tracker http: connect falhou";
+        close(fd);
+        return false;
+    }
+    {
+        fd_set wf;
+        FD_ZERO(&wf);
+        FD_SET(fd, &wf);
+        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
+        if (select(fd + 1, nullptr, &wf, nullptr, &tv) <= 0) {
+            err = "tracker http: connect timeout";
+            close(fd);
+            return false;
+        }
+    }
+    fcntl(fd, F_SETFL, 0);
+    // Caminho da requisição = path do URL + parâmetros de announce.
+    std::string reqPath = slash == std::string::npos ? "/" : rest.substr(slash);
+    if (url.find("info_hash=") == std::string::npos) {
+        reqPath += (reqPath.find('?') == std::string::npos) ? '?' : '&';
+        reqPath += "info_hash=" + urlEncodeBytes(infoHash20) +
+                   "&peer_id=" + urlEncodeBytes(peerId) +
+                   "&port=6881&uploaded=0&downloaded=0&left=" + std::to_string(left) +
+                   "&compact=1&numwant=50";
+    }
+    const std::string hostHeader = port == 80 ? host : host + ":" + portS;
+    const std::string req = "GET " + reqPath + " HTTP/1.1\r\nHost: " + hostHeader +
+                            "\r\nUser-Agent: SwitchFileManager/1.0\r\nAccept: */*\r\n"
+                            "Connection: close\r\n\r\n";
+    if (write(fd, req.data(), req.size()) != ssize_t(req.size())) {
+        err = "tracker http: write falhou";
+        close(fd);
+        return false;
+    }
     std::string body;
-    curl_easy_setopt(curl, CURLOPT_URL, full.c_str());
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteCb);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, long(timeoutMs));
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "SwitchFileManager/1.0");
-    const CURLcode rc = curl_easy_perform(curl);
-    curl_easy_cleanup(curl);
-    if (rc != CURLE_OK) { err = "tracker http: " + std::string(curl_easy_strerror(rc)); return false; }
+    char chunk[4096];
+    for (;;) {
+        fd_set rf;
+        FD_ZERO(&rf);
+        FD_SET(fd, &rf);
+        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
+        const int r = select(fd + 1, &rf, nullptr, nullptr, &tv);
+        if (r < 0) { err = "tracker http: select falhou"; close(fd); return false; }
+        if (r == 0) { err = "tracker http: timeout lendo resposta"; close(fd); return false; }
+        const ssize_t n = read(fd, chunk, sizeof chunk);
+        if (n <= 0) break;
+        body.append(chunk, size_t(n));
+        if (body.size() > (16u << 20)) { err = "tracker http: resposta grande demais"; close(fd); return false; }
+    }
+    close(fd);
+    // Separa cabeçalhos do corpo.
+    const size_t hdrEnd = body.find("\r\n\r\n");
+    if (hdrEnd == std::string::npos) { err = "tracker http: resposta sem cabeçalhos"; return false; }
+    const std::string headers = body.substr(0, hdrEnd);
+    body = body.substr(hdrEnd + 4);
+    if (headers.find(" 200") == std::string::npos) {
+        err = "tracker http: HTTP inesperado (" + headers.substr(0, 40) + ")";
+        return false;
+    }
     size_t pos = 0;
     Bencode root;
     if (!bencodeParse(body, pos, root, err)) return false;
@@ -214,24 +269,24 @@ bool udpAnnounce(const std::string& url, const std::string& infoHash20,
             }
         }
     }
-    // announce: connId(8) action=1(8) tid(4) infoHash(20) peerId(20)
-    //           downloaded(8) left(8) events(8) ip(4) key(4) numWant(4) port(2) = 98
+    // announce (98 bytes): connId(8) action=1(4) tid(4) infoHash(20) peerId(20)
+    //   downloaded(8) left(8) events(8) ip(4) key(4) numWant(4) port(2)
     if (ok) {
         uint8_t pkt[98];
         memset(pkt, 0, sizeof pkt);
-        put64(pkt, connId);
-        put64(pkt + 8, 1);
-        put32(pkt + 16, tid);
-        if (infoHash20.size() == 20) memcpy(pkt + 20, infoHash20.data(), 20);
-        if (peerId.size() == 20) memcpy(pkt + 40, peerId.data(), 20);
-        put64(pkt + 60, 0);              // downloaded
-        put64(pkt + 68, left);           // left
-        put64(pkt + 76, 0);              // events: started
-        put32(pkt + 84, 0);              // ip: 0 = do pacote
-        put32(pkt + 88, uint32_t(std::rand())); // key
-        put32(pkt + 92, uint32_t(int32_t(-1))); // num_want: padrão do tracker
-        pkt[96] = uint8_t(6881 >> 8);    // port
-        pkt[97] = uint8_t(6881 & 0xFF);
+        put64(pkt, connId);                    // 0..7
+        put32(pkt + 8, 1);                     // action announce: 8..11
+        put32(pkt + 12, tid);                  // transaction id: 12..15
+        if (infoHash20.size() == 20) memcpy(pkt + 16, infoHash20.data(), 20); // 16..35
+        if (peerId.size() == 20) memcpy(pkt + 36, peerId.data(), 20);         // 36..55
+        put64(pkt + 56, 0);                    // downloaded: 56..63
+        put64(pkt + 64, left);                 // left: 64..71
+        put64(pkt + 72, 0);                    // events: started 72..79
+        put32(pkt + 80, 0);                    // ip: 0 = do pacote 80..83
+        put32(pkt + 84, uint32_t(std::rand())); // key: 84..87
+        put32(pkt + 88, uint32_t(int32_t(-1))); // num_want padrão: 88..91
+        pkt[92] = uint8_t(6881 >> 8);          // port: 92..93
+        pkt[93] = uint8_t(6881 & 0xFF);
         if (sendto(fd, pkt, sizeof pkt, 0, (sockaddr*)&addr, sizeof addr) < 0) { err = strerror(errno); ok = false; }
         else {
             uint8_t resp[1500];

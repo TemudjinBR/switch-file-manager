@@ -3,12 +3,18 @@
 // sessão download() de ponta a ponta com peers falsos injetados (sem rede).
 #include "network/torrent.h"
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace sfm::net::torrent;
@@ -598,6 +604,109 @@ static void testDownloadCorruptPiece() {
     puts("download corrupt-piece ok");
 }
 
+// ---- servidores locais de announce: HTTP cru + UDP ----
+static void testAnnounceTrackers() {
+    // HTTP: servidor em porta efêmera responde com peers compactos 127.8.9.10:6997
+    int lfd = socket(AF_INET, SOCK_STREAM, 0);
+    assert(lfd >= 0);
+    struct sockaddr_in a {};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = 0;
+    assert(bind(lfd, (sockaddr*)&a, sizeof a) == 0);
+    assert(listen(lfd, 1) == 0);
+    socklen_t alen = sizeof a;
+    assert(getsockname(lfd, (sockaddr*)&a, &alen) == 0);
+    const unsigned hport = ntohs(a.sin_port);
+    std::string reqSeen;
+    std::thread httpServer([lfd, &reqSeen] {
+        int c = accept(lfd, nullptr, nullptr);
+        if (c >= 0) {
+            char buf[2048];
+            const ssize_t n = read(c, buf, sizeof buf - 1);
+            if (n > 0) { buf[n] = 0; reqSeen = buf; }
+            const std::string body = "d5:peers6:" + std::string("\x7f\x08\x09\x0a\x1b\x55", 6) + "e";
+            const std::string resp = "HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(body.size()) +
+                                     "\r\n\r\n" + body;
+            ssize_t off = 0;
+            while (off < ssize_t(resp.size())) {
+                const ssize_t w = write(c, resp.data() + off, resp.size() - off);
+                if (w <= 0) break;
+                off += w;
+            }
+            close(c);
+        }
+        close(lfd);
+    });
+    MetaInfo m;
+    m.announceList = {"http://127.0.0.1:" + std::to_string(hport) + "/announce"};
+    std::string err;
+    auto peers = announceTrackers(m, "-SF0001-testpeer", 3000, err);
+    httpServer.join();
+    assert(err.empty());
+    assert(peers.size() == 1);
+    assert(peers[0].ip == "127.8.9.10" && peers[0].port == 6997);
+    // A requisição saiu com os parâmetros de announce esperados.
+    assert(reqSeen.find("GET /announce?") != std::string::npos);
+    assert(reqSeen.find("info_hash=") != std::string::npos);
+    assert(reqSeen.find("peer_id=") != std::string::npos);
+    assert(reqSeen.find("compact=1") != std::string::npos);
+    // UDP: connect devolve connId 0x1122334455667788; announce devolve
+    // peers compactos 127.8.9.11:7000 (a partir do offset 8).
+    int ufd = socket(AF_INET, SOCK_DGRAM, 0);
+    assert(ufd >= 0);
+    struct sockaddr_in b {};
+    b.sin_family = AF_INET;
+    b.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    b.sin_port = 0;
+    assert(bind(ufd, (sockaddr*)&b, sizeof b) == 0);
+    socklen_t blen = sizeof b;
+    assert(getsockname(ufd, (sockaddr*)&b, &blen) == 0);
+    const unsigned uport = ntohs(b.sin_port);
+    struct UdpSeen {
+        uint8_t magic[8] = {};
+        uint8_t action[4] = {};
+    } udpSeen;
+    std::thread udpServer([ufd, &udpSeen] {
+        uint8_t req[98];
+        struct sockaddr_in from {};
+        socklen_t fl = sizeof from;
+        ssize_t n = recvfrom(ufd, req, sizeof req, 0, (sockaddr*)&from, &fl);
+        if (n < 16) { close(ufd); return; }
+        memcpy(udpSeen.magic, req, 8); // magic BE64 do connect
+        uint8_t resp[16];
+        memset(resp, 0, sizeof resp);
+        memcpy(resp + 4, req + 12, 4); // ecoa o tid (connect: tid em 12..15)
+        const uint64_t cid = 0x1122334455667788ULL;
+        for (int i = 0; i < 8; ++i) resp[8 + i] = uint8_t(cid >> (56 - 8 * i));
+        sendto(ufd, resp, 16, 0, (sockaddr*)&from, fl);
+        n = recvfrom(ufd, req, sizeof req, 0, (sockaddr*)&from, &fl);
+        if (n < 20) { close(ufd); return; }
+        memcpy(udpSeen.action, req + 8, 4); // action announce (u32 em 8..11)
+        uint8_t r2[20];
+        memset(r2, 0, sizeof r2);
+        r2[3] = 1; // action announce na resposta (BE em 0..3)
+        memcpy(r2 + 4, req + 12, 4); // ecoa o tid do announce (12..15)
+        memcpy(r2 + 8, "\x7f\x08\x09\x0b\x1b\x58", 6); // 127.8.9.11:7000 (0x1b58)
+        sendto(ufd, r2, 14, 0, (sockaddr*)&from, fl);
+        close(ufd);
+    });
+    MetaInfo m2;
+    m2.announceList = {"udp://127.0.0.1:" + std::to_string(uport)};
+    err.clear();
+    auto peers2 = announceTrackers(m2, "-SF0001-testpeer", 3000, err);
+    udpServer.join();
+    assert(err.empty());
+    assert(peers2.size() == 1);
+    assert(peers2[0].ip == "127.8.9.11" && peers2[0].port == 7000);
+    // O connect saiu com o magic 0x4172710198 (BE64) e o announce com action=1.
+    static const uint8_t kMagic[8] = {0x00, 0x00, 0x00, 0x41, 0x72, 0x71, 0x01, 0x98};
+    for (int i = 0; i < 8; ++i) assert(udpSeen.magic[i] == kMagic[i]);
+    assert(udpSeen.action[0] == 0 && udpSeen.action[1] == 0 &&
+           udpSeen.action[2] == 0 && udpSeen.action[3] == 1);
+    puts("announce trackers ok");
+}
+
 int main() {
     testSha1();
     testBencode();
@@ -607,6 +716,7 @@ int main() {
     testMessages();
     testScheduler();
     testMetadataExchange();
+    testAnnounceTrackers();
     testDownloadSingleFile();
     testDownloadMagnet();
     testDownloadMultiFile();

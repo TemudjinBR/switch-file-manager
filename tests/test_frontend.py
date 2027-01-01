@@ -142,8 +142,6 @@ class FrontendTests(unittest.TestCase):
                 str(qr_obj),
                 *archive_build.lzma_objects(cls.tmp.name),
                 "-Wl,--gc-sections,--wrap=open,--wrap=close,--wrap=lstat,--wrap=fstat,--wrap=stat,--wrap=mkdir",
-                # libcurl: torrent_net.cpp (announce HTTP dos trackers).
-                "-lcurl",
                 "-o",
                 str(cls.binary),
             ],

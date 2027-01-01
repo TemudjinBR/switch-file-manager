@@ -5337,7 +5337,7 @@
   {
     "id": 340,
     "arquivo": "src/app/main.cpp",
-    "linha": 4974,
+    "linha": 4977,
     "funcao": "aboutScreen",
     "tipo": "drawAbout",
     "titulo_expr": "{SFM_VERSION, SFM_BUILD_ID,\n                g_updates.prefs().channel == \"stable\" ? \"ESTÁVEL\" : \"EXPERIMENTAL\"}",
@@ -5353,7 +5353,7 @@
   {
     "id": 341,
     "arquivo": "src/app/main.cpp",
-    "linha": 5013,
+    "linha": 5016,
     "funcao": "systemMenu",
     "tipo": "modal",
     "titulo_expr": "\"Sistema\"",
@@ -5382,7 +5382,7 @@
   {
     "id": 342,
     "arquivo": "src/app/main.cpp",
-    "linha": 5040,
+    "linha": 5043,
     "funcao": "systemMenu",
     "tipo": "message",
     "titulo_expr": "\"Conferir jogos\"",
@@ -5398,7 +5398,7 @@
   {
     "id": 343,
     "arquivo": "src/app/main.cpp",
-    "linha": 5093,
+    "linha": 5096,
     "funcao": "drawTiles",
     "tipo": "drawText",
     "titulo_expr": "tiles[i].title",
@@ -5410,7 +5410,7 @@
   {
     "id": 344,
     "arquivo": "src/app/main.cpp",
-    "linha": 5099,
+    "linha": 5102,
     "funcao": "drawTiles",
     "tipo": "drawText",
     "titulo_expr": "l == 1 && lines.size() > 2 ? lines[l] + \"…\" : lines[l]",
@@ -5424,7 +5424,7 @@
   {
     "id": 345,
     "arquivo": "src/app/main.cpp",
-    "linha": 5105,
+    "linha": 5108,
     "funcao": "drawTiles",
     "tipo": "drawText",
     "titulo_expr": "tiles[i].badge",
@@ -5436,7 +5436,7 @@
   {
     "id": 346,
     "arquivo": "src/app/main.cpp",
-    "linha": 5121,
+    "linha": 5124,
     "funcao": "drawScreenHeader",
     "tipo": "drawText",
     "titulo_expr": "title",
@@ -5448,7 +5448,7 @@
   {
     "id": 347,
     "arquivo": "src/app/main.cpp",
-    "linha": 5122,
+    "linha": 5125,
     "funcao": "drawScreenHeader",
     "tipo": "drawText",
     "titulo_expr": "sfm::i18n::tr(subtitle)",
@@ -5460,7 +5460,7 @@
   {
     "id": 348,
     "arquivo": "src/app/main.cpp",
-    "linha": 5127,
+    "linha": 5130,
     "funcao": "drawScreenHeader",
     "tipo": "drawText",
     "titulo_expr": "\"microSD\"",
@@ -5474,7 +5474,7 @@
   {
     "id": 349,
     "arquivo": "src/app/main.cpp",
-    "linha": 5128,
+    "linha": 5131,
     "funcao": "drawScreenHeader",
     "tipo": "drawText",
     "titulo_expr": "t",
@@ -5486,7 +5486,7 @@
   {
     "id": 350,
     "arquivo": "src/app/main.cpp",
-    "linha": 5142,
+    "linha": 5145,
     "funcao": "drawCoffeeButton",
     "tipo": "drawText",
     "titulo_expr": "kCoffee.label",
@@ -5498,7 +5498,7 @@
   {
     "id": 351,
     "arquivo": "src/app/main.cpp",
-    "linha": 5145,
+    "linha": 5148,
     "funcao": "drawCoffeeButton",
     "tipo": "drawText",
     "titulo_expr": "\"Y\"",
@@ -5512,7 +5512,7 @@
   {
     "id": 352,
     "arquivo": "src/app/main.cpp",
-    "linha": 5223,
+    "linha": 5226,
     "funcao": "tileScreen",
     "tipo": "drawText",
     "titulo_expr": "g_hint",
@@ -5524,7 +5524,7 @@
   {
     "id": 353,
     "arquivo": "src/app/main.cpp",
-    "linha": 5271,
+    "linha": 5274,
     "funcao": "phoneWait",
     "tipo": "modal",
     "titulo_expr": "\"Parar o envio?\"",
@@ -5544,7 +5544,7 @@
   {
     "id": 354,
     "arquivo": "src/app/main.cpp",
-    "linha": 5294,
+    "linha": 5297,
     "funcao": "phoneWait",
     "tipo": "drawWrapped",
     "titulo_expr": "fXS",
@@ -5556,7 +5556,7 @@
   {
     "id": 355,
     "arquivo": "src/app/main.cpp",
-    "linha": 5296,
+    "linha": 5299,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"1. Conecte o celular no mesmo Wi-Fi do Switch\"",
@@ -5570,7 +5570,7 @@
   {
     "id": 356,
     "arquivo": "src/app/main.cpp",
-    "linha": 5297,
+    "linha": 5300,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"2. Aponte a câmera para o código ao lado\"",
@@ -5584,7 +5584,7 @@
   {
     "id": 357,
     "arquivo": "src/app/main.cpp",
-    "linha": 5298,
+    "linha": 5301,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"ou digite no navegador:\"",
@@ -5598,7 +5598,7 @@
   {
     "id": 358,
     "arquivo": "src/app/main.cpp",
-    "linha": 5300,
+    "linha": 5303,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "status.address",
@@ -5610,7 +5610,7 @@
   {
     "id": 359,
     "arquivo": "src/app/main.cpp",
-    "linha": 5301,
+    "linha": 5304,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"3. Escolha os arquivos e toque em Enviar\"",
@@ -5624,7 +5624,7 @@
   {
     "id": 360,
     "arquivo": "src/app/main.cpp",
-    "linha": 5302,
+    "linha": 5305,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"Na mesma página dá para colar um link (Google Drive, Dropbox ou site).\"",
@@ -5638,7 +5638,7 @@
   {
     "id": 361,
     "arquivo": "src/app/main.cpp",
-    "linha": 5304,
+    "linha": 5307,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "sfm::i18n::trExact(\"Recebendo\") + \" \" + status.current",
@@ -5653,7 +5653,7 @@
   {
     "id": 362,
     "arquivo": "src/app/main.cpp",
-    "linha": 5308,
+    "linha": 5311,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "fmtSize(status.done) + \" de \" + fmtSize(status.total)",
@@ -5667,7 +5667,7 @@
   {
     "id": 363,
     "arquivo": "src/app/main.cpp",
-    "linha": 5316,
+    "linha": 5319,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "done + \". Mande mais ou toque em Concluir.\"",
@@ -5681,7 +5681,7 @@
   {
     "id": 364,
     "arquivo": "src/app/main.cpp",
-    "linha": 5317,
+    "linha": 5320,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"Último: \" + status.received.back()",
@@ -5695,7 +5695,7 @@
   {
     "id": 365,
     "arquivo": "src/app/main.cpp",
-    "linha": 5319,
+    "linha": 5322,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"Esperando o celular...\"",
@@ -5709,7 +5709,7 @@
   {
     "id": 366,
     "arquivo": "src/app/main.cpp",
-    "linha": 5322,
+    "linha": 5325,
     "funcao": "phoneWait",
     "tipo": "drawText",
     "titulo_expr": "\"B  Concluir\"",
@@ -5723,7 +5723,7 @@
   {
     "id": 367,
     "arquivo": "src/app/main.cpp",
-    "linha": 5345,
+    "linha": 5348,
     "funcao": "addFromPhone",
     "tipo": "message",
     "titulo_expr": "\"Adicionar do celular\"",
@@ -5737,7 +5737,7 @@
   {
     "id": 368,
     "arquivo": "src/app/main.cpp",
-    "linha": 5358,
+    "linha": 5361,
     "funcao": "addFromPhone",
     "tipo": "message",
     "titulo_expr": "\"Arquivos recebidos\"",
@@ -5754,7 +5754,7 @@
   {
     "id": 369,
     "arquivo": "src/app/main.cpp",
-    "linha": 5362,
+    "linha": 5365,
     "funcao": "addFromPhone",
     "tipo": "modal",
     "titulo_expr": "\"Arquivos recebidos\"",
@@ -5777,7 +5777,7 @@
   {
     "id": 370,
     "arquivo": "src/app/main.cpp",
-    "linha": 5371,
+    "linha": 5374,
     "funcao": "addLinkUrl",
     "tipo": "message",
     "titulo_expr": "\"Link inválido\"",
@@ -5792,7 +5792,7 @@
   {
     "id": 371,
     "arquivo": "src/app/main.cpp",
-    "linha": 5375,
+    "linha": 5378,
     "funcao": "addLinkUrl",
     "tipo": "modal",
     "titulo_expr": "\"Esse link é de um jogo\"",
@@ -5811,7 +5811,7 @@
   {
     "id": 372,
     "arquivo": "src/app/main.cpp",
-    "linha": 5396,
+    "linha": 5399,
     "funcao": "addFromLink",
     "tipo": "modal",
     "titulo_expr": "\"Por link da internet\"",
@@ -5829,7 +5829,7 @@
   {
     "id": 373,
     "arquivo": "src/app/main.cpp",
-    "linha": 5418,
+    "linha": 5421,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Torrente inválida\"",
@@ -5843,7 +5843,7 @@
   {
     "id": 374,
     "arquivo": "src/app/main.cpp",
-    "linha": 5429,
+    "linha": 5432,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Torrente inválida\"",
@@ -5858,7 +5858,7 @@
   {
     "id": 375,
     "arquivo": "src/app/main.cpp",
-    "linha": 5438,
+    "linha": 5441,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Torrente inválida\"",
@@ -5873,7 +5873,7 @@
   {
     "id": 376,
     "arquivo": "src/app/main.cpp",
-    "linha": 5450,
+    "linha": 5453,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Espaço insuficiente\"",
@@ -5890,7 +5890,7 @@
   {
     "id": 377,
     "arquivo": "src/app/main.cpp",
-    "linha": 5487,
+    "linha": 5490,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Torrente\"",
@@ -5904,7 +5904,7 @@
   {
     "id": 378,
     "arquivo": "src/app/main.cpp",
-    "linha": 5492,
+    "linha": 5495,
     "funcao": "addFromTorrent",
     "tipo": "modal",
     "titulo_expr": "\"Torrente concluída\"",
@@ -5924,7 +5924,7 @@
   {
     "id": 379,
     "arquivo": "src/app/main.cpp",
-    "linha": 5498,
+    "linha": 5501,
     "funcao": "addFromTorrent",
     "tipo": "message",
     "titulo_expr": "\"Torrente concluída\"",
@@ -5940,7 +5940,7 @@
   {
     "id": 380,
     "arquivo": "src/app/main.cpp",
-    "linha": 5534,
+    "linha": 5537,
     "funcao": "addFilesWizard",
     "tipo": "message",
     "titulo_expr": "\"Tirar arquivos do Drive daqui\"",
@@ -5955,7 +5955,7 @@
   {
     "id": 381,
     "arquivo": "src/app/main.cpp",
-    "linha": 5537,
+    "linha": 5540,
     "funcao": "addFilesWizard",
     "tipo": "message",
     "titulo_expr": "\"Apagar do cartão\"",
@@ -5971,7 +5971,7 @@
   {
     "id": 382,
     "arquivo": "src/app/main.cpp",
-    "linha": 5553,
+    "linha": 5556,
     "funcao": "themeSaved",
     "tipo": "message",
     "titulo_expr": "\"Tema aplicado\"",
@@ -5987,7 +5987,7 @@
   {
     "id": 383,
     "arquivo": "src/app/main.cpp",
-    "linha": 5555,
+    "linha": 5558,
     "funcao": "themeSaved",
     "tipo": "message",
     "titulo_expr": "\"Tema aplicado\"",
@@ -6004,7 +6004,7 @@
   {
     "id": 384,
     "arquivo": "src/app/main.cpp",
-    "linha": 5601,
+    "linha": 5604,
     "funcao": "themePicker",
     "tipo": "drawText",
     "titulo_expr": "\"Tema\"",
@@ -6018,7 +6018,7 @@
   {
     "id": 385,
     "arquivo": "src/app/main.cpp",
-    "linha": 5602,
+    "linha": 5605,
     "funcao": "themePicker",
     "tipo": "drawText",
     "titulo_expr": "\"As cores mudam na hora, antes de salvar.\"",
@@ -6032,7 +6032,7 @@
   {
     "id": 386,
     "arquivo": "src/app/main.cpp",
-    "linha": 5619,
+    "linha": 5622,
     "funcao": "themePicker",
     "tipo": "drawText",
     "titulo_expr": "sfm::ui::kThemes[i].name",
@@ -6044,7 +6044,7 @@
   {
     "id": 387,
     "arquivo": "src/app/main.cpp",
-    "linha": 5620,
+    "linha": 5623,
     "funcao": "themePicker",
     "tipo": "drawText",
     "titulo_expr": "\"em uso\"",
@@ -6058,7 +6058,7 @@
   {
     "id": 388,
     "arquivo": "src/app/main.cpp",
-    "linha": 5638,
+    "linha": 5641,
     "funcao": "languagePicker",
     "tipo": "modal",
     "titulo_expr": "\"Idioma\"",
@@ -6073,7 +6073,7 @@
   {
     "id": 389,
     "arquivo": "src/app/main.cpp",
-    "linha": 5715,
+    "linha": 5718,
     "funcao": "welcomeTour",
     "tipo": "drawText",
     "titulo_expr": "pages[page].title",
@@ -6085,7 +6085,7 @@
   {
     "id": 390,
     "arquivo": "src/app/main.cpp",
-    "linha": 5716,
+    "linha": 5719,
     "funcao": "welcomeTour",
     "tipo": "drawWrapped",
     "titulo_expr": "fM",
@@ -6097,7 +6097,7 @@
   {
     "id": 391,
     "arquivo": "src/app/main.cpp",
-    "linha": 5720,
+    "linha": 5723,
     "funcao": "welcomeTour",
     "tipo": "drawText",
     "titulo_expr": "\"Pular\"",
@@ -6111,7 +6111,7 @@
   {
     "id": 392,
     "arquivo": "src/app/main.cpp",
-    "linha": 5722,
+    "linha": 5725,
     "funcao": "welcomeTour",
     "tipo": "drawText",
     "titulo_expr": "page + 1 >= count ? \"Começar\" : \"Próximo\"",
@@ -6126,7 +6126,7 @@
   {
     "id": 393,
     "arquivo": "src/app/main.cpp",
-    "linha": 5734,
+    "linha": 5737,
     "funcao": "settingsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Configurações\"",
@@ -6152,7 +6152,7 @@
   {
     "id": 394,
     "arquivo": "src/app/main.cpp",
-    "linha": 5792,
+    "linha": 5795,
     "funcao": "homeScreen",
     "tipo": "message",
     "titulo_expr": "\"Operação em andamento\"",
@@ -6167,7 +6167,7 @@
   {
     "id": 395,
     "arquivo": "src/app/main.cpp",
-    "linha": 5796,
+    "linha": 5799,
     "funcao": "homeScreen",
     "tipo": "message",
     "titulo_expr": "\"Operação em andamento\"",
@@ -6182,7 +6182,7 @@
   {
     "id": 396,
     "arquivo": "src/app/main.cpp",
-    "linha": 5820,
+    "linha": 5823,
     "funcao": "globalMenu",
     "tipo": "modal",
     "titulo_expr": "\"Menu — v\" SFM_VERSION",
@@ -6204,7 +6204,7 @@
   {
     "id": 397,
     "arquivo": "src/app/main.cpp",
-    "linha": 5858,
+    "linha": 5861,
     "funcao": "clipCopy",
     "tipo": "message",
     "titulo_expr": "\"Movimentação protegida\"",
@@ -6219,7 +6219,7 @@
   {
     "id": 398,
     "arquivo": "src/app/main.cpp",
-    "linha": 5880,
+    "linha": 5883,
     "funcao": "clipPaste",
     "tipo": "message",
     "titulo_expr": "\"Colar\"",
@@ -6234,7 +6234,7 @@
   {
     "id": 399,
     "arquivo": "src/app/main.cpp",
-    "linha": 5953,
+    "linha": 5956,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Ações\"",
@@ -6248,7 +6248,7 @@
   {
     "id": 400,
     "arquivo": "src/app/main.cpp",
-    "linha": 5962,
+    "linha": 5965,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Índice do microSD\"",
@@ -6272,7 +6272,7 @@
   {
     "id": 401,
     "arquivo": "src/app/main.cpp",
-    "linha": 5978,
+    "linha": 5981,
     "funcao": "actionsMenu",
     "tipo": "message",
     "titulo_expr": "\"Seleção alterada\"",
@@ -6287,7 +6287,7 @@
   {
     "id": 402,
     "arquivo": "src/app/main.cpp",
-    "linha": 5994,
+    "linha": 5997,
     "funcao": "actionsMenu",
     "tipo": "modal",
     "titulo_expr": "\"Compactar em ZIP\"",
@@ -6306,7 +6306,7 @@
   {
     "id": 403,
     "arquivo": "src/app/main.cpp",
-    "linha": 6119,
+    "linha": 6122,
     "funcao": "initializeLocalUi",
     "tipo": "modal",
     "titulo_expr": "\"Preparação dos dados não concluída\"",
@@ -6323,7 +6323,7 @@
   {
     "id": 404,
     "arquivo": "src/app/main.cpp",
-    "linha": 6121,
+    "linha": 6124,
     "funcao": "initializeLocalUi",
     "tipo": "message",
     "titulo_expr": "\"Detalhes técnicos\"",
@@ -6340,7 +6340,7 @@
   {
     "id": 405,
     "arquivo": "src/app/main.cpp",
-    "linha": 6259,
+    "linha": 6262,
     "funcao": "main",
     "tipo": "message",
     "titulo_expr": "\"Atualização não iniciada\"",
