@@ -48,6 +48,25 @@ std::string makePeerId(const std::string& prefix) {
     return id;
 }
 
+// Resolve host (IP literal ou nome) → sockaddr_in; getaddrinfo é o padrão
+// já usado em gdrive.cpp/update_http.cpp (provado no build do NRO).
+bool resolveHost(const std::string& host, unsigned port, struct sockaddr_in& addr) {
+    addr = {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(uint16_t(port));
+    const uint32_t literal = inet_addr(host.c_str());
+    if (literal != INADDR_NONE) { addr.sin_addr.s_addr = literal; return true; }
+    struct addrinfo hints {};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = 0;
+    struct addrinfo* res = nullptr;
+    const std::string portS = std::to_string(port);
+    if (getaddrinfo(host.c_str(), portS.c_str(), &hints, &res) != 0 || !res) return false;
+    addr = *reinterpret_cast<struct sockaddr_in*>(res->ai_addr);
+    freeaddrinfo(res);
+    return true;
+}
+
 std::string urlEncodeBytes(const std::string& raw) {
     static const char* hex = "0123456789ABCDEF";
     std::string out;
@@ -122,14 +141,7 @@ bool httpAnnounce(const std::string& url, const std::string& infoHash20,
     const unsigned port = unsigned(atoi(portS.c_str()));
     if (host.empty() || port == 0) { err = "tracker http: URL inválida"; return false; }
     struct sockaddr_in addr {};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(uint16_t(port));
-    addr.sin_addr.s_addr = inet_addr(host.c_str());
-    if (addr.sin_addr.s_addr == INADDR_NONE) {
-        hostent* he = gethostbyname(host.c_str());
-        if (!he || !he->h_addr_list[0]) { err = "tracker http: DNS falhou para " + host; return false; }
-        memcpy(&addr.sin_addr.s_addr, he->h_addr_list[0], 4);
-    }
+    if (!resolveHost(host, port, addr)) { err = "tracker http: DNS falhou para " + host; return false; }
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) { err = strerror(errno); return false; }
     fcntl(fd, F_SETFL, O_NONBLOCK);
@@ -234,14 +246,7 @@ bool udpAnnounce(const std::string& url, const std::string& infoHash20,
     const size_t colon = hostPort.find(':');
     if (colon != std::string::npos) { portS = hostPort.substr(colon + 1); hostPort = hostPort.substr(0, colon); }
     struct sockaddr_in addr {};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(uint16_t(atoi(portS.c_str())));
-    addr.sin_addr.s_addr = inet_addr(hostPort.c_str());
-    if (addr.sin_addr.s_addr == INADDR_NONE) {
-        hostent* he = gethostbyname(hostPort.c_str());
-        if (!he || !he->h_addr_list[0]) { err = "tracker udp: DNS falhou para " + hostPort; return false; }
-        memcpy(&addr.sin_addr.s_addr, he->h_addr_list[0], 4);
-    }
+    if (!resolveHost(hostPort, unsigned(atoi(portS.c_str())), addr)) { err = "tracker udp: DNS falhou para " + hostPort; return false; }
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) { err = strerror(errno); return false; }
     timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
@@ -313,14 +318,7 @@ bool udpAnnounce(const std::string& url, const std::string& infoHash20,
 
 std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port, int timeoutMs, std::string& err) {
     struct sockaddr_in addr {};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(uint16_t(port));
-    addr.sin_addr.s_addr = inet_addr(ip.c_str());
-    if (addr.sin_addr.s_addr == INADDR_NONE) {
-        hostent* he = gethostbyname(ip.c_str());
-        if (!he || !he->h_addr_list[0]) { err = "peer: DNS falhou para " + ip; return nullptr; }
-        memcpy(&addr.sin_addr.s_addr, he->h_addr_list[0], 4);
-    }
+    if (!resolveHost(ip, port, addr)) { err = "peer: DNS falhou para " + ip; return nullptr; }
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) { err = strerror(errno); return nullptr; }
     fcntl(fd, F_SETFL, O_NONBLOCK);
