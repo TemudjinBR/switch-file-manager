@@ -10,16 +10,19 @@
 
 #include "sfm_diag.h"
 
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
-#include <fstream>
+#include <fcntl.h>
+#include <functional>
+#include <mutex>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
-#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -49,25 +52,6 @@ std::string trim(const std::string& s) {
     while (a < b && std::isspace((unsigned char)(s[a]))) ++a;
     while (b > a && std::isspace((unsigned char)(s[b - 1]))) --b;
     return s.substr(a, b - a);
-}
-
-bool readWholeFile(const std::string& path, std::string& text, std::string& err) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f.is_open()) { err = "arquivo: não dá para ler " + path; return false; }
-    text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-    return true;
-}
-
-bool writeWholeFile(const std::string& path, const std::string& text, std::string& err) {
-    std::ofstream f(path, std::ios::binary | std::ios::trunc);
-    if (!f.is_open()) { err = "arquivo: não dá para gravar " + path; return false; }
-    f.write(text.data(), std::streamsize(text.size()));
-    if (!f) { err = "arquivo: gravação incompleta em " + path; return false; }
-    return true;
-}
-
-void ensureDir(const std::string& dir) {
-    if (!dir.empty()) ::mkdir(dir.c_str(), 0777); // EEXIST é ok
 }
 
 // ---- URL mínima (http/https)
@@ -222,6 +206,9 @@ bool splitResponse(const std::string& raw, HttpResp& resp, std::string& err) {
     const size_t lineEnd = resp.headers.find("\r\n");
     resp.status = statusCode(lineEnd == std::string::npos ? resp.headers : resp.headers.substr(0, lineEnd));
     resp.body = raw.substr(hdrEnd + 4);
+    // Conexão encerrada antes da hora: uma capa pela metade iria para o cartão.
+    const long long declared = headerNumber(resp.headers, "content-length");
+    if (declared >= 0 && resp.body.size() < size_t(declared)) { err = "loja: resposta incompleta"; return false; }
     // chunked: remove as marcações de tamanho para o corpo virar o JSON puro.
     if (lower(headerValue(resp.headers, "Transfer-Encoding")).find("chunked") != std::string::npos)
         resp.body = dechunk(resp.body);
@@ -237,8 +224,10 @@ std::string rcHex(Result rc) {
 
 bool g_storeSslUp = false;
 SslContext g_storeSslCtx{};
+std::mutex g_storeSslLock; // catálogo e capas pedem ao mesmo tempo
 
 bool sslInitOnce(std::string& err) {
+    std::lock_guard<std::mutex> guard(g_storeSslLock);
     if (g_storeSslUp) return true;
     Result rc = sslInitialize(3);
     if (R_FAILED(rc)) { err = "loja: falha ao iniciar SSL (" + rcHex(rc) + ")"; return false; }
@@ -255,17 +244,25 @@ bool sslInitOnce(std::string& err) {
 
 // GET via socket simples; no NRO, https usa o SSL do libnx (NonBlocking +
 // polling curto, mesmo serviço do gdrive.cpp).
-bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutMs) {
-    // No NRO o socket() só funciona depois do socketInitialize() do libnx —
-    // sfm::net::acquire faz isso no primeiro dono (repetir é seguro).
-    std::string netErr;
-    if (!sfm::net::acquire(sfm::net::Client::Store, netErr)) {
-        err = "loja: rede não inicializou (" + netErr + ")";
+bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutMs, const FetchHooks& hooks) {
+    // No NRO o socket() só funciona depois do socketInitialize() do libnx. A
+    // posse é contada: a tela e as capas usam a rede ao mesmo tempo, e o fim de
+    // um pedido não pode desligar a rede do outro.
+    const sfm::net::Lease lease(sfm::net::Client::Store);
+    if (!lease.ok()) {
+        err = "loja: rede não inicializou (" + lease.error() + ")";
         return false;
     }
-    struct NetRelease {
-        ~NetRelease() { sfm::net::release(sfm::net::Client::Store); }
-    } netRelease;
+    uint64_t expected = 0; // corpo declarado; 0 = ainda não se sabe
+    auto advance = [&](const std::string& raw) {
+        if (!hooks.progress) return true;
+        const size_t head = expected ? 0 : raw.substr(0, 16384).find("\r\n\r\n");
+        if (!expected && head != std::string::npos)
+            expected = uint64_t(std::max(0LL, headerNumber(raw.substr(0, head), "content-length")));
+        if (hooks.progress(raw.size(), expected)) return true;
+        err = "cancelado";
+        return false;
+    };
 
     struct addrinfo hints{};
     hints.ai_family = AF_INET;
@@ -288,13 +285,28 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
     tv.tv_usec = (timeoutMs % 1000) * 1000;
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-    if (connect(fd, res->ai_addr, res->ai_addrlen) < 0) {
-        freeaddrinfo(res);
+    // Conexão com prazo: um espelho mudo não pode segurar o cancelamento nem a
+    // saída do aplicativo. Depois o socket volta ao modo normal.
+    const int flags = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    bool connected = connect(fd, res->ai_addr, res->ai_addrlen) == 0;
+    const bool pending = !connected && errno == EINPROGRESS;
+    freeaddrinfo(res);
+    for (int waited = 0; pending && !connected && waited < timeoutMs; waited += 200) {
+        if (!advance({})) { close(fd); return false; }
+        pollfd p1{fd, POLLOUT, 0};
+        if (poll(&p1, 1, 200) <= 0) continue;
+        int error = 0;
+        socklen_t size = sizeof error;
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &size) != 0 || error) break;
+        connected = true;
+    }
+    fcntl(fd, F_SETFL, flags);
+    if (!connected) {
         close(fd);
         err = "loja: conexão falhou com " + p.host;
         return false;
     }
-    freeaddrinfo(res);
 
     std::string portSuffix = (p.port == 80 || p.port == 443)
         ? std::string() : ":" + std::to_string(p.port);
@@ -360,7 +372,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
         // certs é u32 (mesmo tipo/chamada do gdrive.cpp).
         u32 sz = 0, certs = 0;
         rc = sfm::net::waitIo([&] { return sslConnectionDoHandshake(&ssl, &sz, &certs, NULL, 0); },
-                              [] { return true; }, 15000);
+                              [&] { return advance(raw); }, 15000);
         if (R_FAILED(rc)) {
             err = "loja: handshake SSL falhou (" + rcHex(rc) + ")";
             sfm_diag::write("REDE", "etapa=loja-handshake " + rcHex(rc) + " host=" + p.host);
@@ -377,7 +389,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
             const size_t chunk = (std::min)(req.size() - sent, size_t(1 << 20));
             Result wrc = sfm::net::waitIo(
                 [&] { return sslConnectionWrite(&ssl, req.data() + sent, u32(chunk), &out); },
-                [] { return true; }, 5000);
+                [&] { return advance(raw); }, 5000);
             if (R_FAILED(wrc)) {
                 ok = false;
                 err = "loja: escrita SSL falhou (" + rcHex(wrc) + ")";
@@ -401,7 +413,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
             char buf[16384];
             u32 out = 0;
             Result rrc = sfm::net::waitIo([&] { return sslConnectionRead(&ssl, buf, u32(sizeof buf), &out); },
-                                          [] { return true; }, 5000);
+                                          [&] { return advance(raw); }, 5000);
             if (R_FAILED(rrc)) {
                 ok = false;
                 err = "loja: leitura SSL falhou (" + rcHex(rrc) + ")";
@@ -411,6 +423,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
             if (out > 0) {
                 raw.append(buf, out);
                 if (raw.size() > (32u << 20)) { err = "loja: resposta grande demais"; ok = false; break; }
+                if (!advance(raw)) { ok = false; break; }
                 if (responseComplete(raw)) break; // resposta inteira em raw: sucesso
             } else if (!raw.empty()) {
                 break; // out=0 de sucesso com dados = EOF (peer fechou a conexão)
@@ -461,6 +474,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
                 err = "loja: resposta grande demais";
                 return false;
             }
+            if (!advance(raw)) { close(fd); return false; }
             if (responseComplete(raw)) break; // Content-Length/chunked satisfeito
         }
         close(fd);
@@ -487,21 +501,34 @@ std::string resolveLocation(const std::string& current, const std::string& loc) 
 } // namespace
 
 std::string sha256Hex(const std::string& data) {
+#if defined(__SWITCH__) && !defined(HOST_TEST)
+    // Instruções do processador: conferir os 22 MB do catálogo fica barato.
+    uint8_t digest[32];
+    sha256CalculateHash(digest, data.data(), data.size());
+    static const char* hex = "0123456789abcdef";
+    std::string out;
+    for (uint8_t b : digest) { out += hex[b >> 4]; out += hex[b & 15]; }
+    return out;
+#else
     security::Sha256 h;
     h.update(reinterpret_cast<const uint8_t*>(data.data()), data.size());
     return h.finish();
+#endif
 }
 
 bool httpFetch(const std::string& url, std::string& body, std::string& err, int timeoutMs,
-               int* statusOut) {
-    if (statusOut) *statusOut = 0;
+               const FetchHooks& hooks) {
+    if (hooks.status) *hooks.status = 0;
+    if (hooks.retryAfter) *hooks.retryAfter = 0;
     std::string current = url;
     for (int hop = 0; hop <= 3; ++hop) {
         UrlParts p;
         if (!splitUrl(current, p, err)) return false;
         HttpResp resp;
-        if (!socketGet(p, resp, err, timeoutMs > 0 ? timeoutMs : 15000)) return false;
-        if (statusOut) *statusOut = resp.status;
+        if (!socketGet(p, resp, err, timeoutMs > 0 ? timeoutMs : 15000, hooks)) return false;
+        if (hooks.status) *hooks.status = resp.status;
+        if (hooks.retryAfter)
+            *hooks.retryAfter = int(std::min(86400LL, std::max(0LL, headerNumber(resp.headers, "retry-after"))));
         if (resp.status >= 300 && resp.status < 400) {
             const std::string loc = headerValue(resp.headers, "Location");
             if (loc.empty()) { err = "loja: redirecionamento sem Location"; return false; }
@@ -516,137 +543,6 @@ bool httpFetch(const std::string& url, std::string& body, std::string& err, int 
         return true;
     }
     err = "loja: redirecionamentos demais em " + url;
-    return false;
-}
-
-bool refreshCatalog(const NetOptions& opts, CatalogState& state, std::string& err) {
-    state = CatalogState{};
-    state.catalogFile = catalogFileForLanguage(opts.language);
-    const std::string dir = opts.cacheDir.empty()
-        ? std::string("sdmc:/switch/SwitchFileManager/cache/store") : opts.cacheDir;
-    ensureDir(dir);
-    const std::string manPath = dir + "/manifest.json";
-    const std::string catPath = dir + "/" + state.catalogFile;
-    const int timeoutMs = opts.timeoutMs > 0 ? opts.timeoutMs : 15000;
-    FetchFn fetch = opts.fetch ? opts.fetch
-        : [timeoutMs](const std::string& url, std::string& body, std::string& e) {
-              return httpFetch(url, body, e, timeoutMs);
-          };
-    // Bases dos espelhos: opts.mirrors (URLs base terminando em '/') ou os
-    // dois padrão (GitLab/GitVerse). Cada base gera as urls dos arquivos.
-    const std::vector<std::string> bases = opts.mirrors.empty()
-        ? std::vector<std::string>{mirrorBaseUrl(0), mirrorBaseUrl(1)}
-        : opts.mirrors;
-    std::vector<std::string> manMirrors, catMirrors;
-    for (const std::string& base : bases) {
-        std::string b = base;
-        if (!b.empty() && b.back() != '/') b += '/';
-        manMirrors.push_back(b + "manifest.json");
-        catMirrors.push_back(b + state.catalogFile);
-    }
-
-    // Cache local (manifest anterior + arquivo do catálogo)
-    CatalogManifest localMan;
-    std::string manText, catText;
-    std::string manErr, catErr;
-    const bool haveLocalMan = readWholeFile(manPath, manText, manErr) &&
-                              parseCatalogManifest(manText, localMan, manErr);
-    bool haveCache = opts.needGames ? readWholeFile(catPath, catText, catErr)
-                                    : std::ifstream(catPath, std::ios::binary | std::ios::ate).tellg() > 0;
-
-    auto fromCache = [&](const std::string& version) {
-        std::string e;
-        const bool parsed = !opts.needGames || parseCatalogJson(catText, state.games, e);
-        if (!haveCache) return false;
-        if (!parsed && !opts.needGames) {
-            // Só manifest/arquivos: sem parse dos jogos (caminho rápido).
-            state.fromCache = true;
-            state.manifestVersion = version;
-            const auto lit = localMan.files.find(state.catalogFile);
-            if (lit != localMan.files.end()) state.catalogHash = lit->second;
-            return true;
-        }
-        if (parsed) {
-            state.fromCache = true;
-            state.manifestVersion = version;
-            const auto lit = localMan.files.find(state.catalogFile);
-            if (lit != localMan.files.end()) state.catalogHash = lit->second;
-            return true;
-        }
-        return false;
-    };
-
-    std::string lastErr;
-    if (opts.allowNetwork) {
-        // 1) manifest remoto (espelhos em ordem)
-        CatalogManifest remoteMan;
-        std::string manBody;
-        bool gotMan = false;
-        for (const std::string& url : manMirrors) {
-            std::string e;
-            if (fetch(url, manBody, e)) {
-                CatalogManifest m;
-                if (parseCatalogManifest(manBody, m, e)) {
-                    remoteMan = m;
-                    gotMan = true;
-                    state.sourceUrl = url;
-                    break;
-                }
-            }
-            if (!e.empty()) lastErr = e;
-        }
-        if (gotMan) {
-            // 2) baixa o catálogo só quando o hash do manifest mudou
-            const auto it = remoteMan.files.find(state.catalogFile);
-            const std::string wantHash = it != remoteMan.files.end() ? it->second : std::string();
-            std::string haveHash;
-            if (haveLocalMan) {
-                const auto lit = localMan.files.find(state.catalogFile);
-                if (lit != localMan.files.end()) haveHash = lit->second;
-            }
-            if (!haveCache || haveHash != wantHash) {
-                std::string body;
-                bool got = false;
-                for (const std::string& url : catMirrors) {
-                    std::string e;
-                    if (fetch(url, body, e)) { got = true; break; }
-                    if (!e.empty()) lastErr = e;
-                }
-                if (!got) {
-                    err = "loja: não deu para baixar " + state.catalogFile +
-                          (lastErr.empty() ? std::string() : " (" + lastErr + ")");
-                    return false;
-                }
-                if (!wantHash.empty() && sha256Hex(body) != wantHash) {
-                    err = "loja: sha256 de " + state.catalogFile + " não confere com o manifest";
-                    return false;
-                }
-                std::string werr;
-                if (!writeWholeFile(catPath, body, werr)) { err = werr; return false; }
-                catText = body;
-                haveCache = true;
-            }
-            // 3) cacheia o manifest bruto (melhor esforço)
-            std::string werr;
-            writeWholeFile(manPath, manBody, werr);
-            // 4) hash do catálogo (invalidação do índice) + parse opcional
-            state.catalogHash = wantHash;
-            if (opts.needGames) {
-                std::string e;
-                if (!parseCatalogJson(catText, state.games, e)) { err = e; return false; }
-            }
-            state.manifestVersion = remoteMan.version;
-            return true;
-        }
-        // Manifest inalcançável: cache resolve?
-        if (fromCache(localMan.version)) return true;
-        err = "loja: não deu para atualizar o catálogo" +
-              (lastErr.empty() ? std::string() : " (" + lastErr + ")") + " e não há cache válido";
-        return false;
-    }
-    // Modo offline: só cache
-    if (fromCache(localMan.version)) return true;
-    err = "loja: sem rede e sem catálogo em cache (" + state.catalogFile + ")";
     return false;
 }
 

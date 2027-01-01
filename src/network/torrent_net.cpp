@@ -1,43 +1,79 @@
 // Switch File Manager — sessão de rede do cliente BitTorrent (ver torrent.h).
-// Single-threaded e cooperativa (mesmo padrão do gd::downloads): round-robin
-// de peers com recv por prazo, arquivos grandes via storage/big_file e
-// progresso/cancelamento pelo Observer — a UI pumpa com tickProgress().
+// Uma thread só, orientada a eventos: poll() sobre todos os peers, conexões em
+// paralelo sem bloqueio e pedidos em blocos de 16 KiB (BEP 3). A UI roda a
+// sessão numa thread própria e lê o andamento pelo Observer.
+// O app é compilado com -fno-exceptions: nada que venha da rede pode definir o
+// tamanho de uma alocação sem passar por um teto.
 #include "network/torrent.h"
 
 #include "network/socket_runtime.h"
+#include "sfm_diag.h"
 #include "storage/big_file.h"
 
 #include <arpa/inet.h>
 #include <cerrno>
-#include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/types.h>
-#include <fcntl.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
+#include <new>
+#include <set>
 #include <tuple>
 
 namespace sfm::net::torrent {
 
+const char* phaseName(Phase phase) {
+    switch (phase) {
+        case Phase::Trackers: return "trackers";
+        case Phase::Connecting: return "conectando";
+        case Phase::Metadata: return "metadados";
+        case Phase::Verifying: return "verificando";
+        case Phase::Downloading: return "baixando";
+        case Phase::Complete: return "concluido";
+    }
+    return "";
+}
+
+const char* failureCode(Failure failure) {
+    static const char* codes[] = {"TOR-00", "TOR-01", "TOR-02", "TOR-03", "TOR-04", "TOR-05",
+                                  "TOR-06", "TOR-07", "TOR-08", "TOR-09", "TOR-10"};
+    return codes[static_cast<int>(failure)];
+}
+
 namespace {
+
+#ifdef __SWITCH__
+constexpr int kSendFlags = 0;
+#else
+constexpr int kSendFlags = MSG_NOSIGNAL; // no host, peer fechado geraria SIGPIPE
+#endif
 
 uint64_t nowMs() {
     timespec ts {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    // uint64 sem wrap: a subtração de prazos nunca estoura (o "% 100000"
-    // antigo voltava a zero a cada ~27.8 h e podia falsificar estagnação).
     return uint64_t(ts.tv_sec) * 1000 + uint64_t(ts.tv_nsec / 1000000);
 }
+void sleepMs(int ms) {
+    timespec ts {ms / 1000, (ms % 1000) * 1000000L};
+    nanosleep(&ts, nullptr);
+}
+uint32_t be32At(const std::string& s, size_t at) {
+    return (uint32_t(uint8_t(s[at])) << 24) | (uint32_t(uint8_t(s[at + 1])) << 16) |
+           (uint32_t(uint8_t(s[at + 2])) << 8) | uint32_t(uint8_t(s[at + 3]));
+}
+std::string text(const std::vector<uint8_t>& v) { return std::string(v.begin(), v.end()); }
 
 std::string makePeerId(const std::string& prefix) {
     std::string id = prefix.size() >= 8 ? prefix.substr(0, 8) : prefix;
@@ -49,20 +85,7 @@ std::string makePeerId(const std::string& prefix) {
     return id;
 }
 
-// Primeiros bytes de um buffer em hex (minúsculo) — diagnóstico de estouro.
-std::string hexHead(const std::string& s, size_t maxBytes) {
-    static const char* H = "0123456789abcdef";
-    std::string out;
-    for (size_t i = 0; i < s.size() && i < maxBytes; ++i) {
-        out += H[(uint8_t(s[i]) >> 4) & 15];
-        out += H[uint8_t(s[i]) & 15];
-    }
-    if (s.size() > maxBytes) out += "..";
-    return out;
-}
-
-// Resolve host (IP literal ou nome) → sockaddr_in; getaddrinfo é o padrão
-// já usado em gdrive.cpp/update_http.cpp (provado no build do NRO).
+// Resolve host (IP literal ou nome) → sockaddr_in.
 bool resolveHost(const std::string& host, unsigned port, struct sockaddr_in& addr) {
     addr = {};
     addr.sin_family = AF_INET;
@@ -100,843 +123,1111 @@ std::string infoHashFromHex(const std::string& hex40) {
     return raw;
 }
 
+// Espera o descritor em fatias curtas, para o cancelamento responder logo.
+// 1 = pronto, 0 = prazo esgotado ou cancelado.
+using Alive = std::function<bool()>;
+bool waitFd(int fd, short events, uint64_t deadline, const Alive& alive) {
+    for (;;) {
+        const uint64_t now = nowMs();
+        if (now >= deadline || (alive && !alive())) return false;
+        pollfd p {fd, events, 0};
+        const int r = poll(&p, 1, int(std::min<uint64_t>(200, deadline - now)));
+        if (r > 0) return true;
+        if (r < 0 && errno != EINTR) return false;
+    }
+}
+struct Fd {
+    int value = -1;
+    explicit Fd(int fd) : value(fd) {}
+    ~Fd() { if (value >= 0) ::close(value); }
+    Fd(const Fd&) = delete;
+    Fd& operator=(const Fd&) = delete;
+};
+
 // ---- peer TCP concreto ----
 class TcpPeer final : public PeerConn {
 public:
-    explicit TcpPeer(int fd) : fd_(fd) {}
-    // Destrutor fecha o socket: peers são descartados em reconexões,
-    // cancelamentos e erros sem chamar close() explicitamente.
+    TcpPeer(int fd, bool connected) : fd_(fd), link_(connected ? Link::Ready : Link::Connecting) {}
     ~TcpPeer() override { close(); }
     bool send(const std::string& bytes) override {
-        size_t off = 0;
-        while (off < bytes.size()) {
-            const ssize_t n = write(fd_, bytes.data() + off, bytes.size() - off);
-            if (n <= 0) {
-                if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
-                return false;
-            }
-            off += size_t(n);
+        if (link_ == Link::Dead) return false;
+        out_ += bytes;
+        return link_ == Link::Connecting || flush();
+    }
+    bool flush() override {
+        if (link_ == Link::Dead) return false;
+        if (link_ == Link::Connecting) {
+            int error = 0;
+            socklen_t len = sizeof error;
+            if (getsockopt(fd_, SOL_SOCKET, SO_ERROR, &error, &len) != 0 || error) { close(); return false; }
+            link_ = Link::Ready;
+        }
+        while (!out_.empty()) {
+            const ssize_t n = ::send(fd_, out_.data(), out_.size(), kSendFlags);
+            if (n > 0) { out_.erase(0, size_t(n)); continue; }
+            if (n < 0 && errno == EINTR) continue;
+            if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return true; // o poll avisa quando couber
+            close();
+            return false;
         }
         return true;
     }
     bool recv(std::string& out, int timeoutMs) override {
-        fd_set rf;
-        FD_ZERO(&rf);
-        FD_SET(fd_, &rf);
-        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-        const int r = select(fd_ + 1, &rf, nullptr, nullptr, &tv);
-        if (r <= 0) return false; // timeout: a sessão segue o round-robin
-        char chunk[8192];
-        const ssize_t n = read(fd_, chunk, sizeof chunk);
-        if (n <= 0) return false;
-        out.append(chunk, size_t(n));
-        return true;
+        if (link_ != Link::Ready) return false;
+        if (timeoutMs > 0 && !waitFd(fd_, POLLIN, nowMs() + uint64_t(timeoutMs), {})) return false;
+        const ssize_t n = ::recv(fd_, chunk_, sizeof chunk_, 0);
+        if (n > 0) { out.append(chunk_, size_t(n)); return true; }
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) return false;
+        close(); // 0 = o peer encerrou; o resto é erro de conexão
+        return false;
     }
-    void close() override { if (fd_ >= 0) { ::close(fd_); fd_ = -1; } }
+    void close() override {
+        if (fd_ >= 0) { ::close(fd_); fd_ = -1; }
+        link_ = Link::Dead;
+        out_.clear();
+    }
+    Link link() override { return link_; }
+    int fd() const override { return fd_; }
+    bool wantsWrite() const override { return link_ == Link::Connecting || !out_.empty(); }
 
 private:
     int fd_ = -1;
+    Link link_;
+    std::string out_;
+    char chunk_[16384];
 };
 
-// ---- announce HTTP via sockets BSD (sem libcurl: os testes de host não
-// dependem de cabeçalhos de desenvolvimento; redirects 301/302 não são
-// seguidos nesta v1 — announce de tracker raramente redireciona) ----
-bool httpAnnounce(const std::string& url, const std::string& infoHash20,
-                  const std::string& peerId, uint64_t left, int timeoutMs,
-                  std::vector<Peer>& out, std::string& err) {
-    // url: http://host[:port]/path[?query]
-    const std::string rest = url.compare(0, 7, "http://") == 0 ? url.substr(7) : url;
+// ---- announce ----
+struct HttpUrl { std::string host, path; unsigned port = 80; };
+HttpUrl splitHttp(const std::string& url) {
+    HttpUrl out;
+    const std::string rest = url.substr(url.find("://") + 3);
     const size_t slash = rest.find('/');
-    const std::string hostPort = slash == std::string::npos ? rest : rest.substr(0, slash);
-    std::string host = hostPort, portS = "80";
+    const std::string hostPort = rest.substr(0, slash);
     const size_t colon = hostPort.find(':');
-    if (colon != std::string::npos) { host = hostPort.substr(0, colon); portS = hostPort.substr(colon + 1); }
-    const unsigned port = unsigned(atoi(portS.c_str()));
-    if (host.empty() || port == 0) { err = "tracker http: URL inválida"; return false; }
+    out.host = hostPort.substr(0, colon);
+    if (colon != std::string::npos) out.port = unsigned(atoi(hostPort.c_str() + colon + 1));
+    out.path = slash == std::string::npos ? "/" : rest.substr(slash);
+    return out;
+}
+// Magnet sem metadados não sabe o tamanho. left=0 diria ao tracker "já tenho
+// tudo" e ele deixaria de mandar seeds.
+uint64_t leftFor(const MetaInfo& meta) { return meta.totalSize ? meta.totalSize : kBlockLen; }
+std::string announceQuery(const std::string& base, const MetaInfo& meta, const std::string& peerId) {
+    if (base.find("info_hash=") != std::string::npos) return base;
+    return base + (base.find('?') == std::string::npos ? '?' : '&') +
+           "info_hash=" + urlEncodeBytes(infoHashFromHex(meta.infoHashHex)) +
+           "&peer_id=" + urlEncodeBytes(peerId) +
+           "&port=6881&uploaded=0&downloaded=0&left=" + std::to_string(leftFor(meta)) +
+           "&compact=1&numwant=100&event=started";
+}
+
+bool httpAnnounce(const std::string& url, const MetaInfo& meta, const std::string& peerId, int timeoutMs,
+                  AnnounceResult& out, std::string& err, const Alive& alive) {
+    const HttpUrl u = splitHttp(url);
+    if (u.host.empty() || u.port == 0) { err = "endereço de tracker inválido"; return false; }
     struct sockaddr_in addr {};
-    if (!resolveHost(host, port, addr)) { err = "tracker http: DNS falhou para " + host; return false; }
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) { err = strerror(errno); return false; }
+    if (!resolveHost(u.host, u.port, addr)) { err = "o endereço do tracker não foi encontrado (DNS)"; return false; }
+    Fd sock(socket(AF_INET, SOCK_STREAM, 0));
+    const int fd = sock.value;
+    if (fd < 0) { err = std::string("socket: ") + strerror(errno); return false; }
+    const uint64_t deadline = nowMs() + uint64_t(timeoutMs);
     fcntl(fd, F_SETFL, O_NONBLOCK);
-    if (connect(fd, (sockaddr*)&addr, sizeof addr) < 0 && errno != EINPROGRESS) {
-        err = "tracker http: connect falhou";
-        close(fd);
+    if (connect(fd, (sockaddr*)&addr, sizeof addr) < 0 && errno != EINPROGRESS) { err = "o tracker recusou a conexão"; return false; }
+    if (!waitFd(fd, POLLOUT, deadline, alive)) { err = "o tracker não respondeu"; return false; }
+    int soerr = 0;
+    socklen_t len = sizeof soerr;
+    getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &len);
+    if (soerr) { err = "o tracker recusou a conexão"; return false; }
+    // HTTP/1.0: a resposta vem inteira, sem "chunked", e termina no fechamento.
+    const std::string req = "GET " + announceQuery(u.path, meta, peerId) + " HTTP/1.0\r\nHost: " + u.host +
+                            (u.port == 80 ? std::string() : ":" + std::to_string(u.port)) +
+                            "\r\nUser-Agent: SwitchFileManager/1.0\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+    for (size_t off = 0; off < req.size();) {
+        const ssize_t n = ::send(fd, req.data() + off, req.size() - off, kSendFlags);
+        if (n > 0) { off += size_t(n); continue; }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) && waitFd(fd, POLLOUT, deadline, alive)) continue;
+        err = "o tracker fechou a conexão";
         return false;
     }
-    {
-        fd_set wf;
-        FD_ZERO(&wf);
-        FD_SET(fd, &wf);
-        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-        if (select(fd + 1, nullptr, &wf, nullptr, &tv) <= 0) {
-            err = "tracker http: connect timeout";
-            close(fd);
-            return false;
-        }
-    }
-    fcntl(fd, F_SETFL, 0);
-    // Caminho da requisição = path do URL + parâmetros de announce.
-    std::string reqPath = slash == std::string::npos ? "/" : rest.substr(slash);
-    if (url.find("info_hash=") == std::string::npos) {
-        reqPath += (reqPath.find('?') == std::string::npos) ? '?' : '&';
-        reqPath += "info_hash=" + urlEncodeBytes(infoHash20) +
-                   "&peer_id=" + urlEncodeBytes(peerId) +
-                   "&port=6881&uploaded=0&downloaded=0&left=" + std::to_string(left) +
-                   "&compact=1&numwant=50";
-    }
-    const std::string hostHeader = port == 80 ? host : host + ":" + portS;
-    const std::string req = "GET " + reqPath + " HTTP/1.1\r\nHost: " + hostHeader +
-                            "\r\nUser-Agent: SwitchFileManager/1.0\r\nAccept: */*\r\n"
-                            "Connection: close\r\n\r\n";
-    if (write(fd, req.data(), req.size()) != ssize_t(req.size())) {
-        err = "tracker http: write falhou";
-        close(fd);
-        return false;
-    }
-    std::string body;
+    std::string raw;
     char chunk[4096];
     for (;;) {
-        fd_set rf;
-        FD_ZERO(&rf);
-        FD_SET(fd, &rf);
-        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-        const int r = select(fd + 1, &rf, nullptr, nullptr, &tv);
-        if (r < 0) { err = "tracker http: select falhou"; close(fd); return false; }
-        if (r == 0) { err = "tracker http: timeout lendo resposta"; close(fd); return false; }
-        const ssize_t n = read(fd, chunk, sizeof chunk);
+        if (!waitFd(fd, POLLIN, deadline, alive)) { err = "o tracker não respondeu"; return false; }
+        const ssize_t n = ::recv(fd, chunk, sizeof chunk, 0);
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) continue;
         if (n <= 0) break;
-        body.append(chunk, size_t(n));
-        if (body.size() > (16u << 20)) { err = "tracker http: resposta grande demais"; close(fd); return false; }
+        raw.append(chunk, size_t(n));
+        if (raw.size() > (1u << 20)) { err = "resposta do tracker grande demais"; return false; }
+        const size_t head = raw.find("\r\n\r\n");
+        if (head == std::string::npos) continue;
+        // Servidor que ignora o "close": encerra quando o corpo declarado chegou.
+        std::string headers = raw.substr(0, head);
+        for (char& c : headers) c = char(tolower(uint8_t(c)));
+        const size_t cl = headers.find("content-length:");
+        if (cl != std::string::npos && raw.size() - head - 4 >= size_t(strtoull(headers.c_str() + cl + 15, nullptr, 10))) break;
     }
-    close(fd);
-    // Separa cabeçalhos do corpo.
-    const size_t hdrEnd = body.find("\r\n\r\n");
-    if (hdrEnd == std::string::npos) { err = "tracker http: resposta sem cabeçalhos"; return false; }
-    const std::string headers = body.substr(0, hdrEnd);
-    body = body.substr(hdrEnd + 4);
-    if (headers.find(" 200") == std::string::npos) {
-        err = "tracker http: HTTP inesperado (" + headers.substr(0, 40) + ")";
+    const size_t head = raw.find("\r\n\r\n");
+    if (head == std::string::npos) { err = "resposta do tracker incompleta"; return false; }
+    const int status = raw.size() > 12 ? atoi(raw.c_str() + 9) : 0;
+    if (status != 200) { err = "o tracker respondeu HTTP " + std::to_string(status); return false; }
+    return parseAnnounceBody(raw.substr(head + 4), out, err);
+}
+
+std::string dotted(const uint8_t* p) {
+    char ip[16];
+    snprintf(ip, sizeof ip, "%u.%u.%u.%u", p[0], p[1], p[2], p[3]);
+    return ip;
+}
+void compactPeers(const uint8_t* p, size_t size, std::vector<Peer>& out) {
+    for (size_t i = 0; i + 6 <= size; i += 6) {
+        const unsigned port = unsigned(p[i + 4] << 8) | p[i + 5];
+        if (port) out.push_back({dotted(p + i), port});
+    }
+}
+
+// BEP 15: connect (16 bytes) → connection_id; announce (98 bytes) → peers a
+// partir do byte 20. Duas tentativas por etapa: UDP perde pacote.
+bool udpAnnounce(const std::string& url, const MetaInfo& meta, const std::string& peerId, int timeoutMs,
+                 AnnounceResult& out, std::string& err, const Alive& alive) {
+    const HttpUrl u = splitHttp(url);
+    const unsigned port = url.find(':', 6) == std::string::npos ? 6969u : u.port;
+    struct sockaddr_in addr {};
+    if (u.host.empty() || port == 0 || !resolveHost(u.host, port, addr)) {
+        err = "o endereço do tracker não foi encontrado (DNS)";
         return false;
     }
+    Fd sock(socket(AF_INET, SOCK_DGRAM, 0));
+    const int fd = sock.value;
+    if (fd < 0) { err = std::string("socket: ") + strerror(errno); return false; }
+    fcntl(fd, F_SETFL, O_NONBLOCK);
+    auto put32 = [](uint8_t* p, uint32_t v) { for (int i = 0; i < 4; ++i) p[i] = uint8_t(v >> (24 - 8 * i)); };
+    auto put64 = [](uint8_t* p, uint64_t v) { for (int i = 0; i < 8; ++i) p[i] = uint8_t(v >> (56 - 8 * i)); };
+    auto get32 = [](const uint8_t* p) {
+        return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
+    };
+    uint8_t resp[2048];
+    // Envia e espera a resposta com a mesma ação e a mesma transação.
+    auto exchange = [&](const uint8_t* pkt, size_t size, uint32_t action, uint32_t tid, size_t least) -> ssize_t {
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            if (sendto(fd, pkt, size, 0, (sockaddr*)&addr, sizeof addr) < 0) { err = strerror(errno); return -1; }
+            const uint64_t deadline = nowMs() + uint64_t(timeoutMs) / 4;
+            while (waitFd(fd, POLLIN, deadline, alive)) {
+                const ssize_t n = ::recv(fd, resp, sizeof resp, 0);
+                if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) break;
+                if (n < 8 || get32(resp + 4) != tid) continue;
+                if (get32(resp) == 3) { err = "tracker: " + std::string(reinterpret_cast<char*>(resp) + 8, size_t(n) - 8); return -1; }
+                if (get32(resp) == action && size_t(n) >= least) return n;
+            }
+        }
+        err = "o tracker não respondeu";
+        return -1;
+    };
+    uint32_t tid = uint32_t(std::rand()) ^ uint32_t(nowMs());
+    uint8_t hello[16];
+    put64(hello, 0x41727101980ULL); // identificador fixo do protocolo
+    put32(hello + 8, 0);
+    put32(hello + 12, tid);
+    if (exchange(hello, sizeof hello, 0, tid, 16) < 0) return false;
+    uint8_t connection[8];
+    memcpy(connection, resp + 8, 8);
+    ++tid;
+    uint8_t pkt[98] = {};
+    memcpy(pkt, connection, 8);
+    put32(pkt + 8, 1);
+    put32(pkt + 12, tid);
+    memcpy(pkt + 16, infoHashFromHex(meta.infoHashHex).data(), 20);
+    if (peerId.size() == 20) memcpy(pkt + 36, peerId.data(), 20);
+    put64(pkt + 56, 0);              // downloaded
+    put64(pkt + 64, leftFor(meta));  // left
+    put64(pkt + 72, 0);              // uploaded
+    put32(pkt + 80, 2);              // event = started
+    put32(pkt + 84, 0);              // ip = o do pacote
+    put32(pkt + 88, uint32_t(std::rand()));
+    put32(pkt + 92, 100);            // num_want
+    pkt[96] = uint8_t(6881 >> 8);
+    pkt[97] = uint8_t(6881 & 0xFF);
+    const ssize_t n = exchange(pkt, sizeof pkt, 1, tid, 20);
+    if (n < 0) return false;
+    out.leechers = int(std::min<uint32_t>(get32(resp + 12), 1000000));
+    out.seeds = int(std::min<uint32_t>(get32(resp + 16), 1000000));
+    compactPeers(resp + 20, size_t(n) - 20, out.peers);
+    return true;
+}
+
+bool announceAny(const std::string& url, const MetaInfo& meta, const std::string& peerId, int timeoutMs,
+                 const Options* opts, AnnounceResult& out, std::string& err, const Alive& alive) {
+    if (url.compare(0, 7, "http://") == 0) return httpAnnounce(url, meta, peerId, timeoutMs, out, err, alive);
+    if (url.compare(0, 6, "udp://") == 0) return udpAnnounce(url, meta, peerId, timeoutMs, out, err, alive);
+    if (url.compare(0, 8, "https://") == 0 && opts && opts->httpsFetch) {
+        std::string body;
+        return opts->httpsFetch(announceQuery(url, meta, peerId), body, err) && parseAnnounceBody(body, out, err);
+    }
+    err = "tipo de tracker não suportado";
+    return false;
+}
+void uniquePeers(std::vector<Peer>& peers) {
+    auto key = [](const Peer& p) { return std::make_tuple(p.ip, p.port); };
+    std::sort(peers.begin(), peers.end(), [&](const Peer& a, const Peer& b) { return key(a) < key(b); });
+    peers.erase(std::unique(peers.begin(), peers.end(), [&](const Peer& a, const Peer& b) { return key(a) == key(b); }),
+                peers.end());
+}
+
+} // namespace
+
+bool parseAnnounceBody(const std::string& body, AnnounceResult& out, std::string& err) {
     size_t pos = 0;
     Bencode root;
-    if (!bencodeParse(body, pos, root, err)) return false;
-    if (const Bencode* fail = root.find("failure reason")) {
-        err = "tracker: " + (fail->kind == Bencode::Kind::Str ? fail->s : std::string("falha"));
+    std::string why;
+    if (!bencodeParse(body, pos, root, why) || root.kind != Bencode::Kind::Dict) {
+        err = "resposta do tracker não reconhecida";
         return false;
     }
+    if (const Bencode* fail = root.find("failure reason")) {
+        err = "tracker: " + (fail->kind == Bencode::Kind::Str ? fail->s.substr(0, 120) : std::string("recusado"));
+        return false;
+    }
+    auto count = [&](const char* name) {
+        const Bencode* v = root.find(name);
+        return v && v->kind == Bencode::Kind::Int && v->i >= 0 ? int(std::min<int64_t>(v->i, 1000000)) : -1;
+    };
+    out.seeds = count("complete");
+    out.leechers = count("incomplete");
     const Bencode* peers = root.find("peers");
-    if (!peers) return true; // announce válido sem peers (ainda)
+    if (!peers) return true; // resposta válida, ainda sem peers
     if (peers->kind == Bencode::Kind::Str) {
-        for (size_t i = 0; i + 6 <= peers->s.size(); i += 6) {
-            char ip[16];
-            snprintf(ip, sizeof ip, "%u.%u.%u.%u",
-                     uint8_t(peers->s[i]), uint8_t(peers->s[i + 1]),
-                     uint8_t(peers->s[i + 2]), uint8_t(peers->s[i + 3]));
-            const unsigned port = uint16_t((uint8_t(peers->s[i + 4]) << 8) | uint8_t(peers->s[i + 5]));
-            if (port) out.push_back({ip, port});
-        }
+        compactPeers(reinterpret_cast<const uint8_t*>(peers->s.data()), peers->s.size(), out.peers);
     } else if (peers->kind == Bencode::Kind::List) {
         for (const Bencode& p : peers->list) {
             const Bencode* ip = p.find("ip");
             const Bencode* port = p.find("port");
-            if (ip && ip->kind == Bencode::Kind::Str && port && port->kind == Bencode::Kind::Int && port->i > 0)
-                out.push_back({ip->s, uint16_t(port->i)});
+            if (ip && ip->kind == Bencode::Kind::Str && inet_addr(ip->s.c_str()) != INADDR_NONE &&
+                port && port->kind == Bencode::Kind::Int && port->i > 0 && port->i < 65536)
+                out.peers.push_back({ip->s, unsigned(port->i)});
         }
     }
     return true;
 }
 
-// ---- announce UDP tracker (connect + announce, peers compactos) ----
-bool udpAnnounce(const std::string& url, const std::string& infoHash20,
-                 const std::string& peerId, uint64_t left, int timeoutMs,
-                 std::vector<Peer>& out, std::string& err) {
-    // udp://host:port/announce
-    std::string hostPort = url.substr(6);
-    const size_t slash = hostPort.find('/');
-    if (slash != std::string::npos) hostPort = hostPort.substr(0, slash);
-    std::string portS = "6969";
-    const size_t colon = hostPort.find(':');
-    if (colon != std::string::npos) { portS = hostPort.substr(colon + 1); hostPort = hostPort.substr(0, colon); }
-    struct sockaddr_in addr {};
-    if (!resolveHost(hostPort, unsigned(atoi(portS.c_str())), addr)) { err = "tracker udp: DNS falhou para " + hostPort; return false; }
-    int fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd < 0) { err = strerror(errno); return false; }
-    timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof tv);
-    const uint32_t tid = uint32_t(std::rand()) ^ uint32_t(std::time(nullptr));
-    auto put32 = [&](uint8_t* p, uint32_t v) {
-        p[0] = uint8_t(v >> 24); p[1] = uint8_t(v >> 16); p[2] = uint8_t(v >> 8); p[3] = uint8_t(v);
-    };
-    auto put64 = [&](uint8_t* p, uint64_t v) {
-        for (int i = 0; i < 8; ++i) p[i] = uint8_t(v >> (56 - 8 * i));
-    };
-    bool ok = true;
-    // connect: magic(8) action=0(8) tid(4)
-    uint64_t connId = 0;
-    {
-        uint8_t pkt[16];
-        put64(pkt, 0x4172710198ULL);
-        put64(pkt + 8, 0);
-        put32(pkt + 12, tid);
-        if (sendto(fd, pkt, 16, 0, (sockaddr*)&addr, sizeof addr) < 0) { err = strerror(errno); ok = false; }
-        else {
-            uint8_t resp[16];
-            if (recv(fd, resp, 16, 0) < 16) { err = "tracker udp: connect timeout"; ok = false; }
-            else {
-                connId = 0;
-                for (int i = 8; i < 16; ++i) connId = (connId << 8) | resp[i];
-            }
-        }
-    }
-    // announce (98 bytes): connId(8) action=1(4) tid(4) infoHash(20) peerId(20)
-    //   downloaded(8) left(8) events(8) ip(4) key(4) numWant(4) port(2)
-    if (ok) {
-        uint8_t pkt[98];
-        memset(pkt, 0, sizeof pkt);
-        put64(pkt, connId);                    // 0..7
-        put32(pkt + 8, 1);                     // action announce: 8..11
-        put32(pkt + 12, tid);                  // transaction id: 12..15
-        if (infoHash20.size() == 20) memcpy(pkt + 16, infoHash20.data(), 20); // 16..35
-        if (peerId.size() == 20) memcpy(pkt + 36, peerId.data(), 20);         // 36..55
-        put64(pkt + 56, 0);                    // downloaded: 56..63
-        put64(pkt + 64, left);                 // left: 64..71
-        put64(pkt + 72, 0);                    // events: started 72..79
-        put32(pkt + 80, 0);                    // ip: 0 = do pacote 80..83
-        put32(pkt + 84, uint32_t(std::rand())); // key: 84..87
-        put32(pkt + 88, uint32_t(int32_t(-1))); // num_want padrão: 88..91
-        pkt[92] = uint8_t(6881 >> 8);          // port: 92..93
-        pkt[93] = uint8_t(6881 & 0xFF);
-        if (sendto(fd, pkt, sizeof pkt, 0, (sockaddr*)&addr, sizeof addr) < 0) { err = strerror(errno); ok = false; }
-        else {
-            uint8_t resp[1500];
-            const ssize_t n = recv(fd, resp, sizeof resp, 0);
-            if (n < 8) { err = "tracker udp: announce timeout"; ok = false; }
-            else {
-                // action(4) tid(4) peers compactos a partir de 8
-                for (size_t i = 8; i + 6 <= size_t(n); i += 6) {
-                    char ip[16];
-                    snprintf(ip, sizeof ip, "%u.%u.%u.%u", resp[i], resp[i + 1], resp[i + 2], resp[i + 3]);
-                    const unsigned port = uint16_t((resp[i + 4] << 8) | resp[i + 5]);
-                    if (port) out.push_back({ip, port});
-                }
-            }
-        }
-    }
-    close(fd);
-    return ok;
+bool announceTracker(const std::string& url, const MetaInfo& meta, const std::string& peerId,
+                     int timeoutMs, AnnounceResult& out, std::string& err) {
+    sfm::net::Lease lease(sfm::net::Client::Torrent);
+    if (!lease.ok()) { err = lease.error(); return false; }
+    return announceAny(url, meta, peerId, timeoutMs, nullptr, out, err, {});
 }
 
-} // namespace
+std::vector<Peer> announceTrackers(const MetaInfo& meta, const std::string& peerId, int timeoutMs, std::string& err) {
+    AnnounceResult all;
+    std::string last;
+    for (const std::string& url : meta.announceList) {
+        std::string why;
+        if (!announceTracker(url, meta, peerId, timeoutMs, all, why)) last = why;
+    }
+    uniquePeers(all.peers);
+    if (all.peers.empty()) err = last;
+    return all.peers;
+}
 
-std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port, int timeoutMs, std::string& err) {
-    // No NRO o socket() exige o socketInitialize() do libnx — sfm::net::acquire
-    // faz isso no primeiro dono (repetir acquire/release é seguro).
-    std::string netErr;
-    if (!sfm::net::acquire(sfm::net::Client::Torrent, netErr)) { err = netErr; return nullptr; }
-    struct NetRelease { ~NetRelease() { sfm::net::release(sfm::net::Client::Torrent); } } netRelease;
-
+std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port, int, std::string& err) {
     struct sockaddr_in addr {};
-    if (!resolveHost(ip, port, addr)) { err = "peer: DNS falhou para " + ip; return nullptr; }
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (!resolveHost(ip, port, addr)) { err = "endereço de peer inválido"; return nullptr; }
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) { err = strerror(errno); return nullptr; }
     fcntl(fd, F_SETFL, O_NONBLOCK);
-    const int cr = connect(fd, (sockaddr*)&addr, sizeof addr);
-    if (cr < 0 && errno != EINPROGRESS) { err = "peer: connect falhou"; close(fd); return nullptr; }
-    if (cr < 0) {
-        fd_set wf;
-        FD_ZERO(&wf);
-        FD_SET(fd, &wf);
-        timeval tv {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-        if (select(fd + 1, nullptr, &wf, nullptr, &tv) <= 0) { err = "peer: connect timeout"; close(fd); return nullptr; }
-        int soerr = 0;
-        socklen_t len = sizeof soerr;
-        getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &len);
-        if (soerr) { err = strerror(soerr); close(fd); return nullptr; }
-    }
-    fcntl(fd, F_SETFL, 0);
+    const int r = connect(fd, (sockaddr*)&addr, sizeof addr);
+    if (r < 0 && errno != EINPROGRESS) { err = strerror(errno); ::close(fd); return nullptr; }
     const int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-    return std::unique_ptr<PeerConn>(new TcpPeer(fd));
+    TcpPeer* peer = new (std::nothrow) TcpPeer(fd, r == 0);
+    if (!peer) { err = "memória insuficiente"; ::close(fd); }
+    return std::unique_ptr<PeerConn>(peer);
 }
 
-std::vector<Peer> announceTrackers(const MetaInfo& meta, const std::string& peerId,
-                                   int timeoutMs, std::string& err) {
-    // Mesma posse de rede de tcpPeerConnect (Client::Torrent).
-    std::string netErr;
-    if (!sfm::net::acquire(sfm::net::Client::Torrent, netErr)) { err = netErr; return {}; }
-    struct NetRelease { ~NetRelease() { sfm::net::release(sfm::net::Client::Torrent); } } netRelease;
-
-    std::vector<Peer> peers;
-    std::string lastErr;
-    const std::string infoHash = infoHashFromHex(meta.infoHashHex);
-    for (const std::string& url : meta.announceList) {
-        std::string e;
-        bool ok = false;
-        if (url.compare(0, 7, "http://") == 0 || url.compare(0, 8, "https://") == 0)
-            ok = httpAnnounce(url, infoHash, peerId, meta.totalSize, timeoutMs, peers, e);
-        else if (url.compare(0, 6, "udp://") == 0)
-            ok = udpAnnounce(url, infoHash, peerId, meta.totalSize, timeoutMs, peers, e);
-        if (!ok && !e.empty()) lastErr = e;
-    }
-    std::sort(peers.begin(), peers.end(), [](const Peer& a, const Peer& b) {
-        return std::make_tuple(a.ip, a.port) < std::make_tuple(b.ip, b.port);
-    });
-    peers.erase(std::unique(peers.begin(), peers.end(), [](const Peer& a, const Peer& b) {
-        return a.ip == b.ip && a.port == b.port;
-    }), peers.end());
-    if (peers.empty() && !lastErr.empty()) err = lastErr;
-    return peers;
-}
-
-// ---- estado por peer na sessão ----
+// ---------------------------------------------------------------- sessão
 namespace {
+
+constexpr size_t kMaxRx = 1u << 20;       // nenhuma mensagem legítima passa disso
+constexpr size_t kPipeline = 32;          // blocos pedidos por peer (512 KiB em voo)
+constexpr size_t kMaxConnecting = 8;
+constexpr size_t kMaxCandidates = 400;
+constexpr uint64_t kSnubMs = 30000;       // pediu blocos e nada chegou: troca de peer
+constexpr uint64_t kDuplicateMs = 6000;   // fim do download: pede também a outro peer
+constexpr uint64_t kReannounceMs = 120000;
+constexpr uint64_t kKeepAliveMs = 90000;
+constexpr uint64_t kLogMs = 15000;
+
+struct Asked { uint32_t piece, block; };
+
 struct SessPeer {
     std::unique_ptr<PeerConn> conn;
-    std::string rx;              // bytes não consumidos
-    bool handshaked = false;
-    bool sentInterested = false;
-    int utMetaId = 0;            // sub-id do peer p/ ut_metadata (0 = desconhecido)
-    std::vector<char> haveSet;   // disponibilidade por peça (bitfield/have)
-    std::vector<std::string> pieceBufs; // assembly por peça
-    std::vector<int> inFlight;   // peças pedidas e ainda não completas
-    unsigned seen = 0;           // rotação de reconexão
+    Peer address;
+    int attempts = 0;
+    std::string rx;
+    size_t rxAt = 0;
+    bool helloSent = false, handshaked = false, choked = true, seed = false;
+    int utMetaId = 0;            // id que ESTE peer usa para receber ut_metadata
+    int metaPiece = -1;          // peça de metadados pedida a ele
+    uint64_t metaAt = 0;
+    std::string have;            // bitfield cru (1 bit por peça)
+    std::vector<Asked> asked;
+    uint64_t since = 0, lastBlock = 0, lastSend = 0;
+    int bad = 0;                 // peças corrompidas de que participou
+    bool has(size_t piece) const {
+        return piece / 8 < have.size() && (uint8_t(have[piece / 8]) >> (7 - piece % 8) & 1);
+    }
+};
+
+struct ActivePiece {
+    uint32_t index = 0, size = 0, received = 0;
+    std::unique_ptr<uint8_t[]> data;
+    enum : uint8_t { Missing, Requested, Done };
+    std::vector<uint8_t> state;
+    std::vector<uint64_t> at;
+    std::set<const SessPeer*> from;
+    uint32_t blockSize(uint32_t block) const { return std::min(kBlockLen, size - block * kBlockLen); }
 };
 
 struct OutFile {
-    std::string relPath;
+    std::string path;
     int fd = -1;
-    uint64_t flatOffset = 0;
-    uint64_t size = 0;
+    uint64_t start = 0, size = 0;
 };
 
-// Fecha todos os arquivos de saída quando a sessão sai (qualquer caminho:
-// sucesso, cancelamento ou erro) — sem vazamento de descritores.
-struct FileGuard {
-    std::vector<OutFile>& files;
-    explicit FileGuard(std::vector<OutFile>& f) : files(f) {}
-    ~FileGuard() {
-        for (OutFile& o : files)
-            if (o.fd >= 0) { ::close(o.fd); o.fd = -1; }
+struct Candidate {
+    Peer address;
+    uint64_t notBefore = 0;
+    int attempts = 0;
+};
+
+std::string sizeText(uint64_t bytes) {
+    char out[32];
+    if (bytes >= (1ull << 30)) snprintf(out, sizeof out, "%.2f GB", double(bytes) / double(1ull << 30));
+    else snprintf(out, sizeof out, "%.1f MB", double(bytes) / double(1u << 20));
+    return out;
+}
+
+class Session {
+public:
+    Session(const MetaInfo& meta, const Options& opts, Observer* obs, std::string& err)
+        : opts_(opts), obs_(obs), err_(err), meta_(meta), infoHash_(infoHashFromHex(meta.infoHashHex)),
+          peerId_(makePeerId(opts.peerIdPrefix)), maxPeers_(size_t(std::max(1, opts.maxPeers))),
+          connectMs_(uint64_t(std::max(1000, opts.timeoutMs))) {}
+    ~Session() {
+        peers_.clear(); // sockets antes da posse da rede (que é do chamador)
+        for (OutFile& f : files_)
+            if (f.fd >= 0) ::close(f.fd);
     }
-};
-} // namespace
 
-bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::string& err) {
-    if (metaIn.infoHashHex.size() != 40) { err = "torrent: info hash inválido"; return false; }
-    if (metaIn.pieceLength == 0 && metaIn.announceList.empty()) {
-        err = "torrent: magnet sem trackers para buscar metadados";
+    bool run() {
+        started_ = nowMs();
+        status_.totalBytes = meta_.totalSize;
+        status_.rounds = unsigned(std::max(1, opts_.announceRounds));
+        log("etapa=inicio tipo=" + std::string(meta_.pieceLength ? "torrent" : "magnet") +
+            " trackers=" + std::to_string(meta_.announceList.size()) + " bytes=" + std::to_string(meta_.totalSize));
+        if (!report()) return cancelled();
+        if (meta_.pieceLength && !prepare()) return false;
+        lastUseful_ = nowMs();
+        while (!finished()) {
+            const uint64_t now = nowMs();
+            if (!report()) return cancelled();
+            if (!findPeers(now)) return false;
+            openConnections(now);
+            waitAndRead();
+            if (failure_ != Failure::None) return false;
+            if (!metadataStep(nowMs())) return false;
+            requestBlocks(nowMs());
+            dropDead(nowMs());
+            progress(nowMs());
+            if (nowMs() - lastUseful_ > uint64_t(std::max(1000, opts_.stallMs)) && ready() > 0)
+                return fail(prepared_ ? Failure::Stalled : Failure::Metadata,
+                            prepared_ ? "Os peers pararam de enviar dados. Tente de novo mais tarde."
+                                      : "Os peers não enviaram as informações do torrente. Tente um arquivo .torrent.");
+        }
+        for (OutFile& f : files_)
+            if (fsync(f.fd) != 0) return diskError("gravar");
+        status_.phase = Phase::Complete;
+        status_.complete = true;
+        status_.doneBytes = meta_.totalSize;
+        status_.etaSeconds = 0;
+        report();
+        log("etapa=concluido bytes=" + std::to_string(meta_.totalSize) + " ms=" + std::to_string(nowMs() - started_) +
+            " corrompidas=" + std::to_string(corrupt_));
+        return true;
+    }
+    Failure failure() const { return failure_; }
+    const MetaInfo& meta() const { return meta_; }
+
+private:
+    const Options& opts_;
+    Observer* obs_;
+    std::string& err_;
+    MetaInfo meta_;
+    const std::string infoHash_, peerId_;
+    const size_t maxPeers_;
+    const uint64_t connectMs_;
+    Status status_;
+    Failure failure_ = Failure::None;
+    uint64_t started_ = 0, lastUseful_ = 0, lastLog_ = 0;
+    // peers
+    std::vector<std::unique_ptr<SessPeer>> peers_;
+    std::vector<Candidate> candidates_;
+    std::set<std::string> known_, banned_;
+    size_t trackerAt_ = 0;
+    uint64_t lastAnnounce_ = 0;
+    unsigned handshakes_ = 0, connectFails_ = 0;
+    std::string trackerError_;
+    // metadados
+    MetadataExchange exchange_;
+    std::set<const SessPeer*> metaFrom_;
+    int metaBad_ = 0;
+    // peças
+    bool prepared_ = false;
+    size_t pieceCount_ = 0, doneCount_ = 0;
+    std::vector<bool> done_;
+    Scheduler sched_;
+    std::vector<std::unique_ptr<ActivePiece>> active_;
+    size_t activeBytes_ = 0;
+    std::vector<OutFile> files_;
+    uint64_t verified_ = 0, sinceSync_ = 0, corrupt_ = 0;
+    // velocidade
+    uint64_t windowAt_ = 0, windowBytes_ = 0;
+    bool haveSpeed_ = false;
+
+    void log(const std::string& textLine) const {
+        sfm_diag::write("TORRENTE", textLine + " hash=" + meta_.infoHashHex.substr(0, 8));
+    }
+    bool fail(Failure why, const std::string& message) {
+        failure_ = why;
+        err_ = message;
+        log("etapa=erro codigo=" + std::string(failureCode(why)) + " fase=" + phaseName(status_.phase) +
+            " bytes=" + std::to_string(status_.doneBytes) + "/" + std::to_string(status_.totalBytes) +
+            " peers=" + std::to_string(ready()) + " enderecos=" + std::to_string(known_.size()) +
+            " handshakes=" + std::to_string(handshakes_) + " falhas_conexao=" + std::to_string(connectFails_) +
+            " ms=" + std::to_string(nowMs() - started_) + " motivo=" + message);
         return false;
     }
-    if (opts.destination.empty()) { err = "torrent: destino vazio"; return false; }
-    const std::string infoHash20 = infoHashFromHex(metaIn.infoHashHex);
-    const std::string peerId = makePeerId(opts.peerIdPrefix);
-    MetaInfo meta = metaIn;
-    const int maxPeers = std::max(1, opts.maxPeers);
-    const int ioTimeout = std::max(1000, opts.timeoutMs);
+    bool cancelled() {
+        failure_ = Failure::Cancelled;
+        err_ = "cancelado pelo usuário";
+        log("etapa=cancelado fase=" + std::string(phaseName(status_.phase)) + " bytes=" +
+            std::to_string(status_.doneBytes) + "/" + std::to_string(status_.totalBytes));
+        return false;
+    }
+    bool diskError(const char* action) {
+        const int code = errno;
+        return fail(code == ENOSPC ? Failure::Space : Failure::Disk,
+                    std::string("Não foi possível ") + action + " no microSD (" + strerror(code) + ").");
+    }
+    bool report() { return !obs_ || obs_->update(status_); }
+    bool finished() const { return prepared_ && doneCount_ == pieceCount_; }
+    size_t ready() const {
+        return size_t(std::count_if(peers_.begin(), peers_.end(), [](const auto& p) { return p->handshaked; }));
+    }
 
-    auto report = [&](const Status& s) {
-        return !(obs && !obs->update(s));
-    };
-    auto doAnnounce = [&](std::vector<Peer>& peers) {
-        std::string annErr;
-        peers = opts.announceFn ? opts.announceFn(meta) : announceTrackers(meta, peerId, ioTimeout, annErr);
-        if (peers.size() > size_t(maxPeers) * 4) peers.resize(size_t(maxPeers) * 4);
-        return annErr;
-    };
-
-    std::vector<SessPeer> sessionPeers;
-    auto connectPeers = [&](const std::vector<Peer>& peers, size_t want) {
-        size_t made = 0;
-        for (const Peer& p : peers) {
-            if (made >= want) break;
-            std::string e;
-            auto conn = opts.peerFactory ? opts.peerFactory(p.ip, p.port, ioTimeout, e)
-                                         : tcpPeerConnect(p.ip, p.port, ioTimeout, e);
-            if (!conn) continue;
-            SessPeer sp;
-            sp.conn = std::move(conn);
-            sessionPeers.push_back(std::move(sp));
-            ++made;
+    // ---- busca de peers
+    void addCandidates(const std::vector<Peer>& found) {
+        for (const Peer& p : found) {
+            const std::string key = p.ip + ":" + std::to_string(p.port);
+            if (banned_.count(key)) continue;
+            known_.insert(key);
+            const auto same = [&](const Peer& o) { return o.ip == p.ip && o.port == p.port; };
+            if (std::any_of(peers_.begin(), peers_.end(), [&](const auto& s) { return same(s->address); }) ||
+                std::any_of(candidates_.begin(), candidates_.end(), [&](const Candidate& c) { return same(c.address); }) ||
+                candidates_.size() >= kMaxCandidates)
+                continue;
+            candidates_.push_back({p, 0, 0});
         }
-        return made;
-    };
-    auto sendHandshake = [&](SessPeer& sp) {
-        const auto hs = encodeHandshake(infoHash20, peerId);
-        return sp.conn->send(std::string(hs.begin(), hs.end()));
-    };
-    // Lê o handshake do peer (68 bytes) e valida protocolo + info hash.
-    auto completeHandshake = [&](SessPeer& sp) {
-        while (sp.rx.size() < 68) {
-            if (!sp.conn->recv(sp.rx, ioTimeout)) return false;
+        status_.peersSeen = unsigned(known_.size());
+    }
+    // Consulta UM tracker por volta, só quando faltam peers.
+    bool findPeers(uint64_t now) {
+        if (!candidates_.empty() || ready() >= std::max<size_t>(1, maxPeers_ / 2)) return true;
+        const size_t trackers = opts_.announceFn ? 1 : meta_.announceList.size();
+        if (trackers == 0) return fail(Failure::Invalid, "Este torrente não informa nenhum tracker.");
+        if (trackerAt_ >= trackers) {
+            if (!peers_.empty()) { // ainda há conexões: renova a lista com calma
+                if (now - lastAnnounce_ >= kReannounceMs) trackerAt_ = 0;
+                else return true;
+            } else if (status_.round >= status_.rounds) {
+                if (known_.empty())
+                    return fail(Failure::NoPeers, "Nenhum peer disponível para este torrente." +
+                                (trackerError_.empty() ? std::string() : " Último erro: " + trackerError_ + "."));
+                return fail(Failure::NoConnection, handshakes_ ? "Todos os peers encerraram a conexão. Tente de novo mais tarde."
+                                                               : "Nenhum peer aceitou a conexão. Tente de novo mais tarde.");
+            } else {
+                status_.phase = prepared_ && verified_ ? Phase::Downloading : Phase::Trackers;
+                if (now - lastAnnounce_ < uint64_t(std::max(0, opts_.announceRetryMs))) { sleepMs(50); return true; }
+                ++status_.round;
+                trackerAt_ = 0;
+            }
         }
-        if (sp.rx[0] != 19 || sp.rx.compare(1, 19, "BitTorrent protocol", 19) != 0 ||
-            sp.rx.compare(28, 20, infoHash20, 0, 20) != 0)
-            return false;
-        // O handshake cru não é mensagem com prefixo de tamanho: consome os
-        // 68 bytes para não sujar o rx (o decodeMessage seguinte leria o
-        // handshake como length prefixado e descartaria mensagens válidas).
-        sp.rx.erase(0, 68);
-        sp.handshaked = true;
+        if (!prepared_ || !verified_) status_.phase = Phase::Trackers;
+        if (!report()) return cancelled();
+        AnnounceResult found;
+        std::string why;
+        bool ok = true;
+        const uint64_t begin = nowMs();
+        std::string host = "injetado";
+        if (opts_.announceFn) found.peers = opts_.announceFn(meta_);
+        else {
+            const std::string& url = meta_.announceList[trackerAt_];
+            host = url.find("://") == std::string::npos ? "invalido" : splitHttp(url).host;
+            ok = announceAny(url, meta_, peerId_, std::max(1000, opts_.trackerTimeoutMs), &opts_, found, why,
+                             [this] { return report(); });
+            if (!report()) return cancelled();
+        }
+        ++trackerAt_;
+        lastAnnounce_ = nowMs();
+        if (!ok) trackerError_ = why;
+        uniquePeers(found.peers);
+        status_.seedsTracker = std::max(status_.seedsTracker, found.seeds);
+        status_.leechersTracker = std::max(status_.leechersTracker, found.leechers);
+        log("etapa=tracker host=" + host + " resultado=" + (ok ? "ok" : "erro") + " peers=" + std::to_string(found.peers.size()) +
+            " seeds=" + std::to_string(found.seeds) + " ms=" + std::to_string(lastAnnounce_ - begin) +
+            (why.empty() ? "" : " motivo=" + why));
+        // Embaralha: a ordem do tracker concentra todos nos mesmos endereços.
+        for (size_t i = found.peers.size(); i > 1; --i) std::swap(found.peers[i - 1], found.peers[size_t(std::rand()) % i]);
+        addCandidates(found.peers);
         return true;
-    };
-
-    // ---------- fase 1: metadados BEP 9 (só para magnets sem .torrent) ----------
-    if (meta.pieceLength == 0) {
-        Status st;
-        st.phase = "metadados";
-        st.totalBytes = 0;
-        if (!report(st)) { err = "cancelado pelo usuário"; return false; }
-        std::vector<Peer> peers;
-        const std::string annErr = doAnnounce(peers);
-        if (peers.empty()) {
-            err = "metadados: nenhum peer dos trackers" + (annErr.empty() ? std::string() : " (" + annErr + ")");
-            return false;
+    }
+    void openConnections(uint64_t now) {
+        size_t connecting = peers_.size() - ready();
+        for (size_t i = 0; i < candidates_.size() && peers_.size() < maxPeers_ && connecting < kMaxConnecting;) {
+            if (candidates_[i].notBefore > now) { ++i; continue; }
+            const Candidate next = candidates_[i];
+            candidates_.erase(candidates_.begin() + long(i));
+            std::string why;
+            auto conn = opts_.peerFactory ? opts_.peerFactory(next.address.ip, next.address.port, int(connectMs_), why)
+                                          : tcpPeerConnect(next.address.ip, next.address.port, int(connectMs_), why);
+            if (!conn) { ++connectFails_; continue; }
+            auto peer = std::make_unique<SessPeer>();
+            peer->conn = std::move(conn);
+            peer->address = next.address;
+            peer->attempts = next.attempts;
+            peer->since = peer->lastBlock = peer->lastSend = now;
+            peers_.push_back(std::move(peer));
+            ++connecting;
         }
-        connectPeers(peers, size_t(std::min<int>(maxPeers, 6)));
-        if (sessionPeers.empty()) { err = "metadados: nenhum peer conectou"; return false; }
-        MetadataExchange ex;
-        const uint64_t deadline = nowMs() + uint64_t(ioTimeout) * 4;
-        while (!ex.complete() && nowMs() < deadline) {
-            for (SessPeer& sp : sessionPeers) {
-                if (!sp.conn) continue;
-                if (!sp.handshaked) {
-                    if (!sendHandshake(sp) || !completeHandshake(sp)) { sp.conn.reset(); continue; }
-                    const auto ext = MetadataExchange::encodeExtendedHandshake();
-                    sp.conn->send(std::string(ext.begin(), ext.end()));
-                    continue;
-                }
-                // recv por prazo: timeout não interrompe o ciclo (o decode
-                // lida com rx vazio/parcial e o request segue abaixo).
-                sp.conn->recv(sp.rx, 120);
-                for (;;) {
-                    size_t consumed = 0;
-                    Message msg;
-                    std::string derr;
-                    if (!decodeMessage(sp.rx, consumed, msg, derr)) {
-                        if (derr == "incompleta") {
-                            if (sp.rx.size() > (4u << 20)) sp.rx.clear(); // sanity
-                            break;
-                        }
-                        sp.rx.clear();
-                        break;
-                    }
-                    sp.rx.erase(0, consumed);
-                    if (msg.id != 20 || msg.payload.empty()) continue;
-                    const int sub = uint8_t(msg.payload[0]);
-                    const std::string body = msg.payload.substr(1);
-                    if (sub == 0) {
-                        // extended handshake do peer: m.ut_metadata + metadata_size
-                        size_t pos = 0;
-                        Bencode d;
-                        std::string berr;
-                        if (bencodeParse(body, pos, d, berr) && d.kind == Bencode::Kind::Dict) {
-                            if (const Bencode* m = d.find("m"))
-                                if (const Bencode* um = m->find("ut_metadata"))
-                                    if (um->kind == Bencode::Kind::Int && um->i > 0) sp.utMetaId = int(um->i);
-                            if (const Bencode* ms = d.find("metadata_size"))
-                                if (ms->kind == Bencode::Kind::Int && ms->i > 0) ex.setTotalSize(long(ms->i));
-                        }
-                    } else if (sp.utMetaId && sub == sp.utMetaId) {
-                        int msgType = 0, piece = 0;
-                        long total = -1;
-                        std::string data;
-                        if (MetadataExchange::decode(body, msgType, piece, total, data, derr)) {
-                            if (msgType == 1 && piece >= 0) {
-                                if (total > 0) ex.setTotalSize(total);
-                                ex.addPiece(piece, data);
-                            }
-                        }
-                    }
-                }
-                if (sp.utMetaId && !ex.complete()) {
-                    const auto req = MetadataExchange::encodeRequest(sp.utMetaId, ex.nextRequest());
-                    sp.conn->send(std::string(req.begin(), req.end()));
+        if (!handshakes_ && !peers_.empty() && status_.phase == Phase::Trackers) status_.phase = Phase::Connecting;
+    }
+
+    // ---- entrada e saída
+    void waitAndRead() {
+        std::vector<pollfd> fds;
+        std::vector<SessPeer*> order;
+        bool synthetic = false;
+        for (auto& p : peers_) {
+            const int fd = p->conn->fd();
+            if (fd < 0) { synthetic = true; continue; }
+            const bool connecting = p->conn->link() == PeerConn::Link::Connecting;
+            fds.push_back({fd, short((connecting ? 0 : POLLIN) | (p->conn->wantsWrite() ? POLLOUT : 0)), 0});
+            order.push_back(p.get());
+        }
+        if (!fds.empty()) {
+            if (poll(fds.data(), nfds_t(fds.size()), synthetic ? 0 : 50) < 0 && errno != EINTR) sleepMs(20);
+        }
+        bool moved = false;
+        for (size_t i = 0; i < order.size(); ++i) {
+            if (fds[i].revents & (POLLOUT | POLLERR | POLLHUP)) order[i]->conn->flush();
+            serve(*order[i], (fds[i].revents & (POLLIN | POLLERR | POLLHUP)) != 0);
+            if (failure_ != Failure::None) return;
+        }
+        if (synthetic)
+            for (auto& p : peers_)
+                if (p->conn->fd() < 0) { moved |= serve(*p, true); if (failure_ != Failure::None) return; }
+        if (fds.empty() && !moved) sleepMs(synthetic ? 2 : 20);
+    }
+    void send(SessPeer& p, const std::string& bytes) {
+        p.conn->send(bytes);
+        p.lastSend = nowMs();
+    }
+    bool serve(SessPeer& p, bool readable) {
+        if (p.conn->link() != PeerConn::Link::Ready) return false;
+        if (!p.helloSent) {
+            p.helloSent = true;
+            send(p, text(encodeHandshake(infoHash_, peerId_)));
+        }
+        if (!readable) return false;
+        bool any = false;
+        for (int i = 0; i < 16 && p.conn->recv(p.rx, 0); ++i) {
+            any = true;
+            if (!consume(p)) { p.conn->close(); return true; }
+            if (failure_ != Failure::None) return true;
+        }
+        return any;
+    }
+    // Lê as mensagens completas do buffer. false = peer fora do protocolo.
+    bool consume(SessPeer& p) {
+        if (!p.handshaked) {
+            if (p.rx.size() < 68) return true;
+            if (p.rx[0] != 19 || p.rx.compare(1, 19, "BitTorrent protocol") != 0 || p.rx.compare(28, 20, infoHash_) != 0)
+                return false;
+            const bool extended = (uint8_t(p.rx[25]) & 0x10) != 0;
+            p.rxAt = 68;
+            p.handshaked = true;
+            ++handshakes_;
+            p.lastBlock = nowMs();
+            if (ready() == 1) lastUseful_ = nowMs(); // o tempo sem peers não conta como "parado"
+            std::string hello = text(encodeInterested());
+            if (extended) hello += text(MetadataExchange::encodeExtendedHandshake());
+            send(p, hello);
+            if (!prepared_) status_.phase = Phase::Metadata;
+            else status_.phase = Phase::Downloading;
+        }
+        for (;;) {
+            const size_t left = p.rx.size() - p.rxAt;
+            if (left < 4) break;
+            const uint32_t length = be32At(p.rx, p.rxAt);
+            if (length > kMaxRx) return false;
+            if (left < 4 + size_t(length)) break;
+            if (length) {
+                const uint8_t id = uint8_t(p.rx[p.rxAt + 4]);
+                if (!handle(p, id, p.rx.data() + p.rxAt + 5, length - 1)) return false;
+                if (failure_ != Failure::None) return true;
+            }
+            p.rxAt += 4 + size_t(length);
+        }
+        p.rx.erase(0, p.rxAt);
+        p.rxAt = 0;
+        return true;
+    }
+    bool handle(SessPeer& p, uint8_t id, const char* data, size_t size) {
+        switch (id) {
+            case MsgChoke: p.choked = true; releaseAsked(p); return true;
+            case MsgUnchoke: p.choked = false; p.lastBlock = nowMs(); return true;
+            case MsgHave: {
+                if (size != 4) return false;
+                const uint32_t index = be32At(std::string(data, 4), 0);
+                if (index >= (prepared_ ? pieceCount_ : size_t(MetadataExchange::kMaxTotal / 20))) return false;
+                if (p.has(index)) return true;
+                if (p.have.size() <= index / 8) p.have.resize(index / 8 + 1, '\0');
+                p.have[index / 8] = char(uint8_t(p.have[index / 8]) | (0x80 >> (index % 8)));
+                if (prepared_) { sched_.addAvailability(index, +1); updateSeed(p); }
+                return true;
+            }
+            case MsgBitfield:
+                if (size > size_t(MetadataExchange::kMaxTotal / 20 / 8 + 1)) return false;
+                if (prepared_) forgetAvailability(p);
+                p.have.assign(data, size);
+                return !prepared_ || adoptBitfield(p);
+            case MsgPiece:
+                if (size < 9) return false;
+                return block(p, be32At(std::string(data, 8), 0), be32At(std::string(data, 8), 4), data + 8, size - 8);
+            case MsgExtended: return size == 0 || extended(p, uint8_t(data[0]), std::string(data + 1, size - 1));
+            default: return true; // request/cancel/port e extensões: nada a fazer
+        }
+    }
+
+    // ---- metadados (BEP 9/10)
+    bool extended(SessPeer& p, int sub, const std::string& body) {
+        if (sub == 0) {
+            size_t pos = 0;
+            Bencode d;
+            std::string why;
+            if (!bencodeParse(body, pos, d, why)) return true;
+            if (const Bencode* m = d.find("m"))
+                if (const Bencode* um = m->find("ut_metadata"))
+                    if (um->kind == Bencode::Kind::Int && um->i > 0 && um->i < 256) p.utMetaId = int(um->i);
+            if (const Bencode* ms = d.find("metadata_size"))
+                if (ms->kind == Bencode::Kind::Int && ms->i > 0 && ms->i <= MetadataExchange::kMaxTotal)
+                    exchange_.setTotalSize(long(ms->i));
+            return true;
+        }
+        if (sub != 1 || prepared_) return true; // 1 = o id que NÓS anunciamos
+        int type = 0, piece = -1;
+        long total = -1;
+        std::string bytes, why;
+        if (!MetadataExchange::decode(body, type, piece, total, bytes, why)) return true;
+        if (type == 2) { p.metaPiece = -1; p.utMetaId = 0; return true; } // recusou: pede a outro
+        if (type != 1 || piece != p.metaPiece) return true;               // só o que foi pedido
+        if (total > 0) exchange_.setTotalSize(total);
+        exchange_.addPiece(piece, bytes);
+        if (exchange_.has(piece)) { metaFrom_.insert(&p); lastUseful_ = nowMs(); }
+        p.metaPiece = -1;
+        return true;
+    }
+    bool metadataStep(uint64_t now) {
+        if (prepared_) return true;
+        if (!exchange_.complete()) {
+            for (auto& p : peers_) {
+                if (!p->handshaked || !p->utMetaId) continue;
+                if (p->metaPiece >= 0 && now - p->metaAt < 5000) continue;
+                // Próxima peça que falta e que nenhum outro peer está buscando.
+                const long total = exchange_.totalSize();
+                const int count = total > 0 ? int((total + long(MetadataExchange::kPieceLen) - 1) / long(MetadataExchange::kPieceLen))
+                                            : exchange_.nextRequest() + 1;
+                for (int i = 0; i < count; ++i) {
+                    if (exchange_.has(i) || std::any_of(peers_.begin(), peers_.end(), [&](const auto& o) {
+                            return o != p && o->metaPiece == i && now - o->metaAt < 5000; }))
+                        continue;
+                    p->metaPiece = i;
+                    p->metaAt = now;
+                    send(*p, text(MetadataExchange::encodeRequest(p->utMetaId, i)));
+                    break;
                 }
             }
-            Status st2;
-            st2.phase = "metadados";
-            st2.peersConnected = unsigned(std::count_if(sessionPeers.begin(), sessionPeers.end(),
-                                                        [](const SessPeer& s) { return bool(s.conn); }));
-            st2.peersSeen = unsigned(sessionPeers.size());
-            if (!report(st2)) { err = "cancelado pelo usuário"; return false; }
+            return true;
         }
-        if (!ex.complete()) { err = "metadados: peers não completaram o dict info (tente um .torrent)"; return false; }
-        if (sha1Hex(ex.infoDict()) != meta.infoHashHex) {
-            err = "metadados: info hash não confere com o magnet";
-            return false;
-        }
-        size_t pos = 0;
         Bencode info;
-        if (!bencodeParse(ex.infoDict(), pos, info, err) || info.kind != Bencode::Kind::Dict) {
-            err = "metadados: dict info inválido";
-            return false;
+        size_t pos = 0;
+        MetaInfo full;
+        std::string why;
+        if (sha1Hex(exchange_.infoDict()) != meta_.infoHashHex) {
+            log("etapa=metadados-invalidos tentativa=" + std::to_string(metaBad_ + 1));
+            if (++metaBad_ >= 3) return fail(Failure::Metadata, "As informações recebidas não conferem com o link.");
+            for (auto& p : peers_)
+                if (metaFrom_.count(p.get())) { ban(*p); p->conn->close(); }
+            metaFrom_.clear();
+            exchange_.reset();
+            return true;
         }
-        MetaInfo filled;
-        if (!fillMetaFromInfo(info, filled, err)) return false;
-        filled.infoHashHex = meta.infoHashHex; // mantém o xt do magnet
-        if (filled.announceList.empty()) filled.announceList = meta.announceList;
-        meta = filled;
-        // Reusa as conexões: handshakes já valem para a fase de download.
-        for (SessPeer& sp : sessionPeers) {
-            sp.handshaked = true;
-            sp.sentInterested = false;
-            sp.rx.clear();
-            sp.haveSet.clear();
-            sp.pieceBufs.clear();
-            sp.inFlight.clear();
-        }
+        if (!bencodeParse(exchange_.infoDict(), pos, info, why) || !fillMetaFromInfo(info, full, why))
+            return fail(Failure::Metadata, "As informações do torrente não são válidas (" + why + ").");
+        full.infoHashHex = meta_.infoHashHex;
+        full.announceList = meta_.announceList;
+        meta_ = std::move(full);
+        status_.totalBytes = meta_.totalSize;
+        return prepare();
     }
 
-    if (opts.resolved) *opts.resolved = meta;
-    // ---------- fase 2: download das peças ----------
-    const size_t pieceCount = meta.pieceLength ? (meta.totalSize + meta.pieceLength - 1) / meta.pieceLength : 0;
-    if (meta.pieceLength == 0) { err = "torrent: piece length ausente após metadados"; return false; }
-    Scheduler sched;
-    sched.setPieceCount(pieceCount);
-    std::vector<bool> done(pieceCount, false);
-
-    // abre os destinos (single: arquivo completo; multi: pasta base)
-    std::vector<OutFile> files;
-    FileGuard fileGuard(files); // fecha os descritores em qualquer saída da sessão
-    auto openOut = [&](const std::string& path, uint64_t size, uint64_t flat) {
-        OutFile f;
-        f.relPath = path;
-        f.fd = -1;
-        f.flatOffset = flat;
-        f.size = size;
-        // mkdir -p para subpastas (multi-arquivo)
-        std::string dir;
-        const size_t slash = path.find_last_of('/');
-        if (slash != std::string::npos) dir = path.substr(0, slash);
-        if (!dir.empty()) {
-            std::string acc = opts.destination;
-            if (!acc.empty() && acc.back() != '/') acc += '/';
-            size_t at = 0;
-            while (at <= dir.size()) {
-                const size_t s2 = dir.find('/', at);
-                const std::string part = dir.substr(at, s2 == std::string::npos ? std::string::npos : s2 - at);
-                if (!part.empty()) { acc += part; mkdir(acc.c_str(), 0777); acc += '/'; }
-                if (s2 == std::string::npos) break;
-                at = s2 + 1;
-            }
-        }
-        const std::string full = opts.destination.back() == '/'
-                                     ? opts.destination + path
-                                     : opts.destination + "/" + path;
-        int fd = sfm::storage::createLargeFile(full.c_str(), O_RDWR);
-        if (fd < 0 && errno == EEXIST) fd = open(full.c_str(), O_RDWR);
-        if (fd < 0) { err = "arquivo: não dá para criar " + full + " (" + strerror(errno) + ")"; return false; }
-        if (size && ftruncate(fd, int64_t(size)) < 0) { /* pwrite estende mesmo assim */ }
-        f.fd = fd;
-        files.push_back(std::move(f));
+    // ---- preparação dos arquivos
+    bool prepare() {
+        pieceCount_ = meta_.pieceHashes.size();
+        if (opts_.resolved) *opts_.resolved = meta_;
+        log("etapa=metadados-ok arquivo=" + meta_.name + " bytes=" + std::to_string(meta_.totalSize) +
+            " arquivos=" + std::to_string(meta_.multiFile ? meta_.filePaths.size() : 1) + " pecas=" +
+            std::to_string(pieceCount_) + " peca_bytes=" + std::to_string(meta_.pieceLength) +
+            " ms=" + std::to_string(nowMs() - started_));
+        done_.assign(pieceCount_, false);
+        sched_.setPieceCount(pieceCount_);
+        bool existed = false;
+        if (!openFiles(existed)) return false;
+        if (existed && !verifyExisting()) return false;
+        prepared_ = true;
+        for (auto& p : peers_)
+            if (!p->have.empty() && !adoptBitfield(*p)) p->conn->close();
+        lastUseful_ = nowMs();
+        status_.phase = ready() ? Phase::Downloading : verified_ ? Phase::Connecting : status_.phase;
+        status_.doneBytes = verified_;
         return true;
-    };
-    if (meta.multiFile) {
-        mkdir(opts.destination.c_str(), 0777); // pasta base (EEXIST ok)
-        uint64_t flat = 0;
-        for (size_t i = 0; i < meta.filePaths.size(); ++i) {
-            const uint64_t sz = i < meta.fileSizes.size() ? meta.fileSizes[i] : 0;
-            if (!openOut(meta.filePaths[i], sz, flat)) return false;
-            flat += sz;
-        }
-    } else {
-        // single-file: destination É o caminho do arquivo
-        OutFile f;
-        f.relPath = "";
-        f.flatOffset = 0;
-        f.size = meta.totalSize;
-        int fd = sfm::storage::createLargeFile(opts.destination.c_str(), O_RDWR);
-        if (fd < 0 && errno == EEXIST) fd = open(opts.destination.c_str(), O_RDWR);
-        if (fd < 0) { err = "arquivo: não dá para criar " + opts.destination + " (" + strerror(errno) + ")"; return false; }
-        f.fd = fd;
-        files.push_back(std::move(f));
     }
-    auto writePiece = [&](size_t index, const std::string& data) {
-        const uint64_t off = uint64_t(index) * meta.pieceLength;
-        uint64_t covered = 0;
-        for (const OutFile& f : files) {
-            const uint64_t fileStart = f.flatOffset;
-            const uint64_t fileEnd = f.flatOffset + f.size;
-            const uint64_t lo = std::max(off, fileStart);
-            const uint64_t hi = std::min(off + data.size(), fileEnd);
-            if (hi <= lo) continue;
-            const uint64_t n = hi - lo;
-            // libnx/newlib (aarch64-none-elf) não tem pwrite: lseek + write em
-            // laço (seguro: download() é single-threaded e cooperativa; cada
-            // OutFile tem o próprio fd/posição). Lida short write do write().
-            if (::lseek(f.fd, int64_t(lo - fileStart), SEEK_SET) < 0) {
-                err = std::string("disco: seek falhou (") + strerror(errno) + ")";
-                return false;
+    bool openFiles(bool& existed) {
+        uint64_t allocated = 0;
+        auto parents = [](const std::string& path) {
+            for (size_t at = path.find('/'); at != std::string::npos; at = path.find('/', at + 1))
+                if (at) mkdir(path.substr(0, at).c_str(), 0777);
+        };
+        uint64_t start = 0;
+        if (meta_.multiFile) {
+            std::string base = opts_.destination;
+            if (base.back() != '/') base += '/';
+            for (size_t i = 0; i < meta_.filePaths.size(); ++i) {
+                files_.push_back({base + meta_.filePaths[i], -1, start, meta_.fileSizes[i]});
+                start += meta_.fileSizes[i];
             }
-            uint64_t written = 0;
-            while (written < n) {
-                const ssize_t w = ::write(f.fd, data.data() + (lo - off) + written, size_t(n - written));
-                if (w < 0) { err = std::string("disco: write falhou (") + strerror(errno) + ")"; return false; }
-                if (w == 0) { err = "disco: write devolveu 0"; return false; }
-                written += uint64_t(w);
-            }
-            covered += n;
-            if (covered >= data.size()) break;
+        } else files_.push_back({opts_.destination, -1, 0, meta_.totalSize});
+        std::vector<bool> fresh(files_.size(), true);
+        for (size_t i = 0; i < files_.size(); ++i) {
+            struct stat st {};
+            if (stat(files_[i].path.c_str(), &st) != 0) continue;
+            if (S_ISDIR(st.st_mode)) return fail(Failure::Disk, "Já existe uma pasta com o nome do arquivo de destino.");
+            fresh[i] = false;
+            existed |= st.st_size > 0;
+            allocated += std::min<uint64_t>(uint64_t(st.st_size), files_[i].size);
         }
-        if (covered < data.size()) { err = "disco: peça não coube no layout dos arquivos"; return false; }
+        // O tamanho de um magnet só é conhecido aqui: confere o espaço antes de criar.
+        const size_t slash = opts_.destination.find_last_of('/', opts_.destination.size() - 2);
+        struct statvfs vfs {};
+        if (slash != std::string::npos && statvfs(opts_.destination.substr(0, slash + 1).c_str(), &vfs) == 0) {
+            const uint64_t available = uint64_t(vfs.f_bavail) * uint64_t(vfs.f_frsize ? vfs.f_frsize : vfs.f_bsize);
+            const uint64_t need = meta_.totalSize - std::min(allocated, meta_.totalSize);
+            if (available < need)
+                return fail(Failure::Space, "Espaço insuficiente: faltam " + sizeText(need - available) +
+                            " no microSD. O download tem " + sizeText(meta_.totalSize) + ".");
+        }
+        for (size_t i = 0; i < files_.size(); ++i) {
+            OutFile& f = files_[i];
+            parents(f.path);
+            if (!fresh[i]) f.fd = open(f.path.c_str(), O_RDWR);
+            else if (f.size > sfm::storage::kSingleFileMax) f.fd = sfm::storage::createLargeFile(f.path.c_str(), O_RDWR);
+            else f.fd = open(f.path.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+            if (f.fd < 0) return diskError("criar o arquivo");
+            if (ftruncate(f.fd, off_t(f.size)) != 0) {
+                if (errno == ENOSPC) return diskError("reservar o espaço");
+                log("etapa=reserva errno=" + std::to_string(errno)); // a escrita estende o arquivo
+            }
+            if (i % 16 == 0 && !report()) return cancelled();
+        }
         return true;
+    }
+    // Aplica fn(fd, posição no arquivo, posição na peça, bytes) a cada trecho.
+    template <class Fn> bool spans(uint64_t offset, uint64_t size, Fn fn) {
+        for (const OutFile& f : files_) {
+            const uint64_t lo = std::max(offset, f.start), hi = std::min(offset + size, f.start + f.size);
+            if (hi > lo && !fn(f.fd, lo - f.start, lo - offset, hi - lo)) return false;
+        }
+        return true;
+    }
+    uint32_t pieceSize(size_t index) const {
+        return uint32_t(std::min<uint64_t>(meta_.pieceLength, meta_.totalSize - uint64_t(index) * meta_.pieceLength));
+    }
+    bool verifyExisting() {
+        status_.phase = Phase::Verifying;
+        std::unique_ptr<uint8_t[]> buffer(new (std::nothrow) uint8_t[meta_.pieceLength]);
+        if (!buffer) return fail(Failure::Memory, "Memória insuficiente para conferir o download anterior.");
+        const uint64_t begin = nowMs();
+        uint64_t checked = 0;
+        for (size_t i = 0; i < pieceCount_; ++i) {
+            const uint32_t size = pieceSize(i);
+            const bool read = spans(uint64_t(i) * meta_.pieceLength, size, [&](int fd, uint64_t at, uint64_t in, uint64_t n) {
+                if (lseek(fd, off_t(at), SEEK_SET) < 0) return false;
+                while (n) {
+                    const ssize_t got = ::read(fd, buffer.get() + in, size_t(n));
+                    if (got < 0 && errno == EINTR) continue;
+                    if (got <= 0) return false;
+                    in += uint64_t(got); n -= uint64_t(got);
+                }
+                return true;
+            });
+            if (read && sha1Raw(buffer.get(), size) == meta_.pieceHashes[i]) { done_[i] = true; ++doneCount_; verified_ += size; }
+            checked += size;
+            status_.doneBytes = checked;
+            if (!report()) return cancelled();
+        }
+        log("etapa=verificacao aproveitados=" + std::to_string(verified_) + "/" + std::to_string(meta_.totalSize) +
+            " ms=" + std::to_string(nowMs() - begin));
+        return true;
+    }
+
+    // ---- disponibilidade
+    void forgetAvailability(SessPeer& p) {
+        for (size_t i = 0; i < pieceCount_; ++i)
+            if (p.has(i)) sched_.addAvailability(i, -1);
+    }
+    bool adoptBitfield(SessPeer& p) {
+        const size_t want = (pieceCount_ + 7) / 8;
+        if (p.have.size() > want) { p.have.clear(); return false; }
+        p.have.resize(want, '\0');
+        for (size_t i = 0; i < pieceCount_; ++i)
+            if (p.has(i)) sched_.addAvailability(i, +1);
+        updateSeed(p);
+        return true;
+    }
+    void updateSeed(SessPeer& p) {
+        p.seed = true;
+        for (size_t i = 0; i < pieceCount_ && p.seed; ++i) p.seed = p.has(i);
+    }
+
+    // ---- blocos
+    ActivePiece* findActive(uint32_t index) {
+        for (auto& a : active_)
+            if (a->index == index) return a.get();
+        return nullptr;
+    }
+    void releaseAsked(SessPeer& p) {
+        for (const Asked& a : p.asked)
+            if (ActivePiece* piece = findActive(a.piece))
+                if (piece->state[a.block] == ActivePiece::Requested) piece->state[a.block] = ActivePiece::Missing;
+        p.asked.clear();
+    }
+    ActivePiece* startPiece(const SessPeer& p) {
+        if (!active_.empty() && activeBytes_ + meta_.pieceLength > opts_.pieceMemory) return nullptr;
+        std::vector<bool> skip = done_;
+        for (const auto& a : active_) skip[a->index] = true;
+        bool any = false;
+        for (size_t i = 0; i < pieceCount_; ++i) {
+            if (!skip[i] && !p.has(i)) skip[i] = true;
+            any |= !skip[i];
+        }
+        if (!any) return nullptr;
+        const int pick = sched_.pickRarest(skip, unsigned(std::rand()));
+        if (pick < 0) return nullptr;
+        const uint32_t size = pieceSize(size_t(pick));
+        auto piece = std::make_unique<ActivePiece>();
+        piece->index = uint32_t(pick);
+        piece->size = size;
+        piece->data.reset(new (std::nothrow) uint8_t[size]);
+        if (!piece->data) {
+            if (active_.empty()) fail(Failure::Memory, "Memória insuficiente para este torrente. Feche e abra o aplicativo.");
+            return nullptr;
+        }
+        const size_t blocks = (size + kBlockLen - 1) / kBlockLen;
+        piece->state.assign(blocks, ActivePiece::Missing);
+        piece->at.assign(blocks, 0);
+        activeBytes_ += size;
+        active_.push_back(std::move(piece));
+        return active_.back().get();
+    }
+    void requestBlocks(uint64_t now) {
+        if (!prepared_) return;
+        for (auto& holder : peers_) {
+            SessPeer& p = *holder;
+            if (!p.handshaked || p.choked || p.have.empty() || p.conn->link() != PeerConn::Link::Ready) continue;
+            std::string batch;
+            auto ask = [&](ActivePiece& a, uint32_t block) {
+                a.state[block] = ActivePiece::Requested;
+                a.at[block] = now;
+                if (p.asked.empty()) p.lastBlock = now; // o prazo conta a partir do pedido
+                p.asked.push_back({a.index, block});
+                batch += text(encodeRequest(a.index, block * kBlockLen, a.blockSize(block)));
+            };
+            auto fill = [&](ActivePiece& a) {
+                for (uint32_t b = 0; b < a.state.size() && p.asked.size() < kPipeline; ++b)
+                    if (a.state[b] == ActivePiece::Missing) ask(a, b);
+            };
+            for (auto& a : active_)
+                if (p.asked.size() < kPipeline && p.has(a->index)) fill(*a);
+            while (p.asked.size() < kPipeline) {
+                ActivePiece* fresh = startPiece(p);
+                if (!fresh) break;
+                fill(*fresh);
+            }
+            if (failure_ != Failure::None) return;
+            if (p.asked.empty()) // nada livre: repete blocos que outro peer está demorando a mandar
+                for (auto& a : active_) {
+                    if (!p.has(a->index)) continue;
+                    for (uint32_t b = 0; b < a->state.size() && p.asked.size() < kPipeline; ++b)
+                        if (a->state[b] == ActivePiece::Requested && now - a->at[b] > kDuplicateMs) ask(*a, b);
+                }
+            if (!batch.empty()) send(p, batch);
+        }
+    }
+    bool block(SessPeer& p, uint32_t index, uint32_t begin, const char* data, size_t size) {
+        const uint32_t at = begin / kBlockLen;
+        const auto asked = std::find_if(p.asked.begin(), p.asked.end(),
+                                        [&](const Asked& a) { return a.piece == index && a.block == at; });
+        if (asked == p.asked.end()) return true; // não pedido, ou atrasado depois de um choke
+        p.asked.erase(asked);
+        ActivePiece* a = findActive(index);
+        if (!a || begin % kBlockLen || size != a->blockSize(at)) return !a;
+        p.lastBlock = lastUseful_ = nowMs();
+        status_.phase = Phase::Downloading;
+        windowBytes_ += size;
+        if (a->state[at] == ActivePiece::Done) return true;
+        memcpy(a->data.get() + begin, data, size);
+        a->state[at] = ActivePiece::Done;
+        a->received += uint32_t(size);
+        a->from.insert(&p);
+        if (a->received == a->size) completePiece(a);
+        return true;
+    }
+    void completePiece(ActivePiece* a) {
+        const uint32_t index = a->index;
+        if (sha1Raw(a->data.get(), a->size) != meta_.pieceHashes[index]) {
+            ++corrupt_;
+            log("etapa=peca-corrompida indice=" + std::to_string(index) + " peers=" + std::to_string(a->from.size()));
+            for (auto& p : peers_)
+                if (a->from.count(p.get()) && ++p->bad >= 3) { ban(*p); p->conn->close(); }
+            a->received = 0;
+            a->from.clear();
+            a->state.assign(a->state.size(), ActivePiece::Missing);
+            return;
+        }
+        const bool ok = spans(uint64_t(index) * meta_.pieceLength, a->size, [&](int fd, uint64_t at, uint64_t in, uint64_t n) {
+            if (lseek(fd, off_t(at), SEEK_SET) < 0) return false;
+            while (n) {
+                const ssize_t w = ::write(fd, a->data.get() + in, size_t(n));
+                if (w < 0 && errno == EINTR) continue;
+                if (w <= 0) { if (w == 0) errno = ENOSPC; return false; }
+                in += uint64_t(w); n -= uint64_t(w);
+            }
+            return true;
+        });
+        if (!ok) { diskError("gravar"); return; }
+        done_[index] = true;
+        ++doneCount_;
+        verified_ += a->size;
+        status_.round = 1; // voltou a andar: as rodadas de busca recomeçam
+        sinceSync_ += a->size;
+        if (sinceSync_ >= (64u << 20)) {
+            for (const OutFile& f : files_) fsync(f.fd);
+            sinceSync_ = 0;
+        }
+        activeBytes_ -= a->size;
+        active_.erase(std::find_if(active_.begin(), active_.end(), [&](const auto& o) { return o.get() == a; }));
+    }
+
+    // ---- manutenção
+    void ban(const SessPeer& p) { banned_.insert(p.address.ip + ":" + std::to_string(p.address.port)); }
+    void dropDead(uint64_t now) {
+        for (size_t i = 0; i < peers_.size();) {
+            SessPeer& p = *peers_[i];
+            const bool dead = p.conn->link() == PeerConn::Link::Dead;
+            const bool late = !p.handshaked && now - p.since > connectMs_;
+            const bool snubbed = !p.asked.empty() && now - p.lastBlock > kSnubMs;
+            const bool idle = p.handshaked && p.choked && !candidates_.empty() && now - p.lastBlock > 2 * kSnubMs;
+            if (!dead && !late && !snubbed && !idle) {
+                if (p.handshaked && now - p.lastSend > kKeepAliveMs) send(p, std::string(4, '\0'));
+                ++i;
+                continue;
+            }
+            releaseAsked(p);
+            if (prepared_) forgetAvailability(p);
+            for (auto& a : active_) a->from.erase(&p);
+            metaFrom_.erase(&p);
+            if (!p.handshaked) ++connectFails_;
+            const std::string key = p.address.ip + ":" + std::to_string(p.address.port);
+            if (p.handshaked && p.attempts < 5 && !banned_.count(key)) // era bom: tenta de novo depois
+                candidates_.push_back({p.address, now + 5000u * unsigned(p.attempts + 1), p.attempts + 1});
+            p.conn->close();
+            peers_.erase(peers_.begin() + long(i));
+        }
+    }
+    void progress(uint64_t now) {
+        uint64_t partial = 0;
+        for (const auto& a : active_) partial += a->received;
+        if (prepared_) status_.doneBytes = verified_ + partial;
+        status_.peersConnected = unsigned(ready());
+        status_.seedsConnected = unsigned(std::count_if(peers_.begin(), peers_.end(),
+                                                        [](const auto& p) { return p->handshaked && p->seed; }));
+        if (!windowAt_) windowAt_ = now;
+        if (now - windowAt_ >= 1000) {
+            const double instant = double(windowBytes_) * 1000.0 / double(now - windowAt_);
+            status_.speedBps = haveSpeed_ ? status_.speedBps * 0.6 + instant * 0.4 : instant;
+            haveSpeed_ = haveSpeed_ || windowBytes_ > 0;
+            if (status_.speedBps < 1) status_.speedBps = 0;
+            windowAt_ = now;
+            windowBytes_ = 0;
+            status_.etaSeconds = prepared_ && status_.speedBps >= 1024
+                ? int64_t(double(meta_.totalSize - status_.doneBytes) / status_.speedBps) : -1;
+        }
+        if (now - lastLog_ >= kLogMs) {
+            lastLog_ = now;
+            log("etapa=progresso fase=" + std::string(phaseName(status_.phase)) + " bytes=" + std::to_string(status_.doneBytes) +
+                "/" + std::to_string(status_.totalBytes) + " pct=" +
+                std::to_string(status_.totalBytes ? status_.doneBytes * 100 / status_.totalBytes : 0) +
+                " bps=" + std::to_string(uint64_t(status_.speedBps)) + " peers=" + std::to_string(status_.peersConnected) +
+                " seeds=" + std::to_string(status_.seedsConnected) + " enderecos=" + std::to_string(known_.size()) +
+                " rodada=" + std::to_string(status_.round) + "/" + std::to_string(status_.rounds));
+        }
+    }
+};
+
+} // namespace
+
+bool download(const MetaInfo& meta, const Options& opts, Observer* obs, std::string& err) {
+    err.clear();
+    Failure local = Failure::None;
+    Failure& failure = opts.failure ? *opts.failure : local;
+    failure = Failure::None;
+    auto refuse = [&](Failure why, const std::string& message) {
+        failure = why;
+        err = message;
+        sfm_diag::write("TORRENTE", "etapa=erro codigo=" + std::string(failureCode(why)) + " fase=preparo motivo=" + message);
+        return false;
     };
-
-    // garante peers conectados com handshake para a fase de download
-    if (sessionPeers.empty() ||
-        std::none_of(sessionPeers.begin(), sessionPeers.end(),
-                     [](const SessPeer& s) { return bool(s.conn); })) {
-        std::vector<Peer> peers;
-        doAnnounce(peers);
-        if (peers.empty()) { err = "trackers não devolveram peers"; return false; }
-        if (connectPeers(peers, size_t(std::min<int>(maxPeers, int(peers.size())))) == 0) {
-            err = "nenhum peer conectou para baixar";
-            return false;
-        }
-    }
-    for (SessPeer& sp : sessionPeers) {
-        if (!sp.conn) continue;
-        if (!sp.handshaked) {
-            if (!sendHandshake(sp) || !completeHandshake(sp)) { sp.conn.reset(); continue; }
-        }
-        // Peers reusados da fase de metadados vêm com haveSet vazio:
-        // (re)assigna para o bitfield/have desta fase contarem.
-        if (sp.haveSet.size() != pieceCount) sp.haveSet.assign(pieceCount, 0);
-        if (!sp.sentInterested) {
-            const auto intr = encodeInterested();
-            sp.conn->send(std::string(intr.begin(), intr.end()));
-            sp.sentInterested = true;
-        }
-    }
-
-    Status st;
-    st.phase = "peers";
-    st.totalBytes = meta.totalSize;
-    if (!report(st)) { err = "cancelado pelo usuário"; return false; }
-    st.phase = "download";
-
-    uint64_t lastProgressMs = nowMs();
-    uint64_t lastDoneBytes = 0;
-    // Contadores de diagnóstico: quando a sessão estoura por estagnação, a
-    // mensagem diz onde o fluxo parou (decode, request, sha1, escrita).
-    uint64_t nMsgs = 0, nRequests = 0, nPiecesDone = 0, nSha1Bad = 0;
-    uint64_t nRecvs = 0, nPieceMsgs = 0, nDecodeFails = 0, cycles = 0;
-    int lastMsgId = -1;
-    std::string lastDecodeErr;
-    uint64_t speedWinBytes = 0;
-    uint64_t speedWinMs = nowMs();
-    double speedBps = 0;
-    const uint64_t stallLimit = uint64_t(ioTimeout) * 6;
-    int reconnectRetries = 0;
-    bool allDone = pieceCount == 0;
-    // Trace opcional (SFM_TORRENT_TRACE=1): comportamento do ciclo a ciclo.
-    const bool trace = getenv("SFM_TORRENT_TRACE") != nullptr;
-    while (!allDone) {
-        ++cycles;
-        bool anyLive = false;
-        for (SessPeer& sp : sessionPeers) {
-            if (!sp.conn) continue;
-            anyLive = true;
-            // recv por prazo: timeout não interrompe o ciclo (decode vazio
-            // sai rápido e o dispatch de requests roda abaixo de qualquer jeito).
-            const size_t rxBefore = sp.rx.size();
-            sp.conn->recv(sp.rx, 60);
-            if (sp.rx.size() > rxBefore) ++nRecvs;
-            if (trace) fprintf(stderr, "[c%llu] recv rx %zu->%zu head=%s\n",
-                               (unsigned long long)cycles, rxBefore, sp.rx.size(),
-                               hexHead(sp.rx, 16).c_str());
-            for (;;) {
-                size_t consumed = 0;
-                Message msg;
-                std::string derr;
-                if (!decodeMessage(sp.rx, consumed, msg, derr)) {
-                    ++nDecodeFails;
-                    if (trace) fprintf(stderr, "[c%llu] decode FAIL '%s' rx=%zu\n",
-                                       (unsigned long long)cycles, derr.c_str(), sp.rx.size());
-                    if (derr != "incompleta") sp.rx.clear();
-                    lastDecodeErr = derr;
-                    break;
-                }
-                sp.rx.erase(0, consumed);
-                ++nMsgs;
-                lastMsgId = msg.id;
-                if (msg.id == 17) ++nPieceMsgs;
-                if (trace) fprintf(stderr, "[c%llu] msg id=%d payload=%zu consumed=%zu rx=%zu\n",
-                                   (unsigned long long)cycles, int(msg.id), msg.payload.size(),
-                                   consumed, sp.rx.size());
-                if (msg.id == 255) continue; // keepalive
-                if (msg.id == 4 && !msg.payload.empty()) { // bitfield
-                    for (size_t i = 0; i < msg.payload.size() && i < pieceCount; ++i) {
-                        const uint8_t byte = uint8_t(msg.payload[i]);
-                        for (int bit = 0; bit < 8 && i * 8 + size_t(bit) < pieceCount; ++bit) {
-                            const size_t piece = i * 8 + bit;
-                            if ((byte & (1 << (7 - bit))) && piece < sp.haveSet.size() && !sp.haveSet[piece]) {
-                                sp.haveSet[piece] = 1;
-                                sched.addAvailability(piece, +1);
-                            }
-                        }
-                    }
-                    continue;
-                }
-                if (msg.id == 5 && msg.payload.size() >= 4) { // have
-                    const uint32_t idx = (uint32_t(uint8_t(msg.payload[0])) << 24) |
-                                         (uint32_t(uint8_t(msg.payload[1])) << 16) |
-                                         (uint32_t(uint8_t(msg.payload[2])) << 8) |
-                                         uint32_t(uint8_t(msg.payload[3]));
-                    if (idx < pieceCount && idx < sp.haveSet.size() && !sp.haveSet[idx]) {
-                        sp.haveSet[idx] = 1;
-                        sched.addAvailability(idx, +1);
-                    }
-                    continue;
-                }
-                if (msg.id == 17 && msg.payload.size() >= 9) { // piece
-                    const uint32_t idx = (uint32_t(uint8_t(msg.payload[0])) << 24) |
-                                         (uint32_t(uint8_t(msg.payload[1])) << 16) |
-                                         (uint32_t(uint8_t(msg.payload[2])) << 8) |
-                                         uint32_t(uint8_t(msg.payload[3]));
-                    const uint32_t begin = (uint32_t(uint8_t(msg.payload[4])) << 24) |
-                                           (uint32_t(uint8_t(msg.payload[5])) << 16) |
-                                           (uint32_t(uint8_t(msg.payload[6])) << 8) |
-                                           uint32_t(uint8_t(msg.payload[7]));
-                    if (idx >= pieceCount) continue;
-                    const uint32_t want = uint32_t(std::min<uint64_t>(
-                        meta.pieceLength, meta.totalSize - uint64_t(idx) * meta.pieceLength));
-                    // payload = index(4) + begin(4) + bloco: o bloco tem
-                    // payload.size()-8 bytes e começa em payload.data()+8.
-                    const uint32_t blockSize = uint32_t(msg.payload.size() - 8);
-                    if (begin + blockSize > want) continue; // bloco fora do lugar
-                    if (sp.pieceBufs.size() <= idx) sp.pieceBufs.resize(idx + 1);
-                    if (sp.pieceBufs[idx].size() < begin + blockSize)
-                        sp.pieceBufs[idx].resize(begin + blockSize, 0);
-                    memcpy(&sp.pieceBufs[idx][begin], msg.payload.data() + 8, blockSize);
-                    if (sp.pieceBufs[idx].size() >= want) {
-                        const std::string piece = sp.pieceBufs[idx].substr(0, want);
-                        sp.pieceBufs[idx].clear();
-                        sp.inFlight.erase(std::remove(sp.inFlight.begin(), sp.inFlight.end(), int(idx)),
-                                          sp.inFlight.end());
-                        if (sha1Raw(piece) == meta.pieceHashes[idx]) {
-                            if (!writePiece(idx, piece)) {
-                                return false;
-                            }
-                            done[idx] = true;
-                            ++nPiecesDone;
-                            lastProgressMs = nowMs();
-                            if (trace) fprintf(stderr, "[c%llu] piece %u DONE (%zu bytes)\n",
-                                               (unsigned long long)cycles, idx, piece.size());
-                        } else {
-                            // peça corrompida: volta para a fila (será pedida de novo)
-                            ++nSha1Bad;
-                        }
-                    }
-                    continue;
-                }
-                // ids 0/1 (choke/unchoke) e 20 (extended): sem ação extra na v1
-            }
-            // pede peças raras até 3 em voo por peer
-            while (sp.inFlight.size() < 3) {
-                std::vector<bool> selDone = done;
-                for (int idx : sp.inFlight)
-                    if (idx >= 0 && size_t(idx) < selDone.size()) selDone[size_t(idx)] = true;
-                const int pick = sched.pickRarest(selDone, sp.seen * 31u + nowMs());
-                if (pick < 0) break;
-                const uint32_t want = uint32_t(std::min<uint64_t>(
-                    meta.pieceLength, meta.totalSize - uint64_t(pick) * meta.pieceLength));
-                const auto req = encodeRequest(uint32_t(pick), 0, want);
-                if (trace) fprintf(stderr, "[c%llu] request piece=%d want=%u\n",
-                                   (unsigned long long)cycles, pick, want);
-                if (!sp.conn->send(std::string(req.begin(), req.end()))) {
-                    sp.conn.reset();
-                    break;
-                }
-                sp.inFlight.push_back(pick);
-                ++nRequests;
-                ++sp.seen;
-            }
-        }
-        // progresso/velocidade/estouro
-        uint64_t totalDone = 0;
-        for (size_t i = 0; i < pieceCount; ++i)
-            if (done[i]) totalDone += std::min<uint64_t>(meta.pieceLength, meta.totalSize - i * meta.pieceLength);
-        allDone = totalDone >= meta.totalSize;
-        const uint64_t now = nowMs();
-        if (now - speedWinMs >= 1000) {
-            speedBps = double(totalDone - speedWinBytes) * 1000.0 / double(now - speedWinMs);
-            speedWinBytes = totalDone;
-            speedWinMs = now;
-        }
-        st.doneBytes = totalDone;
-        st.speedBps = speedBps;
-        st.peersConnected = unsigned(std::count_if(sessionPeers.begin(), sessionPeers.end(),
-                                                    [](const SessPeer& s) { return bool(s.conn); }));
-        st.peersSeen = unsigned(sessionPeers.size());
-        st.complete = allDone;
-        if (!report(st)) {
-            err = "cancelado pelo usuário";
-            for (SessPeer& sp : sessionPeers) if (sp.conn) sp.conn->close();
-            return false;
-        }
-        if (totalDone != lastDoneBytes) { lastDoneBytes = totalDone; lastProgressMs = now; }
-        if (!allDone) {
-            if (!anyLive) {
-                // todos os peers morreram: re-announce e reconecta (2 tentativas)
-                if (reconnectRetries < 2) {
-                    ++reconnectRetries;
-                    std::vector<Peer> peers;
-                    doAnnounce(peers);
-                    sessionPeers.clear();
-                    if (connectPeers(peers, size_t(std::min<int>(maxPeers, int(peers.size())))) == 0) {
-                        err = "nenhum peer conectou (reconexão)";
-                        return false;
-                    }
-                    for (SessPeer& sp : sessionPeers) {
-                        if (!sp.conn) continue;
-                        if (!sendHandshake(sp) || !completeHandshake(sp)) { sp.conn.reset(); continue; }
-                        sp.haveSet.assign(pieceCount, 0);
-                        const auto intr = encodeInterested();
-                        sp.conn->send(std::string(intr.begin(), intr.end()));
-                        sp.sentInterested = true;
-                    }
-                    lastProgressMs = nowMs();
-                    continue;
-                }
-                err = "todas as conexões de peer caíram";
-                return false;
-            }
-            if (now - lastProgressMs > stallLimit) {
-                // Dump do estado vivo: rx cru por peer (hex), peças em voo e
-                // contadores — mostra se a mensagem travou no buffer, foi
-                // consumida sem completar a peça ou nunca chegou.
-                std::string peersDump;
-                for (size_t pi = 0; pi < sessionPeers.size(); ++pi) {
-                    const SessPeer& sp = sessionPeers[pi];
-                    peersDump += " p" + std::to_string(pi);
-                    if (!sp.conn) { peersDump += "=morto"; continue; }
-                    peersDump += ":rx=" + std::to_string(sp.rx.size()) + "=" + hexHead(sp.rx, 40);
-                    peersDump += ":voo=";
-                    for (int idx : sp.inFlight) peersDump += std::to_string(idx) + ",";
-                    peersDump += ":hs=" + std::to_string(int(sp.handshaked));
-                }
-                err = "download sem progresso por muito tempo (peers mudos): msgs=" +
-                      std::to_string(nMsgs) + " reqs=" + std::to_string(nRequests) +
-                      " pecas=" + std::to_string(nPiecesDone) +
-                      " sha1ruins=" + std::to_string(nSha1Bad) +
-                      " recvs=" + std::to_string(nRecvs) +
-                      " piecemsgs=" + std::to_string(nPieceMsgs) +
-                      " decodafail=" + std::to_string(nDecodeFails) +
-                      " ciclos=" + std::to_string(cycles) +
-                      " ultimo_id=" + std::to_string(lastMsgId) +
-                      " ultimo_decode=" + lastDecodeErr +
-                      " peers:" + peersDump;
-                for (SessPeer& sp : sessionPeers) if (sp.conn) sp.conn->close();
-                return false;
-            }
-        }
-    }
-    st.complete = true;
-    st.doneBytes = meta.totalSize;
-    report(st);
-    return true;
+    if (meta.infoHashHex.size() != 40) return refuse(Failure::Invalid, "O link não tem um identificador válido.");
+    if (meta.announceList.empty() && !opts.announceFn) return refuse(Failure::Invalid, "Este torrente não informa nenhum tracker.");
+    if (opts.destination.size() < 2) return refuse(Failure::Invalid, "Pasta de destino inválida.");
+    // A posse da rede cobre a sessão inteira e só cai depois que todos os
+    // sockets fecharam (a Session é destruída antes da Lease).
+    sfm::net::Lease lease(sfm::net::Client::Torrent);
+    if (!lease.ok()) return refuse(Failure::Network, "Sem rede. Confira o Wi-Fi do Switch.");
+    Session session(meta, opts, obs, err);
+    const bool ok = session.run();
+    failure = session.failure();
+    return ok;
 }
 
 } // namespace sfm::net::torrent

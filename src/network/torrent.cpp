@@ -12,6 +12,10 @@
 #include <cstdlib>
 #include <cstring>
 
+#if defined(__SWITCH__) && !defined(HOST_TEST)
+#include <switch.h>
+#endif
+
 namespace sfm::net::torrent {
 
 // ---------------------------------------------------------------- sha1
@@ -72,10 +76,19 @@ struct Sha1 {
 };
 } // namespace
 
-std::string sha1Raw(const std::string& data) {
+std::string sha1Raw(const uint8_t* data, size_t size) {
+#if defined(__SWITCH__) && !defined(HOST_TEST)
+    uint8_t digest[20]; // instruções do processador: conferir peças não segura o download
+    sha1CalculateHash(digest, data, size);
+    return std::string(reinterpret_cast<const char*>(digest), sizeof digest);
+#else
     Sha1 s;
-    s.add(reinterpret_cast<const uint8_t*>(data.data()), data.size());
+    s.add(data, size);
     return s.fin();
+#endif
+}
+std::string sha1Raw(const std::string& data) {
+    return sha1Raw(reinterpret_cast<const uint8_t*>(data.data()), data.size());
 }
 std::string sha1Hex(const std::string& data) {
     static const char* hex = "0123456789abcdef";
@@ -100,14 +113,19 @@ struct BeParser {
     const std::string& buf;
     size_t pos = 0;
     int depth = 0;
+    size_t nodes = 0;
     std::string err;
     static constexpr int kMaxDepth = 64;
+    // Dado vindo da rede: sem teto, uma lista de milhões de itens esgotava a
+    // memória (no app, sem exceções, isso encerra o processo).
+    static constexpr size_t kMaxNodes = 300000;
     static constexpr size_t kMaxStr = 32u << 20; // 32 MiB por string
 
     explicit BeParser(const std::string& b) : buf(b) {}
 
     bool node(Bencode& out) {
         if (pos >= buf.size()) { err = "bencode: fim inesperado"; return false; }
+        if (++nodes > kMaxNodes) { err = "bencode: itens demais"; return false; }
         if (++depth > kMaxDepth) { err = "bencode: profundidade máxima"; return false; }
         const size_t start = pos;
         const char c = buf[pos];
@@ -135,6 +153,7 @@ struct BeParser {
             else {
                 const long long len = strtoll(buf.substr(dig, pos - dig).c_str(), nullptr, 10);
                 if (len < 0 || size_t(len) > kMaxStr) { err = "bencode: tamanho de string inválido"; ok = false; }
+                else if (pos >= buf.size() || buf[pos] != ':') { err = "bencode: string sem ':'"; ok = false; }
                 else if (pos + 1 + size_t(len) > buf.size()) { err = "bencode: string truncada"; ok = false; }
                 else {
                     ++pos; // ':'
@@ -211,14 +230,31 @@ std::string urlDecode(const std::string& s) {
     }
     return out;
 }
+// Nome aceito pelo microSD: troca os caracteres proibidos, tira espaço/ponto
+// do fim e limita a 200 bytes sem cortar um caractere UTF-8 nem a extensão.
+std::string cleanComponent(std::string part) {
+    for (char& c : part)
+        if (uint8_t(c) < 32 || strchr("\\:*?\"<>|", c)) c = '_';
+    while (!part.empty() && (part.back() == ' ' || part.back() == '.')) part.pop_back();
+    constexpr size_t kMax = 200;
+    if (part.size() > kMax) {
+        const size_t dot = part.find_last_of('.');
+        const std::string ext = dot != std::string::npos && part.size() - dot <= 12 ? part.substr(dot) : std::string();
+        size_t cut = kMax - ext.size();
+        while (cut > 0 && (uint8_t(part[cut]) & 0xC0) == 0x80) --cut;
+        part = part.substr(0, cut) + ext;
+    }
+    return part;
+}
 // Normaliza caminhos de torrent: remove vazias, "." e "..".
 std::string sanitizeRelative(const std::string& path) {
     std::string out;
     size_t at = 0;
     while (at <= path.size()) {
         const size_t slash = path.find('/', at);
-        const std::string part = path.substr(at, slash == std::string::npos ? std::string::npos : slash - at);
-        if (!part.empty() && part != "." && part != "..") {
+        const std::string part = cleanComponent(
+            path.substr(at, slash == std::string::npos ? std::string::npos : slash - at));
+        if (!part.empty()) { // "." e ".." ficam vazios no cleanComponent
             if (!out.empty()) out += '/';
             out += part;
         }
@@ -248,7 +284,8 @@ bool fillMetaFromInfo(const Bencode& info, MetaInfo& out, std::string& err) {
         out.pieceHashes.push_back(pcs->s.substr(i, 20));
     const Bencode* len = info.find("length");
     const Bencode* files = info.find("files");
-    if (len && len->kind == Bencode::Kind::Int && len->i >= 0 && !files) {
+    constexpr int64_t kMaxFile = int64_t(1) << 44; // soma dos tamanhos não estoura 64 bits
+    if (len && len->kind == Bencode::Kind::Int && len->i > 0 && len->i < kMaxFile && !files) {
         out.multiFile = false;
         out.totalSize = uint64_t(len->i);
         out.filePaths.clear();
@@ -261,7 +298,7 @@ bool fillMetaFromInfo(const Bencode& info, MetaInfo& out, std::string& err) {
         for (const Bencode& f : files->list) {
             const Bencode* fl = f.find("length");
             const Bencode* fp = f.find("path");
-            if (!fl || fl->kind != Bencode::Kind::Int || fl->i < 0 || !fp || fp->kind != Bencode::Kind::List) {
+            if (!fl || fl->kind != Bencode::Kind::Int || fl->i < 0 || fl->i >= kMaxFile || !fp || fp->kind != Bencode::Kind::List) {
                 err = "info: entrada de multi-arquivo inválida"; return false;
             }
             // Limpeza por componente: "" , "." e ".." somem; o resto junta
@@ -272,8 +309,9 @@ bool fillMetaFromInfo(const Bencode& info, MetaInfo& out, std::string& err) {
                 size_t at = 0;
                 while (at <= part.s.size()) {
                     const size_t slash = part.s.find('/', at);
-                    const std::string comp = part.s.substr(at, slash == std::string::npos ? std::string::npos : slash - at);
-                    if (!comp.empty() && comp != "." && comp != "..") {
+                    const std::string comp = cleanComponent(
+                        part.s.substr(at, slash == std::string::npos ? std::string::npos : slash - at));
+                    if (!comp.empty()) {
                         if (!rel.empty()) rel += '/';
                         rel += comp;
                     }
@@ -408,13 +446,13 @@ std::vector<uint8_t> encodeRequest(uint32_t index, uint32_t begin, uint32_t leng
     const std::vector<uint8_t> b = be32(begin), l = be32(length);
     p.insert(p.end(), b.begin(), b.end());
     p.insert(p.end(), l.begin(), l.end());
-    return encodeMessage(13, std::string(p.begin(), p.end()));
+    return encodeMessage(MsgRequest, std::string(p.begin(), p.end()));
 }
 std::vector<uint8_t> encodeHave(uint32_t index) {
     const std::vector<uint8_t> p = be32(index);
-    return encodeMessage(5, std::string(p.begin(), p.end()));
+    return encodeMessage(MsgHave, std::string(p.begin(), p.end()));
 }
-std::vector<uint8_t> encodeInterested() { return encodeMessage(2, {}); }
+std::vector<uint8_t> encodeInterested() { return encodeMessage(MsgInterested, {}); }
 
 bool decodeMessage(const std::string& buf, size_t& consumed, Message& out, std::string& err) {
     if (buf.size() < 4) { err = "incompleta"; consumed = 0; return false; }
@@ -455,15 +493,25 @@ int Scheduler::pickRarest(const std::vector<bool>& done, unsigned seed) const {
 
 // ---------------------------------------------------------------- BEP 9 (ut_metadata)
 
-void MetadataExchange::setTotalSize(long n) { if (n > 0) totalSize_ = n; }
+void MetadataExchange::setTotalSize(long n) {
+    // O tamanho vem do peer: fora do teto é ignorado, e o primeiro valor vale
+    // (outro peer não pode mudar o plano no meio; reset() começa de novo).
+    if (n > 0 && n <= kMaxTotal && totalSize_ < 0) totalSize_ = n;
+}
+
+void MetadataExchange::reset() { *this = MetadataExchange{}; }
 
 void MetadataExchange::addPiece(int index, const std::string& bytes) {
-    if (index < 0 || bytes.empty()) return;
+    if (complete_ || index < 0 || bytes.empty()) return;
     const size_t plen = kPieceLen;
+    const size_t limit = (size_t(totalSize_ > 0 ? totalSize_ : kMaxTotal) + plen - 1) / plen;
+    if (size_t(index) >= limit || bytes.size() > plen) return; // índice/tamanho hostil
+    // Só a última peça pode vir menor; peça curta no meio é dado inválido.
+    if (totalSize_ > 0 && bytes.size() != std::min(plen, size_t(totalSize_) - size_t(index) * plen)) return;
     if (received_.size() <= size_t(index)) received_.resize(size_t(index) + 1, 0);
     if (assembled_.size() < (size_t(index) + 1) * plen)
         assembled_.resize((size_t(index) + 1) * plen, 0);
-    memcpy(&assembled_[size_t(index) * plen], bytes.data(), std::min(bytes.size(), plen));
+    memcpy(&assembled_[size_t(index) * plen], bytes.data(), bytes.size());
     received_[size_t(index)] = 1; // flag: peça recebida
     // Próximo request: primeira peça ainda não recebida.
     while (nextRequest_ < int(received_.size()) && received_[nextRequest_]) ++nextRequest_;

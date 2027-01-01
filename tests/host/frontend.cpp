@@ -147,6 +147,317 @@ static void sort57DriveTies() {
     }
 }
 
+// ---- loja e downloads
+static const std::string kStore = "sdmc:/switch/SwitchFileManager/cache/store";
+// Catálogo de exemplo com capas em PPM (o decodificador aceita pelo conteúdo).
+static void seedStore(int games, int covers) {
+    assert(system(("mkdir -p '" + kStore + "/covers'").c_str()) == 0);
+    const char *names[] = {"Aventura nas Ilhas", "Corrida Estelar Deluxe", "Fazenda do Vale Tranquilo: edição completa com todos os pacotes",
+                           "Port do Clássico Espacial", "Quebra-cabeça Noturno", "Tênis de Mesa", "Mod de texturas em alta resolução"};
+    std::ofstream out(kStore + "/PT_BR_catalog.json", std::ios::binary);
+    out << "[";
+    for (int i = 0; i < games; ++i) {
+        out << (i ? "," : "") << "{\"title\":\"" << names[i % 7] << (i < 7 ? "" : " " + std::to_string(i + 1))
+            << "\",\"genre\":\"" << (i % 2 ? "Corrida, Esporte" : "Aventura, Ação") << "\",\"year\":\"" << 2018 + i % 8
+            << "\",\"size\":\"" << 1 + i % 9 << ".5 GB\",\"image_format\":\"" << (i % 3 ? "NSZ" : "NSP")
+            << "\",\"topic_id\":\"" << 1000 + i << "\",\"cover\":\"http://127.0.0.1:9/covers/" << 1000 + i
+            << ".jpg\",\"developer\":\"Estúdio Exemplo\",\"languages\":\"Português, Inglês\","
+               "\"magnet\":\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=exemplo\","
+               "\"description\":\"Texto de exemplo para a tela de detalhes, com o resumo do jogo em algumas linhas.\"}";
+    }
+    out << "]";
+    for (int i = 0; i < covers; ++i) {
+        if (i % 7 == 5) continue; // algumas ficam para a rede
+        std::ofstream image(kStore + "/covers/" + std::to_string(1000 + i) + ".jpg", std::ios::binary);
+        image << "P6\n184 300\n255\n";
+        for (int y = 0; y < 300; ++y)
+            for (int x = 0; x < 184; ++x) {
+                const bool sun = (x - 92) * (x - 92) + (y - 110) * (y - 110) < 2500;
+                const int band = (y + x / 3) / 40;
+                image << char(sun ? 250 : (i * 53 + band * 18) % 200 + 30) << char(sun ? 210 : (i * 97 + y / 3) % 180 + 20)
+                      << char(sun ? 90 : (i * 31 + 90 + band * 9) % 200 + 40);
+            }
+    }
+}
+// Roda a interface em tempo real até a condição: as threads da loja precisam de tempo.
+static void realTime(unsigned us = 3000) { host_input::mutation = [us](size_t) { usleep(us); }; }
+
+// Peer mínimo e correto (BEP 3) para baixar de verdade pela tela.
+struct ScreenSeeder : sfm::net::torrent::PeerConn {
+    std::string content, hash, out, in;
+    bool greeted = false;
+    bool send(const std::string &bytes) override {
+        using namespace sfm::net::torrent;
+        in += bytes;
+        auto push = [&](const std::vector<uint8_t> &v) { out.append(reinterpret_cast<const char *>(v.data()), v.size()); };
+        if (!greeted) {
+            if (in.size() < 68) return true;
+            in.erase(0, 68);
+            greeted = true;
+            push(encodeHandshake(hash, std::string(20, 's')));
+            push(encodeMessage(5, std::string(1, char(0x80)))); // tem a única peça
+            push(encodeMessage(1, ""));
+        }
+        size_t used = 0;
+        Message m;
+        std::string err;
+        while (decodeMessage(in, used, m, err)) {
+            in.erase(0, used);
+            if (m.id != 6) continue;
+            auto word = [&](size_t at) { uint32_t v = 0; for (size_t i = 0; i < 4; ++i) v = v << 8 | uint8_t(m.payload[at + i]); return v; };
+            push(encodeMessage(7, m.payload.substr(0, 8) + content.substr(word(4), word(8))));
+        }
+        return true;
+    }
+    bool recv(std::string &to, int) override {
+        if (out.empty()) return false;
+        to += out;
+        out.clear();
+        return true;
+    }
+    void close() override {}
+};
+static sfm::net::torrent::MetaInfo screenTorrent(const std::string &name, const std::string &content) {
+    const std::string info = "d6:lengthi" + std::to_string(content.size()) + "e4:name" + std::to_string(name.size()) + ":" + name +
+                             "12:piece lengthi65536e6:pieces20:" + sfm::net::torrent::sha1Raw(content) + "e";
+    sfm::net::torrent::MetaInfo meta;
+    std::string err;
+    assert(sfm::net::torrent::parseTorrentBytes("d8:announce21:http://127.0.0.1:9/an4:info" + info + "e", meta, err));
+    return meta;
+}
+static std::vector<std::string> shownTexts() {
+    std::vector<std::string> texts;
+    for (const auto &row : previewText()) texts.push_back(row.original);
+    return texts;
+}
+static bool shows(const std::string &part) {
+    for (const auto &text : shownTexts()) if (text.find(part) != std::string::npos) return true;
+    return false;
+}
+// Aperta uma tecla quando um texto aparece na tela; limpa o registro depois.
+struct Script {
+    std::vector<std::pair<std::string, u64>> steps;
+    size_t at = 0;
+    std::vector<std::string> seen;
+    std::function<void(size_t)> onStep;
+    void run() {
+        host_input::reset();
+        clearPreviewText();
+        host_input::frames.assign(20000, 0);
+        host_input::mutation = [this](size_t position) {
+            usleep(1000);
+            if (at >= steps.size() || position + 2 >= host_input::frames.size() || !shows(steps[at].first)) return;
+            if (onStep) onStep(at);
+            seen.push_back(steps[at].first);
+            host_input::frames[position + 1] = steps[at].second;
+            ++at;
+            clearPreviewText();
+        };
+    }
+    ~Script() { host_input::mutation = {}; }
+};
+
+static void storeLibraryTest() {
+    seedStore(40, 30);
+    realTime();
+    // Sem rede e sem índice: organiza o arquivo do cartão em segundo plano.
+    host_input::frames.assign(600, 0);
+    assert(storeWaitLibrary() && g_storeIndex.entries.size() == 40 && g_storeCatCounts[0] == 40);
+    const auto index = kStore + "/index-PT_BR_catalog.json.json";
+    struct stat first{}, second{};
+    assert(stat(index.c_str(), &first) == 0 && first.st_size > 0);
+    // Outra sessão do app: abre pelo índice salvo, sem regravar nada.
+    g_storeIndex = {};
+    storeRebuildListSource();
+    host_input::frames.assign(600, 0); host_input::position = 0;
+    assert(storeWaitLibrary() && g_storeIndex.entries.size() == 40);
+    assert(stat(index.c_str(), &second) == 0 && first.st_mtim.tv_nsec == second.st_mtim.tv_nsec && first.st_ino == second.st_ino);
+
+    // Navegação na grade 3×3: direita, baixo (uma linha), R (uma página), B volta.
+    Script script;
+    script.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_Right}, {"Página 1/5", HidNpadButton_Down},
+                    {"Página 1/5", HidNpadButton_R}, {"Página 2/5", HidNpadButton_A}, {"Loja  /  Detalhes", HidNpadButton_B},
+                    {"Página 2/5", HidNpadButton_L}, {"Página 1/5", HidNpadButton_Up}, {"Página 1/5", HidNpadButton_B},
+                    {"Atualizar catálogo", HidNpadButton_B}};
+    int titles = 0;
+    script.onStep = [&](size_t step) {
+        if (step == 1) for (const auto &text : shownTexts()) titles += text.find(".5 GB") != std::string::npos;
+    };
+    script.run();
+    storeScreen();
+    assert(!g_quit && script.at == script.steps.size());
+    assert(titles >= 9); // nove jogos na primeira página
+    assert(!g_storeCovers.empty());
+    for (const auto &cell : g_storeCovers) assert(cell.rgba.size() == size_t(cell.w) * size_t(cell.h) * 4);
+
+    // Atualizar sem internet: a tela responde, a biblioteca fica, o motivo aparece.
+    Script offline;
+    offline.steps = {{"Atualizar catálogo", HidNpadButton_Up}, {"Personalize", HidNpadButton_Up}, {"Verifique se há", HidNpadButton_A}};
+    offline.run();
+    sfm::store::LibraryOptions options;
+    options.cacheDir = kStore;
+    options.mirrors = {"http://127.0.0.1:9/"};
+    assert(g_library.start(options, true));
+    for (int i = 0; i < 3000 && g_library.snapshot().running; ++i) usleep(1000);
+    storePoll();
+    assert(g_storeNews == "Sem resposta da internet" && !g_storeError.empty() && g_storeIndex.entries.size() == 40);
+}
+
+// Regra do usuário: nenhum erro de download fecha o app.
+static void torrentScreenTest() {
+    assert(system("mkdir -p sdmc:/fixtures/baixados") == 0);
+    panes[0].path = "sdmc:/fixtures/baixados"; panes[0].reload();
+    g_free = 1ull << 40; g_total = 1ull << 41;
+    const std::string content(50000, 'z');
+    const auto meta = screenTorrent("Jogo de Teste.nsp", content);
+    const std::string saved = "sdmc:/fixtures/baixados/Jogo de Teste.nsp";
+    int mode = 0, attempts = 0; // 0 = ninguém, 1 = peer bom, 2 = peer que nunca responde
+    g_torrentTestHook = [&](sfm::net::torrent::Options &o) {
+        ++attempts;
+        o.announceRounds = 1;
+        o.announceRetryMs = 10;
+        o.announceFn = [&](const sfm::net::torrent::MetaInfo &) {
+            return mode ? std::vector<sfm::net::torrent::Peer>{{"10.0.0.1", 6881}} : std::vector<sfm::net::torrent::Peer>{};
+        };
+        o.peerFactory = [&](const std::string &, unsigned, int, std::string &) -> std::unique_ptr<sfm::net::torrent::PeerConn> {
+            auto peer = std::make_unique<ScreenSeeder>();
+            peer->content = content;
+            for (size_t i = 0; i < 40; i += 2) peer->hash += char(std::stoi(meta.infoHashHex.substr(i, 2), nullptr, 16));
+            if (mode == 2) peer->greeted = true;
+            return peer;
+        };
+    };
+    // Sem ninguém: mostra o motivo com código e volta quando a pessoa quiser.
+    {
+        Script script;
+        script.steps = {{"Código TOR-", HidNpadButton_A}, {"Código TOR-", HidNpadButton_B}};
+        script.run();
+        assert(!downloadTorrentMeta(meta, "Jogo de Teste") && attempts == 2 && !g_quit && script.at == 2);
+        assert(!sfm::storage::pathExists("sdmc:/fixtures/baixados/Jogo de Teste"));
+    }
+    // Falha, a pessoa tenta de novo e funciona; a loja oferece instalar e o nome ganha a extensão.
+    {
+        Script script;
+        script.steps = {{"Código TOR-", HidNpadButton_A}, {"Download concluído", HidNpadButton_B}};
+        script.onStep = [&](size_t step) { if (step == 0) mode = 1; else assert(shows("Instalar agora") && shows("Deixar no cartão")); };
+        script.run();
+        assert(downloadTorrentMeta(meta, "Jogo de Teste") && script.at == 2 && !g_quit);
+        std::ifstream file(saved, std::ios::binary);
+        assert(std::string(std::istreambuf_iterator<char>(file), {}) == content);
+    }
+    // Erro na instalação em seguida: mensagem na tela e retorno normal.
+    {
+        remove(saved.c_str());
+        Script script;
+        script.steps = {{"Download concluído", HidNpadButton_A}, {"Instalar jogo", HidNpadButton_A}, {"Instalação com avisos", HidNpadButton_A}};
+        script.run();
+        assert(downloadTorrentMeta(meta, "Jogo de Teste") && script.at == 3 && !g_quit);
+        remove(saved.c_str());
+    }
+    // Cancelar no meio: pergunta, encerra e não deixa resto no cartão.
+    {
+        mode = 2;
+        Script script;
+        script.steps = {{"Conectar", HidNpadButton_B}, {"Parar agora?", HidNpadButton_Down}, {"Parar agora?", HidNpadButton_A}};
+        script.run();
+        assert(!downloadTorrentMeta(meta, "Jogo de Teste") && !g_quit && g_cancel);
+        g_cancel = false;
+        assert(!sfm::storage::pathExists("sdmc:/fixtures/baixados/Jogo de Teste"));
+    }
+    // Fechar o app durante o download termina a thread e sai.
+    {
+        host_input::reset();
+        host_input::frames.assign(50, 0);
+        realTime(500);
+        assert(!downloadTorrentMeta(meta, "Jogo de Teste") && g_quit);
+        g_quit = false; g_cancel = false;
+    }
+    host_input::mutation = {};
+    g_torrentTestHook = {};
+    assert(system("rm -rf sdmc:/fixtures/baixados") == 0);
+}
+
+static void storeShots(const std::string &out) {
+    auto shot = [&](const std::string &name) { snapshot(out + "/" + name + ".ppm"); };
+    g_free = 10ULL * 1024 * 1024 * 1024; g_total = 63864569856ULL;
+    g_singlePane = true;
+    StateView view;
+    view.header = "Loja de jogos"; view.place = "Biblioteca";
+    view.title = "Preparando a loja";
+    view.text = "Na primeira vez o catálogo é baixado e organizado. Depois ele abre direto do cartão.";
+    view.detail = "Baixando o catálogo de jogos"; view.done = 9; view.total = 22;
+    view.keys = {{"B", "Voltar"}};
+    drawStateScreen(view); shot("30-loja-preparando");
+    view.title = "Abrindo a loja"; view.text = "Só um instante."; view.detail = "Lendo a biblioteca salva no cartão"; view.total = 0;
+    drawStateScreen(view); shot("31-loja-abrindo");
+    view.kind = StateKind::Error; view.title = "Não foi possível abrir a loja";
+    view.text = "Confira o Wi-Fi do Switch e tente de novo."; view.detail = "loja: HTTP 429 em https://gitlab.com/…/manifest.json";
+    view.keys = {{"A", "Tentar de novo"}, {"B", "Voltar"}};
+    drawStateScreen(view); shot("32-loja-erro");
+    seedStore(40, 40);
+    host_input::frames.assign(600, 0); realTime();
+    assert(storeWaitLibrary());
+    Script script;
+    script.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_Right}, {"Página 1/5", HidNpadButton_A},
+                    {"Loja  /  Detalhes", HidNpadButton_B}, {"Página 1/5", HidNpadButton_X}, {"Nenhum jogo encontrado", HidNpadButton_B},
+                    {"Atualizar catálogo", HidNpadButton_B}};
+    host_input::text = "";
+    script.onStep = [&](size_t step) {
+        const char *names[] = {"33-loja-painel", "", "34-loja-grade", "35-loja-detalhe", "", "36-loja-vazio", ""};
+        if (*names[step]) shot(names[step]);
+        if (step == 4) host_input::text = "jogo que não existe";
+    };
+    script.run();
+    // Espera as capas antes de cada captura.
+    auto base = host_input::mutation;
+    host_input::mutation = [&, base](size_t position) {
+        static size_t waited = 0, last = 99;
+        if (script.at != last) { last = script.at; waited = 0; }
+        if (++waited < 250) { usleep(1000); return; }
+        base(position);
+    };
+    storeScreen();
+    assert(!g_quit);
+    host_input::mutation = {};
+    // Downloads: conectando, baixando, verificando e instalando.
+    sfm::net::torrent::Status status;
+    g_pName = "Corrida Estelar Deluxe"; g_pTitle = "Torrente"; g_pCountFiles = false;
+    g_pDone = 0; g_pTotal = 0; g_pStartMs = progressNowMs();
+    TransferScope scope(Icon::Torrent);
+    using sfm::net::torrent::Phase;
+    showTorrentStatus(status); drawProgressOverlay(); shot("40-download-conectando");
+    if (const auto *art = storeCell("1014", Shelf::detailWidth, Shelf::detailHeight)) g_transferArt = *art;
+    status.phase = Phase::Downloading; status.totalBytes = 6ull << 30; status.peersConnected = 9; status.peersSeen = 47;
+    status.seedsConnected = 6; status.seedsTracker = 31; status.speedBps = 7.4e6; status.etaSeconds = 512;
+    for (int i = 0; i < 40; ++i) {
+        status.doneBytes = (1ull << 31) + uint64_t(i) * (3000000 + (i * 7919) % 1500000);
+        g_pStartMs = 1; g_pDone = status.doneBytes;
+        showTorrentStatus(status); drawProgressOverlay(); usleep(i < 24 ? 510000 / 4 : 1000);
+    }
+    shot("41-download-baixando");
+    status.phase = Phase::Verifying; status.peersConnected = 0;
+    showTorrentStatus(status); drawProgressOverlay(); shot("42-download-verificando");
+    g_transferArt = {};
+    g_transfer = {}; g_transfer.active = true; g_transfer.icon = Icon::Install; g_transfer.step = TransferStep::Install;
+    g_transfer.stage = "Instalando"; g_transfer.note = "Destino: cartão microSD"; g_phoneItem = 2; g_phoneTotal = 5;
+    g_pName = "Corrida Estelar Deluxe [0100ABCD][v0].nsz"; g_pDone = 3ull << 30; g_pTotal = 6ull << 30;
+    drawProgressOverlay(); shot("43-instalando");
+    g_phoneItem = g_phoneTotal = 0;
+    auto result = [&](StateKind kind, const char *title, const char *text, std::vector<std::pair<std::string, std::string>> keys,
+                      const char *detail, const char *name) {
+        host_input::reset(); host_input::frames = {0, 0};
+        resultScreen(kind, title, text, std::move(keys), detail); g_quit = false; shot(name);
+    };
+    result(StateKind::Error, "O download não terminou", "Nenhum computador com este arquivo respondeu. Tente mais tarde.\n"
+           "Já baixado: 1.20 GB. Tentar de novo continua daí; voltar apaga essa parte.",
+           {{"A", "Tentar de novo"}, {"B", "Voltar"}}, "Código TOR-05", "44-download-erro");
+    result(StateKind::Done, "Download concluído", "\"Corrida Estelar Deluxe\"\nSalvo em: microSD › Jogos",
+           {{"A", "Instalar agora"}, {"B", "Deixar no cartão"}}, "", "45-download-concluido");
+    g_transfer = {};
+    showBusy({"Google Drive", "Preparando seus arquivos para exibição", "Carregando informações do Google Drive..."}, true);
+    shot("46-espera-drive");
+}
+
 int main(int argc, char **argv) {
     assert((argc == 2 || argc == 3) && initialize());
     std::string mode = argv[1];
@@ -242,6 +553,9 @@ int main(int argc, char **argv) {
         }
         return 0;
     }
+    if (mode == "store-library") { storeLibraryTest(); return 0; }
+    if (mode == "torrent-screen") { torrentScreenTest(); return 0; }
+    if (mode == "store-shots") { storeShots(argc == 3 ? argv[2] : "."); return 0; }
     if (mode == "scroll-visible") {
         // O destaque precisa estar dentro da área visível em qualquer posição,
         // no microSD e no Drive (faixa de aviso ocupa uma linha).
@@ -552,7 +866,9 @@ int main(int argc, char **argv) {
         for (const auto &row : previewText()) {
             assert(row.original.find("FTP") == std::string::npos);
             assert(row.original.find("Cancelar") == std::string::npos);
-            assert(row.original == row.rendered && row.x >= 120 && row.x + row.width <= 1160);
+            assert(row.original == row.rendered);
+            if (row.y < 100) continue; // cabeçalho da tela, atrás do painel
+            assert(row.x >= 120 && row.x + row.width <= 1160);
         }
     } else if (mode == "ux19-busy-pages") {
         const std::string text = std::string(2500,'x') + "\nFINAL DO CAMINHO";

@@ -11,7 +11,12 @@ namespace sfm::net {
 namespace {
 std::mutex lock;
 bool owners[7] = {false, false, false, false, false, false, false};
-bool anyOwner() { return owners[0] || owners[1] || owners[2] || owners[3] || owners[4] || owners[5] || owners[6]; }
+unsigned leases[7] = {0, 0, 0, 0, 0, 0, 0}; // posses contadas (Lease)
+bool anyOwner() {
+    for (unsigned i = 0; i < 7; ++i)
+        if (owners[i] || leases[i]) return true;
+    return false;
+}
 unsigned sessionCount = 0;
 std::string detail = "sockets=nao-inicializados";
 #ifdef HOST_TEST
@@ -33,12 +38,8 @@ std::string resultText(Result rc) {
     snprintf(out, sizeof out, "Result=0x%08X modulo=%u descricao=%u", unsigned(rc), unsigned(rc)&511, (unsigned(rc)>>9)&8191);
     return out;
 }
-}
-bool acquire(Client client, std::string& error) {
-    std::lock_guard<std::mutex> guard(lock);
-    error.clear();
-    unsigned index = static_cast<unsigned>(client);
-    if (owners[index]) return true;
+// Chamar com a trava: inicia os sockets quando ainda não há nenhum dono.
+bool startLocked(std::string& error) {
     if (!anyOwner()) {
         // Quatro clientes FTP + listener + Drive + encerramento/consulta concorrente.
         SocketInitConfig config = *socketGetDefaultInitConfig();
@@ -65,6 +66,20 @@ bool acquire(Client client, std::string& error) {
         detail = "etapa=sockets-iniciados Result=0x00000000\n" + context() + fallback;
         sfm_diag::write("REDE", detail);
     }
+    return true;
+}
+void stopLocked() {
+    if (anyOwner()) return;
+    socketExit();
+    sfm_diag::write("REDE", "etapa=sockets-encerrados");
+}
+}
+bool acquire(Client client, std::string& error) {
+    std::lock_guard<std::mutex> guard(lock);
+    error.clear();
+    unsigned index = static_cast<unsigned>(client);
+    if (owners[index]) return true;
+    if (!startLocked(error)) return false;
     owners[index] = true;
     return true;
 }
@@ -73,17 +88,25 @@ void release(Client client) {
     unsigned index = static_cast<unsigned>(client);
     if (!owners[index]) return;
     owners[index] = false;
-    if (!anyOwner()) {
-        socketExit();
-        sfm_diag::write("REDE", "etapa=sockets-encerrados");
-    }
+    stopLocked();
+}
+Lease::Lease(Client client) : client_(client) {
+    std::lock_guard<std::mutex> guard(lock);
+    held_ = startLocked(error_);
+    if (held_) ++leases[static_cast<unsigned>(client_)];
+}
+Lease::~Lease() {
+    if (!held_) return;
+    std::lock_guard<std::mutex> guard(lock);
+    --leases[static_cast<unsigned>(client_)];
+    stopLocked();
 }
 }
 
 namespace sfm::net {
 std::string diagnostics() {
     std::lock_guard<std::mutex> guard(lock);
-    return detail + (sessionCount == 3 ? "\nmodo=recursos-reduzidos" : "") + std::string("\nbsd_sessoes=") + std::to_string(sessionCount) + " FTP=" + std::to_string(owners[0]) + " Drive=" + std::to_string(owners[1]) + " Atualizacoes=" + std::to_string(owners[2]) + " Instalacao=" + std::to_string(owners[3] || owners[4]) + " Loja=" + std::to_string(owners[5]) + " Torrente=" + std::to_string(owners[6]);
+    return detail + (sessionCount == 3 ? "\nmodo=recursos-reduzidos" : "") + std::string("\nbsd_sessoes=") + std::to_string(sessionCount) + " FTP=" + std::to_string(owners[0]) + " Drive=" + std::to_string(owners[1]) + " Atualizacoes=" + std::to_string(owners[2]) + " Instalacao=" + std::to_string(owners[3] || owners[4]) + " Loja=" + std::to_string(owners[5] || leases[5]) + " Torrente=" + std::to_string(owners[6] || leases[6]);
 }
 bool localAddress(unsigned& address, std::string& error) {
     std::lock_guard<std::mutex> guard(lock);

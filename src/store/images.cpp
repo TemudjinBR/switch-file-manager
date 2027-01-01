@@ -12,6 +12,11 @@ bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba, Fi
                       std::vector<uint8_t>& out, std::string& err) {
     if (w <= 0 || h <= 0) { err = "imagem: box inválida"; return false; }
     int sw = 0, sh = 0, ch = 0;
+    // Medidas absurdas num arquivo baixado: recusa antes de reservar memória.
+    if (!stbi_info(path.c_str(), &sw, &sh, &ch) || sw <= 0 || sh <= 0 || sw > 4096 || sh > 4096) {
+        err = "imagem: não dá para decodificar " + path;
+        return false;
+    }
     unsigned char* data = stbi_load(path.c_str(), &sw, &sh, &ch, 4); // força RGBA
     if (!data || sw <= 0 || sh <= 0) {
         if (data) stbi_image_free(data);
@@ -19,8 +24,8 @@ bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba, Fi
         return false;
     }
     // Contain: escala = min(w/sw, h/sh); Crop: escala = max (preenche a box
-    // cortando bordas). Vizinho mais próximo — rápido o bastante para capas
-    // de catálogo, sem dependência extra.
+    // cortando bordas). Cada ponto é a média da área correspondente na imagem:
+    // capas de 600 px reduzidas a 158 px pelo ponto mais próximo ficam serrilhadas.
     const double scale = fit == Fit::Crop ? std::max(double(w) / sw, double(h) / sh)
                                           : std::min(double(w) / sw, double(h) / sh);
     const int dw = std::max(1, int(sw * scale + 0.5));
@@ -31,27 +36,18 @@ bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba, Fi
         out[i] = br; out[i + 1] = bgc; out[i + 2] = bb; out[i + 3] = 255;
     }
     const int ox = (w - dw) / 2, oy = (h - dh) / 2;
-    if (fit == Fit::Crop) {
-        // Crop: dw/dh podem exceder a box — cada pixel da box mapeia para a
-        // fonte (com clamp), em vez de desenhar fora dela.
-        for (int y = 0; y < h; ++y) {
-            const int sy = std::min(int(sh) - 1, std::max(0, int((y - oy) * sh / dh)));
-            for (int x = 0; x < w; ++x) {
-                const int sx = std::min(int(sw) - 1, std::max(0, int((x - ox) * sw / dw)));
-                const unsigned char* src = data + (size_t(sy) * sw + sx) * 4;
-                uint8_t* dst = &out[(size_t(y) * w + x) * 4];
-                dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = 255;
-            }
-        }
-    } else {
-        for (int y = 0; y < dh; ++y) {
-            const int sy = int(y * sh / dh);
-            for (int x = 0; x < dw; ++x) {
-                const int sx = int(x * sw / dw);
-                const unsigned char* src = data + (size_t(sy) * sw + sx) * 4;
-                uint8_t* dst = &out[(size_t(oy + y) * w + (ox + x)) * 4];
-                dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = 255;
-            }
+    for (int y = std::max(0, oy); y < std::min(h, oy + dh); ++y) {
+        const int y0 = int(int64_t(y - oy) * sh / dh), y1 = std::max(y0 + 1, int(int64_t(y - oy + 1) * sh / dh));
+        for (int x = std::max(0, ox); x < std::min(w, ox + dw); ++x) {
+            const int x0 = int(int64_t(x - ox) * sw / dw), x1 = std::max(x0 + 1, int(int64_t(x - ox + 1) * sw / dw));
+            uint32_t sum[3] = {0, 0, 0}, count = 0;
+            for (int yy = y0; yy < y1 && yy < sh; ++yy)
+                for (int xx = x0; xx < x1 && xx < sw; ++xx, ++count) {
+                    const unsigned char* src = data + (size_t(yy) * size_t(sw) + size_t(xx)) * 4;
+                    for (int c = 0; c < 3; ++c) sum[c] += src[c];
+                }
+            uint8_t* dst = &out[(size_t(y) * size_t(w) + size_t(x)) * 4];
+            for (int c = 0; c < 3 && count; ++c) dst[c] = uint8_t((sum[c] + count / 2) / count);
         }
     }
     stbi_image_free(data);

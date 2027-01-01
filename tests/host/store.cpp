@@ -4,6 +4,10 @@
 #include "store/catalog.h"
 #include "store/catalog_net.h"
 #include "store/images.h"
+#include "store/library.h"
+#include "store/cover_queue.h"
+#include "switch.h"
+#include "network/socket_runtime.h"
 
 #include <arpa/inet.h>
 #include <cassert>
@@ -11,6 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <set>
 #include <netinet/in.h>
 #include <string>
 #include <sys/socket.h>
@@ -371,11 +376,13 @@ static void testImages() {
     std::string err;
     using Shelf = sfm::store::images::Shelf;
     static_assert(Shelf::fit == sfm::store::images::Fit::Contain);
-    static_assert(Shelf::width < Shelf::artHeight && Shelf::detailWidth < Shelf::detailHeight);
+    static_assert(Shelf::columns * Shelf::rows == 9); // 9 capas por página
+    static_assert(Shelf::artWidth < Shelf::artHeight && Shelf::detailWidth < Shelf::detailHeight);
     static_assert(2 * Shelf::left + Shelf::columns * Shelf::width + (Shelf::columns - 1) * Shelf::gap <= 1280);
-    static_assert(Shelf::top + Shelf::height < 610);
+    static_assert(Shelf::top + Shelf::rows * Shelf::height + (Shelf::rows - 1) * Shelf::gap <= 644); // acima do rodapé
+    static_assert(Shelf::artHeight <= Shelf::height && Shelf::artWidth * 600 >= 368 * (Shelf::artHeight - 8)); // capa real 368×600 inteira
     assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png",
-        Shelf::width - 16, Shelf::artHeight - 16, 0x123456, Shelf::fit, rgba, err));
+        Shelf::artWidth, Shelf::artHeight, 0x123456, Shelf::fit, rgba, err));
     assert(rgba[0] == 0x12 && rgba[1] == 0x34 && rgba[2] == 0x56);
     assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 32, 32,
                                                 0x123456, sfm::store::images::Fit::Contain,
@@ -508,18 +515,27 @@ static void testIndex() {
     assert(parseCatalogJson(kFixture, games, err));
     assert(games.size() == 4);
 
-    // Offsets: um por objeto (o string de ruído não gera offset)
+    // Passada única: mesma ordem e mesmos campos do parse completo.
+    const std::string text = kFixture;
+    StoreIndex idx;
+    size_t reports = 0;
+    assert(buildIndex(text, "PT_BR_catalog.json", idx, err, [&](size_t done, size_t total) {
+        ++reports;
+        return done <= total;
+    }));
+    idx.catalogHash = "sha256demo";
+    idx.version = "20261221T083836-343151";
     std::vector<uint64_t> offsets;
-    assert(scanGameOffsets(kFixture, offsets, err));
-    assert(offsets.size() == 4);
-    const size_t len = strlen(kFixture);
-    for (size_t i = 0; i < offsets.size(); ++i) {
-        assert(offsets[i] < len && kFixture[offsets[i]] == '{');
+    for (size_t i = 0; i < idx.entries.size(); ++i) {
+        offsets.push_back(idx.entries[i].offset);
+        assert(offsets[i] < text.size() && text[offsets[i]] == '{');
         if (i) assert(offsets[i] > offsets[i - 1]);
+        assert(idx.entries[i].title == games[i].title && idx.entries[i].id == games[i].id);
+        assert(idx.entries[i].cover == games[i].cover && idx.entries[i].genre == games[i].genre);
     }
+    assert(idx.catalogBytes == text.size());
 
     // Índice: formato extraído de image_format/título + campos leves
-    StoreIndex idx = buildIndex(games, offsets, "PT_BR_catalog.json", "sha256demo");
     assert(idx.entries.size() == 4);
     assert(idx.entries[0].format == "NSZ"); // ".NSZ (compactado ~79%…)"
     assert(idx.entries[0].sizeBytes == 3290000000ull);
@@ -536,6 +552,7 @@ static void testIndex() {
     assert(indexLoad(path, loaded, err));
     assert(loaded.catalogFile == idx.catalogFile);
     assert(loaded.catalogHash == idx.catalogHash);
+    assert(loaded.version == idx.version && loaded.catalogBytes == idx.catalogBytes);
     assert(loaded.entries.size() == 4);
     for (size_t i = 0; i < 4; ++i) {
         assert(loaded.entries[i].title == idx.entries[i].title);
@@ -569,7 +586,16 @@ static void testIndex() {
     assert(readGameRecord(catPath, offsets[2], g, err));
     assert(g.title == "Metroidvania Depths" && g.titles.size() == 1);
     assert(!readGameRecord(catPath, 999999999ull, g, err));
-    assert(!scanGameOffsets("[", offsets, err));
+    for (const char* bad : {"", "[", "[]", "{}", "[{\"title\":\"a\"}", "[{\"title\":\"a\"}]x", "[{\"title\":\"a\"} {}]", "[,]", "[{\"title\":\"a]"})
+        assert(!buildIndex(bad, "x", loaded, err) && !err.empty());
+    // Entrada sem título não invalida o índice (antes a contagem divergia e ele
+    // nunca era salvo: reconstrução a cada abertura).
+    assert(buildIndex("[{\"title\":\"\",\"title_id\":\"0100\"},{\"title\":\"B\"}]", "x", loaded, err) && loaded.entries.size() == 1);
+    // Cancelar no meio de um catálogo grande.
+    std::string large = "[";
+    for (int i = 0; i < 20000; ++i) large += std::string(i ? "," : "") + "{\"title\":\"Jogo de teste " + std::to_string(i) + "\"}";
+    large += "]";
+    assert(!buildIndex(large, "x", loaded, err, [](size_t, size_t) { return false; }) && err == "cancelado");
     ::remove(path.c_str());
     ::remove(catPath.c_str());
     puts("índice ok");
@@ -645,7 +671,7 @@ struct TinyServer {
     std::string manifestBody = "{\"version\":\"v1\",\"files\":{}}";
     std::string catalogBody = "[]";
     bool redirectCatalog = false;
-    bool running = true;
+    std::atomic<bool> running{true};
 
     int start() {
         fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -667,8 +693,8 @@ struct TinyServer {
     void stop() {
         running = false;
         shutdown(fd, SHUT_RDWR);
-        close(fd);
         if (th.joinable()) th.join();
+        close(fd);
     }
     static std::string respond(const std::string& status, const std::string& body,
                                const std::string& location) {
@@ -723,6 +749,8 @@ struct TinyServer {
             if (redirectCatalog) out = respond("302 Found", "", "/redirected-catalog.json");
             else out = respond("200 OK", catalogBody, "");
         } else if (path == "/redirected-catalog.json") out = respond("200 OK", catalogBody, "");
+        else if (path == "/limite") out = "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 37\r\nContent-Length: 0\r\n\r\n";
+        else if (path == "/cortado") out = "HTTP/1.1 200 OK\r\nContent-Length: 999\r\n\r\npela metade";
         else out = respond("404 Not Found", "{\"error\":\"nao encontrado\"}", "");
         const char* p = out.data();
         size_t left = out.size();
@@ -735,92 +763,323 @@ struct TinyServer {
     }
 };
 
+// Dois espelhos com o mesmo conteúdo e endereços de capa próprios, como o
+// GitLab e o GitVerse: mesma versão, hashes diferentes.
+struct Mirrors {
+    std::string version = "20261221T083836-343151";
+    std::string title = "Jogo Um";
+    bool down[2] = {false, false};    // 429 em tudo
+    bool catalogDown[2] = {false, false};
+    bool corrupt = false;
+    int manifests[2] = {0, 0}, catalogs[2] = {0, 0};
+    std::string base(int i) const { return i ? "https://b.example/raw/" : "https://a.example/-/raw/main/"; }
+    std::string catalog(int i) const {
+        return "[{\"title\":\"" + title + "\",\"topic_id\":\"11\",\"cover\":\"" + base(i) + "covers/11.jpg\",\"magnet\":\"magnet:?x\"},"
+               "{\"title\":\"Jogo Dois\",\"topic_id\":\"22\",\"cover\":\"" + base(i) + "covers/22.jpg\"}]";
+    }
+    std::string manifest(int i) const {
+        return "{\"version\":\"" + version + "\",\"files\":{\"PT_BR_catalog.json\":\"" + sha256Hex(catalog(i)) + "\"}}";
+    }
+    bool fetch(const std::string& url, std::string& body, std::string& err) {
+        for (int i : {0, 1}) {
+            if (url.compare(0, base(i).size(), base(i)) != 0) continue;
+            const bool man = url.find("manifest") != std::string::npos;
+            ++(man ? manifests : catalogs)[i];
+            if (down[i] || (!man && catalogDown[i])) { err = "loja: HTTP 429"; return false; }
+            body = man ? manifest(i) : catalog(i);
+            if (!man && corrupt) body[body.size() / 2] ^= 1;
+            return true;
+        }
+        err = "url inesperada " + url;
+        return false;
+    }
+};
+
+static std::string g_dir;
+static void cleanDir() { assert(system(("rm -rf '" + g_dir + "' && mkdir -p '" + g_dir + "'").c_str()) == 0); }
+static LibraryOptions libraryOptions(Mirrors& m) {
+    LibraryOptions o;
+    o.cacheDir = g_dir;
+    o.mirrors = {m.base(0), m.base(1)};
+    o.fetch = [&m](const std::string& u, std::string& b, std::string& e) { return m.fetch(u, b, e); };
+    return o;
+}
+
+static void testLibrary() {
+    cleanDir();
+    Mirrors m;
+    int indexed = 0;
+    LibraryOptions o = libraryOptions(m);
+    o.progress = [&](Stage s, uint64_t, uint64_t) { indexed += s == Stage::Saving; return true; };
+    StoreIndex idx;
+    std::string reason, err;
+    const std::string indexPath = g_dir + "/index-PT_BR_catalog.json.json", catalogPath = g_dir + "/PT_BR_catalog.json";
+
+    // Cartão vazio: nada para abrir; a atualização traz e salva tudo.
+    assert(!openLibrary(o, idx, reason, err) && reason == "sem-indice" && !err.empty());
+    assert(updateLibrary(o, idx, err) == Update::Changed && err.empty());
+    assert(idx.entries.size() == 2 && idx.version == m.version && indexed == 1);
+    assert(m.catalogs[0] == 1 && m.catalogs[1] == 0);
+
+    // DEFEITO DO CONSOLE: nova sessão com o índice salvo nunca reconstrói…
+    for (int session = 0; session < 3; ++session) {
+        StoreIndex again;
+        assert(openLibrary(o, again, reason, err) && reason.empty());
+        assert(again.entries.size() == 2 && again.catalogHash == idx.catalogHash);
+    }
+    assert(indexed == 1);
+    // …nem quando o GitLab responde 429 e o outro espelho, com outro hash para
+    // a mesma versão, assume (antes: 22 MB de novo + reconstrução a cada troca).
+    for (int turn = 0; turn < 4; ++turn) {
+        m.down[0] = turn % 2 == 0;
+        assert(updateLibrary(o, idx, err) == Update::Unchanged);
+    }
+    assert(indexed == 1 && m.catalogs[0] + m.catalogs[1] == 1);
+    m.down[0] = false;
+
+    // Espelho atrasado não "atualiza" para trás.
+    m.version = "20261101T000000-1";
+    m.title = "Versão antiga";
+    assert(updateLibrary(o, idx, err) == Update::Unchanged && idx.entries[0].title == "Jogo Um" && indexed == 1);
+
+    // Versão nova: baixa do primeiro espelho que entrega manifest E catálogo.
+    m.version = "20270101T000000-1";
+    m.title = "Jogo Novo";
+    m.catalogDown[0] = true;
+    assert(updateLibrary(o, idx, err) == Update::Changed && idx.entries[0].title == "Jogo Novo" && indexed == 2);
+    assert(slurpFile(catalogPath) == m.catalog(1)); // o par veio inteiro do segundo
+    StoreGame game;
+    assert(readGameRecord(catalogPath, idx.entries[1].offset, game, err) && game.title == "Jogo Dois");
+    m.catalogDown[0] = false;
+
+    // Download corrompido ou rede fora: a biblioteca boa continua no cartão.
+    m.corrupt = true;
+    m.version = "20270202T000000-1";
+    m.title = "Jogo Seguinte";
+    const std::string before = slurpFile(indexPath);
+    assert(updateLibrary(o, idx, err) == Update::Failed && err.find("sha256") != std::string::npos);
+    m.corrupt = false;
+    m.down[0] = m.down[1] = true;
+    assert(updateLibrary(o, idx, err) == Update::Failed && !err.empty());
+    assert(slurpFile(indexPath) == before && idx.entries[0].title == "Jogo Novo");
+    m.down[0] = m.down[1] = false;
+    LibraryOptions stop = o;
+    stop.progress = [](Stage s, uint64_t, uint64_t) { return s != Stage::Downloading; };
+    assert(updateLibrary(stop, idx, err) == Update::Cancelled && slurpFile(indexPath) == before);
+
+    // Índice da versão anterior do aplicativo (sem versão/tamanho): é adotado.
+    std::string legacy = before;
+    const size_t at = legacy.find(",\"version\":"), end = legacy.find(",\"entries\":");
+    legacy.erase(at, end - at);
+    { std::ofstream(indexPath, std::ios::binary) << legacy; }
+    StoreIndex adopted;
+    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 2);
+    assert(adopted.version == "20270101T000000-1" && slurpFile(indexPath) == before);
+
+    // Reconstrução só com motivo: índice apagado, ilegível ou de outro arquivo.
+    remove(indexPath.c_str());
+    assert(openLibrary(o, adopted, reason, err) && reason == "sem-indice" && indexed == 3);
+    assert(adopted.version == "20270101T000000-1" && adopted.catalogHash == idx.catalogHash);
+    { std::ofstream(indexPath, std::ios::binary) << "{\"catalogFile\":"; }
+    assert(openLibrary(o, adopted, reason, err) && reason == "indice-ilegivel" && indexed == 4);
+    { std::ofstream(catalogPath, std::ios::binary | std::ios::app) << "\n"; }
+    assert(openLibrary(o, adopted, reason, err) && reason == "catalogo-trocado" && indexed == 5);
+    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 5);
+    // Troca interrompida entre apagar e renomear: o arquivo novo é recuperado.
+    assert(rename(catalogPath.c_str(), (catalogPath + ".novo").c_str()) == 0);
+    std::string text;
+    assert(readFile(catalogPath, text, err) && !text.empty());
+    puts("biblioteca ok");
+}
+
+static void testLoader() {
+    cleanDir();
+    Mirrors m;
+    std::atomic<bool> hold{true};
+    LibraryOptions o = libraryOptions(m);
+    o.fetch = [&](const std::string& u, std::string& b, std::string& e) {
+        while (hold) usleep(1000);
+        return m.fetch(u, b, e);
+    };
+    auto finish = [](LibraryLoader& l, int& indexes) {
+        LibraryLoader::Event e, last;
+        for (int i = 0; i < 5000; ++i) {
+            while (l.take(e)) { indexes += e.hasIndex; if (e.finished) return e; }
+            usleep(1000);
+        }
+        assert(false);
+        return last;
+    };
+    LibraryLoader loader;
+    int indexes = 0;
+    // Primeira vez: a chamada volta na hora, com a rede ainda parada.
+    assert(loader.start(o, false) && !loader.start(o, false) && loader.snapshot().running);
+    usleep(20000);
+    assert(loader.snapshot().running && loader.snapshot().stage == Stage::Checking);
+    hold = false;
+    LibraryLoader::Event e = finish(loader, indexes);
+    assert(e.update == Update::Changed && e.online && indexes == 1 && !loader.snapshot().running);
+    // Biblioteca pronta: abre sem tocar na rede.
+    const int asked = m.manifests[0];
+    assert(loader.start(o, false));
+    e = finish(loader, indexes);
+    assert(indexes == 2 && !e.online && m.manifests[0] == asked);
+    // Atualizar: a biblioteca chega antes da resposta da internet.
+    hold = true;
+    assert(loader.start(o, true));
+    LibraryLoader::Event first;
+    for (int i = 0; i < 2000 && !loader.take(first); ++i) usleep(1000);
+    assert(first.hasIndex && !first.finished && loader.snapshot().running);
+    hold = false;
+    e = finish(loader, indexes);
+    assert(e.update == Update::Unchanged && e.online);
+    // Sem biblioteca e sem rede: erro com texto, sem índice.
+    cleanDir();
+    m.down[0] = m.down[1] = true;
+    indexes = 0;
+    assert(loader.start(o, false));
+    e = finish(loader, indexes);
+    assert(e.update == Update::Failed && !e.error.empty() && indexes == 0);
+    assert(loader.start(o, true));
+    loader.stop(); // sair do app no meio não deixa thread para trás
+    puts("carregador ok");
+}
+
+static void testCoverQueue() {
+    const std::string a = mirrorBaseUrl(0), b = mirrorBaseUrl(1);
+    assert(imageSources(a + "covers/1.jpg") == (std::vector<std::string>{a + "covers/1.jpg", b + "covers/1.jpg"}));
+    assert(imageSources(b + "x").size() == 2 && imageSources("https://img.example/x.jpg").size() == 1);
+    auto page = [&](int from, int n) {
+        std::vector<ImageWant> v;
+        for (int i = 0; i < n; ++i) v.push_back({std::to_string(from + i), a + "covers/" + std::to_string(from + i) + ".jpg"});
+        return v;
+    };
+    // Ordem da tela, no máximo 2 ao mesmo tempo, com intervalo por espelho.
+    CoverQueue q(2, 250);
+    ImageFetch j1, j2, j3;
+    assert(!q.next(0, j1));
+    q.want(page(1, 9));
+    assert(q.next(1000, j1) && j1.key == "1" && j1.host == "gitlab.com");
+    assert(q.next(1000, j2) && j2.key == "2" && j2.host == "gitverse.ru"); // GitLab no intervalo: usa o outro
+    assert(!q.next(5000, j3)); // dois em voo
+    q.finish(j1, FetchOutcome::Ok, 0, 5000);
+    assert(q.next(5000, j3) && j3.key == "3");
+    q.finish(j2, FetchOutcome::Ok, 0, 5000);
+    q.finish(j3, FetchOutcome::Ok, 0, 5000);
+
+    // SITUAÇÃO DO CONSOLE: GitLab em 429 para tudo. Uma página de 9 capas chega
+    // inteira pelo outro espelho com UM pedido recusado, não dezenas.
+    CoverQueue g(2, 250);
+    g.want(page(1, 9));
+    std::set<std::string> have;
+    int refused = 0;
+    uint64_t now = 0;
+    for (; now < 20000 && have.size() < 9; now += 50) {
+        ImageFetch j;
+        while (g.next(now, j)) {
+            if (j.host == "gitlab.com") { ++refused; g.finish(j, FetchOutcome::Limited, 0, now); }
+            else { have.insert(j.key); g.finish(j, FetchOutcome::Ok, 0, now); }
+            std::vector<ImageWant> rest;
+            for (auto& w : page(1, 9)) if (!have.count(w.key)) rest.push_back(w);
+            g.want(rest);
+        }
+    }
+    assert(have.size() == 9 && refused == 1 && now < 4000);
+
+    // Os dois espelhos em 429 por 10 minutos: poucos pedidos, cada vez mais
+    // espaçados, e nenhuma capa marcada como perdida.
+    CoverQueue both(2, 250);
+    both.want(page(1, 9));
+    std::vector<uint64_t> tries;
+    for (now = 0; now < 600000; now += 50) {
+        ImageFetch j;
+        while (both.next(now, j)) { tries.push_back(now); both.finish(j, FetchOutcome::Limited, 0, now); }
+    }
+    assert(tries.size() == 12); // por espelho: 0, 15, 45, 105, 225 e 465 s
+    for (int i = 1; i <= 9; ++i) assert(!both.unavailable(std::to_string(i)));
+    // Retry-After manda, dentro de limites; depois disso volta a pedir.
+    CoverQueue r(1, 250);
+    r.want({{"x", "https://img.example/x.jpg"}});
+    assert(r.next(0, j1));
+    r.finish(j1, FetchOutcome::Limited, 90, 0);
+    assert(r.waitFor("img.example", 0) == 90000 && !r.next(89999, j1) && r.next(90000, j1));
+    r.finish(j1, FetchOutcome::Limited, 999999, 90000);
+    assert(r.waitFor("img.example", 90000) == 900000);
+
+    // 404 nos dois: sem capa. 404 em um: tenta o outro. Sair da tela: não pede.
+    CoverQueue n(1, 0);
+    n.want(page(1, 2));
+    assert(n.next(0, j1) && j1.host == "gitlab.com");
+    n.finish(j1, FetchOutcome::Missing, 0, 0);
+    assert(!n.unavailable("1") && n.next(1, j1) && j1.key == "1" && j1.host == "gitverse.ru");
+    n.finish(j1, FetchOutcome::Missing, 0, 1);
+    assert(n.unavailable("1") && n.next(2, j1) && j1.key == "2");
+    n.finish(j1, FetchOutcome::Failed, 0, 2); // queda de rede também espera
+    assert(n.waitFor("gitlab.com", 2) == 2000);
+    n.want({});
+    assert(!n.next(100000, j1));
+    n.retryUnavailable();
+    assert(!n.unavailable("1"));
+    puts("fila de capas ok");
+}
+
 static void testStoreNet() {
     // sha256 do vetor conhecido ("abc")
     assert(sha256Hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-
-    const std::string dir = "/tmp/sfm-store-test-cache";
-    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
-
+    cleanDir();
     TinyServer srv;
     const int port = srv.start();
-    // Catálogo v1 = fixture (4 jogos); manifest aponta pro sha256 dele
+    const std::string base = "http://127.0.0.1:" + std::to_string(port) + "/";
     srv.catalogBody = kFixture;
     srv.manifestBody = std::string("{\"version\":\"v1\",\"files\":{\"PT_BR_catalog.json\":\"") +
                        sha256Hex(srv.catalogBody) + "\"}}";
-
-    NetOptions opts;
-    opts.language = "pt";
-    opts.cacheDir = dir;
-    opts.timeoutMs = 5000;
-    opts.mirrors = {"http://127.0.0.1:" + std::to_string(port) + "/"};
-    int calls = 0; // fetcher que conta chamadas por cima do httpFetch real
-    opts.fetch = [&](const std::string& url, std::string& body, std::string& e) {
-        ++calls;
-        return httpFetch(url, body, e, 5000);
-    };
-
-    // 1) Primeiro refresh: baixa manifest + catálogo, grava cache, parseia
-    CatalogState st;
-    std::string err;
-    if (!refreshCatalog(opts, st, err)) {
-        fprintf(stderr, "FALHOU refresh #1: %s (requests no servidor: %d)\n",
-                err.c_str(), srv.requests.load());
-        assert(false);
-    }
-    assert(err.empty());
-    assert(!st.fromCache);
-    assert(st.games.size() == 4);
-    assert(st.catalogFile == "PT_BR_catalog.json");
-    assert(st.manifestVersion == "v1");
-    assert(calls == 2); // manifest + catálogo
-    assert(slurpFile(dir + "/PT_BR_catalog.json") == kFixture);
-    assert(slurpFile(dir + "/manifest.json").find("\"v1\"") != std::string::npos);
-
-    // 2) Refresh igual: manifest só (catálogo inalterado não baixa de novo)
-    calls = 0;
-    assert(refreshCatalog(opts, st, err));
-    assert(st.games.size() == 4 && st.manifestVersion == "v1");
-    assert(calls == 1);
-
-    // 3) Catálogo mudou (novo hash no manifest): re-download
-    srv.catalogBody = "[{\"title\":\"Novo Jogo\",\"size\":\"1 GB\",\"year\":\"2027\","
-                      "\"genre\":\"RPG\",\"rating\":90,\"title_id\":\"0100NOVO0000001\"}]";
-    srv.manifestBody = "{\"version\":\"v2\",\"files\":{\"PT_BR_catalog.json\":\"" +
-                       sha256Hex(srv.catalogBody) + "\"}}";
-    calls = 0;
-    assert(refreshCatalog(opts, st, err));
-    assert(st.games.size() == 1 && st.manifestVersion == "v2");
-    assert(st.games[0].id == "0100NOVO0000001");
-    assert(calls == 2); // manifest + catálogo novo
-
-    // 4) Redirecionamento 302 → Location seguido pelo httpFetch
+    // Fluxo completo pelo HTTP real: chunked, Content-Length e 302.
+    LibraryOptions o;
+    o.cacheDir = g_dir;
+    o.mirrors = {base};
+    uint64_t seen = 0, total = 0;
+    o.progress = [&](Stage s, uint64_t d, uint64_t t) { if (s == Stage::Downloading && d) { seen = d; total = t; } return true; };
+    StoreIndex idx;
+    std::string err, body;
     srv.redirectCatalog = true;
-    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
-    calls = 0;
-    assert(refreshCatalog(opts, st, err));
-    assert(st.games.size() == 1);
-    assert(calls == 2);
+    if (updateLibrary(o, idx, err) != Update::Changed) { fprintf(stderr, "FALHOU: %s\n", err.c_str()); assert(false); }
+    assert(idx.entries.size() == 4 && idx.version == "v1" && srv.requests == 3);
+    assert(seen >= srv.catalogBody.size() && total == srv.catalogBody.size());
+    assert(slurpFile(g_dir + "/PT_BR_catalog.json") == kFixture);
+    assert(updateLibrary(o, idx, err) == Update::Unchanged && srv.requests == 4); // só o manifest
 
-    // 5) Offline com cache: fromCache=true, mesmo conteúdo
-    srv.redirectCatalog = false;
-    NetOptions off = opts;
-    off.allowNetwork = false;
-    CatalogState st2;
-    assert(refreshCatalog(off, st2, err));
-    assert(st2.fromCache && st2.games.size() == 1 && st2.manifestVersion == "v2");
+    // Status e Retry-After chegam a quem chama; cancelar interrompe.
+    int status = 0, retry = 0;
+    FetchHooks hooks;
+    hooks.status = &status;
+    hooks.retryAfter = &retry;
+    assert(!httpFetch(base + "limite", body, err, 3000, hooks) && status == 429 && retry == 37);
+    assert(!httpFetch(base + "nada", body, err, 3000, hooks) && status == 404 && retry == 0);
+    assert(!httpFetch(base + "cortado", body, err, 3000, hooks) && err.find("incompleta") != std::string::npos);
+    hooks.progress = [](uint64_t, uint64_t) { return false; };
+    assert(!httpFetch(base + "manifest.json", body, err, 3000, hooks));
+    assert(!httpFetch("http://127.0.0.1:1/x", body, err, 1000) && !err.empty());
 
-    // 6) Offline sem cache: erro claro
-    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
-    CatalogState st3;
-    assert(!refreshCatalog(off, st3, err));
-    assert(!err.empty());
-
+    // Duas threads pedindo ao mesmo tempo: a rede só desliga no fim das duas.
+    socketInitCalls = 0;
+    socketExitCalls = 0;
+    {
+        const sfm::net::Lease screen(sfm::net::Client::Store);
+        std::thread other([&] { std::string b, e; for (int i = 0; i < 20; ++i) assert(httpFetch(base + "manifest.json", b, e, 3000)); });
+        for (int i = 0; i < 20; ++i) assert(httpFetch(base + "manifest.json", body, err, 3000));
+        other.join();
+        assert(socketInitCalls == 1 && socketExitCalls == 0);
+    }
+    assert(socketExitCalls == 1);
     srv.stop();
     puts("loja rede ok");
 }
 
 int main() {
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    char pattern[] = "/tmp/sfm-store-XXXXXX";
+    assert(mkdtemp(pattern));
+    g_dir = pattern;
     testParseCatalog();
     testParseSize();
     testParseManifest();
@@ -835,7 +1094,11 @@ int main() {
     testFavorites();
     testRegistry();
     testMirrors();
+    testLibrary();
+    testLoader();
+    testCoverQueue();
     testStoreNet();
+    assert(system(("rm -rf '" + g_dir + "'").c_str()) == 0);
     puts("store host tests OK");
     return 0;
 }

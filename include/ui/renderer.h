@@ -46,6 +46,8 @@ int drawWrapped(const Fnt& f, const std::string& s, int x, int y, int maxW, int 
 void fillCircle(int cx, int cy, int r, Col c);
 void drawLine(int x0, int y0, int x1, int y1, int thick, Col c);
 void fillGradientV(int x, int y, int w, int h, Col top, Col bottom);
+// Indicador de atividade: 10 pontos em círculo, o mais claro gira com frame.
+void drawSpinner(int cx, int cy, int radius, uint64_t frame, Col c);
 void drawShadow(int x, int y, int w, int h, int r, int spread = 10);
 Col mix(Col a, Col b, int t); // t de 0 (a) a 255 (b)
 // Ícone por tipo de arquivo, desenhado com formas (sem imagens externas).

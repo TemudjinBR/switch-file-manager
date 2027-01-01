@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -116,17 +117,21 @@ struct StoreIndexEntry {
 
 struct StoreIndex {
     std::string catalogFile; // arquivo que gerou o índice (PT_BR_catalog.json…)
-    std::string catalogHash;  // sha256 desse arquivo (invalidação)
+    std::string catalogHash;  // sha256 desse arquivo
+    std::string version;      // versão do manifest que trouxe o arquivo
+    uint64_t catalogBytes = 0; // tamanho do arquivo no cartão: os offsets só valem para ele
     std::vector<StoreIndexEntry> entries;
 };
 
-// Offsets de cada objeto da lista raiz (contagem de chaves considerando
-// strings/escapes). Combina com parseCatalogJson: mesma ordem, objetos apenas.
-bool scanGameOffsets(const std::string& text, std::vector<uint64_t>& offsets, std::string& err);
+// Lê o catálogo inteiro numa passada e monta o índice, um jogo por vez (sem
+// guardar os registros completos na memória). progress(lidos, total) devolve
+// false para cancelar. catalogHash/version ficam por conta de quem chama.
+bool buildIndex(const std::string& text, const std::string& catalogFile, StoreIndex& out, std::string& err,
+                const std::function<bool(size_t done, size_t total)>& progress = {});
 
-// Emparelha jogos e offsets (mesma ordem) em entradas leves do índice.
-StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uint64_t>& offsets,
-                      const std::string& catalogFile, const std::string& catalogHash);
+// Leitura em bloco e gravação segura (arquivo temporário conferido + troca).
+bool readFile(const std::string& path, std::string& text, std::string& err);
+bool writeFileAtomic(const std::string& path, const std::string& text, std::string& err);
 
 bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err);
 bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err);

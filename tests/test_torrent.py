@@ -31,6 +31,8 @@ class TorrentHostTests(unittest.TestCase):
                        "parse magnet ok", "messages ok", "scheduler ok",
                        "metadata exchange ok", "announce trackers ok", "download single ok", "download magnet ok",
                        "download multi-file ok", "download corrupt-piece ok",
+                       "download swarm ok", "peers hostis ok", "falhas com código ok",
+                       "sessão tcp ok", "posse de rede ok",
                        "torrent host tests OK"]:
             self.assertIn(marker, result.stdout)
 

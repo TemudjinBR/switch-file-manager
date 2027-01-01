@@ -20,8 +20,8 @@ vale esta.
 | Temas e som | `include/ui/theme.h`, `src/ui/install_sound.cpp` |
 | Google Drive (Acesso simplificado) | `src/cloud/gdrive.cpp`, `credential_store.cpp` |
 | FTP | `src/network/wifi_transfer.cpp` |
-| Download por torrente (magnet/.torrent, P2P) | `src/network/torrent.cpp`, `torrent_net.cpp`; cartão e progresso em `src/app/main.cpp` (`addFromTorrent`) |
-| Loja de jogos (categorias, grade de capas, busca, filtros, favoritos, atualização) | `src/store/catalog.cpp` (`classifyGame`, `coverCacheKey`), `catalog_net.cpp`, `images.cpp` (stb_image); tela e download em `src/app/main.cpp` (`storeScreen`, `storeDownload`) |
+| Download por torrente (magnet/.torrent, P2P) | `src/network/torrent.cpp`, `torrent_net.cpp`; cartão e progresso em `src/app/main.cpp` (`addFromTorrent`, `downloadTorrentMeta`, `drawTransferScreen`) |
+| Loja de jogos (categorias, grade de capas, busca, filtros, favoritos, atualização) | `src/store/catalog.cpp` (`classifyGame`, `coverCacheKey`), `library.cpp` (abertura e atualização em segundo plano), `cover_queue.cpp` (fila de capas), `catalog_net.cpp`, `images.cpp` (stb_image); tela e download em `src/app/main.cpp` (`storeScreen`, `storeDownload`) |
 | ZIP e RAR | `src/archives/` |
 
 **Detalhes de tamanhos (somente leitura)**, em X → Ordenar e buscar,

@@ -16,6 +16,7 @@ namespace sfm::net::torrent {
 
 // ---- sha1 próprio (sem dependência externa; vetores em tests/host) ----
 std::string sha1Raw(const std::string& data); // 20 bytes crus
+std::string sha1Raw(const uint8_t* data, size_t size);
 std::string sha1Hex(const std::string& data); // 40 hex minúsculos
 
 // ---- bencode mínimo (int, string, list, dict) ----
@@ -53,6 +54,12 @@ bool parseMagnet(const std::string& uri, MetaInfo& out, std::string& err);
 bool fillMetaFromInfo(const Bencode& info, MetaInfo& out, std::string& err);
 
 // ---- codec do protocolo de peer (BEP 3) — puro, testável ----
+enum MessageId : uint8_t {
+    MsgChoke = 0, MsgUnchoke = 1, MsgInterested = 2, MsgNotInterested = 3, MsgHave = 4,
+    MsgBitfield = 5, MsgRequest = 6, MsgPiece = 7, MsgCancel = 8, MsgExtended = 20, MsgKeepAlive = 255
+};
+// Tamanho de bloco aceito por todos os clientes: pedidos maiores derrubam a conexão.
+inline constexpr uint32_t kBlockLen = 16384;
 struct Message {
     uint8_t id = 0;
     std::string payload;
@@ -84,7 +91,10 @@ private:
 // ---- troca de metadados BEP 9 (ut_metadata) para magnets — puro ----
 struct MetadataExchange {
     static constexpr size_t kPieceLen = 1 << 14; // BEP 9: 16 KiB por peça
+    static constexpr long kMaxTotal = 8L << 20;  // teto do que um peer pode declarar
     void setTotalSize(long n);                   // do extended handshake/announce
+    void reset();                                // descarta tudo (hash não conferiu)
+    bool has(int index) const { return index >= 0 && size_t(index) < received_.size() && received_[size_t(index)]; }
     // Acumula a peça de metadados. fecha quando todas as peças previstas
     // chegaram ou (sem totalSize) quando o acumulado é um bencode válido.
     void addPiece(int index, const std::string& bytes);
@@ -113,54 +123,89 @@ private:
 
 // ---- conexão de peer (injetável nos testes de host) ----
 struct PeerConn {
+    enum class Link { Connecting, Ready, Dead };
     virtual ~PeerConn() = default;
+    // Enfileira e envia o que couber agora, sem bloquear. false = conexão morta.
     virtual bool send(const std::string& bytes) = 0;
-    // Acumula bytes disponíveis; false = timeout sem dados (não é fatal:
-    // a sessão segue o round-robin e tenta de novo no próximo ciclo).
+    // Acrescenta o que já chegou; false = nada agora (ver link() para EOF/erro).
     virtual bool recv(std::string& out, int timeoutMs) = 0;
     virtual void close() = 0;
+    virtual Link link() { return Link::Ready; }
+    virtual int fd() const { return -1; }            // -1 = sem descritor (teste)
+    virtual bool wantsWrite() const { return false; } // há envio pendente
+    virtual bool flush() { return true; }             // continua o envio pendente
 };
 struct Peer {
     std::string ip;
     unsigned port = 0;
 };
+// Inicia a conexão sem esperar: o resultado aparece em link().
 using PeerFactory = std::function<std::unique_ptr<PeerConn>(const std::string& ip,
                                                             unsigned port, int timeoutMs,
                                                             std::string& err)>;
 
 // ---- sessão de download ----
+enum class Phase { Trackers, Connecting, Metadata, Verifying, Downloading, Complete };
+const char* phaseName(Phase phase); // rótulo curto para o diagnóstico
 struct Status {
+    Phase phase = Phase::Trackers;
     uint64_t doneBytes = 0, totalBytes = 0;
-    unsigned peersConnected = 0, peersSeen = 0;
+    unsigned peersConnected = 0, peersSeen = 0; // conexões prontas / endereços conhecidos
+    unsigned seedsConnected = 0;                // conectados que têm o conteúdo inteiro
+    int seedsTracker = -1, leechersTracker = -1; // informado pelo tracker (-1 = não disse)
     double speedBps = 0;
+    int64_t etaSeconds = -1;                    // -1 = ainda sem estimativa
+    unsigned round = 1, rounds = 1;             // rodada atual de busca de peers
     bool complete = false;
-    std::string phase; // "metadados", "trackers", "peers", "download"
 };
 struct Observer {
     virtual ~Observer() = default;
     virtual bool update(const Status&) { return true; } // false = cancelar
 };
+// Motivo da falha, com código estável para o log e para a tela.
+enum class Failure { None, Cancelled, Invalid, Network, NoPeers, NoConnection, Metadata, Stalled, Disk, Space, Memory };
+const char* failureCode(Failure failure); // "TOR-00" … "TOR-10"
 struct Options {
     // Single-file: caminho COMPLETO do arquivo de saída.
     // Multi-file: pasta base (o motor cria subpastas pelos filePaths).
+    // Saída que já existe é conferida por hash e reaproveitada.
     std::string destination;
     int maxPeers = 12;
-    int timeoutMs = 15000;          // prazo por operação de rede
+    int timeoutMs = 15000;          // conexão + handshake de cada peer
+    int trackerTimeoutMs = 8000;    // cada tracker
+    int stallMs = 180000;           // sem nenhum bloco novo por este tempo = parado
+    int announceRounds = 3;         // rodadas sem nenhum peer útil antes de desistir
+    int announceRetryMs = 15000;    // espera entre as rodadas
+    size_t pieceMemory = 48u << 20; // teto das peças em montagem (ao menos uma cabe)
     std::string peerIdPrefix = "-SF0001-";
+    // GET para trackers https (o motor só fala http e udp); vazio = ignora esses trackers.
+    std::function<bool(const std::string& url, std::string& body, std::string& err)> httpsFetch;
     // Costuras de injeção para testes de host (padrão: rede real).
     std::function<std::vector<Peer>(const MetaInfo&)> announceFn;
     PeerFactory peerFactory;
     MetaInfo* resolved = nullptr; // metadados efetivos após BEP 9
+    Failure* failure = nullptr;   // motivo, quando download() devolve false
 };
-// Bloqueante e cooperativa: roda a sessão até concluir, cancelar (Observer
-// devolve false) ou falhar. true = completo; false com `err` = falha/cancela.
+// Roda a sessão até concluir, cancelar (Observer devolve false) ou falhar.
+// Chamar fora da thread da UI: DNS e disco podem bloquear. O Observer é chamado
+// na mesma thread da sessão. true = completo; false com `err` = falha/cancela.
 bool download(const MetaInfo& meta, const Options& opts, Observer* obs, std::string& err);
 
 // ---- padrões de rede (em torrent_net.cpp; testáveis via injeção) ----
-// announceTrackers: HTTP (sockets BSD) e UDP; devolve peers deduplicados.
+struct AnnounceResult {
+    std::vector<Peer> peers;
+    int seeds = -1, leechers = -1;
+};
+// Resposta bencode de tracker HTTP(S): peers compactos ou em lista.
+bool parseAnnounceBody(const std::string& body, AnnounceResult& out, std::string& err);
+// Um tracker (http:// ou udp://).
+bool announceTracker(const std::string& url, const MetaInfo& meta, const std::string& peerId,
+                     int timeoutMs, AnnounceResult& out, std::string& err);
+// Todos os trackers do torrent; devolve peers sem repetição.
 std::vector<Peer> announceTrackers(const MetaInfo& meta, const std::string& peerId,
                                    int timeoutMs, std::string& err);
-// tcpPeerConnect: connect não bloqueante + select, depois modo bloqueante.
+// Conexão TCP não bloqueante. O chamador precisa manter uma sfm::net::Lease
+// viva enquanto a conexão existir.
 std::unique_ptr<PeerConn> tcpPeerConnect(const std::string& ip, unsigned port,
                                          int timeoutMs, std::string& err);
 

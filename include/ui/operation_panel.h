@@ -35,6 +35,9 @@ class OperationPanel {
     // desenhadas como sparkline acima da barra de progresso — estilo
     // SpeedSparklineView do TorrentShopNX. Vazio = nada desenhado.
     std::vector<double> sparkline;
+    // Fundo das telas do app (cabeçalho, logo e espaço do cartão), definido pelo
+    // main.cpp. Sem ele, só o degradê do tema.
+    static void (*backdrop)(bool header);
     OperationPanel(std::string title, const std::string &primary, const std::string &secondary = "");
     void turn(int delta);
     PanelLayout layout() const;

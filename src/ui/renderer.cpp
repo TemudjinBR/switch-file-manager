@@ -273,6 +273,18 @@ void fillCircle(int cx, int cy, int r, Col c) {
     }
 }
 
+void drawSpinner(int cx, int cy, int radius, uint64_t frame, Col c) {
+    constexpr int kDots = 10;
+    for (int i = 0; i < kDots; ++i) {
+        const float angle = float(i) * 6.2831853f / kDots - 1.5707963f;
+        const int age = int((frame + kDots - unsigned(i)) % kDots); // 0 = o mais recente
+        Col dot = c;
+        dot.a = uint8_t(c.a * (kDots - age) / kDots);
+        fillCircle(cx + int(std::lround(cosf(angle) * float(radius))), cy + int(std::lround(sinf(angle) * float(radius))),
+                   std::max(3, radius / 7), dot);
+    }
+}
+
 void drawLine(int x0, int y0, int x1, int y1, int thick, Col c) {
     const float dx = float(x1 - x0), dy = float(y1 - y0);
     const float len = std::max(1.f, sqrtf(dx * dx + dy * dy));

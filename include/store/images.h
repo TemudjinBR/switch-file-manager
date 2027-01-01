@@ -13,9 +13,11 @@ namespace sfm::store::images {
 // Contain = mantém a proporção, centraliza, sobras com bgRgba 0xRRGGBB;
 // Crop = preenche a box (escala maior, centro centralizado, bordas cortadas).
 enum class Fit { Contain, Crop };
+// Medidas da vitrine: 9 capas por página (3×3). A capa vertical ocupa a altura
+// da célula e os dados do jogo ficam ao lado, usando a largura da tela.
 struct Shelf {
-    static constexpr int columns = 6, gap = 16, left = 36, top = 114;
-    static constexpr int width = 188, artHeight = 282, height = artHeight + 62;
+    static constexpr int columns = 3, rows = 3, gap = 12, left = 36, top = 104;
+    static constexpr int width = 394, height = 170, artWidth = 104, artHeight = 158;
     static constexpr int detailWidth = 256, detailHeight = 398;
     static constexpr Fit fit = Fit::Contain;
 };

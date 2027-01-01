@@ -2,8 +2,10 @@
 #include "ui/dialog.h"
 #include "ui/renderer.h"
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 namespace sfm::ui {
+void (*OperationPanel::backdrop)(bool) = nullptr;
 PanelAction PanelControls::hit(int x, int y) const {
     if (cancel.contains(x, y))
         return PanelAction::Cancel;
@@ -35,12 +37,12 @@ OperationPanel::OperationPanel(std::string heading, const std::string &primary, 
     width_ = 880;
     static_assert(880 <= MODAL_MAX_W, "painel de operação dentro da margem");
     auto measure = [](const std::string &s) { return textWidth(fM, s); };
-    titleLines_ = wrapMeasured(title, width_ - 96, [](const std::string &s) { return textWidth(fL, s); });
+    titleLines_ = wrapMeasured(title, width_ - 148, [](const std::string &s) { return textWidth(fL, s); });
     const bool longTitle = titleLines_.size() > 2;
     auto lines = wrapMeasured(longTitle ? title + "\n" + primary : primary, width_ - 64, measure);
     if (longTitle) {
         title = "Operação em andamento";
-        titleLines_ = wrapMeasured(title, width_ - 96, [](const std::string &s) { return textWidth(fL, s); });
+        titleLines_ = wrapMeasured(title, width_ - 148, [](const std::string &s) { return textWidth(fL, s); });
     }
     primaryRows_ = lines.size();
     if (!detail.empty()) {
@@ -58,8 +60,8 @@ void OperationPanel::turn(int delta) {
 }
 PanelLayout OperationPanel::layout() const {
     PanelLayout out;
-    out.titleY = 28;
-    out.bodyY = out.titleY + int(titleLines_.size()) * 40 + 14;
+    out.titleY = 40;
+    out.bodyY = out.titleY + int(titleLines_.size()) * 40 + 26;
     int cursor = out.bodyY;
     // Reserva a maior página: trocar de página/estado não muda a altura.
     int bodyH = 0;
@@ -75,13 +77,14 @@ PanelLayout OperationPanel::layout() const {
         bodyH = std::max(bodyH, h);
     }
     cursor += bodyH;
-    out.indicatorY = cursor + 16;
+    out.indicatorY = cursor + 22;
     // Altura estável: indicador, rodapé e atalho sempre reservados, mesmo
     // quando não desenhados neste estado; mínimo igual ao modal de login.
-    cursor = out.indicatorY + 42;
+    cursor = out.indicatorY + 64;
     out.footerY = cursor + 16;
     cursor = out.footerY + 44 + 28;
     const int height = std::clamp(cursor + 24, 520, H - 80);
+    out.footerY = height - 96; // botões sempre no mesmo lugar, junto à base
     out.card = {(W - width_) / 2, (H - height) / 2, width_, height};
     out.titleY += out.card.y;
     out.bodyY += out.card.y;
@@ -100,11 +103,15 @@ PanelLayout OperationPanel::layout() const {
 void OperationPanel::draw(uint64_t frame) const {
     const auto box = layout();
     const auto &r = box.card;
-    fillRect(0, 0, W, H, C_BG);
-    fillRound(r.x, r.y, r.w, r.h, 18, C_PANEL);
-    fillRound(r.x + 28, box.titleY + 7, 5, 26, 2, C_ACC);
+    if (backdrop) backdrop(r.y >= 96); // cartão alto cobriria o cabeçalho: só o fundo
+    else fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+    drawShadow(r.x, r.y, r.w, r.h, 24, 14);
+    fillRound(r.x, r.y, r.w, r.h, 24, C_PANEL);
+    // Selo de atividade: gira enquanto a operação está em andamento.
+    fillCircle(r.x + 62, box.titleY + 18, 30, C_PAN2);
+    drawSpinner(r.x + 62, box.titleY + 18, 17, active ? frame : 0, paused ? C_YEL : C_ACC);
     for (size_t i = 0; i < titleLines_.size(); ++i)
-        drawText(fL, titleLines_[i], r.x + 48, box.titleY + int(i) * 40, C_TXT);
+        drawText(fL, titleLines_[i], r.x + 108, box.titleY + int(i) * 40, C_TXT);
     int y = box.bodyY;
     for (size_t i = 0; i < pages[page].size(); ++i) {
         if (i && secondary(i) && !secondary(i - 1))
@@ -114,20 +121,23 @@ void OperationPanel::draw(uint64_t frame) const {
     }
     if (total) {
         const double ratio = double(std::min(done, total)) / double(total);
-        fillRound(r.x + 32, box.indicatorY, r.w - 64, 8, 4, C_PAN2);
+        fillRound(r.x + 32, box.indicatorY, r.w - 64, 16, 8, C_PAN2);
         if (ratio > 0)
-            fillRound(r.x + 32, box.indicatorY, std::max(8, int((r.w - 64) * ratio)), 8, 4, C_GRN);
-        drawText(fS, std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 14, C_READ, 0,
+            fillRound(r.x + 32, box.indicatorY, std::max(16, int((r.w - 64) * ratio)), 16, 8, C_ACC);
+        drawText(fS, std::to_string(percentOverride >= 0 ? percentOverride : int(ratio * 100)) + "%", r.x + r.w - 32, box.indicatorY + 22, C_READ, 0,
                  1);
     } else if (active) {
-        for (unsigned i = 0; i < 4; ++i)
-            fillRound(r.x + 32 + int(i) * 14, box.indicatorY + 4, 7, 7, 3, i == frame % 4 ? C_ACC : C_PAN2);
+        // Sem total conhecido: um trecho percorre a barra, sem fingir porcentagem.
+        const int track = r.w - 64, segment = track / 5, steps = 24;
+        fillRound(r.x + 32, box.indicatorY, track, 16, 8, C_PAN2);
+        fillRound(r.x + 32 + (track - segment) * std::abs(int(frame % (2 * steps)) - steps) / steps, box.indicatorY,
+                  segment, 16, 8, C_ACC);
     }
     // Sparkline de velocidade (estilo SpeedSparklineView do TorrentShopNX):
     // faixa entre a barra de progresso e os botões do rodapé; valores já
     // normalizados pelo chamador (0..1), polyline fina na cor de destaque.
     if (!sparkline.empty()) {
-        const int sx = r.x + 32, sy = box.indicatorY + 34, sw = r.w - 64, sh = 20;
+        const int sx = r.x + 32, sy = box.indicatorY + 50, sw = r.w - 64, sh = 20;
         double mx = 0;
         for (double v : sparkline) mx = std::max(mx, v);
         if (mx <= 0) mx = 1;
@@ -144,7 +154,7 @@ void OperationPanel::draw(uint64_t frame) const {
     auto button = [](const PanelRect &area, const std::string &text) {
         if (!area.w)
             return;
-        fillRound(area.x, area.y, area.w, area.h, 8, C_PAN2);
+        fillRound(area.x, area.y, area.w, area.h, 14, C_PAN2);
         drawText(fM, text, area.x + area.w / 2, area.y + 8, C_TXT, 0, 2);
     };
     button(box.controls.cancel, "B — Cancelar");

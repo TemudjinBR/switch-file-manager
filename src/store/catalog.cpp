@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cstdio>
 #include <fstream>
 
 namespace sfm::store {
@@ -88,9 +89,13 @@ struct JParser {
         out = JVal{};
         out.type = JVal::String;
         while (p < s.size()) {
-            const char c = s[p++];
-            if (c == '"') return true;
-            if (c != '\\') { out.value += c; continue; }
+            // Copia de uma vez o trecho sem escape: letra por letra era o maior
+            // custo da leitura do catálogo no console.
+            const size_t run = p;
+            while (p < s.size() && s[p] != '"' && s[p] != '\\') ++p;
+            out.value.append(s, run, p - run);
+            if (p >= s.size()) return false;
+            if (s[p++] == '"') return true;
             if (p >= s.size()) return false;
             const char e = s[p++];
             if (e == '"' || e == '\\' || e == '/') out.value += e;
@@ -293,21 +298,6 @@ void fillGameFromJson(const JVal& j, StoreGame& g) {
     g.sizeBytes = parseSizeBytes(g.size);
     g.yearValue = firstInt(g.year);
     g.id = stableId(g.titleId, g.title);
-}
-
-bool readWholeFile(const std::string& path, std::string& text, std::string& err) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f.is_open()) { err = "arquivo: não dá para ler " + path; return false; }
-    text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-    return true;
-}
-
-bool writeWholeFile(const std::string& path, const std::string& text, std::string& err) {
-    std::ofstream f(path, std::ios::binary | std::ios::trunc);
-    if (!f.is_open()) { err = "arquivo: não dá para gravar " + path; return false; }
-    f.write(text.data(), std::streamsize(text.size()));
-    if (!f) { err = "arquivo: gravação incompleta em " + path; return false; }
-    return true;
 }
 
 // JSON de escrita: strings entre aspas com escapes mínimos.
@@ -657,7 +647,7 @@ bool favoriteRemoveTag(std::vector<Favorite>& favs, const std::string& id, const
 
 bool favoritesLoad(const std::string& path, std::vector<Favorite>& favs, std::string& err) {
     std::string text;
-    if (!readWholeFile(path, text, err)) { favs.clear(); return false; }
+    if (!readFile(path, text, err)) { favs.clear(); return false; }
     JVal root;
     if (!parseStoreJson(text, root, err)) { favs.clear(); return false; }
     favs.clear();
@@ -692,7 +682,7 @@ bool favoritesSave(const std::string& path, const std::vector<Favorite>& favs, s
         out += "]}";
     }
     out += "]}";
-    return writeWholeFile(path, out, err);
+    return writeFileAtomic(path, out, err);
 }
 
 // ---- registro de instalados
@@ -731,7 +721,7 @@ UpdateStatus updateStatus(const InstalledRegistry& reg, const std::string& id, c
 
 bool registryLoad(const std::string& path, InstalledRegistry& reg, std::string& err) {
     std::string text;
-    if (!readWholeFile(path, text, err)) { reg = InstalledRegistry{}; return false; }
+    if (!readFile(path, text, err)) { reg = InstalledRegistry{}; return false; }
     JVal root;
     if (!parseStoreJson(text, root, err)) { reg = InstalledRegistry{}; return false; }
     reg = InstalledRegistry{};
@@ -772,7 +762,7 @@ bool registrySave(const std::string& path, const InstalledRegistry& reg, std::st
         out += jsonQuote(id);
     }
     out += "]}";
-    return writeWholeFile(path, out, err);
+    return writeFileAtomic(path, out, err);
 }
 
 // ---- fontes do catálogo (espelhos do i3sey/catalog-data, como no TSN)
@@ -797,63 +787,86 @@ std::string mirrorBaseUrl(int index) {
 
 // ---- índice leve / offsets / registro sob demanda
 
-bool scanGameOffsets(const std::string& text, std::vector<uint64_t>& offsets, std::string& err) {
-    offsets.clear();
-    JParser parser{text};
-    parser.ws();
-    if (parser.p >= text.size() || text[parser.p] != '[') {
-        err = "catálogo: raiz não é uma lista";
-        return false;
+bool readFile(const std::string& path, std::string& text, std::string& err) {
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
+    if (!f.is_open()) { // troca interrompida entre o remove e o rename
+        const std::string temp = path + ".novo";
+        if (rename(temp.c_str(), path.c_str()) == 0) f.open(path, std::ios::binary | std::ios::ate);
     }
-    ++parser.p;
-    for (;;) {
-        parser.ws();
-        if (parser.p >= text.size()) { err = "catálogo: lista incompleta"; return false; }
-        if (text[parser.p] == ']') break;
-        const size_t before = parser.p;
-        JVal v;
-        if (!parser.value(v, 0)) { err = "catálogo: elemento inválido na lista"; return false; }
-        if (v.type == JVal::Object) offsets.push_back(before);
-        parser.ws();
-        if (parser.p < text.size() && text[parser.p] == ',') { ++parser.p; continue; }
-        if (parser.p < text.size() && text[parser.p] == ']') break;
-        err = "catálogo: lista mal formada";
-        return false;
-    }
+    if (!f.is_open()) { err = "arquivo: não dá para ler " + path; return false; }
+    const std::streamoff size = f.tellg();
+    if (size < 0 || size > std::streamoff(64) << 20) { err = "arquivo: tamanho inesperado em " + path; return false; }
+    text.resize(size_t(size));
+    f.seekg(0);
+    if (size && !f.read(&text[0], size)) { err = "arquivo: leitura incompleta de " + path; return false; }
     return true;
 }
 
-StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uint64_t>& offsets,
-                      const std::string& catalogFile, const std::string& catalogHash) {
+bool writeFileAtomic(const std::string& path, const std::string& text, std::string& err) {
+    const std::string temp = path + ".novo";
+    std::ofstream f(temp, std::ios::binary | std::ios::trunc);
+    if (!f.is_open()) { err = "arquivo: não dá para gravar " + path; return false; }
+    f.write(text.data(), std::streamsize(text.size()));
+    f.close(); // no cartão cheio o erro só aparece ao fechar
+    if (!f) { remove(temp.c_str()); err = "arquivo: gravação incompleta em " + path; return false; }
+    remove(path.c_str()); // no microSD o rename não substitui um arquivo existente
+    if (rename(temp.c_str(), path.c_str()) != 0) { err = "arquivo: não dá para substituir " + path; return false; }
+    return true;
+}
+
+bool buildIndex(const std::string& text, const std::string& catalogFile, StoreIndex& out, std::string& err,
+                const std::function<bool(size_t, size_t)>& progress) {
     StoreIndex idx;
     idx.catalogFile = catalogFile;
-    idx.catalogHash = catalogHash;
-    const size_t n = std::min(games.size(), offsets.size());
-    idx.entries.reserve(n);
-    for (size_t i = 0; i < n; ++i) {
-        const StoreGame& g = games[i];
+    idx.catalogBytes = text.size();
+    JParser parser{text};
+    parser.ws();
+    if (!parser.lit("[")) { err = "catálogo: esperada uma lista de jogos"; return false; }
+    parser.ws();
+    size_t reported = 0;
+    for (bool first = true; !parser.lit("]"); first = false) {
+        if (!first && !parser.lit(",")) { err = "catálogo: lista mal formada"; return false; }
+        parser.ws();
+        const size_t offset = parser.p;
+        JVal v;
+        if (!parser.value(v, 0)) { err = "catálogo: JSON inválido"; return false; }
+        parser.ws();
+        if (progress && parser.p - reported > (256u << 10)) {
+            reported = parser.p;
+            if (!progress(parser.p, text.size())) { err = "cancelado"; return false; }
+        }
+        if (v.type != JVal::Object) continue; // ruído tolerado
+        StoreGame g;
+        fillGameFromJson(v, g);
+        if (g.title.empty()) continue;
         StoreIndexEntry e;
-        e.title = g.title;
-        e.genre = g.genre;
-        e.year = g.year;
-        e.size = g.size;
-        e.topicId = g.topicId;
-        e.cover = g.cover;
-        e.interfaceLang = g.interfaceLang;
-        e.id = g.id;
         e.category = int(classifyGame(g.title, g.genre, g.imageFormat));
         e.format = extractFormat(g.imageFormat, g.title);
+        e.title = std::move(g.title);
+        e.genre = std::move(g.genre);
+        e.year = std::move(g.year);
+        e.size = std::move(g.size);
+        e.topicId = std::move(g.topicId);
+        e.cover = std::move(g.cover);
+        e.interfaceLang = std::move(g.interfaceLang);
+        e.id = std::move(g.id);
         e.sizeBytes = g.sizeBytes;
         e.yearValue = g.yearValue;
-        e.offset = offsets[i];
+        e.offset = offset;
         idx.entries.push_back(std::move(e));
     }
-    return idx;
+    parser.ws();
+    if (parser.p != text.size()) { err = "catálogo: JSON com texto sobrando"; return false; }
+    if (idx.entries.empty()) { err = "catálogo: nenhum jogo na lista"; return false; }
+    out = std::move(idx);
+    return true;
 }
 
 bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err) {
     std::string out = "{\"catalogFile\":" + jsonQuote(idx.catalogFile) +
-                      ",\"catalogHash\":" + jsonQuote(idx.catalogHash) + ",\"entries\":[";
+                      ",\"catalogHash\":" + jsonQuote(idx.catalogHash) +
+                      ",\"version\":" + jsonQuote(idx.version) +
+                      ",\"catalogBytes\":" + std::to_string(idx.catalogBytes) + ",\"entries\":[";
     bool first = true;
     for (const StoreIndexEntry& e : idx.entries) {
         if (!first) out += ",";
@@ -868,7 +881,7 @@ bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err)
                ",\"offset\":" + std::to_string(e.offset) + "}";
     }
     out += "]}";
-    return writeWholeFile(path, out, err);
+    return writeFileAtomic(path, out, err);
 }
 
 // Leitura direta do formato canônico produzido por indexSave. Para JSON
@@ -895,7 +908,11 @@ static bool loadCanonicalIndex(const std::string& text, StoreIndex& idx) {
     };
     StoreIndex result;
     if (!field("{\"catalogFile\":", result.catalogFile) ||
-        !field(",\"catalogHash\":", result.catalogHash) || !p.lit(",\"entries\":[")) return false;
+        !field(",\"catalogHash\":", result.catalogHash)) return false;
+    // Índices gravados até a versão anterior não têm estes dois campos.
+    if (text.compare(p.p, 11, ",\"version\":") == 0 &&
+        (!field(",\"version\":", result.version) || !number(",\"catalogBytes\":", result.catalogBytes))) return false;
+    if (!p.lit(",\"entries\":[")) return false;
     result.entries.reserve(text.size() / 240);
     while (!p.lit("]}")) {
         if (!result.entries.empty() && !p.lit(",")) return false;
@@ -917,13 +934,15 @@ static bool loadCanonicalIndex(const std::string& text, StoreIndex& idx) {
 
 bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err) {
     std::string text;
-    if (!readWholeFile(path, text, err)) { idx = StoreIndex{}; return false; }
+    if (!readFile(path, text, err)) { idx = StoreIndex{}; return false; }
     if (loadCanonicalIndex(text, idx)) return true;
     JVal root;
     if (!parseStoreJson(text, root, err)) { idx = StoreIndex{}; return false; }
     idx = StoreIndex{};
     idx.catalogFile = root.str("catalogFile");
     idx.catalogHash = root.str("catalogHash");
+    idx.version = root.str("version");
+    idx.catalogBytes = root.integer("catalogBytes");
     const JVal& entries = root.get("entries");
     if (entries.type != JVal::Array) { err = "índice: formato inválido"; return false; }
     idx.entries.reserve(entries.array.size());

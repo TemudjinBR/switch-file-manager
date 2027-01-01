@@ -77,6 +77,8 @@ class FrontendTests(unittest.TestCase):
             "src/store/catalog.cpp",
             "src/store/catalog_net.cpp",
             "src/store/images.cpp",
+            "src/store/library.cpp",
+            "src/store/cover_queue.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
             "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",
@@ -217,6 +219,12 @@ class FrontendTests(unittest.TestCase):
 
     def test_zip_with_password_through_the_screens(self):
         self.run_archive_case("ux-zip-senha", "aes256.zip")
+
+    def test_store_opens_from_saved_index_and_browses_nine_per_page(self):
+        self.run_case("store-library")
+
+    def test_torrent_errors_return_to_the_screen_and_retry(self):
+        self.run_case("torrent-screen")
 
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")
