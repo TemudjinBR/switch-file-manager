@@ -119,6 +119,90 @@ std::string headerValue(const std::string& headers, const std::string& name) {
     return "";
 }
 
+// Valor inteiro de um cabeçalho HTTP (case-insensitive); -1 quando ausente/parseável.
+long long headerNumber(const std::string& headers, const std::string& name) {
+    size_t pos = 0;
+    while (pos < headers.size()) {
+        size_t lineEnd = headers.find("\r\n", pos);
+        if (lineEnd == std::string::npos) lineEnd = headers.size();
+        const std::string line = headers.substr(pos, lineEnd - pos);
+        const size_t colon = line.find(':');
+        if (colon != std::string::npos) {
+            if (lower(trim(line.substr(0, colon))) == name) {
+                const std::string v = trim(line.substr(colon + 1));
+                char* end = nullptr;
+                const long long n = strtoll(v.c_str(), &end, 10);
+                if (end != v.c_str() && !v.empty()) return n;
+            }
+        }
+        pos = lineEnd + 2;
+    }
+    return -1;
+}
+
+// Corpo chunked completo quando todos os chunks foram recebidos até o 0 final.
+bool chunkedComplete(const std::string& raw) {
+    const size_t hdrEnd = raw.find("\r\n\r\n");
+    if (hdrEnd == std::string::npos) return false;
+    size_t pos = hdrEnd + 4;
+    for (;;) {
+        const size_t crlf = raw.find("\r\n", pos);
+        if (crlf == std::string::npos) return false;
+        std::string sizeLine = raw.substr(pos, crlf - pos);
+        const size_t semi = sizeLine.find(';');
+        if (semi != std::string::npos) sizeLine = sizeLine.substr(0, semi);
+        char* end = nullptr;
+        const unsigned long n = strtoul(sizeLine.c_str(), &end, 16);
+        if (end == sizeLine.c_str() || sizeLine.empty()) return false;
+        if (n == 0) {
+            // Chunk final: depois dele tem de vir "\r\n" (sem trailers) ou
+            // "\r\n<trailers>\r\n" — qualquer um dos dois encerra o corpo.
+            const size_t after = crlf + 2;
+            return raw.size() >= after + 2 &&
+                   (raw.compare(after, 2, "\r\n") == 0 || raw.find("\r\n\r\n", after) != std::string::npos);
+        }
+        const size_t bodyStart = crlf + 2;
+        if (raw.size() < bodyStart + n + 2) return false; // corpo + CRLF faltando
+        pos = bodyStart + n + 2;
+    }
+}
+
+// Tira as marcações de tamanho do corpo chunked. Se não parsear, devolve como veio.
+std::string dechunk(const std::string& body) {
+    std::string out;
+    size_t pos = 0;
+    for (;;) {
+        const size_t crlf = body.find("\r\n", pos);
+        if (crlf == std::string::npos) return out.empty() ? body : out;
+        std::string sizeLine = body.substr(pos, crlf - pos);
+        const size_t semi = sizeLine.find(';');
+        if (semi != std::string::npos) sizeLine = sizeLine.substr(0, semi);
+        char* end = nullptr;
+        const unsigned long n = strtoul(sizeLine.c_str(), &end, 16);
+        if (end == sizeLine.c_str() || sizeLine.empty()) return out.empty() ? body : out;
+        if (n == 0) break;
+        const size_t bodyStart = crlf + 2;
+        if (body.size() < bodyStart + n) return out.empty() ? body : out;
+        out.append(body, bodyStart, n);
+        pos = bodyStart + n + 2; // pula dados + CRLF do chunk
+    }
+    return out;
+}
+
+// Critério de término que não depende do fechamento: cabeçalhos completos e
+// (Content-Length atingido ou chunked terminando no chunk 0). Sem informação
+// de tamanho devolve false — aí o ramo encerra no EOF (read 0 / out 0).
+bool responseComplete(const std::string& raw) {
+    const size_t hdrEnd = raw.find("\r\n\r\n");
+    if (hdrEnd == std::string::npos) return false;
+    const std::string headers = raw.substr(0, hdrEnd);
+    const long long cl = headerNumber(headers, "content-length");
+    if (cl >= 0) return raw.size() >= size_t(hdrEnd + 4 + size_t(cl));
+    const std::string te = lower(headerValue(headers, "Transfer-Encoding"));
+    if (te.find("chunked") != std::string::npos) return chunkedComplete(raw);
+    return false;
+}
+
 int statusCode(const std::string& firstLine) {
     const size_t sp = firstLine.find(' ');
     if (sp == std::string::npos) return 0;
@@ -138,6 +222,9 @@ bool splitResponse(const std::string& raw, HttpResp& resp, std::string& err) {
     const size_t lineEnd = resp.headers.find("\r\n");
     resp.status = statusCode(lineEnd == std::string::npos ? resp.headers : resp.headers.substr(0, lineEnd));
     resp.body = raw.substr(hdrEnd + 4);
+    // chunked: remove as marcações de tamanho para o corpo virar o JSON puro.
+    if (lower(headerValue(resp.headers, "Transfer-Encoding")).find("chunked") != std::string::npos)
+        resp.body = dechunk(resp.body);
     return true;
 }
 
@@ -305,7 +392,10 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
             }
             sent += out;
         }
-        // Lê até o fim: waitIo por chamada (5 s) + deadline geral do fetch.
+        // Lê até o fim: waitIo por chamada (5 s). Términos válidos:
+        // resposta completa (Content-Length/chunked), EOF (out=0 de sucesso
+        // com dados já recebidos — peer fechou, pedido vai com Connection:
+        // close) ou deadline geral. Caminho sem dados dorme 5 ms (sem spin seco).
         const uint64_t deadline = nowMs() + timeoutMs;
         while (ok) {
             char buf[16384];
@@ -321,11 +411,24 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
             if (out > 0) {
                 raw.append(buf, out);
                 if (raw.size() > (32u << 20)) { err = "loja: resposta grande demais"; ok = false; break; }
+                if (responseComplete(raw)) break; // resposta inteira em raw: sucesso
+            } else if (!raw.empty()) {
+                break; // out=0 de sucesso com dados = EOF (peer fechou a conexão)
             } else if (nowMs() > deadline) {
+                // Diagnóstico: bytes já recebidos + primeira linha HTTP servem
+                // para separar "servidor não mandou nada" de "resposta chegou".
+                std::string firstLine = raw;
+                const size_t nl = raw.find("\r\n");
+                if (nl != std::string::npos) firstLine = raw.substr(0, nl);
+                if (firstLine.size() > 48) firstLine.resize(48);
                 err = "loja: timeout SSL em " + p.host;
-                sfm_diag::write("REDE", "etapa=loja-ssl-timeout host=" + p.host);
+                sfm_diag::write("REDE", "etapa=loja-ssl-timeout host=" + p.host +
+                                        " bytes=" + std::to_string(raw.size()) +
+                                        " primeira=" + firstLine);
                 ok = false;
                 break;
+            } else {
+                usleep(5000); // ainda sem dados: espera um pouco e tenta de novo
             }
         }
         sslConnectionClose(&ssl);
@@ -358,6 +461,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
                 err = "loja: resposta grande demais";
                 return false;
             }
+            if (responseComplete(raw)) break; // Content-Length/chunked satisfeito
         }
         close(fd);
     }

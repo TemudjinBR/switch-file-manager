@@ -408,6 +408,21 @@ struct TinyServer {
              "\r\nConnection: close\r\n\r\n" + body;
         return r;
     }
+    static std::string respondChunked(const std::string& body) {
+        std::string r = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                        "Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+        const size_t mid = body.size() / 2;
+        const std::string parts[2] = {body.substr(0, mid), body.substr(mid)};
+        for (const std::string& part : parts) {
+            char hex[16];
+            snprintf(hex, sizeof hex, "%zx\r\n", part.size());
+            r += hex;
+            r += part;
+            r += "\r\n";
+        }
+        r += "0\r\n\r\n";
+        return r;
+    }
     void loop() {
         while (running) {
             const int c = accept(fd, nullptr, nullptr);
@@ -432,7 +447,8 @@ struct TinyServer {
         if (sp == std::string::npos || sp2 == std::string::npos) return;
         const std::string path = req.substr(sp + 1, sp2 - sp - 1);
         std::string out;
-        if (path == "/manifest.json") out = respond("200 OK", manifestBody, "");
+        // manifest em chunked (exercita responseComplete+dechunk); catálogo em Content-Length.
+        if (path == "/manifest.json") out = respondChunked(manifestBody);
         else if (path == "/PT_BR_catalog.json") {
             if (redirectCatalog) out = respond("302 Found", "", "/redirected-catalog.json");
             else out = respond("200 OK", catalogBody, "");
