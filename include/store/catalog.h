@@ -1,0 +1,117 @@
+// Switch File Manager — ecossistema de loja/conteúdo: catálogo de jogos.
+// Lógica pura (sem sockets, testável no host): parser do JSON do catálogo
+// (schema compatível com i3sey/catalog-data — PT_BR_catalog.json,
+// EN_catalog.json etc., o mesmo conteúdo do TorrentShopNX), filtros de
+// busca + ordenação, coleções client-side, favoritos com tags, registro de
+// instalados com estado de atualização e URLs de espelhos dos trackers de
+// conteúdo. A camada de rede (store/catalog_net.cpp) injeta o fetcher —
+// testes de host rodam sem rede.
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace sfm::store {
+
+// Uma entrada do release (campo "titles"): jogo base, update ou DLC.
+// Formato do catálogo: "ID:update:versão;ID:update:versão" — o update é o
+// número Nintendo (N << 16) em decimal; vazio quando o arquivo não traz [vN].
+struct StoreTitle {
+    std::string titleId;        // TitleID Nintendo em hex (ex.: 010066200E1E6000)
+    uint32_t updateVersion = 0; // número Nintendo; 0 = desconhecido
+    std::string version;        // "1.0.3"; "" = desconhecido
+};
+
+struct StoreGame {
+    std::string title, titleId, size, magnet, url, topicId;
+    std::string year, genre, developer, publisher;
+    std::string imageFormat, interfaceLang, voiceLang;
+    std::string languages, performance, multiplayer, cover, description;
+    std::vector<std::string> screenshots;
+    std::vector<StoreTitle> titles; // base + updates + DLCs do release
+    int rating = 0;                 // nota do catálogo (0 = sem nota)
+    std::string id;                 // ID estável: titleId ou slug do título
+    uint64_t sizeBytes = 0;         // parseado de "3.29 GB"/"650 MB" (0 = ?)
+    int yearValue = 0;              // primeiro inteiro de "2026, dezembro"
+};
+
+// manifest.json do catálogo: {"version": "...", "files": {nome: sha256}}.
+// Mecanismo delta: só baixa de novo o arquivo cujo hash mudou.
+struct CatalogManifest {
+    std::string version;
+    std::map<std::string, std::string> files; // nome → sha256
+};
+
+// Parse do catálogo (array de jogos) e do manifest. Erros em pt para a UI.
+bool parseCatalogJson(const std::string& text, std::vector<StoreGame>& games, std::string& err);
+bool parseCatalogManifest(const std::string& text, CatalogManifest& man, std::string& err);
+
+// "3.29 GB" → bytes decimais (1 GB = 1e9); 0 = não parseável.
+uint64_t parseSizeBytes(const std::string& size);
+// Maior updateVersion do release (0 = desconhecido) e versão mais recente.
+uint32_t bestUpdateVersion(const StoreGame& game);
+std::string latestVersion(const StoreGame& game);
+// ID estável: titleId quando existe; senão "t-" + slug do título.
+std::string stableId(const std::string& titleId, const std::string& title);
+
+// ---- busca: filtros + ordenação (pura, testada no host)
+enum class SortKey { Name, Size, Year, Genre, Rating };
+
+struct StoreQuery {
+    std::string search;   // subcadena no título (case-insensitive)
+    std::string genre;    // "" = todos os gêneros
+    std::string language; // "" = todos; casa interfaceLang/languages
+    int minRating = 0;    // nota mínima (0 = qualquer)
+    SortKey sort = SortKey::Name;
+    bool ascending = true;
+};
+
+// Devolve ponteiros para `games` (filtrados+ordenados); `games` precisa
+// sobreviver à lista devolvida (ordenação estável: empates = ordem do catálogo).
+std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, const StoreQuery& q);
+// Gêneros distintos (não vazios), ordenados por nome (case-insensitive).
+std::vector<std::string> genreList(const std::vector<StoreGame>& games);
+
+// Coleções client-side (mesma ideia das listas curadas do TorrentShopNX).
+std::vector<const StoreGame*> collectionNewest(const std::vector<StoreGame>& games, size_t limit);
+std::vector<const StoreGame*> collectionTopRated(const std::vector<StoreGame>& games, size_t limit);
+
+// ---- favoritos (arquivo local JSON): id + título + tags do usuário
+struct Favorite {
+    std::string id, title;
+    std::vector<std::string> tags;
+};
+bool favoriteToggle(std::vector<Favorite>& favs, const std::string& id, const std::string& title);
+bool favoriteAddTag(std::vector<Favorite>& favs, const std::string& id, const std::string& tag);
+bool favoriteRemoveTag(std::vector<Favorite>& favs, const std::string& id, const std::string& tag);
+bool favoritesLoad(const std::string& path, std::vector<Favorite>& favs, std::string& err);
+bool favoritesSave(const std::string& path, const std::vector<Favorite>& favs, std::string& err);
+
+// ---- registro de instalados + estado de atualização (como o game manager
+// do TorrentShopNX: ATUALIZADO / ATUALIZAR / SEM VERSÃO + "ignorar updates")
+enum class UpdateStatus { Unknown, UpToDate, UpdateAvailable, NoVersion };
+struct InstalledGame {
+    std::string id, title;
+    uint32_t updateVersion = 0; // 0 = desconhecido
+    std::string version;        // "" = desconhecido
+};
+struct InstalledRegistry {
+    std::vector<InstalledGame> games;
+    std::vector<std::string> ignored; // titleIds com update "congelado"
+};
+bool registryRecord(InstalledRegistry& reg, const InstalledGame& game);
+bool registryIgnoreToggle(InstalledRegistry& reg, const std::string& id);
+UpdateStatus updateStatus(const InstalledRegistry& reg, const std::string& id, const StoreGame& game);
+bool registryLoad(const std::string& path, InstalledRegistry& reg, std::string& err);
+bool registrySave(const std::string& path, const InstalledRegistry& reg, std::string& err);
+
+// ---- fontes do catálogo (espelhos): mesmas do TorrentShopNX (i3sey/
+// catalog-data no GitLab e GitVerse). Idioma do SFM (pt/en/es) → arquivo do
+// catálogo (PT_BR/EN/ES); fallback EN.
+std::string catalogFileForLanguage(const std::string& lang);
+std::vector<std::string> mirrorUrls(const std::string& file);
+std::string mirrorBaseUrl(int index); // 0 = GitLab, 1 = GitVerse
+
+} // namespace sfm::store

@@ -1,0 +1,35 @@
+"""Compila e roda os testes de host do ecossistema de loja/conteúdo do SFM."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class StoreHostTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.build = tempfile.TemporaryDirectory(prefix="sfm-store-build-")
+        cls.binary = Path(cls.build.name) / "store"
+        files = ["tests/host/store.cpp", "src/store/catalog.cpp"]
+        subprocess.run(["g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-pthread",
+                        "-DHOST_TEST", "-I" + str(ROOT / "include"),
+                        *[str(ROOT / p) for p in files], "-o", str(cls.binary)],
+                       check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.build.cleanup()
+
+    def test_catalog_parsing_and_state(self):
+        result = subprocess.run([str(self.binary)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr + "\n" + result.stdout[-3000:])
+        for marker in ["parse catálogo ok", "parse tamanho ok", "parse manifest ok",
+                       "consulta ok", "coleções ok", "favoritos ok", "registro ok",
+                       "espelhos ok", "store host tests OK"]:
+            self.assertIn(marker, result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
