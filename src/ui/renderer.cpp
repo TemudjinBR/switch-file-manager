@@ -345,6 +345,7 @@ Col iconColor(Icon icon) {
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
     case Icon::Cat: return Col{246, 176, 92, 255};
     case Icon::Torrent: return Col{70, 215, 170, 255};
+    case Icon::Store: return Col{255, 170, 64, 255}; // laranja "vitrine" da loja
     default: return Col{125, 137, 163, 255};
     }
 }
@@ -419,6 +420,16 @@ void drawIcon(Icon icon, int x, int y, int size) {
         drawLine(x + S(9), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
         drawLine(x + S(23), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
         fillRound(x + S(6), y + S(26), S(20), S(4), S(2), c);
+        return;
+    case Icon::Store: // lojinha: toldo listrado, fachada, porta e vitrines
+        fillRound(x + S(3), y + S(13), S(26), S(16), S(3), c);
+        fillRound(x + S(2), y + S(6), S(28), S(8), S(3), mix(c, white, 30));
+        fillRound(x + S(6), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(14), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(22), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(13), y + S(20), S(7), S(9), S(2), mix(c, white, 55));
+        fillRound(x + S(6), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
+        fillRound(x + S(22), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
         return;
     case Icon::Help: {
         fillCircle(x + S(16), y + S(16), S(15), c);

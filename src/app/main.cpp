@@ -77,6 +77,8 @@ using namespace sfm::ui;
 #include "archives/sevenz.h"
 #include "wifi_transfer.h"
 #include "network/torrent.h"
+#include "store/catalog.h"
+#include "store/catalog_net.h"
 
 static PadState pad;
 namespace nav = sfm::ui::navigation;
@@ -5409,50 +5411,22 @@ static void addFromLink() {
 // Download por torrente: link magnet ou arquivo .torrent do cartão.
 // A sessão torrent é cooperativa: o observer pumpa a UI (tickProgress) e
 // devolve false quando o usuário pede parada (g_cancel, tecla B).
-static void addFromTorrent() {
-    const std::string dest = receiveFolder();
-    std::string typed;
-    if (!askText("Link magnet ou caminho do .torrent", "magnet:?xt=urn:btih:", typed)) return;
-    if (typed.empty()) return;
-    sfm::net::torrent::MetaInfo meta;
+// Núcleo de download torrente compartilhado: espaço livre → progresso
+// (Observer + tickProgress) → download → sugestão de instalação. Usado pelo
+// addFromTorrent (magnet/.torrent manual) e pela Loja de jogos (catálogo).
+static bool downloadTorrentMeta(const sfm::net::torrent::MetaInfo& metaIn,
+                                const std::string& suggestedName) {
+    sfm::net::torrent::MetaInfo meta = metaIn;
     std::string err;
-    if (typed.compare(0, 7, "magnet:") == 0) {
-        if (!sfm::net::torrent::parseMagnet(typed, meta, err)) {
-            message("Torrente inválida", wrapText(err, 52));
-            return;
-        }
-    } else {
-        // Caminho absoluto ou relativo à pasta de recebimento.
-        const std::string path = (typed[0] == '/' || typed.compare(0, 5, "sdmc:") == 0)
-                                     ? typed
-                                     : join(dest, typed);
-        std::string bytes;
-        FILE* f = fopen(path.c_str(), "rb");
-        if (!f) {
-            message("Torrente inválida", "Não achei o arquivo:\n" + path);
-            return;
-        }
-        char buf[65536];
-        size_t n;
-        while ((n = fread(buf, 1, sizeof buf, f)) > 0) bytes.append(buf, n);
-        fclose(f);
-        if (bytes.empty() || bytes.size() > (32u << 20) ||
-            !sfm::net::torrent::parseTorrentBytes(bytes, meta, err)) {
-            message("Torrente inválida",
-                    wrapText(err.empty() ? "Arquivo vazio, grande demais ou .torrent malformado." : err, 52));
-            return;
-        }
-    }
-    // Nome e espaço livre, com o mesmo cuidado de downloadLinkToCard.
-    std::string name = safeName(meta.name.empty() ? std::string("torrent") : meta.name);
-    if (!askText("Nome do arquivo no microSD", name, name)) return;
-    name = safeName(name);
+    std::string name = safeName(suggestedName.empty()
+        ? (meta.name.empty() ? std::string("torrent") : meta.name) : suggestedName);
     if (name.empty()) name = "torrent";
+    const std::string dest = receiveFolder();
     const std::string outPath = join(dest, name);
     if (g_total > 0 && meta.totalSize > g_free) {
         message("Espaço insuficiente",
                 "O torrente tem " + fmtSize(meta.totalSize) + " e há " + fmtSize(g_free) + " livres no microSD.");
-        return;
+        return false;
     }
     struct TorrentObs : sfm::net::torrent::Observer {
         bool update(const sfm::net::torrent::Status& s) override {
@@ -5488,7 +5462,7 @@ static void addFromTorrent() {
     reloadBoth();
     if (!ok) {
         if (!g_cancel) message("Torrente", wrapText(err, 52));
-        return;
+        return false;
     }
     // Jogo instalável? Oferece instalar direto (mesmo padrão de addFromPhone).
     if (!meta.multiFile && sfm::games::isInstallable(name)) {
@@ -5496,9 +5470,50 @@ static void addFromTorrent() {
             "\"" + name + "\" chegou em " + friendlyFolder(dest) + ".",
             {"Deixar no cartão", "Instalar os jogos agora"}, 1);
         if (choice == 1) installJobs(localJobs({outPath}));
-        return;
+        return true;
     }
     message("Torrente concluída", "Arquivos em " + friendlyFolder(dest) + ".");
+    return true;
+}
+
+static void addFromTorrent() {
+    const std::string dest = receiveFolder();
+    std::string typed;
+    if (!askText("Link magnet ou caminho do .torrent", "magnet:?xt=urn:btih:", typed)) return;
+    if (typed.empty()) return;
+    sfm::net::torrent::MetaInfo meta;
+    std::string err;
+    if (typed.compare(0, 7, "magnet:") == 0) {
+        if (!sfm::net::torrent::parseMagnet(typed, meta, err)) {
+            message("Torrente inválida", wrapText(err, 52));
+            return;
+        }
+    } else {
+        // Caminho absoluto ou relativo à pasta de recebimento.
+        const std::string path = (typed[0] == '/' || typed.compare(0, 5, "sdmc:") == 0)
+                                     ? typed
+                                     : join(dest, typed);
+        std::string bytes;
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) {
+            message("Torrente inválida", "Não achei o arquivo:\n" + path);
+            return;
+        }
+        char buf[65536];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof buf, f)) > 0) bytes.append(buf, n);
+        fclose(f);
+        if (bytes.empty() || bytes.size() > (32u << 20) ||
+            !sfm::net::torrent::parseTorrentBytes(bytes, meta, err)) {
+            message("Torrente inválida",
+                    wrapText(err.empty() ? "Arquivo vazio, grande demais ou .torrent malformado." : err, 52));
+            return;
+        }
+    }
+    // Nome do arquivo, com o mesmo cuidado de downloadLinkToCard.
+    std::string name = safeName(meta.name.empty() ? std::string("torrent") : meta.name);
+    if (!askText("Nome do arquivo no microSD", name, name)) return;
+    downloadTorrentMeta(meta, name);
 }
 
 static bool addFilesWizard() {
@@ -5767,17 +5782,312 @@ static void settingsMenu() {
     }
 }
 
+// ============================ Loja de jogos ============================
+// Ecossistema de conteúdo: catálogo de jogos (schema i3sey/catalog-data, as
+// mesmas fontes do TorrentShopNX) + download por torrente + instalação.
+// Estado vive em memória durante a execução; favoritos e registro de
+// instalados persistem em cache/store/. A rede é injetável (FetchFn) —
+// testes de host rodam sem internet.
+namespace {
+
+sfm::store::CatalogState g_storeState;
+std::vector<sfm::store::Favorite> g_storeFavs;
+sfm::store::InstalledRegistry g_storeRegistry;
+bool g_storeLoaded = false;
+
+const std::string& storeDir() {
+    static const std::string dir = std::string(sfm::paths::kCacheDir) + "/store";
+    return dir;
+}
+
+// Idioma do SFM (pt/en/es) → arquivo do catálogo (PT_BR/EN/ES_catalog.json).
+std::string storeLang() {
+    using L = sfm::i18n::Lang;
+    switch (sfm::i18n::effective()) {
+        case L::Es: return "es";
+        case L::En: return "en";
+        default: return "pt";
+    }
+}
+
+void storeEnsureLoaded() {
+    if (g_storeLoaded) return;
+    g_storeLoaded = true;
+    std::string err;
+    sfm::store::favoritesLoad(storeDir() + "/favorites.json", g_storeFavs, err);
+    sfm::store::registryLoad(storeDir() + "/installed.json", g_storeRegistry, err);
+}
+
+bool storeIsFav(const std::string& id) {
+    for (const auto& f : g_storeFavs)
+        if (f.id == id) return true;
+    return false;
+}
+
+bool storeToggleFav(const std::string& id, const std::string& title) {
+    sfm::store::favoriteToggle(g_storeFavs, id, title);
+    std::string err;
+    return sfm::store::favoritesSave(storeDir() + "/favorites.json", g_storeFavs, err);
+}
+
+// Atualiza o catálogo (manifest → diff por sha256 → cache). Falha mostra o
+// motivo; com cache válido, refreshCatalog já devolve fromCache=true.
+void storeRefresh() {
+    sfm::store::NetOptions opts;
+    opts.language = storeLang();
+    opts.cacheDir = storeDir();
+    opts.timeoutMs = 20000;
+    sfm::store::CatalogState st;
+    std::string err;
+    if (sfm::store::refreshCatalog(opts, st, err)) {
+        g_storeState = std::move(st);
+    } else {
+        message("Loja de jogos", wrapText(err, 52));
+    }
+}
+
+const sfm::store::StoreGame* storeAt(const std::vector<const sfm::store::StoreGame*>& list, int sel) {
+    if (list.empty()) return nullptr;
+    return list[size_t(std::max(0, std::min(sel, int(list.size()) - 1)))];
+}
+
+} // namespace
+
+// Download a partir do detalhe do catálogo: magnet → motor torrente →
+// registro no "instalados" (para o estado de atualização fazer sentido).
+static void storeDownload(const sfm::store::StoreGame& game) {
+    sfm::net::torrent::MetaInfo meta;
+    std::string err;
+    if (!sfm::net::torrent::parseMagnet(game.magnet, meta, err)) {
+        message("Torrente inválida", wrapText(err, 52));
+        return;
+    }
+    if (downloadTorrentMeta(meta, game.title)) {
+        std::string serr;
+        sfm::store::InstalledGame inst;
+        inst.id = game.id;
+        inst.title = game.title;
+        inst.updateVersion = sfm::store::bestUpdateVersion(game);
+        inst.version = sfm::store::latestVersion(game);
+        if (sfm::store::registryRecord(g_storeRegistry, inst))
+            sfm::store::registrySave(storeDir() + "/installed.json", g_storeRegistry, serr);
+    }
+}
+
+static void storeScreen() {
+    storeEnsureLoaded();
+    if (g_storeState.games.empty()) {
+        fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+        drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
+        drawText(fM, "Atualizando catálogo…", W / 2, 320, C_TXT, W - 80, 2);
+        present();
+        storeRefresh();
+    }
+
+    enum class View { List, Detail, Filters };
+    View view = View::List;
+    int listSel = 0, sortIdx = 0, ratingIdx = 0, filterSel = 0;
+    std::string genreFilter;
+    static const sfm::store::SortKey kSorts[] = {
+        sfm::store::SortKey::Name, sfm::store::SortKey::Size, sfm::store::SortKey::Year,
+        sfm::store::SortKey::Genre, sfm::store::SortKey::Rating};
+    static const char* kSortNames[] = {"Nome", "Tamanho", "Ano", "Gênero", "Nota"};
+    static const int kRatings[] = {0, 50, 70, 80, 90};
+    DirectionRepeat repeat;
+    std::string lastDrawn;
+
+    for (;;) {
+        if (g_quit) return;
+        if (!appletMainLoop()) { g_quit = true; return; }
+        padUpdate(&pad);
+        updateTouch();
+        pump();
+        const u64 d = padGetButtonsDown(&pad);
+        const auto dir = readDirection(repeat);
+
+        sfm::store::StoreQuery q;
+        q.genre = genreFilter;
+        q.minRating = kRatings[ratingIdx];
+        q.sort = kSorts[sortIdx];
+        const std::vector<const sfm::store::StoreGame*> list = sfm::store::applyQuery(g_storeState.games, q);
+        if (listSel >= int(list.size())) listSel = list.empty() ? 0 : int(list.size()) - 1;
+        const sfm::store::StoreGame* game = storeAt(list, listSel);
+
+        // ---- entrada por visão
+        if (view == View::List) {
+            if (d & HidNpadButton_B) return;
+            if (dir.y < 0 && listSel > 0) --listSel;
+            else if (dir.y > 0 && listSel + 1 < int(list.size())) ++listSel;
+            if (dir.x < 0 && listSel >= 8) listSel -= 8;      // página anterior
+            if (dir.x > 0 && listSel + 8 < int(list.size())) listSel += 8; // próxima página
+            if (d & HidNpadButton_A) {
+                if (game) view = View::Detail;
+            }
+            if (d & HidNpadButton_X) {
+                if (game) storeToggleFav(game->id, game->title);
+            }
+            if (d & HidNpadButton_Y) sortIdx = (sortIdx + 1) % 5;
+            if (d & HidNpadButton_Plus) { view = View::Filters; filterSel = 0; }
+            if (tp.released && !tp.moved && game) { // toque na linha abre o detalhe
+                const int first = listSel / 8 * 8;
+                for (int i = 0; i < 8 && first + i < int(list.size()); ++i) {
+                    const int y = 112 + i * 64;
+                    if (inRect(tp.x, tp.y, 36, y, W - 72, 58)) {
+                        listSel = first + i;
+                        view = View::Detail;
+                        break;
+                    }
+                }
+            }
+        } else if (view == View::Detail && game) {
+            if (d & HidNpadButton_B) view = View::List;
+            else if (d & HidNpadButton_A) storeDownload(*game);
+            else if (d & HidNpadButton_X) storeToggleFav(game->id, game->title);
+            else if (d & HidNpadButton_Y) {
+                std::string serr;
+                sfm::store::InstalledGame inst;
+                inst.id = game->id;
+                inst.title = game->title;
+                inst.updateVersion = sfm::store::bestUpdateVersion(*game);
+                inst.version = sfm::store::latestVersion(*game);
+                if (sfm::store::registryRecord(g_storeRegistry, inst))
+                    sfm::store::registrySave(storeDir() + "/installed.json", g_storeRegistry, serr);
+            }
+        } else if (view == View::Filters) {
+            const std::vector<Tile> tiles = {
+                {Icon::Game, "Gênero", genreFilter.empty() ? "Todos os gêneros" : genreFilter},
+                {Icon::Game, "Ordenar por", kSortNames[sortIdx]},
+                {Icon::Game, "Nota mínima", kRatings[ratingIdx] == 0 ? "Qualquer nota" : std::to_string(kRatings[ratingIdx])},
+                {Icon::Clean, "Atualizar catálogo", "Baixa o manifest e só o que mudou."},
+                {Icon::Folder, "Voltar", "Voltar para a lista de jogos."}};
+            const int choice = tileScreen("Loja de jogos — Filtros", "Escolha com A; B volta para a lista.",
+                                          tiles, 2, 60, 124, 570, 118, 14, filterSel,
+                                          {{"A", "Escolher"}, {"B", "Voltar"}}, false);
+            if (choice == 0) {
+                // Ciclo: "todos" → cada gênero em ordem alfabética → "todos"
+                std::vector<std::string> cyc;
+                cyc.push_back(std::string());
+                for (const std::string& gname : sfm::store::genreList(g_storeState.games)) cyc.push_back(gname);
+                const auto it = std::find(cyc.begin(), cyc.end(), genreFilter);
+                genreFilter = cyc[(it - cyc.begin() + 1) % cyc.size()];
+            } else if (choice == 1) sortIdx = (sortIdx + 1) % 5;
+            else if (choice == 2) ratingIdx = (ratingIdx + 1) % 5;
+            else if (choice == 3) storeRefresh();
+            else if (choice < 0 && g_quit) return;
+            else view = View::List;
+        }
+
+        // ---- desenho (cache por assinatura, como nas outras telas)
+        const std::string sig = std::to_string(int(view)) + ":" + std::to_string(listSel) + ":" +
+                                std::to_string(sortIdx) + ":" + std::to_string(ratingIdx) + ":" +
+                                genreFilter + ":" + std::to_string(list.size()) + ":" + (game ? game->id : "-");
+        if (view == View::Filters) { lastDrawn = sig; svcSleepThread(10000000ULL); continue; }
+        if (sig == lastDrawn) { svcSleepThread(10000000ULL); continue; }
+        lastDrawn = sig;
+
+        if (view == View::List) {
+            drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
+            if (list.empty()) {
+                drawText(fM, "Nenhum jogo com esses filtros.", W / 2, 300, C_TXT, W - 80, 2);
+                drawText(fS, "Aperte + para ajustar os filtros ou B para voltar.", W / 2, 350, C_READ, W - 80, 2);
+            } else {
+                const int first = listSel / 8 * 8;
+                for (int i = 0; i < 8 && first + i < int(list.size()); ++i) {
+                    const sfm::store::StoreGame& g = *list[first + i];
+                    const int y = 112 + i * 64;
+                    const bool focus = first + i == listSel;
+                    fillRound(36, y, W - 72, 58, 14, focus ? mix(C_PANEL, C_ACC, 28) : C_PANEL);
+                    if (focus) fillRound(36, y, 6, 58, 3, C_ACC);
+                    std::string meta;
+                    if (!g.genre.empty()) meta += g.genre;
+                    if (!g.year.empty()) meta += (meta.empty() ? "" : " · ") + g.year;
+                    if (g.sizeBytes) meta += (meta.empty() ? "" : " · ") + fmtSizeShort(g.sizeBytes);
+                    if (g.rating > 0) meta += (meta.empty() ? "" : " · ") + sfm::i18n::tr("Nota") + " " + std::to_string(g.rating);
+                    drawText(fM, g.title, 56, y + 7, C_TXT, W - 330);
+                    drawText(fS, meta, 56, y + 33, C_READ, W - 330);
+                    if (storeIsFav(g.id)) fillCircle(W - 96, y + 29, 9, C_ACC);
+                    if (g.rating > 0) {
+                        const std::string badge = std::to_string(g.rating);
+                        const int bw = textWidth(fXS, badge) + 20;
+                        fillRound(W - 62 - bw, y + 17, bw, 24, 12, C_ACCD);
+                        drawText(fXS, badge, W - 72, y + 21, C_TXT, 0, 1);
+                    }
+                }
+                const int pages = (int(list.size()) + 7) / 8;
+                drawText(fXS, "Página " + std::to_string(listSel / 8 + 1) + "/" + std::to_string(pages),
+                         W - 36, 616, C_DIM, 0, 1);
+            }
+            drawScreenFooter({{"A", "Abrir"}, {"X", sfm::i18n::tr("Favoritar")},
+                              {"Y", sfm::i18n::tr("Ordenar por")}, {"+", "Menu"}, {"B", "Voltar"}}, false);
+        } else if (view == View::Detail && game) {
+            drawScreenHeader("Loja de jogos", game->title);
+            std::vector<std::string> lines;
+            auto add = [&](const std::string& l) { if (!l.empty()) lines.push_back(l); };
+            add(sfm::i18n::tr("Gênero") + ": " + game->genre);
+            add(sfm::i18n::tr("Ano") + ": " + game->year);
+            if (!game->developer.empty()) add(sfm::i18n::tr("Desenvolvedora") + ": " + game->developer);
+            if (!game->publisher.empty()) add(sfm::i18n::tr("Publisher") + ": " + game->publisher);
+            if (!game->imageFormat.empty()) add(sfm::i18n::tr("Formato") + ": " + game->imageFormat);
+            if (!game->size.empty()) add(sfm::i18n::tr("Tamanho") + ": " + game->size);
+            if (!game->interfaceLang.empty() || !game->languages.empty())
+                add(sfm::i18n::tr("Idiomas") + ": " + (game->interfaceLang.empty() ? game->languages : game->interfaceLang));
+            if (!game->performance.empty()) add(sfm::i18n::tr("Desempenho") + ": " + game->performance);
+            if (!game->multiplayer.empty()) add(sfm::i18n::tr("Multijogador") + ": " + game->multiplayer);
+            if (game->rating > 0) add(sfm::i18n::tr("Nota") + ": " + std::to_string(game->rating) + "/100");
+            if (!game->titles.empty()) {
+                add(sfm::i18n::tr("Inclui") + ":");
+                for (const sfm::store::StoreTitle& t : game->titles) {
+                    std::string l = "  " + t.titleId;
+                    if (!t.version.empty()) l += " · v" + t.version;
+                    if (t.updateVersion) l += " · update " + std::to_string(t.updateVersion);
+                    lines.push_back(l);
+                }
+            }
+            {
+                const sfm::store::UpdateStatus st = sfm::store::updateStatus(g_storeRegistry, game->id, *game);
+                const char* label = st == sfm::store::UpdateStatus::UpToDate ? "ATUALIZADO"
+                    : st == sfm::store::UpdateStatus::UpdateAvailable ? "ATUALIZAR"
+                    : st == sfm::store::UpdateStatus::NoVersion ? "SEM VERSÃO" : "Não instalado";
+                add(sfm::i18n::tr("Status") + ": " + sfm::i18n::tr(label));
+            }
+            if (!game->description.empty()) {
+                const std::string desc = wrapText(game->description, 88);
+                size_t start = 0, shown = 0;
+                while (shown < 3 && start <= desc.size()) {
+                    const size_t nl = desc.find('\n', start);
+                    const std::string piece = desc.substr(start, nl == std::string::npos ? std::string::npos : nl - start);
+                    if (!piece.empty()) { add(piece); ++shown; }
+                    if (nl == std::string::npos) break;
+                    start = nl + 1;
+                }
+            }
+            int y = 110;
+            for (const std::string& l : lines) {
+                drawText(fS, l, 48, y, C_READ, W - 96);
+                y += 28;
+                if (y > 610) break;
+            }
+            drawScreenFooter({{"A", sfm::i18n::tr("Baixar torrente")}, {"X", sfm::i18n::tr("Favoritar")},
+                              {"Y", sfm::i18n::tr("Marcar instalado")}, {"B", "Voltar"}}, false);
+        }
+        present();
+    }
+}
+
 static void homeScreen() {
     if (g_startupBusy) return;
     static int selected = 0;
     g_hint.clear();
     for (;;) {
         // Badges de conta (estilo DashboardTile.setBadge do TorrentShopNX):
-        // fila de transferências em "Meus arquivos" e clientes FTP ligados.
+        // fila de transferências em "Meus arquivos", clientes FTP ligados e a
+        // contagem do catálogo na Loja de jogos.
         const std::vector<Tile> tiles = {
             {Icon::Folder, "Meus arquivos", "Navegar, copiar, mover e apagar.",
              g_transferQueue.empty() ? std::string() : std::to_string(g_transferQueue.size())},
             {Icon::Add, "Adicionar arquivos", "Do celular, Drive, link ou torrente."},
+            {Icon::Store, "Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.",
+             g_storeState.games.empty() ? std::string() : std::to_string(g_storeState.games.size())},
             {Icon::Install, "Instalar jogos", "Do cartão, Drive, celular, link ou HD."},
             {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
             {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},
@@ -5785,22 +6095,25 @@ static void homeScreen() {
              wifi::running() ? std::to_string(wifi::activeClients()) : std::string()},
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
             {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
-        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 4, 36, 136, 287, 214, 20,
+        // 9 cartões em 3 colunas × 3 linhas (layout wide: ícone à esquerda,
+        // texto à direita) — cabe acima do rodapé sem mexer no drawTiles.
+        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 164, 14,
                                       selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true, true);
         if (choice <= 0 || g_quit) return;
         if (g_session.menuPending) return;
         const bool busy = g_progressVisible || g_operationDepth > 0;
         if (choice == 1) { if (addFilesWizard()) return; } // Drive liberado: mostra o painel
-        else if (choice == 2) {
+        else if (choice == 2) storeScreen();
+        else if (choice == 3) {
             if (busy) message("Operação em andamento", "Termine a operação atual antes de instalar um jogo.");
             else installMenu();
-        } else if (choice == 3) installedGamesMenu();
-        else if (choice == 4) {
+        } else if (choice == 4) installedGamesMenu();
+        else if (choice == 5) {
             if (busy) message("Operação em andamento", "O Drive fica disponível quando a operação atual terminar.");
             else cloudMenu();
-        } else if (choice == 5) wifiMenu();
-        else if (choice == 6) { if (freeSpaceMenu()) return; }
-        else if (choice == 7) settingsMenu();
+        } else if (choice == 6) wifiMenu();
+        else if (choice == 7) { if (freeSpaceMenu()) return; }
+        else if (choice == 8) settingsMenu();
         if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
         if (g_session.menuPending) return;
     }
