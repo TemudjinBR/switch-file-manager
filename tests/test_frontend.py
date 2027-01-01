@@ -76,6 +76,7 @@ class FrontendTests(unittest.TestCase):
             "src/network/torrent_net.cpp",
             "src/store/catalog.cpp",
             "src/store/catalog_net.cpp",
+            "src/store/images.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
             "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",

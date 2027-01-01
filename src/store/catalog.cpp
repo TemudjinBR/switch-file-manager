@@ -760,6 +760,7 @@ StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uin
         e.topicId = g.topicId;
         e.cover = g.cover;
         e.interfaceLang = g.interfaceLang;
+        e.id = g.id;
         e.format = extractFormat(g.imageFormat, g.title);
         e.sizeBytes = g.sizeBytes;
         e.yearValue = g.yearValue;

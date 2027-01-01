@@ -86,6 +86,7 @@ std::vector<const StoreGame*> collectionTopRated(const std::vector<StoreGame>& g
 // pelo sha256 do arquivo que o gerou (hash do manifest).
 struct StoreIndexEntry {
     std::string title, genre, year, size, topicId, cover, format, interfaceLang;
+    std::string id; // ID estável (mesmo stableId dos jogos completos)
     uint64_t sizeBytes = 0;
     int yearValue = 0;
     uint64_t offset = 0; // posição do objeto do jogo no arquivo do catálogo

@@ -135,6 +135,29 @@ void blitRgbaDown(int x, int y, int size, int srcSize, const uint8_t* rgba) {
     }
 }
 
+// Blit RGBA8888 1:1 com blend de alfa no canvas (0xAABBGGRR) e o mesmo clip
+// de blitRgbaDown. Sem escala — quem decodificou já dimensionou a imagem.
+void blitRgba(int x, int y, int w, int h, int stride, const uint8_t* rgba) {
+    if (!canvas || !rgba || w <= 0 || h <= 0 || stride <= 0) return;
+    for (int dy = 0; dy < h; ++dy) {
+        const int yy = y + dy;
+        if (yy < clipY0 || yy >= clipY1) continue;
+        for (int dx = 0; dx < w; ++dx) {
+            const int xx = x + dx;
+            if (xx < clipX0 || xx >= clipX1) continue;
+            const uint8_t* p = rgba + size_t(dy) * size_t(stride) + size_t(dx) * 4;
+            const unsigned a = p[3];
+            if (a == 0) continue;
+            uint32_t& dst = canvas[yy * W + xx];
+            const unsigned dr = dst & 255, dg = (dst >> 8) & 255, db = (dst >> 16) & 255;
+            const unsigned orr = (p[0] * a + dr * (255 - a)) / 255;
+            const unsigned og = (p[1] * a + dg * (255 - a)) / 255;
+            const unsigned ob = (p[2] * a + db * (255 - a)) / 255;
+            dst = 0xff000000u | ob << 16 | og << 8 | orr;
+        }
+    }
+}
+
 void fillRound(int x, int y, int w, int h, int r, Col c) {
     if (r * 2 > h) r = h / 2;
     if (r * 2 > w) r = w / 2;

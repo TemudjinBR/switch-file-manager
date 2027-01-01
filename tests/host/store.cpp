@@ -370,7 +370,8 @@ static void testImages() {
     std::vector<uint8_t> rgba;
     std::string err;
     assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 32, 32,
-                                                0x123456, rgba, err));
+                                                0x123456, sfm::store::images::Fit::Contain,
+                                                rgba, err));
     assert(rgba.size() == 32 * 32 * 4);
     auto pix = [&](int x, int y) -> uint32_t {
         const uint8_t* p = &rgba[size_t(y * 32 + x) * 4];
@@ -382,10 +383,25 @@ static void testImages() {
     assert(pix(16, 16) == 0x0000FF); // meio = faixa azul
     assert(pix(16, 27) == 0xFFFF00); // última linha da imagem = faixa amarela
     // Arquivo inexistente → false + err
-    assert(!sfm::store::images::decodeFileToRgba("/tmp/nao-existe-xyz.png", 8, 8, 0, rgba, err));
+    assert(!sfm::store::images::decodeFileToRgba("/tmp/nao-existe-xyz.png", 8, 8, 0,
+                                                 sfm::store::images::Fit::Contain, rgba, err));
     assert(!err.empty());
     // Box inválida → false
-    assert(!sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 0, 8, 0, rgba, err));
+    assert(!sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 0, 8, 0,
+                                                 sfm::store::images::Fit::Contain, rgba, err));
+    // Crop: 64×48 → 32×32 preenche a box sem letterbox (scale = max).
+    std::vector<uint8_t> rgba2;
+    assert(sfm::store::images::decodeFileToRgba("tests/fixtures/store_cover.png", 32, 32,
+                                                0x123456, sfm::store::images::Fit::Crop,
+                                                rgba2, err));
+    assert(rgba2.size() == 32 * 32 * 4);
+    auto pix2 = [&](int x, int y) -> uint32_t {
+        const uint8_t* q = &rgba2[size_t(y * 32 + x) * 4];
+        return (uint32_t(q[0]) << 16) | (uint32_t(q[1]) << 8) | q[2];
+    };
+    assert(pix2(0, 0) == 0xFF0000);   // canto = imagem (faixa vermelha), não fundo
+    assert(pix2(16, 16) == 0x0000FF); // meio = faixa azul
+    assert(pix2(16, 31) == 0xFFFF00); // fundo = faixa amarela
     puts("imagens ok");
 }
 

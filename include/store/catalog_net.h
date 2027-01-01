@@ -21,11 +21,14 @@ struct NetOptions {
     FetchFn fetch;                  // vazio → httpFetch real
     int timeoutMs = 15000;
     bool allowNetwork = true;       // false = só cache (modo offline)
+    bool needGames = true;          // false = manifest+arquivos sem parsear os
+                                     // jogos (caminho rápido com índice em cache)
     std::vector<std::string> mirrors; // URLs base (terminam em '/'); vazio → GitLab/GitVerse
 };
 
 struct CatalogState {
     std::vector<StoreGame> games;
+    std::string catalogHash;    // sha256 do arquivo do catálogo (manifest)
     std::string manifestVersion;  // versão do manifest em uso ("" = desconhecida)
     std::string catalogFile;      // arquivo em uso (PT_BR_catalog.json etc.)
     std::string sourceUrl;        // espelho que respondeu por último

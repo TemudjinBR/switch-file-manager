@@ -79,6 +79,10 @@ using namespace sfm::ui;
 #include "network/torrent.h"
 #include "store/catalog.h"
 #include "store/catalog_net.h"
+#include "store/images.h"
+
+#include <sys/stat.h>
+#include <fstream>
 
 static PadState pad;
 namespace nav = sfm::ui::navigation;
@@ -5784,16 +5788,42 @@ static void settingsMenu() {
 
 // ============================ Loja de jogos ============================
 // Ecossistema de conteúdo: catálogo de jogos (schema i3sey/catalog-data, as
-// mesmas fontes do TorrentShopNX) + download por torrente + instalação.
-// Estado vive em memória durante a execução; favoritos e registro de
-// instalados persistem em cache/store/. A rede é injetável (FetchFn) —
-// testes de host rodam sem internet.
+// mesmas fontes do TorrentShopNX) + download por torrente + instalação. UI:
+// grade de capas (4×2, capas sob demanda com cache persistente), índice leve
+// em cache no SD (lista/filtro/ordenação não reparseiam o catálogo de 22 MB),
+// busca por nome via swkbd, filtros refinados e detalhe com capa grande e
+// screenshots. Favoritos/registro persistem em cache/store/.
 namespace {
 
-sfm::store::CatalogState g_storeState;
+sfm::store::CatalogState g_storeState;          // jogos completos (caminho lento)
 std::vector<sfm::store::Favorite> g_storeFavs;
 sfm::store::InstalledRegistry g_storeRegistry;
+sfm::store::StoreIndex g_storeIndex;            // índice leve (listagem)
+std::vector<sfm::store::StoreGame> g_storeListGames;               // fonte da lista
+std::vector<const sfm::store::StoreIndexEntry*> g_storeListEntries; // paralelo do índice
 bool g_storeLoaded = false;
+std::string g_storeSearch, g_storeGenre, g_storeFormat, g_storeLanguage;
+int g_storeYearMin = 0;
+uint64_t g_storeSizeMax = 0;
+int g_storeSortIdx = 0;
+
+// Cache de decodificação de capas (decode+scale uma vez por célula; FIFO).
+struct CoverCell {
+    std::string id;
+    std::vector<uint8_t> rgba;
+    int w = 0, h = 0;
+};
+std::vector<CoverCell> g_storeCovers;
+
+// Geometria da grade: 4 colunas × 2 linhas (8 por página), box de capa +
+// nome em até 2 linhas.
+constexpr int kGridCols = 4;
+constexpr int kGridGap = 16;
+constexpr int kGridX0 = 36;
+constexpr int kGridY0 = 112;
+constexpr int kCellW = 290;
+constexpr int kCoverH = 158;
+constexpr int kCellH = kCoverH + 52;
 
 const std::string& storeDir() {
     static const std::string dir = std::string(sfm::paths::kCacheDir) + "/store";
@@ -5810,9 +5840,34 @@ std::string storeLang() {
     }
 }
 
+bool storeFileExists(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    return f.is_open();
+}
+
+// Caminho em cache para imagem remota: <dir>/<basename da URL> sanitizado;
+// fallback pelo id. Baixada só uma vez (cache permanente no SD).
+std::string storeCachedImage(const std::string& url, const std::string& fallbackId,
+                             const std::string& subdir) {
+    std::string name;
+    const size_t slash = url.find_last_of('/');
+    if (slash != std::string::npos && slash + 1 < url.size()) name = url.substr(slash + 1);
+    if (name.empty()) name = fallbackId.empty() ? std::string("image") : fallbackId;
+    std::string safe;
+    for (char c : name)
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            c == '.' || c == '_' || c == '-')
+            safe += c;
+    if (safe.empty()) safe = "image";
+    return storeDir() + "/" + subdir + "/" + safe;
+}
+
 void storeEnsureLoaded() {
     if (g_storeLoaded) return;
     g_storeLoaded = true;
+    ::mkdir(storeDir().c_str(), 0777);
+    ::mkdir((storeDir() + "/covers").c_str(), 0777);
+    ::mkdir((storeDir() + "/screenshots").c_str(), 0777);
     std::string err;
     sfm::store::favoritesLoad(storeDir() + "/favorites.json", g_storeFavs, err);
     sfm::store::registryLoad(storeDir() + "/installed.json", g_storeRegistry, err);
@@ -5830,31 +5885,155 @@ bool storeToggleFav(const std::string& id, const std::string& title) {
     return sfm::store::favoritesSave(storeDir() + "/favorites.json", g_storeFavs, err);
 }
 
-// Atualiza o catálogo (manifest → diff por sha256 → cache). Falha mostra o
-// motivo; com cache válido, refreshCatalog já devolve fromCache=true.
-void storeRefresh() {
+// Badge do tile da home: contagem do índice (ou dos jogos completos).
+std::string storeBadgeCount() {
+    const size_t n = g_storeIndex.entries.empty() ? g_storeState.games.size()
+                                                  : g_storeIndex.entries.size();
+    return n ? std::to_string(n) : std::string();
+}
+
+// Fonte da listagem: índice leve (preferência) ou jogos completos (fallback).
+void storeRebuildListSource() {
+    g_storeListGames.clear();
+    g_storeListEntries.clear();
+    if (!g_storeIndex.entries.empty()) {
+        g_storeListGames.reserve(g_storeIndex.entries.size());
+        for (const sfm::store::StoreIndexEntry& e : g_storeIndex.entries) {
+            sfm::store::StoreGame g;
+            g.title = e.title;
+            g.genre = e.genre;
+            g.year = e.year;
+            g.size = e.size;
+            g.topicId = e.topicId;
+            g.cover = e.cover;
+            g.interfaceLang = e.interfaceLang;
+            g.imageFormat = e.format;
+            g.id = e.id;
+            g.sizeBytes = e.sizeBytes;
+            g.yearValue = e.yearValue;
+            g_storeListGames.push_back(std::move(g));
+            g_storeListEntries.push_back(&e);
+        }
+    } else {
+        g_storeListGames = g_storeState.games; // fallback: jogos completos
+    }
+}
+
+// Registro completo do detalhe: lê só ele no offset (não reparsa o catálogo).
+// Sem índice, usa o jogo leve da listagem.
+bool storeDetailGame(const sfm::store::StoreIndexEntry* entry,
+                     const sfm::store::StoreGame& light, sfm::store::StoreGame& out) {
+    std::string err;
+    if (entry && entry->offset) {
+        const std::string file = sfm::store::catalogFileForLanguage(storeLang());
+        if (sfm::store::readGameRecord(storeDir() + "/" + file, entry->offset, out, err))
+            return true;
+    }
+    out = light;
+    return !out.title.empty();
+}
+
+// Fluxo de abertura: caminho rápido (índice em cache válido + manifest, sem
+// parse completo) ou caminho lento (parse integral + índice com offsets).
+void storeOpenFlow() {
+    storeEnsureLoaded();
+    const std::string expectedFile = sfm::store::catalogFileForLanguage(storeLang());
+    const std::string indexPath = storeDir() + "/index-" + expectedFile + ".json";
+
     sfm::store::NetOptions opts;
     opts.language = storeLang();
     opts.cacheDir = storeDir();
     opts.timeoutMs = 20000;
+    opts.needGames = false; // caminho rápido: manifest + arquivos, sem parse
     sfm::store::CatalogState st;
     std::string err;
     if (sfm::store::refreshCatalog(opts, st, err)) {
-        g_storeState = std::move(st);
-    } else {
-        message("Loja de jogos", wrapText(err, 52));
+        sfm::store::StoreIndex idx;
+        std::string ierr;
+        if (sfm::store::indexLoad(indexPath, idx, ierr) && idx.catalogFile == expectedFile &&
+            idx.catalogHash == st.catalogHash && !idx.entries.empty()) {
+            g_storeIndex = std::move(idx);
+            storeRebuildListSource();
+            return;
+        }
     }
+    // Caminho lento: parse integral + construção do índice com offsets.
+    opts.needGames = true;
+    sfm::store::CatalogState st2;
+    if (!sfm::store::refreshCatalog(opts, st2, err)) {
+        message("Loja de jogos", wrapText(err, 52));
+        return;
+    }
+    g_storeState = std::move(st2);
+    std::string text;
+    {
+        std::ifstream f(storeDir() + "/" + expectedFile, std::ios::binary);
+        if (f.is_open())
+            text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    }
+    std::vector<uint64_t> offsets;
+    std::string serr;
+    if (!text.empty() && sfm::store::scanGameOffsets(text, offsets, serr) &&
+        offsets.size() == g_storeState.games.size()) {
+        g_storeIndex = sfm::store::buildIndex(g_storeState.games, offsets, expectedFile,
+                                              g_storeState.catalogHash);
+        sfm::store::indexSave(indexPath, g_storeIndex, serr);
+    }
+    storeRebuildListSource();
 }
 
-const sfm::store::StoreGame* storeAt(const std::vector<const sfm::store::StoreGame*>& list, int sel) {
-    if (list.empty()) return nullptr;
-    return list[size_t(std::max(0, std::min(sel, int(list.size()) - 1)))];
+// Busca por nome via swkbd do Switch (entrada vazia é válida: limpa a busca).
+bool storeSearchPrompt(const std::string& init, std::string& out) {
+    SwkbdConfig k;
+    if (R_FAILED(swkbdCreate(&k, 0))) return false;
+    swkbdConfigMakePresetDefault(&k);
+    swkbdConfigSetGuideText(&k, "Buscar jogo na loja");
+    swkbdConfigSetInitialText(&k, init.c_str());
+    swkbdConfigSetStringLenMax(&k, 100);
+    char buf[128] = {0};
+    const Result rc = swkbdShow(&k, buf, sizeof buf);
+    swkbdClose(&k);
+    if (R_FAILED(rc)) return false;
+    out = buf;
+    return true;
+}
+
+// Opções de ordenação (as 5 pedidas no escopo).
+struct StoreSortOpt {
+    const char* label;
+    sfm::store::SortKey key;
+    bool ascending;
+};
+const StoreSortOpt kStoreSorts[] = {
+    {"Nome A-Z", sfm::store::SortKey::Name, true},
+    {"Nome Z-A", sfm::store::SortKey::Name, false},
+    {"Mais recentes (ano)", sfm::store::SortKey::Year, false},
+    {"Menor tamanho", sfm::store::SortKey::Size, true},
+    {"Maior tamanho", sfm::store::SortKey::Size, false},
+};
+constexpr int kStoreSortCount = int(sizeof(kStoreSorts) / sizeof(kStoreSorts[0]));
+
+// Capa decodificada em cache (decode+scale uma vez por id+box; FIFO de 8).
+const CoverCell* storeCellCover(const sfm::store::StoreGame& g, int w, int h,
+                                sfm::store::images::Fit fit) {
+    for (const CoverCell& c : g_storeCovers)
+        if (c.id == g.id && c.w == w && c.h == h) return &c;
+    const std::string path = storeCachedImage(g.cover, g.id, "covers");
+    if (!storeFileExists(path)) return nullptr; // placeholder enquanto carrega
+    CoverCell c;
+    c.id = g.id; c.w = w; c.h = h;
+    std::string err;
+    if (!sfm::store::images::decodeFileToRgba(path, w, h, 0x1a1c26, fit, c.rgba, err))
+        return nullptr;
+    if (g_storeCovers.size() >= 8) g_storeCovers.erase(g_storeCovers.begin()); // FIFO
+    g_storeCovers.push_back(std::move(c));
+    return &g_storeCovers.back();
 }
 
 } // namespace
 
-// Download a partir do detalhe do catálogo: magnet → motor torrente →
-// registro no "instalados" (para o estado de atualização fazer sentido).
+// Download do detalhe do catálogo: magnet → motor torrente → registro de
+// instalado (estado de atualização) — fluxo de download/intalação intacto.
 static void storeDownload(const sfm::store::StoreGame& game) {
     sfm::net::torrent::MetaInfo meta;
     std::string err;
@@ -5875,26 +6054,19 @@ static void storeDownload(const sfm::store::StoreGame& game) {
 }
 
 static void storeScreen() {
-    storeEnsureLoaded();
-    if (g_storeState.games.empty()) {
-        fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
-        drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
-        drawText(fM, "Atualizando catálogo…", W / 2, 320, C_TXT, W - 80, 2);
-        present();
-        storeRefresh();
-    }
+    // Pré-desenho: storeOpenFlow bloqueia (rede + parse integral possível).
+    fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
+    drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
+    drawText(fM, "Carregando catálogo…", W / 2, 320, C_TXT, W - 80, 2);
+    present();
+    storeOpenFlow();
 
-    enum class View { List, Detail, Filters };
-    View view = View::List;
-    int listSel = 0, sortIdx = 0, ratingIdx = 0, filterSel = 0;
-    std::string genreFilter;
-    static const sfm::store::SortKey kSorts[] = {
-        sfm::store::SortKey::Name, sfm::store::SortKey::Size, sfm::store::SortKey::Year,
-        sfm::store::SortKey::Genre, sfm::store::SortKey::Rating};
-    static const char* kSortNames[] = {"Nome", "Tamanho", "Ano", "Gênero", "Nota"};
-    static const int kRatings[] = {0, 50, 70, 80, 90};
+    enum class View { Grid, Detail, Filters };
+    View view = View::Grid;
+    int sel = 0, filterSel = 0;
     DirectionRepeat repeat;
     std::string lastDrawn;
+    sfm::store::StoreGame detailFull;
 
     for (;;) {
         if (g_quit) return;
@@ -5906,173 +6078,282 @@ static void storeScreen() {
         const auto dir = readDirection(repeat);
 
         sfm::store::StoreQuery q;
-        q.genre = genreFilter;
-        q.minRating = kRatings[ratingIdx];
-        q.sort = kSorts[sortIdx];
-        const std::vector<const sfm::store::StoreGame*> list = sfm::store::applyQuery(g_storeState.games, q);
-        if (listSel >= int(list.size())) listSel = list.empty() ? 0 : int(list.size()) - 1;
-        const sfm::store::StoreGame* game = storeAt(list, listSel);
+        q.search = g_storeSearch;
+        q.genre = g_storeGenre;
+        q.language = g_storeLanguage;
+        q.format = g_storeFormat;
+        q.yearMin = g_storeYearMin;
+        q.sizeMax = g_storeSizeMax;
+        q.sort = kStoreSorts[g_storeSortIdx].key;
+        q.ascending = kStoreSorts[g_storeSortIdx].ascending;
+        const std::vector<const sfm::store::StoreGame*> list =
+            sfm::store::applyQuery(g_storeListGames, q);
+        if (sel >= int(list.size())) sel = list.empty() ? 0 : int(list.size()) - 1;
+        const int perPage = kGridCols * 2;
+        const int first = sel / perPage * perPage;
+        bool haveDetail = false;
 
         // ---- entrada por visão
-        if (view == View::List) {
+        if (view == View::Grid) {
             if (d & HidNpadButton_B) return;
-            if (dir.y < 0 && listSel > 0) --listSel;
-            else if (dir.y > 0 && listSel + 1 < int(list.size())) ++listSel;
-            if (dir.x < 0 && listSel >= 8) listSel -= 8;      // página anterior
-            if (dir.x > 0 && listSel + 8 < int(list.size())) listSel += 8; // próxima página
-            if (d & HidNpadButton_A) {
-                if (game) view = View::Detail;
-            }
+            if (dir.x < 0 && sel > 0) --sel;
+            if (dir.x > 0 && sel + 1 < int(list.size())) ++sel;
+            if (dir.y < 0 && sel >= perPage) sel -= perPage;
+            if (dir.y > 0 && sel + perPage < int(list.size())) sel += perPage;
+            if ((d & HidNpadButton_A) && sel < int(list.size())) view = View::Detail;
             if (d & HidNpadButton_X) {
-                if (game) storeToggleFav(game->id, game->title);
+                std::string s = g_storeSearch;
+                if (storeSearchPrompt(s, s)) g_storeSearch = s; // vazio limpa
             }
-            if (d & HidNpadButton_Y) sortIdx = (sortIdx + 1) % 5;
+            if (d & HidNpadButton_Y) g_storeSortIdx = (g_storeSortIdx + 1) % kStoreSortCount;
             if (d & HidNpadButton_Plus) { view = View::Filters; filterSel = 0; }
-            if (tp.released && !tp.moved && game) { // toque na linha abre o detalhe
-                const int first = listSel / 8 * 8;
-                for (int i = 0; i < 8 && first + i < int(list.size()); ++i) {
-                    const int y = 112 + i * 64;
-                    if (inRect(tp.x, tp.y, 36, y, W - 72, 58)) {
-                        listSel = first + i;
+            if (tp.released && !tp.moved && !list.empty()) { // toque na célula
+                for (int i = 0; i < perPage && first + i < int(list.size()); ++i) {
+                    const int x = kGridX0 + (i % kGridCols) * (kCellW + kGridGap);
+                    const int y = kGridY0 + (i / kGridCols) * (kCellH + kGridGap);
+                    if (inRect(tp.x, tp.y, x, y, kCellW, kCellH)) {
+                        sel = first + i;
                         view = View::Detail;
                         break;
                     }
                 }
             }
-        } else if (view == View::Detail && game) {
-            if (d & HidNpadButton_B) view = View::List;
-            else if (d & HidNpadButton_A) storeDownload(*game);
-            else if (d & HidNpadButton_X) storeToggleFav(game->id, game->title);
+            // Capas: baixa as faltantes da página atual (orçamento ~6 s por
+            // iteração). A navegação nunca espera todas as capas — placeholder
+            // até cada uma chegar.
+            const uint64_t coverBudget = progressNowMs() + 6000;
+            for (int i = 0; i < perPage && progressNowMs() < coverBudget; ++i) {
+                const int idx = first + i;
+                if (idx >= int(list.size())) break;
+                const sfm::store::StoreGame& g = *list[idx];
+                if (g.cover.empty()) continue;
+                const std::string path = storeCachedImage(g.cover, g.id, "covers");
+                if (storeFileExists(path)) continue;
+                std::string body, cerr;
+                if (sfm::store::httpFetch(g.cover, body, cerr, 6000)) {
+                    std::ofstream f(path, std::ios::binary);
+                    f.write(body.data(), std::streamsize(body.size()));
+                }
+            }
+        } else if (view == View::Detail) {
+            if (list.empty()) { view = View::Grid; continue; }
+            const int idx = std::min(sel, int(list.size()) - 1);
+            const sfm::store::StoreIndexEntry* entry =
+                idx < int(g_storeListEntries.size()) ? g_storeListEntries[idx] : nullptr;
+            haveDetail = storeDetailGame(entry, *list[idx], detailFull);
+            if (!haveDetail) { view = View::Grid; continue; }
+            if (d & HidNpadButton_B) view = View::Grid;
+            else if (d & HidNpadButton_A) storeDownload(detailFull);
+            else if (d & HidNpadButton_X) storeToggleFav(detailFull.id, detailFull.title);
             else if (d & HidNpadButton_Y) {
                 std::string serr;
                 sfm::store::InstalledGame inst;
-                inst.id = game->id;
-                inst.title = game->title;
-                inst.updateVersion = sfm::store::bestUpdateVersion(*game);
-                inst.version = sfm::store::latestVersion(*game);
+                inst.id = detailFull.id;
+                inst.title = detailFull.title;
+                inst.updateVersion = sfm::store::bestUpdateVersion(detailFull);
+                inst.version = sfm::store::latestVersion(detailFull);
                 if (sfm::store::registryRecord(g_storeRegistry, inst))
                     sfm::store::registrySave(storeDir() + "/installed.json", g_storeRegistry, serr);
             }
-        } else if (view == View::Filters) {
+        } else { // Filtros
             const std::vector<Tile> tiles = {
-                {Icon::Game, "Gênero", genreFilter.empty() ? "Todos os gêneros" : genreFilter},
-                {Icon::Game, "Ordenar por", kSortNames[sortIdx]},
-                {Icon::Game, "Nota mínima", kRatings[ratingIdx] == 0 ? "Qualquer nota" : std::to_string(kRatings[ratingIdx])},
+                {Icon::Game, "Gênero", g_storeGenre.empty() ? "Todos os gêneros" : g_storeGenre},
+                {Icon::Game, "Formato", g_storeFormat.empty() ? "Qualquer formato" : g_storeFormat},
+                {Icon::Game, "Idioma", g_storeLanguage.empty() ? "Qualquer idioma" : g_storeLanguage},
+                {Icon::Game, "Ano mínimo", g_storeYearMin == 0 ? "Qualquer ano" : std::to_string(g_storeYearMin)},
+                {Icon::Game, "Tamanho máx.", g_storeSizeMax == 0 ? "Qualquer tamanho" : fmtSizeShort(g_storeSizeMax)},
+                {Icon::Game, "Ordenar por", kStoreSorts[g_storeSortIdx].label},
                 {Icon::Clean, "Atualizar catálogo", "Baixa o manifest e só o que mudou."},
-                {Icon::Folder, "Voltar", "Voltar para a lista de jogos."}};
+                {Icon::Folder, "Voltar", "Voltar para a grade de capas."},
+            };
             const int choice = tileScreen("Loja de jogos — Filtros", "Escolha com A; B volta para a lista.",
                                           tiles, 2, 60, 124, 570, 118, 14, filterSel,
                                           {{"A", "Escolher"}, {"B", "Voltar"}}, false);
             if (choice == 0) {
-                // Ciclo: "todos" → cada gênero em ordem alfabética → "todos"
                 std::vector<std::string> cyc;
                 cyc.push_back(std::string());
-                for (const std::string& gname : sfm::store::genreList(g_storeState.games)) cyc.push_back(gname);
-                const auto it = std::find(cyc.begin(), cyc.end(), genreFilter);
-                genreFilter = cyc[(it - cyc.begin() + 1) % cyc.size()];
-            } else if (choice == 1) sortIdx = (sortIdx + 1) % 5;
-            else if (choice == 2) ratingIdx = (ratingIdx + 1) % 5;
-            else if (choice == 3) storeRefresh();
+                for (const std::string& gname : sfm::store::genreList(g_storeListGames)) cyc.push_back(gname);
+                const auto it = std::find(cyc.begin(), cyc.end(), g_storeGenre);
+                g_storeGenre = cyc[(it - cyc.begin() + 1) % cyc.size()];
+            } else if (choice == 1) {
+                std::vector<std::string> fmts;
+                for (const auto& g : g_storeListGames)
+                    if (!g.imageFormat.empty() &&
+                        std::find(fmts.begin(), fmts.end(), g.imageFormat) == fmts.end())
+                        fmts.push_back(g.imageFormat);
+                std::sort(fmts.begin(), fmts.end());
+                std::vector<std::string> cyc;
+                cyc.push_back(std::string());
+                for (const std::string& f : fmts) cyc.push_back(f);
+                const auto it = std::find(cyc.begin(), cyc.end(), g_storeFormat);
+                g_storeFormat = cyc[(it - cyc.begin() + 1) % cyc.size()];
+            } else if (choice == 2) {
+                static const char* kLangs[] = {"", "Inglês", "Espanhol", "Português", "Francês",
+                                               "Alemão", "Italiano", "Russo", "Chinês", "Japonês"};
+                int li = 0;
+                for (int i = 0; i < 10; ++i)
+                    if (g_storeLanguage == kLangs[i]) { li = i; break; }
+                g_storeLanguage = kLangs[(li + 1) % 10];
+            } else if (choice == 3) {
+                static const int kYears[] = {0, 2015, 2018, 2020, 2022, 2024};
+                int yi = 0;
+                for (int i = 0; i < 6; ++i)
+                    if (g_storeYearMin == kYears[i]) { yi = i; break; }
+                g_storeYearMin = kYears[(yi + 1) % 6];
+            } else if (choice == 4) {
+                static const uint64_t kSizes[] = {0, 500000000ull, 1000000000ull,
+                                                  3000000000ull, 8000000000ull};
+                int si = 0;
+                for (int i = 0; i < 5; ++i)
+                    if (g_storeSizeMax == kSizes[i]) { si = i; break; }
+                g_storeSizeMax = kSizes[(si + 1) % 5];
+            } else if (choice == 5) g_storeSortIdx = (g_storeSortIdx + 1) % kStoreSortCount;
+            else if (choice == 6) storeOpenFlow(); // atualiza catálogo + índice
             else if (choice < 0 && g_quit) return;
-            else view = View::List;
+            else view = View::Grid;
+            lastDrawn.clear(); // filtros desenharam a própria tela
+            continue;
         }
 
         // ---- desenho (cache por assinatura, como nas outras telas)
-        const std::string sig = std::to_string(int(view)) + ":" + std::to_string(listSel) + ":" +
-                                std::to_string(sortIdx) + ":" + std::to_string(ratingIdx) + ":" +
-                                genreFilter + ":" + std::to_string(list.size()) + ":" + (game ? game->id : "-");
-        if (view == View::Filters) { lastDrawn = sig; svcSleepThread(10000000ULL); continue; }
+        int coverCount = 0;
+        for (int i = 0; i < perPage && first + i < int(list.size()); ++i)
+            if (storeFileExists(storeCachedImage(list[first + i]->cover, list[first + i]->id,
+                                                 "covers")))
+                ++coverCount;
+        const std::string sig = std::to_string(int(view)) + ":" + std::to_string(sel) + ":" +
+                                std::to_string(g_storeSortIdx) + ":" + g_storeSearch + ":" +
+                                g_storeGenre + ":" + g_storeFormat + ":" + g_storeLanguage + ":" +
+                                std::to_string(g_storeYearMin) + ":" + std::to_string(g_storeSizeMax) +
+                                ":" + std::to_string(list.size()) + ":" + std::to_string(coverCount);
         if (sig == lastDrawn) { svcSleepThread(10000000ULL); continue; }
         lastDrawn = sig;
 
-        if (view == View::List) {
-            drawScreenHeader("Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.");
+        if (view == View::Grid) {
+            std::string sub = "Catálogo: " + std::to_string(list.size()) + " jogos";
+            if (!g_storeSearch.empty()) sub += " · busca: " + g_storeSearch;
+            if (!g_storeGenre.empty()) sub += " · " + g_storeGenre;
+            if (!g_storeFormat.empty()) sub += " · " + g_storeFormat;
+            if (!g_storeLanguage.empty()) sub += " · " + g_storeLanguage;
+            if (g_storeYearMin > 0) sub += " · ≥ " + std::to_string(g_storeYearMin);
+            if (g_storeSizeMax > 0) sub += " · ≤ " + fmtSizeShort(g_storeSizeMax);
+            drawScreenHeader("Loja de jogos", sub);
             if (list.empty()) {
-                if (g_storeState.games.empty()) {
-                    drawText(fM, sfm::i18n::tr("O catálogo ainda não carregou."), W / 2, 300, C_TXT, W - 80, 2);
-                    drawText(fS, sfm::i18n::tr("Aperte + para atualizar o catálogo ou B para voltar."),
-                             W / 2, 350, C_READ, W - 80, 2);
-                } else {
-                    drawText(fM, sfm::i18n::tr("Nenhum jogo com esses filtros."), W / 2, 300, C_TXT, W - 80, 2);
-                    drawText(fS, sfm::i18n::tr("Aperte + para ajustar os filtros ou B para voltar."),
-                             W / 2, 350, C_READ, W - 80, 2);
-                }
+                drawText(fM, "Nenhum jogo com esses filtros.", W / 2, 300, C_TXT, W - 80, 2);
+                drawText(fS, "Aperte + para ajustar os filtros ou B para voltar.", W / 2, 350, C_READ, W - 80, 2);
             } else {
-                const int first = listSel / 8 * 8;
-                for (int i = 0; i < 8 && first + i < int(list.size()); ++i) {
+                for (int i = 0; i < perPage && first + i < int(list.size()); ++i) {
                     const sfm::store::StoreGame& g = *list[first + i];
-                    const int y = 112 + i * 64;
-                    const bool focus = first + i == listSel;
-                    fillRound(36, y, W - 72, 58, 14, focus ? mix(C_PANEL, C_ACC, 28) : C_PANEL);
-                    if (focus) fillRound(36, y, 6, 58, 3, C_ACC);
-                    std::string meta;
-                    if (!g.genre.empty()) meta += g.genre;
-                    if (!g.year.empty()) meta += (meta.empty() ? "" : " · ") + g.year;
-                    if (g.sizeBytes) meta += (meta.empty() ? "" : " · ") + fmtSizeShort(g.sizeBytes);
-                    if (g.rating > 0) meta += (meta.empty() ? "" : " · ") + sfm::i18n::tr("Nota") + " " + std::to_string(g.rating);
-                    drawText(fM, g.title, 56, y + 7, C_TXT, W - 330);
-                    drawText(fS, meta, 56, y + 33, C_READ, W - 330);
-                    if (storeIsFav(g.id)) fillCircle(W - 96, y + 29, 9, C_ACC);
-                    if (g.rating > 0) {
-                        const std::string badge = std::to_string(g.rating);
-                        const int bw = textWidth(fXS, badge) + 20;
-                        fillRound(W - 62 - bw, y + 17, bw, 24, 12, C_ACCD);
-                        drawText(fXS, badge, W - 72, y + 21, C_TXT, 0, 1);
+                    const int x = kGridX0 + (i % kGridCols) * (kCellW + kGridGap);
+                    const int y = kGridY0 + (i / kGridCols) * (kCellH + kGridGap);
+                    const bool focus = first + i == sel;
+                    if (focus) {
+                        drawShadow(x, y, kCellW, kCellH, 24, 12);
+                        fillRound(x - 3, y - 3, kCellW + 6, kCellH + 6, 27, C_ACC);
+                    }
+                    fillRound(x, y, kCellW, kCellH, 24, focus ? mix(C_PANEL, C_ACC, 28) : C_PANEL);
+                    const int cw = kCellW - 16, ch = kCoverH - 16;
+                    const CoverCell* cover = storeCellCover(g, cw, ch, sfm::store::images::Fit::Crop);
+                    if (cover) {
+                        blitRgba(x + 8, y + 8, cover->w, cover->h, cover->w * 4, cover->rgba.data());
+                    } else {
+                        fillRound(x + 8, y + 8, cw, ch, 12, mix(C_PANEL, C_ACC, 16));
+                        drawIcon(Icon::Game, x + 8 + cw / 2 - 26, y + 8 + ch / 2 - 26, 52);
+                    }
+                    if (storeIsFav(g.id)) fillCircle(x + kCellW - 22, y + 22, 8, C_ACC);
+                    const auto lines = wrapMeasured(g.title, cw,
+                                                    [](const std::string& v) { return textWidth(fS, v); });
+                    for (size_t l = 0; l < lines.size() && l < 2; ++l)
+                        drawText(fS, l == 1 && lines.size() > 2 ? lines[l] + "…" : lines[l],
+                                 x + 8, y + kCoverH + 2 + int(l) * 22, C_TXT, cw);
+                }
+                const int pages = (int(list.size()) + perPage - 1) / perPage;
+                drawText(fXS, "Página " + std::to_string(sel / perPage + 1) + "/" + std::to_string(pages) +
+                         " · " + kStoreSorts[g_storeSortIdx].label, W - 36, 616, C_DIM, 0, 1);
+            }
+            drawScreenFooter({{"A", "Abrir"}, {"X", "Buscar"}, {"Y", "Ordenar"},
+                              {"+", "Filtros"}, {"B", "Voltar"}}, false);
+        } else if (view == View::Detail && haveDetail) {
+            drawScreenHeader("Loja de jogos", detailFull.title);
+            // Capa grande (Contain) + até 2 screenshots (melhor esforço).
+            const int covW = 300, covH = 210;
+            const CoverCell* cov = storeCellCover(detailFull, covW, covH, sfm::store::images::Fit::Contain);
+            if (cov) {
+                blitRgba(36, 112, cov->w, cov->h, cov->w * 4, cov->rgba.data());
+            } else {
+                fillRound(36, 112, covW, covH, 16, mix(C_PANEL, C_ACC, 18));
+                drawIcon(Icon::Game, 36 + covW / 2 - 26, 112 + covH / 2 - 26, 52);
+            }
+            const int sy = 112 + covH + 12;
+            for (size_t s = 0; s < detailFull.screenshots.size() && s < 2; ++s) {
+                const std::string& url = detailFull.screenshots[s];
+                if (url.empty()) continue;
+                const std::string path = storeCachedImage(url, "shot" + std::to_string(s), "screenshots");
+                if (!storeFileExists(path)) {
+                    std::string body, serr;
+                    if (sfm::store::httpFetch(url, body, serr, 5000)) {
+                        std::ofstream f(path, std::ios::binary);
+                        f.write(body.data(), std::streamsize(body.size()));
                     }
                 }
-                const int pages = (int(list.size()) + 7) / 8;
-                drawText(fXS, "Página " + std::to_string(listSel / 8 + 1) + "/" + std::to_string(pages),
-                         W - 36, 616, C_DIM, 0, 1);
+                std::vector<uint8_t> rgba;
+                std::string derr;
+                if (storeFileExists(path) &&
+                    sfm::store::images::decodeFileToRgba(path, 145, 84, 0x1a1c26,
+                                                         sfm::store::images::Fit::Contain, rgba, derr))
+                    blitRgba(36 + int(s) * 155, sy, 145, 84, 145 * 4, rgba.data());
             }
-            drawScreenFooter({{"A", "Abrir"}, {"X", sfm::i18n::tr("Favoritar")},
-                              {"Y", sfm::i18n::tr("Ordenar por")}, {"+", "Menu"}, {"B", "Voltar"}}, false);
-        } else if (view == View::Detail && game) {
-            drawScreenHeader("Loja de jogos", game->title);
-            std::vector<std::string> lines;
-            auto add = [&](const std::string& l) { if (!l.empty()) lines.push_back(l); };
-            add(sfm::i18n::tr("Gênero") + ": " + game->genre);
-            add(sfm::i18n::tr("Ano") + ": " + game->year);
-            if (!game->developer.empty()) add(sfm::i18n::tr("Desenvolvedora") + ": " + game->developer);
-            if (!game->publisher.empty()) add(sfm::i18n::tr("Publisher") + ": " + game->publisher);
-            if (!game->imageFormat.empty()) add(sfm::i18n::tr("Formato") + ": " + game->imageFormat);
-            if (!game->size.empty()) add(sfm::i18n::tr("Tamanho") + ": " + game->size);
-            if (!game->interfaceLang.empty() || !game->languages.empty())
-                add(sfm::i18n::tr("Idiomas") + ": " + (game->interfaceLang.empty() ? game->languages : game->interfaceLang));
-            if (!game->performance.empty()) add(sfm::i18n::tr("Desempenho") + ": " + game->performance);
-            if (!game->multiplayer.empty()) add(sfm::i18n::tr("Multijogador") + ": " + game->multiplayer);
-            if (game->rating > 0) add(sfm::i18n::tr("Nota") + ": " + std::to_string(game->rating) + "/100");
-            if (!game->titles.empty()) {
+            // Campos à direita.
+            const int tx = 36 + covW + 24;
+            int y = 112;
+            auto add = [&](const std::string& l) {
+                if (l.empty()) return;
+                drawText(fS, l, tx, y, C_READ, W - tx - 36);
+                y += 26;
+            };
+            if (!detailFull.genre.empty()) add(sfm::i18n::tr("Gênero") + ": " + detailFull.genre);
+            if (!detailFull.year.empty()) add(sfm::i18n::tr("Ano") + ": " + detailFull.year);
+            if (!detailFull.developer.empty()) add(sfm::i18n::tr("Desenvolvedora") + ": " + detailFull.developer);
+            if (!detailFull.publisher.empty()) add(sfm::i18n::tr("Publisher") + ": " + detailFull.publisher);
+            if (!detailFull.imageFormat.empty()) add(sfm::i18n::tr("Formato") + ": " + detailFull.imageFormat);
+            if (!detailFull.size.empty()) add(sfm::i18n::tr("Tamanho") + ": " + detailFull.size);
+            if (!detailFull.interfaceLang.empty() || !detailFull.languages.empty())
+                add(sfm::i18n::tr("Idiomas") + ": " +
+                    (detailFull.interfaceLang.empty() ? detailFull.languages : detailFull.interfaceLang));
+            if (!detailFull.multiplayer.empty()) add(sfm::i18n::tr("Multijogador") + ": " + detailFull.multiplayer);
+            if (!detailFull.performance.empty()) add(sfm::i18n::tr("Desempenho") + ": " + detailFull.performance);
+            if (!detailFull.titles.empty()) {
                 add(sfm::i18n::tr("Inclui") + ":");
-                for (const sfm::store::StoreTitle& t : game->titles) {
-                    std::string l = "  " + t.titleId;
-                    if (!t.version.empty()) l += " · v" + t.version;
-                    if (t.updateVersion) l += " · update " + std::to_string(t.updateVersion);
-                    lines.push_back(l);
+                for (size_t t = 0; t < detailFull.titles.size() && t < 4; ++t) {
+                    std::string l = "  " + detailFull.titles[t].titleId;
+                    if (!detailFull.titles[t].version.empty()) l += " · v" + detailFull.titles[t].version;
+                    add(l);
                 }
             }
             {
-                const sfm::store::UpdateStatus st = sfm::store::updateStatus(g_storeRegistry, game->id, *game);
+                const sfm::store::UpdateStatus st =
+                    sfm::store::updateStatus(g_storeRegistry, detailFull.id, detailFull);
                 const char* label = st == sfm::store::UpdateStatus::UpToDate ? "ATUALIZADO"
                     : st == sfm::store::UpdateStatus::UpdateAvailable ? "ATUALIZAR"
                     : st == sfm::store::UpdateStatus::NoVersion ? "SEM VERSÃO" : "Não instalado";
                 add(sfm::i18n::tr("Status") + ": " + sfm::i18n::tr(label));
             }
-            if (!game->description.empty()) {
-                const std::string desc = wrapText(game->description, 88);
+            if (!detailFull.description.empty()) {
+                y += 6;
+                const std::string desc = wrapText(detailFull.description, 66);
                 size_t start = 0, shown = 0;
-                while (shown < 3 && start <= desc.size()) {
+                while (shown < 4 && start <= desc.size()) {
                     const size_t nl = desc.find('\n', start);
-                    const std::string piece = desc.substr(start, nl == std::string::npos ? std::string::npos : nl - start);
-                    if (!piece.empty()) { add(piece); ++shown; }
+                    const std::string piece = desc.substr(start,
+                        nl == std::string::npos ? std::string::npos : nl - start);
+                    if (!piece.empty()) {
+                        drawText(fS, piece, tx, y, C_TXT, W - tx - 36);
+                        y += 24;
+                        ++shown;
+                    }
                     if (nl == std::string::npos) break;
                     start = nl + 1;
                 }
-            }
-            int y = 110;
-            for (const std::string& l : lines) {
-                drawText(fS, l, 48, y, C_READ, W - 96);
-                y += 28;
-                if (y > 610) break;
             }
             drawScreenFooter({{"A", sfm::i18n::tr("Baixar torrente")}, {"X", sfm::i18n::tr("Favoritar")},
                               {"Y", sfm::i18n::tr("Marcar instalado")}, {"B", "Voltar"}}, false);
@@ -6094,7 +6375,7 @@ static void homeScreen() {
              g_transferQueue.empty() ? std::string() : std::to_string(g_transferQueue.size())},
             {Icon::Add, "Adicionar arquivos", "Do celular, Drive, link ou torrente."},
             {Icon::Store, "Loja de jogos", "Catálogo de jogos: baixar por torrente e instalar no cartão.",
-             g_storeState.games.empty() ? std::string() : std::to_string(g_storeState.games.size())},
+             storeBadgeCount()},
             {Icon::Install, "Instalar jogos", "Do cartão, Drive, celular, link ou HD."},
             {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
             {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},

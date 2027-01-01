@@ -49,7 +49,7 @@ Configurações, favoritos, logs e downloads ficam em
 - Tela Início (−) com botões grandes; Meus arquivos numa tela só, com copiar e colar (duas listas lado a lado como opção em Configurações), microSD e/ou Google Drive, botões e toque.
 - Adicionar arquivos pelo celular (QR Code, sem instalar nada), Google Drive, link ou FTP (0.17.0).
 - Download por torrente (0.18.0): links magnet ou arquivo `.torrent` do cartão — P2P com trackers HTTP/UDP, verificação SHA-1 peça a peça e sugestão de instalação para jogos.
-- Loja de jogos (0.18.0): catálogo de jogos para baixar por torrente e instalar — filtros, ordenação, favoritos e verificação de atualização; catálogo em cache com delta por sha256.
+- Loja de jogos (0.18.0): catálogo de jogos em **grade de capas** para baixar por torrente e instalar — busca por nome, filtros (gênero/formato/idioma/ano mínimo/tamanho máximo), ordenação, favoritos e verificação de atualização; índice leve em cache + capas baixadas sob demanda (catálogo de 22 MB não é reparseado a cada abertura).
 - Copiar, mover, renomear, apagar e criar pastas, em lote, com progresso e cancelamento.
 - Busca, ordenação, favoritos, histórico e fila de transferências.
 - Compactar e extrair ZIP; extrair RAR, com e sem senha e em várias partes.

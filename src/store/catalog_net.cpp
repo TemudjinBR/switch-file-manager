@@ -552,9 +552,21 @@ bool refreshCatalog(const NetOptions& opts, CatalogState& state, std::string& er
 
     auto fromCache = [&](const std::string& version) {
         std::string e;
-        if (haveCache && parseCatalogJson(catText, state.games, e)) {
+        const bool parsed = !opts.needGames || parseCatalogJson(catText, state.games, e);
+        if (!haveCache) return false;
+        if (!parsed && !opts.needGames) {
+            // Só manifest/arquivos: sem parse dos jogos (caminho rápido).
             state.fromCache = true;
             state.manifestVersion = version;
+            const auto lit = localMan.files.find(state.catalogFile);
+            if (lit != localMan.files.end()) state.catalogHash = lit->second;
+            return true;
+        }
+        if (parsed) {
+            state.fromCache = true;
+            state.manifestVersion = version;
+            const auto lit = localMan.files.find(state.catalogFile);
+            if (lit != localMan.files.end()) state.catalogHash = lit->second;
             return true;
         }
         return false;
@@ -613,9 +625,12 @@ bool refreshCatalog(const NetOptions& opts, CatalogState& state, std::string& er
             // 3) cacheia o manifest bruto (melhor esforço)
             std::string werr;
             writeWholeFile(manPath, manBody, werr);
-            // 4) parseia o catálogo em cache
-            std::string e;
-            if (!parseCatalogJson(catText, state.games, e)) { err = e; return false; }
+            // 4) hash do catálogo (invalidação do índice) + parse opcional
+            state.catalogHash = wantHash;
+            if (opts.needGames) {
+                std::string e;
+                if (!parseCatalogJson(catText, state.games, e)) { err = e; return false; }
+            }
             state.manifestVersion = remoteMan.version;
             return true;
         }

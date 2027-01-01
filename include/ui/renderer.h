@@ -63,6 +63,9 @@ void blitRgb24(int x, int y, int w, int h, const uint8_t* rgb, int scale = 1);
 // cantos arredondados (raio radius). Usado para o logotipo oficial.
 void blitRgbDown(int x, int y, int size, int srcSize, const uint8_t* rgb, int radius = 0);
 void blitRgbaDown(int x, int y, int size, int srcSize, const uint8_t* rgba);
+// Blit RGBA8888 em 1:1 (stride = bytes por linha) — blend com alfa no canvas
+// (0xAABBGGRR), respeitando o clip. A decodificação já entrega o tamanho final.
+void blitRgba(int x, int y, int w, int h, int stride, const uint8_t* rgba);
 void present();
 #ifdef HOST_TEST
 struct PreviewText { std::string original, rendered; int x, y, width, px; Col color; };

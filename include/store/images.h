@@ -9,10 +9,14 @@
 
 namespace sfm::store::images {
 
-// Decodifica JPEG/PNG de `path` e reduz para w×h mantendo a proporção
-// ("contain": centraliza e preenche as sobras com bgRgba 0xRRGGBB).
-// Em sucesso, `out` tem w*h*4 bytes RGBA8888. Retorna false + err na falha.
-bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba,
+// Modos de ajuste na box w×h (saída sempre RGBA8888 com w*h*4 bytes):
+// Contain = mantém a proporção, centraliza, sobras com bgRgba 0xRRGGBB;
+// Crop = preenche a box (escala maior, centro centralizado, bordas cortadas).
+enum class Fit { Contain, Crop };
+
+// Decodifica JPEG/PNG de `path` e reduz para w×h no modo escolhido.
+// Retorna false + err na falha.
+bool decodeFileToRgba(const std::string& path, int w, int h, uint32_t bgRgba, Fit fit,
                       std::vector<uint8_t>& out, std::string& err);
 
 } // namespace sfm::store::images
