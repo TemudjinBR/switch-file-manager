@@ -30,10 +30,12 @@ namespace sfm::net::torrent {
 
 namespace {
 
-unsigned nowMs() {
+uint64_t nowMs() {
     timespec ts {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return unsigned(ts.tv_sec % 100000) * 1000u + unsigned(ts.tv_nsec / 1000000u);
+    // uint64 sem wrap: a subtração de prazos nunca estoura (o "% 100000"
+    // antigo voltava a zero a cada ~27.8 h e podia falsificar estagnação).
+    return uint64_t(ts.tv_sec) * 1000 + uint64_t(ts.tv_nsec / 1000000);
 }
 
 std::string makePeerId(const std::string& prefix) {
@@ -472,7 +474,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
         connectPeers(peers, size_t(std::min<int>(maxPeers, 6)));
         if (sessionPeers.empty()) { err = "metadados: nenhum peer conectou"; return false; }
         MetadataExchange ex;
-        const unsigned deadline = nowMs() + unsigned(ioTimeout) * 4;
+        const uint64_t deadline = nowMs() + uint64_t(ioTimeout) * 4;
         while (!ex.complete() && nowMs() < deadline) {
             for (SessPeer& sp : sessionPeers) {
                 if (!sp.conn) continue;
@@ -681,10 +683,14 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
 
     uint64_t lastProgressMs = nowMs();
     uint64_t lastDoneBytes = 0;
+    // Contadores de diagnóstico: quando a sessão estoura por estagnação, a
+    // mensagem diz onde o fluxo parou (decode, request, sha1, escrita).
+    uint64_t nMsgs = 0, nRequests = 0, nPiecesDone = 0, nSha1Bad = 0;
+    std::string lastDecodeErr;
     uint64_t speedWinBytes = 0;
-    unsigned speedWinMs = nowMs();
+    uint64_t speedWinMs = nowMs();
     double speedBps = 0;
-    const unsigned stallLimit = unsigned(ioTimeout) * 6;
+    const uint64_t stallLimit = uint64_t(ioTimeout) * 6;
     int reconnectRetries = 0;
     bool allDone = pieceCount == 0;
     while (!allDone) {
@@ -701,9 +707,11 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 std::string derr;
                 if (!decodeMessage(sp.rx, consumed, msg, derr)) {
                     if (derr != "incompleta") sp.rx.clear();
+                    lastDecodeErr = derr;
                     break;
                 }
                 sp.rx.erase(0, consumed);
+                ++nMsgs;
                 if (msg.id == 255) continue; // keepalive
                 if (msg.id == 4 && !msg.payload.empty()) { // bitfield
                     for (size_t i = 0; i < msg.payload.size() && i < pieceCount; ++i) {
@@ -753,9 +761,11 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                                 return false;
                             }
                             done[idx] = true;
+                            ++nPiecesDone;
                             lastProgressMs = nowMs();
                         } else {
                             // peça corrompida: volta para a fila (será pedida de novo)
+                            ++nSha1Bad;
                         }
                     }
                     continue;
@@ -777,6 +787,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                     break;
                 }
                 sp.inFlight.push_back(pick);
+                ++nRequests;
                 ++sp.seen;
             }
         }
@@ -785,7 +796,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
         for (size_t i = 0; i < pieceCount; ++i)
             if (done[i]) totalDone += std::min<uint64_t>(meta.pieceLength, meta.totalSize - i * meta.pieceLength);
         allDone = totalDone >= meta.totalSize;
-        const unsigned now = nowMs();
+        const uint64_t now = nowMs();
         if (now - speedWinMs >= 1000) {
             speedBps = double(totalDone - speedWinBytes) * 1000.0 / double(now - speedWinMs);
             speedWinBytes = totalDone;
@@ -830,7 +841,11 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 return false;
             }
             if (now - lastProgressMs > stallLimit) {
-                err = "download sem progresso por muito tempo (peers mudos)";
+                err = "download sem progresso por muito tempo (peers mudos): msgs=" +
+                      std::to_string(nMsgs) + " reqs=" + std::to_string(nRequests) +
+                      " pecas=" + std::to_string(nPiecesDone) +
+                      " sha1ruins=" + std::to_string(nSha1Bad) +
+                      " ultimo_decode=" + lastDecodeErr;
                 for (SessPeer& sp : sessionPeers) if (sp.conn) sp.conn->close();
                 return false;
             }
