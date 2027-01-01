@@ -48,6 +48,18 @@ std::string makePeerId(const std::string& prefix) {
     return id;
 }
 
+// Primeiros bytes de um buffer em hex (minúsculo) — diagnóstico de estouro.
+std::string hexHead(const std::string& s, size_t maxBytes) {
+    static const char* H = "0123456789abcdef";
+    std::string out;
+    for (size_t i = 0; i < s.size() && i < maxBytes; ++i) {
+        out += H[(uint8_t(s[i]) >> 4) & 15];
+        out += H[uint8_t(s[i]) & 15];
+    }
+    if (s.size() > maxBytes) out += "..";
+    return out;
+}
+
 // Resolve host (IP literal ou nome) → sockaddr_in; getaddrinfo é o padrão
 // já usado em gdrive.cpp/update_http.cpp (provado no build do NRO).
 bool resolveHost(const std::string& host, unsigned port, struct sockaddr_in& addr) {
@@ -684,7 +696,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
     // Contadores de diagnóstico: quando a sessão estoura por estagnação, a
     // mensagem diz onde o fluxo parou (decode, request, sha1, escrita).
     uint64_t nMsgs = 0, nRequests = 0, nPiecesDone = 0, nSha1Bad = 0;
-    uint64_t nRecvs = 0, nPieceMsgs = 0;
+    uint64_t nRecvs = 0, nPieceMsgs = 0, nDecodeFails = 0, cycles = 0;
     int lastMsgId = -1;
     std::string lastDecodeErr;
     uint64_t speedWinBytes = 0;
@@ -694,6 +706,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
     int reconnectRetries = 0;
     bool allDone = pieceCount == 0;
     while (!allDone) {
+        ++cycles;
         bool anyLive = false;
         for (SessPeer& sp : sessionPeers) {
             if (!sp.conn) continue;
@@ -708,6 +721,7 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 Message msg;
                 std::string derr;
                 if (!decodeMessage(sp.rx, consumed, msg, derr)) {
+                    ++nDecodeFails;
                     if (derr != "incompleta") sp.rx.clear();
                     lastDecodeErr = derr;
                     break;
@@ -845,14 +859,30 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 return false;
             }
             if (now - lastProgressMs > stallLimit) {
+                // Dump do estado vivo: rx cru por peer (hex), peças em voo e
+                // contadores — mostra se a mensagem travou no buffer, foi
+                // consumida sem completar a peça ou nunca chegou.
+                std::string peersDump;
+                for (size_t pi = 0; pi < sessionPeers.size(); ++pi) {
+                    const SessPeer& sp = sessionPeers[pi];
+                    peersDump += " p" + std::to_string(pi);
+                    if (!sp.conn) { peersDump += "=morto"; continue; }
+                    peersDump += ":rx=" + std::to_string(sp.rx.size()) + "=" + hexHead(sp.rx, 40);
+                    peersDump += ":voo=";
+                    for (int idx : sp.inFlight) peersDump += std::to_string(idx) + ",";
+                    peersDump += ":hs=" + std::to_string(int(sp.handshaked));
+                }
                 err = "download sem progresso por muito tempo (peers mudos): msgs=" +
                       std::to_string(nMsgs) + " reqs=" + std::to_string(nRequests) +
                       " pecas=" + std::to_string(nPiecesDone) +
                       " sha1ruins=" + std::to_string(nSha1Bad) +
                       " recvs=" + std::to_string(nRecvs) +
                       " piecemsgs=" + std::to_string(nPieceMsgs) +
+                      " decodafail=" + std::to_string(nDecodeFails) +
+                      " ciclos=" + std::to_string(cycles) +
                       " ultimo_id=" + std::to_string(lastMsgId) +
-                      " ultimo_decode=" + lastDecodeErr;
+                      " ultimo_decode=" + lastDecodeErr +
+                      " peers:" + peersDump;
                 for (SessPeer& sp : sessionPeers) if (sp.conn) sp.conn->close();
                 return false;
             }
