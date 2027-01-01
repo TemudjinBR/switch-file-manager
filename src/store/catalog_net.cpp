@@ -214,9 +214,10 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
         const int sslfd = socketSslConnectionSetSocketDescriptor(&ssl, fd);
         sslConnectionSetHostName(&ssl, p.host.c_str(), u32(p.host.size()));
         sslConnectionSetIoMode(&ssl, SslIoMode_NonBlocking);
-        X509Certificate* certs = nullptr;
-        u32 sz = 0;
-        rc = sslConnectionDoHandshake(&ssl, &sz, &certs, nullptr, 0);
+        // Mesmo tipo/chamada do gdrive.cpp (padrão já provado no NRO):
+        // certs é u32, não ponteiro X509.
+        u32 sz = 0, certs = 0;
+        rc = sslConnectionDoHandshake(&ssl, &sz, &certs, NULL, 0);
         if (R_FAILED(rc)) {
             sslConnectionClose(&ssl);
             if (sslfd >= 0) close(sslfd);
@@ -240,7 +241,7 @@ bool socketGet(const UrlParts& p, HttpResp& resp, std::string& err, int timeoutM
         while (ok) {
             char buf[16384];
             u32 out = 0;
-            rc = sslConnectionRead(&ssl, buf, sizeof buf, &out);
+            rc = sslConnectionRead(&ssl, buf, u32(sizeof buf), &out);
             if (R_FAILED(rc)) { ok = false; break; }
             if (out > 0) {
                 raw.append(buf, out);
