@@ -484,7 +484,9 @@ int main(int argc, char **argv) {
         startDrivePreparation();
         for(int i=0;i<5000 && gd::preparation::running();++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
         assert(!gd::preparation::running());gd::preparation::finish();gd::setNetworkPump({});
-        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        // − abre o Início; A no 1º cartão ("Meus arquivos") sai do Início
+        // (B agora é consumido pelo piso da navegação, ver home-b-floor).
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_A, 0};
         padUpdate(&pad); handleInput();
         const bool expected = mode != "ux19-quick-disabled" && mode != "ux19-quick-failure" && mode != "ux19-quick-storage";
         assert(gd::isLoggedIn() == expected && !g_quit && !g_cancel);
@@ -647,7 +649,9 @@ int main(int argc, char **argv) {
         assert(!g_quit && g_menuStack.levels.empty());
         assert(host_input::position >= 4);
     } else if (mode == "ux-quick-cancel") {
-        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_B, 0};
+        // − abre o Início; A no 1º cartão ("Meus arquivos") sai do Início
+        // (B agora é consumido pelo piso da navegação, ver home-b-floor).
+        host_input::frames = {HidNpadButton_Minus, 0, HidNpadButton_A, 0};
         padUpdate(&pad);
         handleInput();
         assert(!g_quit && !g_cancel && g_menuStack.levels.empty());
@@ -1241,6 +1245,32 @@ int main(int argc, char **argv) {
         host_input::tap(HidNpadButton_B);
         sortMenu();
         assert(panes[0].items.size() >= 3);
+    } else if (mode == "home-b-floor") {
+        // Piso da navegação: B na tela Início é consumido (a home continua
+        // viva até os frames acabarem) em vez de devolver o controle à lista
+        // de arquivos. Antes, o 1º B já encerrava homeScreen() (position=2).
+        g_quit = false;
+        host_input::reset();
+        host_input::frames = {0, HidNpadButton_B, 0, 0, HidNpadButton_B, 0};
+        homeScreen();
+        assert(host_input::position == host_input::frames.size()); // seguiu até o fim
+        assert(g_quit); // saiu só porque os frames acabaram (appletMainLoop=false)
+        // Dois B seguidos são consumidos; A no cartão "Meus arquivos" (índice
+        // 0) desce de propósito para a lista de arquivos.
+        g_quit = false;
+        host_input::reset();
+        host_input::frames = {0, HidNpadButton_B, 0, HidNpadButton_B, 0, HidNpadButton_A};
+        homeScreen();
+        assert(host_input::position == host_input::frames.size());
+        assert(!g_quit);
+        // '+' abre o menu principal a partir do Início; B fecha o menu e volta
+        // ao Início (antes caía na lista de arquivos — B ultrapassava o piso).
+        g_quit = false;
+        host_input::reset();
+        host_input::frames = {0, HidNpadButton_Plus, 0, 0, HidNpadButton_B, 0};
+        homeScreen();
+        assert(host_input::position == host_input::frames.size());
+        assert(g_quit);
     } else
         return 2;
     gd::preparation::stop();

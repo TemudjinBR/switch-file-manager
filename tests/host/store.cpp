@@ -405,6 +405,95 @@ static void testImages() {
     puts("imagens ok");
 }
 
+static void testCategories() {
+    // Amostras REAIS do PT_BR_catalog.json (título/gênero/image_format exatos).
+    // Regra final: Port ("(port ...)"/"porty") → Homebrew (NRO/Homebrew) →
+    // Mod ("Mod" no título) → Jogo.
+    assert(classifyGame("Elements Destiny [NSZ][ENG]", "Role-Playing",
+                        ".NSZ (compactado ~79%, tamanho instalado 15.48 GB)") == StoreCategory::Game);
+    assert(classifyGame("Village in the Shade [NSZ][RUS (Mod.)/ENG]", "Simulator, Farm",
+                        ".NSZ (compactado ~36%, tamanho instalado 4.07 GB)") == StoreCategory::Mod);
+    assert(classifyGame("Grand Theft Auto V (port GTA 5 s X360) [NSZ][RUS/Multi12]",
+                        "Action, Adventure, Homebrew", "NSZ, 15.42 GB") == StoreCategory::Port);
+    assert(classifyGame("Harry Potter and the Philosopher's Stone [NRO][RUS]",
+                        "Action, Adventure, Homebrew", "NRO") == StoreCategory::Homebrew);
+    // Todo "(port ...)" real também é gênero Homebrew: Port tem prioridade.
+    assert(classifyGame("Donkey Kong Bananza (port na Switch 1 s Ounce2NX) [NRO][RUS/Multi17]",
+                        "3D Platformer, Action, Adventure, Homebrew", "NRO") == StoreCategory::Port);
+    // Falsos positivos evitados: "Port Royal"/"Portal" são nomes, não ports;
+    // "Modern"/"Nox + mod" só viram Mod quando "mod" é palavra.
+    assert(classifyGame("Uncharted Tides: Port Royal [NSZ][RUS/Multi5]",
+                        "Adventure, Puzzle, Hidden objects",
+                        ".NSZ (compactado ~15%, tamanho instalado 0.65 GB)") == StoreCategory::Game);
+    assert(classifyGame("Portal Companion collection (Portal / Portal 2) [NSP][RUS/Multi10]",
+                        "Adventure, Action, Puzzle", "NSP") == StoreCategory::Game);
+    assert(classifyGame("Call of Duty Modern Warfare 2 (port CoD:MW2) [NRO][RUS]",
+                        "Action, Adventure, Homebrew", "NRO") == StoreCategory::Port);
+    assert(classifyGame("Nox + mod Nathria [NSZ][RUS]", "Action RPG", ".NSZ") == StoreCategory::Mod);
+    assert(classifyGame("Dead of the Brain (homebrew) [ENG]", "RPG", "") == StoreCategory::Homebrew);
+    assert(std::string(storeCategoryName(StoreCategory::All)) == "Todos");
+    assert(std::string(storeCategoryName(StoreCategory::Game)) == "Jogos");
+    assert(std::string(storeCategoryName(StoreCategory::Mod)) == "Mods");
+    assert(std::string(storeCategoryName(StoreCategory::Port)) == "Ports");
+    assert(std::string(storeCategoryName(StoreCategory::Homebrew)) == "Homebrew");
+
+    // Busca e filtros valem dentro da categoria ativa (applyQuery).
+    std::vector<StoreGame> v(4);
+    v[0].title = "Elements Destiny [NSZ][ENG]"; v[0].genre = "Role-Playing"; v[0].imageFormat = ".NSZ";
+    v[1].title = "Village in the Shade [NSZ][RUS (Mod.)/ENG]"; v[1].genre = "Simulator, Farm"; v[1].imageFormat = ".NSZ";
+    v[2].title = "Grand Theft Auto V (port GTA 5 s X360) [NSZ][RUS/Multi12]"; v[2].genre = "Action, Homebrew"; v[2].imageFormat = "NSZ";
+    v[3].title = "Harry Potter [NRO][RUS]"; v[3].genre = "Adventure, Homebrew"; v[3].imageFormat = "NRO";
+    for (size_t i = 0; i < v.size(); ++i) v[i].id = "g" + std::to_string(i);
+    auto titles = [](const std::vector<const StoreGame*>& r) {
+        std::vector<std::string> out;
+        for (const StoreGame* g : r) out.push_back(g->title);
+        return out;
+    };
+    StoreQuery q;
+    q.category = StoreCategory::Game;
+    assert(titles(applyQuery(v, q)) == std::vector<std::string>{"Elements Destiny [NSZ][ENG]"});
+    q.category = StoreCategory::Mod;
+    assert(titles(applyQuery(v, q)) == std::vector<std::string>{"Village in the Shade [NSZ][RUS (Mod.)/ENG]"});
+    q.category = StoreCategory::Port;
+    assert(titles(applyQuery(v, q)) == std::vector<std::string>{"Grand Theft Auto V (port GTA 5 s X360) [NSZ][RUS/Multi12]"});
+    q.category = StoreCategory::Homebrew;
+    assert(titles(applyQuery(v, q)) == std::vector<std::string>{"Harry Potter [NRO][RUS]"});
+    q.category = StoreCategory::All;
+    assert(applyQuery(v, q).size() == 4);
+    q.category = StoreCategory::Homebrew;
+    q.search = "harry"; // busca dentro da categoria
+    assert(applyQuery(v, q).size() == 1);
+    q.search = "village"; // fora da categoria ativa → vazio
+    assert(applyQuery(v, q).empty());
+    puts("categorias ok");
+}
+
+static void testCoverKeys() {
+    // As duas capas reais conferidas no catálogo (bytes/sha256 diferentes):
+    // topic_id 6953089 e 5757587 → chaves e arquivos de cache diferentes.
+    const std::string k1 = coverCacheKey(
+        "6953089", "https://gitlab.com/i3sey/catalog-data/-/raw/main/covers/switch/6953089.jpg");
+    const std::string k2 = coverCacheKey(
+        "5757587", "https://gitlab.com/i3sey/catalog-data/-/raw/main/covers/switch/5757587.jpg");
+    assert(k1 == "6953089");
+    assert(k2 == "5757587");
+    assert(k1 != k2);
+    // Mesmo jogo (mesmo topic_id) → mesma chave, qualquer que seja a URL/mirror.
+    assert(coverCacheKey("6953089", "https://gitverse.ru/.../covers/switch/6953089.jpg") == k1);
+    // Sem topic_id: basename da URL; sanitização; fallback final.
+    assert(coverCacheKey("", "https://x/covers/switch/12345.jpg") == "12345.jpg");
+    assert(coverCacheKey("", "https://x/img.jpg?size=2") == "img.jpg");
+    assert(coverCacheKey("", "") == "cover");
+    assert(coverCacheKey("a/b c", "") == "abc");
+    // Chave única por jogo da fixture (topic_id 6953089 no 1º jogo; os outros
+    // sem topic_id caem no basename da própria URL).
+    std::vector<StoreGame> games;
+    std::string err;
+    assert(parseCatalogJson(kFixture, games, err));
+    assert(coverCacheKey(games[0].topicId, games[0].cover) == "6953089");
+    puts("chaves de capa ok");
+}
+
 static void testIndex() {
     std::vector<StoreGame> games;
     std::string err;
@@ -446,7 +535,14 @@ static void testIndex() {
         assert(loaded.entries[i].offset == idx.entries[i].offset);
         assert(loaded.entries[i].sizeBytes == idx.entries[i].sizeBytes);
         assert(loaded.entries[i].yearValue == idx.entries[i].yearValue);
+        assert(loaded.entries[i].id == idx.entries[i].id);
+        assert(loaded.entries[i].category == idx.entries[i].category);
     }
+    // O id (que faltava no índice e colidia a chave das capas) é o mesmo do
+    // registro completo; a categoria do índice bate com classifyGame.
+    assert(idx.entries[0].id == "010066200E1E6000");
+    assert(idx.entries[0].category == int(StoreCategory::Game));
+    assert(int(classifyGame(games[0].title, games[0].genre, games[0].imageFormat)) == idx.entries[0].category);
 
     // readGameRecord: registro completo no offset == parse completo
     const std::string catPath = "/tmp/sfm-store-test-catalog.json";
@@ -723,6 +819,8 @@ int main() {
     testApplyQuery();
     testQueryExtended();
     testIndex();
+    testCategories();
+    testCoverKeys();
     testFormatAndFolds();
     testImages();
     testCollections();

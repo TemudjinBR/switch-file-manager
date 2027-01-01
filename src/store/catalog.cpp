@@ -424,6 +424,78 @@ std::string foldAccents(std::string s) {
     return s;
 }
 
+StoreCategory classifyGame(const std::string& title, const std::string& genre,
+                           const std::string& imageFormat) {
+    const std::string t = lower(title);
+    const std::string g = lower(genre);
+    const std::string f = lower(imageFormat);
+    // 1) Port: tag "(port ...)" (com fronteira de palavra — "(Portal)" não
+    // é port) ou "porty" (plural russo usado nos releases de порты).
+    {
+        size_t at = 0;
+        while ((at = t.find("(port", at)) != std::string::npos) {
+            const size_t after = at + 5;
+            if (after >= t.size() || !std::isalnum((unsigned char)(t[after]))) return StoreCategory::Port;
+            at += 5;
+        }
+        if (t.find("porty") != std::string::npos) return StoreCategory::Port;
+    }
+    // 2) Homebrew: NRO no formato/título, gênero Homebrew ou tag "(homebrew)".
+    {
+        bool nro = false;
+        for (size_t at = 0; (at = f.find("nro", at)) != std::string::npos; at += 3) {
+            const bool before = at == 0 || !std::isalnum((unsigned char)(f[at - 1]));
+            const bool after = at + 3 >= f.size() || !std::isalnum((unsigned char)(f[at + 3]));
+            if (before && after) { nro = true; break; }
+        }
+        if (nro || t.find("[nro]") != std::string::npos || t.find("(nro)") != std::string::npos ||
+            g.find("homebrew") != std::string::npos || t.find("(homebrew)") != std::string::npos)
+            return StoreCategory::Homebrew;
+    }
+    // 3) Mod: palavra "Mod" no título (cobre "mod Nathria", "(Mod.)", "Voice Mod.").
+    {
+        size_t at = 0;
+        while ((at = t.find("mod", at)) != std::string::npos) {
+            const bool before = at == 0 || !std::isalnum((unsigned char)(t[at - 1]));
+            const bool after = at + 3 >= t.size() || !std::isalnum((unsigned char)(t[at + 3]));
+            if (before && after) return StoreCategory::Mod;
+            at += 3;
+        }
+    }
+    return StoreCategory::Game;
+}
+
+const char* storeCategoryName(StoreCategory category) {
+    switch (category) {
+        case StoreCategory::Game: return "Jogos";
+        case StoreCategory::Mod: return "Mods";
+        case StoreCategory::Port: return "Ports";
+        case StoreCategory::Homebrew: return "Homebrew";
+        default: return "Todos";
+    }
+}
+
+std::string coverCacheKey(const std::string& topicId, const std::string& coverUrl) {
+    auto sanitize = [](const std::string& in) {
+        std::string out;
+        for (char c : in)
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                c == '.' || c == '_' || c == '-')
+                out += c;
+        return out;
+    };
+    std::string key = sanitize(topicId);
+    if (key.empty() && !coverUrl.empty()) {
+        std::string rest = coverUrl;
+        const size_t q = rest.find_first_of("?#");
+        if (q != std::string::npos) rest = rest.substr(0, q);
+        const size_t slash = rest.find_last_of('/');
+        key = sanitize(slash == std::string::npos ? rest : rest.substr(slash + 1));
+    }
+    if (key.empty()) key = "cover";
+    return key;
+}
+
 bool parseCatalogJson(const std::string& text, std::vector<StoreGame>& games, std::string& err) {
     JVal root;
     if (!parseStoreJson(text, root, err)) return false;
@@ -460,6 +532,9 @@ std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, co
     const std::string lang = foldAccents(lower(q.language));
     const std::string format = lower(trim(q.format));
     for (const StoreGame& g : games) {
+        if (q.category != StoreCategory::All &&
+            classifyGame(g.title, g.genre, g.imageFormat) != q.category)
+            continue;
         if (!needle.empty() && foldAccents(lower(g.title)).find(needle) == std::string::npos) continue;
         if (!genre.empty() && lower(g.genre) != genre) continue;
         if (!lang.empty()) {
@@ -761,6 +836,7 @@ StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uin
         e.cover = g.cover;
         e.interfaceLang = g.interfaceLang;
         e.id = g.id;
+        e.category = int(classifyGame(g.title, g.genre, g.imageFormat));
         e.format = extractFormat(g.imageFormat, g.title);
         e.sizeBytes = g.sizeBytes;
         e.yearValue = g.yearValue;
@@ -777,7 +853,8 @@ bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err)
     for (const StoreIndexEntry& e : idx.entries) {
         if (!first) out += ",";
         first = false;
-        out += "{\"title\":" + jsonQuote(e.title) + ",\"genre\":" + jsonQuote(e.genre) +
+        out += "{\"id\":" + jsonQuote(e.id) + ",\"category\":" + std::to_string(e.category) +
+               ",\"title\":" + jsonQuote(e.title) + ",\"genre\":" + jsonQuote(e.genre) +
                ",\"year\":" + jsonQuote(e.year) + ",\"size\":" + jsonQuote(e.size) +
                ",\"topicId\":" + jsonQuote(e.topicId) + ",\"cover\":" + jsonQuote(e.cover) +
                ",\"format\":" + jsonQuote(e.format) + ",\"interfaceLang\":" + jsonQuote(e.interfaceLang) +
@@ -803,6 +880,8 @@ bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err) {
     for (const JVal& j : entries.array) {
         if (j.type != JVal::Object) continue;
         StoreIndexEntry e;
+        e.id = j.str("id");
+        e.category = int(j.integer("category"));
         e.title = j.str("title");
         e.genre = j.str("genre");
         e.year = j.str("year");

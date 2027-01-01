@@ -30,7 +30,8 @@ class StoreHostTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + "\n" + result.stdout[-3000:])
         for marker in ["parse catálogo ok", "parse tamanho ok", "parse manifest ok",
                        "consulta ok", "consulta estendida ok", "índice ok",
-                       "formato/acentos ok", "coleções ok", "favoritos ok", "registro ok",
+                       "categorias ok", "chaves de capa ok", "formato/acentos ok",
+                       "coleções ok", "favoritos ok", "registro ok",
                        "espelhos ok", "imagens ok", "loja rede ok", "store host tests OK"]:
             self.assertIn(marker, result.stdout)
 

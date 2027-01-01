@@ -221,6 +221,9 @@ class FrontendTests(unittest.TestCase):
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")
 
+    def test_b_on_home_is_consumed_navigation_floor(self):
+        self.run_case("home-b-floor")
+
     def test_back_returns_one_level_in_actual_menu_chain(self):
         self.run_case("hierarchy")
 

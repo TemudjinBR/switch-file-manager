@@ -492,13 +492,16 @@ std::string sha256Hex(const std::string& data) {
     return h.finish();
 }
 
-bool httpFetch(const std::string& url, std::string& body, std::string& err, int timeoutMs) {
+bool httpFetch(const std::string& url, std::string& body, std::string& err, int timeoutMs,
+               int* statusOut) {
+    if (statusOut) *statusOut = 0;
     std::string current = url;
     for (int hop = 0; hop <= 3; ++hop) {
         UrlParts p;
         if (!splitUrl(current, p, err)) return false;
         HttpResp resp;
         if (!socketGet(p, resp, err, timeoutMs > 0 ? timeoutMs : 15000)) return false;
+        if (statusOut) *statusOut = resp.status;
         if (resp.status >= 300 && resp.status < 400) {
             const std::string loc = headerValue(resp.headers, "Location");
             if (loc.empty()) { err = "loja: redirecionamento sem Location"; return false; }

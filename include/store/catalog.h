@@ -56,10 +56,31 @@ std::string latestVersion(const StoreGame& game);
 // ID estável: titleId quando existe; senão "t-" + slug do título.
 std::string stableId(const std::string& titleId, const std::string& title);
 
+// ---- categoria do registro (o catálogo mistura jogo, mod, port e homebrew;
+// o jogo é só Nintendo Switch). Regra final, conferida nos dados reais
+// (7.385 jogos do PT_BR_catalog.json): Port tem prioridade porque TODO título
+// com a tag "(port ...)"/"porty" também traz o gênero Homebrew — com
+// Homebrew primeiro a categoria Ports ficaria vazia. Ordem:
+//   1) Port     — tag "(port ...)" ou "porty" no título
+//   2) Homebrew — image_format/tag [NRO], gênero "Homebrew" ou tag "(homebrew)"
+//   3) Mod      — palavra "Mod" no título (inclui "(Mod.)" das traduções)
+//   4) Jogo     — o restante
+enum class StoreCategory { All = 0, Game = 1, Mod = 2, Port = 3, Homebrew = 4 };
+StoreCategory classifyGame(const std::string& title, const std::string& genre,
+                           const std::string& imageFormat);
+// Nome em pt da categoria ("Todos", "Jogos", "Mods", "Ports", "Homebrew").
+const char* storeCategoryName(StoreCategory category);
+
+// Chave (nome de arquivo) da capa em cache: topic_id do catálogo quando
+// existe — cada jogo tem capa única em covers/switch/<topic_id>.jpg — senão o
+// basename da URL, senão "cover". Sanitizada p/ sistema de arquivos.
+std::string coverCacheKey(const std::string& topicId, const std::string& coverUrl);
+
 // ---- busca: filtros + ordenação (pura, testada no host)
 enum class SortKey { Name, Size, Year, Genre, Rating };
 
 struct StoreQuery {
+    StoreCategory category = StoreCategory::All; // Todos/Jogos/Mods/Ports/Homebrew
     std::string search;   // subcadena no título (caixa e acentos ignorados)
     std::string genre;    // "" = todos os gêneros
     std::string language; // "" = todos; casa interfaceLang/languages
@@ -87,6 +108,7 @@ std::vector<const StoreGame*> collectionTopRated(const std::vector<StoreGame>& g
 struct StoreIndexEntry {
     std::string title, genre, year, size, topicId, cover, format, interfaceLang;
     std::string id; // ID estável (mesmo stableId dos jogos completos)
+    int category = 0; // StoreCategory (classificação na construção do índice)
     uint64_t sizeBytes = 0;
     int yearValue = 0;
     uint64_t offset = 0; // posição do objeto do jogo no arquivo do catálogo

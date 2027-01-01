@@ -39,7 +39,9 @@ struct CatalogState {
 std::string sha256Hex(const std::string& data);
 
 // Fetcher real: GET com até 3 redirecionamentos; https no NRO via SSL libnx.
-bool httpFetch(const std::string& url, std::string& body, std::string& err, int timeoutMs);
+// statusOut (opcional) recebe o último status HTTP (0 = sem resposta).
+bool httpFetch(const std::string& url, std::string& body, std::string& err, int timeoutMs,
+               int* statusOut = nullptr);
 
 // Fluxo: manifest → compara sha256 por arquivo → baixa só o que mudou →
 // valida hash → grava cache → parseia o catálogo. Se a rede falhar e o

@@ -5162,10 +5162,13 @@ static void drawScreenFooter(const std::vector<std::pair<std::string, std::strin
 
 // Laço comum das telas de cartões. Devolve o cartão escolhido ou -1 (B).
 // `minusCloses`: − fecha a tela (é a mesma tecla que abre o Início).
+// `backKey` (opcional): motivo do retorno -1 — 1 = B (ou toque no B do
+// rodapé), 2 = − (minusCloses). A tela Início usa isso para consumir o B
+// (piso da navegação: B no Início não sai do Início).
 static int tileScreen(const std::string& title, const std::string& subtitle, const std::vector<Tile>& tiles, int cols,
                       int x0, int y0, int w, int h, int gap, int& selected,
                       const std::vector<std::pair<std::string, std::string>>& keys, bool minusCloses,
-                      bool coffee = false) {
+                      bool coffee = false, int* backKey = nullptr) {
     DirectionRepeat repeat;
     std::string lastDrawn;
     selected = std::max(0, std::min(selected, int(tiles.size()) - 1));
@@ -5180,10 +5183,10 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             else return -1;
         }
         const u64 d = padGetButtonsDown(&pad);
-        if (d & HidNpadButton_B) return -1;
+        if (d & HidNpadButton_B) { if (backKey) *backKey = 1; return -1; }
         if (d & HidNpadButton_Plus) { g_session.menu(); return -1; }
         if (d & HidNpadButton_Minus) {
-            if (minusCloses) return -1;
+            if (minusCloses) { if (backKey) *backKey = 2; return -1; }
             g_session.home(); // − em qualquer tela leva ao Início
             return -1;
         }
@@ -5217,7 +5220,7 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
                 const int kw = keyHintWidth(k.first, k.second);
                 if (inRect(tp.x, tp.y, kx - 6, 648, kw + 12, 46)) {
                     if (k.first == "A") return selected;
-                    if (k.first == "B") return -1;
+                    if (k.first == "B") { if (backKey) *backKey = 1; return -1; }
                     if (k.first == "+") { g_session.menu(); return -1; }
                 }
                 kx += kw + 22;
@@ -5788,9 +5791,10 @@ static void settingsMenu() {
 
 // ============================ Loja de jogos ============================
 // Ecossistema de conteúdo: catálogo de jogos (schema i3sey/catalog-data, as
-// mesmas fontes do TorrentShopNX) + download por torrente + instalação. UI:
-// grade de capas (4×2, capas sob demanda com cache persistente), índice leve
-// em cache no SD (lista/filtro/ordenação não reparseiam o catálogo de 22 MB),
+// mesmas fontes do TorrentShopNX) + download por torrente + instalação.
+// UI: seletor de categoria (Todos/Jogos/Mods/Ports/Homebrew) → grade de capas
+// 4×2 (capas sob demanda, cache permanente por topic_id), índice leve em
+// cache no SD (lista/filtro/ordenação não reparseiam o catálogo de 22 MB),
 // busca por nome via swkbd, filtros refinados e detalhe com capa grande e
 // screenshots. Favoritos/registro persistem em cache/store/.
 namespace {
@@ -5806,14 +5810,21 @@ std::string g_storeSearch, g_storeGenre, g_storeFormat, g_storeLanguage;
 int g_storeYearMin = 0;
 uint64_t g_storeSizeMax = 0;
 int g_storeSortIdx = 0;
+sfm::store::StoreCategory g_storeCategory = sfm::store::StoreCategory::All;
+int g_storeCatCounts[5] = {0, 0, 0, 0, 0}; // contagem por categoria (índice do enum)
 
-// Cache de decodificação de capas (decode+scale uma vez por célula; FIFO).
+// Cache de decodificação de capas (decode+scale uma vez por chave+box; FIFO).
 struct CoverCell {
-    std::string id;
+    std::string key; // chave de cache da capa: coverCacheKey(topic_id, url)
     std::vector<uint8_t> rgba;
     int w = 0, h = 0;
 };
 std::vector<CoverCell> g_storeCovers;
+// Chaves de capa que falharam (download ou decode): placeholder fixo, sem
+// re-tentativa a cada quadro.
+std::set<std::string> g_storeCoverFailed;
+// Última página cujas capas em cache já foram registradas no sfm_diag (CAPA).
+std::string g_storeCoverLogSig;
 
 // Geometria da grade: 4 colunas × 2 linhas (8 por página), box de capa +
 // nome em até 2 linhas.
@@ -5845,8 +5856,25 @@ bool storeFileExists(const std::string& path) {
     return f.is_open();
 }
 
-// Caminho em cache para imagem remota: <dir>/<basename da URL> sanitizado;
-// fallback pelo id. Baixada só uma vez (cache permanente no SD).
+uint64_t storeFileBytes(const std::string& path) {
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
+    if (!f.is_open()) return 0;
+    const std::streamoff n = f.tellg();
+    return n > 0 ? uint64_t(n) : 0;
+}
+
+// Chave de cache da capa = topic_id do jogo (capa única por jogo no catálogo:
+// covers/switch/<topic_id>.jpg). Sem topic_id, cai no basename da URL.
+std::string storeCoverKey(const sfm::store::StoreGame& g) {
+    return sfm::store::coverCacheKey(g.topicId, g.cover);
+}
+
+// Caminho da capa em cache permanente: cache/store/covers/<topic_id>.jpg.
+std::string storeCoverPath(const std::string& key) {
+    return storeDir() + "/covers/" + key + ".jpg";
+}
+
+// Caminho em cache para imagem remota avulsa (screenshots): <dir>/<basename>.
 std::string storeCachedImage(const std::string& url, const std::string& fallbackId,
                              const std::string& subdir) {
     std::string name;
@@ -5860,6 +5888,15 @@ std::string storeCachedImage(const std::string& url, const std::string& fallback
             safe += c;
     if (safe.empty()) safe = "image";
     return storeDir() + "/" + subdir + "/" + safe;
+}
+
+// Diagnóstico por capa (tag CAPA no sfm.log): origem, topic_id, status HTTP,
+// bytes e URL. A prova do teste físico: bytes diferentes por capa da página.
+void storeLogCover(const sfm::store::StoreGame& g, const std::string& origin, int status,
+                   uint64_t bytes) {
+    sfm_diag::write("CAPA", "origem=" + origin + " topic_id=" + g.topicId +
+                                " status=" + std::to_string(status) +
+                                " bytes=" + std::to_string(bytes) + " url=" + g.cover);
 }
 
 void storeEnsureLoaded() {
@@ -5892,6 +5929,33 @@ std::string storeBadgeCount() {
     return n ? std::to_string(n) : std::string();
 }
 
+// Contagem por categoria (para o seletor, o subtítulo e o sfm_diag).
+void storeRecomputeCategoryCounts() {
+    for (int i = 0; i < 5; ++i) g_storeCatCounts[i] = 0;
+    if (!g_storeIndex.entries.empty()) {
+        for (sfm::store::StoreIndexEntry& e : g_storeIndex.entries) {
+            int c = e.category;
+            if (c < 1 || c > 4) { // índice antigo/sem campo: classifica na hora
+                c = int(sfm::store::classifyGame(e.title, e.genre, e.format));
+                e.category = c;
+            }
+            ++g_storeCatCounts[c];
+        }
+        g_storeCatCounts[0] = int(g_storeIndex.entries.size());
+    } else {
+        for (const sfm::store::StoreGame& g : g_storeState.games) {
+            const int c = int(sfm::store::classifyGame(g.title, g.genre, g.imageFormat));
+            if (c >= 1 && c <= 4) ++g_storeCatCounts[c];
+        }
+        g_storeCatCounts[0] = int(g_storeState.games.size());
+    }
+    sfm_diag::write("LOJA", "categorias todos=" + std::to_string(g_storeCatCounts[0]) +
+                                " jogos=" + std::to_string(g_storeCatCounts[1]) +
+                                " mods=" + std::to_string(g_storeCatCounts[2]) +
+                                " ports=" + std::to_string(g_storeCatCounts[3]) +
+                                " homebrew=" + std::to_string(g_storeCatCounts[4]));
+}
+
 // Fonte da listagem: índice leve (preferência) ou jogos completos (fallback).
 void storeRebuildListSource() {
     g_storeListGames.clear();
@@ -5917,6 +5981,8 @@ void storeRebuildListSource() {
     } else {
         g_storeListGames = g_storeState.games; // fallback: jogos completos
     }
+    storeRecomputeCategoryCounts();
+    g_storeCoverLogSig.clear();
 }
 
 // Registro completo do detalhe: lê só ele no offset (não reparsa o catálogo).
@@ -5935,8 +6001,10 @@ bool storeDetailGame(const sfm::store::StoreIndexEntry* entry,
 
 // Fluxo de abertura: caminho rápido (índice em cache válido + manifest, sem
 // parse completo) ou caminho lento (parse integral + índice com offsets).
+// Índice antigo (sem "id", quebrava a chave das capas/favoritos) é refeito.
 void storeOpenFlow() {
     storeEnsureLoaded();
+    g_storeCoverFailed.clear(); // reabrir/atualizar: dá nova chance às capas que falharam
     const std::string expectedFile = sfm::store::catalogFileForLanguage(storeLang());
     const std::string indexPath = storeDir() + "/index-" + expectedFile + ".json";
 
@@ -5951,8 +6019,10 @@ void storeOpenFlow() {
         sfm::store::StoreIndex idx;
         std::string ierr;
         if (sfm::store::indexLoad(indexPath, idx, ierr) && idx.catalogFile == expectedFile &&
-            idx.catalogHash == st.catalogHash && !idx.entries.empty()) {
+            idx.catalogHash == st.catalogHash && !idx.entries.empty() &&
+            !idx.entries.front().id.empty()) {
             g_storeIndex = std::move(idx);
+            g_storeState = {};
             storeRebuildListSource();
             return;
         }
@@ -5973,11 +6043,19 @@ void storeOpenFlow() {
     }
     std::vector<uint64_t> offsets;
     std::string serr;
+    bool built = false;
     if (!text.empty() && sfm::store::scanGameOffsets(text, offsets, serr) &&
         offsets.size() == g_storeState.games.size()) {
         g_storeIndex = sfm::store::buildIndex(g_storeState.games, offsets, expectedFile,
                                               g_storeState.catalogHash);
+        built = true;
         sfm::store::indexSave(indexPath, g_storeIndex, serr);
+    } else {
+        g_storeIndex = {}; // nunca manter offsets de outro catálogo
+    }
+    if (built) { // lista usa o índice: libera os jogos completos da RAM
+        g_storeState.games.clear();
+        g_storeState.games.shrink_to_fit();
     }
     storeRebuildListSource();
 }
@@ -6013,19 +6091,25 @@ const StoreSortOpt kStoreSorts[] = {
 };
 constexpr int kStoreSortCount = int(sizeof(kStoreSorts) / sizeof(kStoreSorts[0]));
 
-// Capa decodificada em cache (decode+scale uma vez por id+box; FIFO de 8).
+// Capa decodificada em cache (decode+scale uma vez por chave de capa+box;
+// FIFO de 12 células: 8 da grade + detalhe). A chave é coverCacheKey(topic_id)
+// — cada célula tem a sua textura; textura idêntica em todas as células era o
+// bug do id vazio.
 const CoverCell* storeCellCover(const sfm::store::StoreGame& g, int w, int h,
                                 sfm::store::images::Fit fit) {
+    const std::string key = storeCoverKey(g);
     for (const CoverCell& c : g_storeCovers)
-        if (c.id == g.id && c.w == w && c.h == h) return &c;
-    const std::string path = storeCachedImage(g.cover, g.id, "covers");
+        if (c.key == key && c.w == w && c.h == h) return &c;
+    const std::string path = storeCoverPath(key);
     if (!storeFileExists(path)) return nullptr; // placeholder enquanto carrega
     CoverCell c;
-    c.id = g.id; c.w = w; c.h = h;
+    c.key = key; c.w = w; c.h = h;
     std::string err;
-    if (!sfm::store::images::decodeFileToRgba(path, w, h, 0x1a1c26, fit, c.rgba, err))
+    if (!sfm::store::images::decodeFileToRgba(path, w, h, 0x1a1c26, fit, c.rgba, err)) {
+        g_storeCoverFailed.insert(key); // aquela capa específica falhou
         return nullptr;
-    if (g_storeCovers.size() >= 8) g_storeCovers.erase(g_storeCovers.begin()); // FIFO
+    }
+    if (g_storeCovers.size() >= 12) g_storeCovers.erase(g_storeCovers.begin()); // FIFO (8 grade + detalhe)
     g_storeCovers.push_back(std::move(c));
     return &g_storeCovers.back();
 }
@@ -6060,12 +6144,17 @@ static void storeScreen() {
     drawText(fM, "Carregando catálogo…", W / 2, 320, C_TXT, W - 80, 2);
     present();
     storeOpenFlow();
+    if (g_storeListGames.empty() && g_storeState.games.empty()) return; // erro já mostrado
 
-    enum class View { Grid, Detail, Filters };
-    View view = View::Grid;
-    int sel = 0, filterSel = 0;
+    enum class View { Category, Grid, Detail, Filters };
+    View view = View::Category; // seletor antes da grade (mantém "Todos")
+    int sel = 0, filterSel = 0, catSel = 0;
     DirectionRepeat repeat;
     std::string lastDrawn;
+    std::string querySig, cachedQuerySig;
+    std::vector<const sfm::store::StoreGame*> list;
+    std::string detailKey;
+    bool detailLoaded = false;
     sfm::store::StoreGame detailFull;
 
     for (;;) {
@@ -6076,20 +6165,58 @@ static void storeScreen() {
         pump();
         const u64 d = padGetButtonsDown(&pad);
         const auto dir = readDirection(repeat);
-
-        sfm::store::StoreQuery q;
-        q.search = g_storeSearch;
-        q.genre = g_storeGenre;
-        q.language = g_storeLanguage;
-        q.format = g_storeFormat;
-        q.yearMin = g_storeYearMin;
-        q.sizeMax = g_storeSizeMax;
-        q.sort = kStoreSorts[g_storeSortIdx].key;
-        q.ascending = kStoreSorts[g_storeSortIdx].ascending;
-        const std::vector<const sfm::store::StoreGame*> list =
-            sfm::store::applyQuery(g_storeListGames, q);
-        if (sel >= int(list.size())) sel = list.empty() ? 0 : int(list.size()) - 1;
         const int perPage = kGridCols * 2;
+
+        // ---- seletor de categoria (antes da grade)
+        if (view == View::Category) {
+            static const sfm::store::StoreCategory kCats[5] = {
+                sfm::store::StoreCategory::All, sfm::store::StoreCategory::Game,
+                sfm::store::StoreCategory::Mod, sfm::store::StoreCategory::Port,
+                sfm::store::StoreCategory::Homebrew};
+            const std::vector<Tile> tiles = {
+                {Icon::Store, "Todos", std::to_string(g_storeCatCounts[0]) + " " + sfm::i18n::tr("jogos no catálogo")},
+                {Icon::Game, "Jogos", std::to_string(g_storeCatCounts[1]) + " " + sfm::i18n::tr("jogos (Switch)")},
+                {Icon::Game, "Mods", std::to_string(g_storeCatCounts[2]) + " " + sfm::i18n::tr("com Mod no título")},
+                {Icon::Game, "Ports", std::to_string(g_storeCatCounts[3]) + " " + sfm::i18n::tr("com port no título")},
+                {Icon::Game, "Homebrew", std::to_string(g_storeCatCounts[4]) + " " + sfm::i18n::tr("NRO ou gênero Homebrew")},
+            };
+            const int choice = tileScreen("Loja de jogos", "Escolha a categoria.", tiles, 2, 60, 124, 570, 118, 14,
+                                          catSel, {{"A", "Escolher"}, {"B", "Voltar"}}, false);
+            if (choice < 0) { if (g_quit) return; return; } // volta ao Início
+            if (choice < 5) {
+                g_storeCategory = kCats[choice];
+                sel = 0;
+                view = View::Grid;
+                lastDrawn.clear();
+                g_storeCoverLogSig.clear();
+            }
+            continue;
+        }
+
+        // ---- consulta: list = catálogo filtrado/categorizado/ordenado.
+        // Recalculada só quando algo muda (ordenar 7.385 itens a cada quadro
+        // de 10 ms queimava CPU à toa).
+        querySig = std::to_string(int(g_storeCategory)) + "|" + g_storeSearch + "|" +
+                   g_storeGenre + "|" + g_storeFormat + "|" + g_storeLanguage + "|" +
+                   std::to_string(g_storeYearMin) + "|" + std::to_string(g_storeSizeMax) + "|" +
+                   std::to_string(g_storeSortIdx) + "|" + std::to_string(g_storeListGames.size()) +
+                   "|" + g_storeIndex.catalogHash;
+        if (querySig != cachedQuerySig) {
+            cachedQuerySig = querySig;
+            sfm::store::StoreQuery q;
+            q.category = g_storeCategory;
+            q.search = g_storeSearch;
+            q.genre = g_storeGenre;
+            q.language = g_storeLanguage;
+            q.format = g_storeFormat;
+            q.yearMin = g_storeYearMin;
+            q.sizeMax = g_storeSizeMax;
+            q.sort = kStoreSorts[g_storeSortIdx].key;
+            q.ascending = kStoreSorts[g_storeSortIdx].ascending;
+            list = sfm::store::applyQuery(g_storeListGames, q);
+            detailKey.clear(); // lista mudou: detalhe será relido
+        }
+        if (sel >= int(list.size())) sel = list.empty() ? 0 : int(list.size()) - 1;
         const int first = sel / perPage * perPage;
         bool haveDetail = false;
 
@@ -6103,9 +6230,12 @@ static void storeScreen() {
             if ((d & HidNpadButton_A) && sel < int(list.size())) view = View::Detail;
             if (d & HidNpadButton_X) {
                 std::string s = g_storeSearch;
-                if (storeSearchPrompt(s, s)) g_storeSearch = s; // vazio limpa
+                if (storeSearchPrompt(s, s)) {
+                    g_storeSearch = s; // vazio limpa
+                    sel = 0;
+                }
             }
-            if (d & HidNpadButton_Y) g_storeSortIdx = (g_storeSortIdx + 1) % kStoreSortCount;
+            if (d & HidNpadButton_Y) { g_storeSortIdx = (g_storeSortIdx + 1) % kStoreSortCount; }
             if (d & HidNpadButton_Plus) { view = View::Filters; filterSel = 0; }
             if (tp.released && !tp.moved && !list.empty()) { // toque na célula
                 for (int i = 0; i < perPage && first + i < int(list.size()); ++i) {
@@ -6118,34 +6248,85 @@ static void storeScreen() {
                     }
                 }
             }
-            // Capas: baixa as faltantes da página atual (orçamento ~6 s por
-            // iteração). A navegação nunca espera todas as capas — placeholder
-            // até cada uma chegar.
-            const uint64_t coverBudget = progressNowMs() + 6000;
-            for (int i = 0; i < perPage && progressNowMs() < coverBudget; ++i) {
-                const int idx = first + i;
-                if (idx >= int(list.size())) break;
-                const sfm::store::StoreGame& g = *list[idx];
-                if (g.cover.empty()) continue;
-                const std::string path = storeCachedImage(g.cover, g.id, "covers");
-                if (storeFileExists(path)) continue;
-                std::string body, cerr;
-                if (sfm::store::httpFetch(g.cover, body, cerr, 6000)) {
-                    std::ofstream f(path, std::ios::binary);
-                    f.write(body.data(), std::streamsize(body.size()));
+            // Capas da página: registra as que já estão em cache (uma vez por
+            // página, tag CAPA) e baixa UMA faltante por iteração (cooperativo).
+            // Com o controle em uso nesta iteração não baixa nada — navegar
+            // nunca espera capa. Falha daquela capa vira placeholder fixo.
+            const std::string pageSig = querySig + ":" + std::to_string(first);
+            if (pageSig != g_storeCoverLogSig) {
+                g_storeCoverLogSig = pageSig;
+                for (int i = 0; i < perPage && first + i < int(list.size()); ++i) {
+                    const sfm::store::StoreGame& g = *list[first + i];
+                    const std::string key = storeCoverKey(g);
+                    const std::string path = storeCoverPath(key);
+                    if (!g.cover.empty() && storeFileExists(path) && !g_storeCoverFailed.count(key))
+                        storeLogCover(g, "cache", 0, storeFileBytes(path));
+                }
+            }
+            const bool moved = d != 0 || dir.x != 0 || dir.y != 0;
+            if (!moved) {
+                for (int i = 0; i < perPage && first + i < int(list.size()); ++i) {
+                    const sfm::store::StoreGame& g = *list[first + i];
+                    if (g.cover.empty()) continue;
+                    const std::string key = storeCoverKey(g);
+                    if (key.empty() || g_storeCoverFailed.count(key)) continue;
+                    const std::string path = storeCoverPath(key);
+                    if (storeFileExists(path)) continue;
+                    std::string body, cerr;
+                    int status = 0;
+                    if (sfm::store::httpFetch(g.cover, body, cerr, 5000, &status) && !body.empty()) {
+                        std::ofstream f(path, std::ios::binary);
+                        f.write(body.data(), std::streamsize(body.size()));
+                        if (f) storeLogCover(g, "rede", status, body.size());
+                        else { g_storeCoverFailed.insert(key); storeLogCover(g, "rede-falha", status, 0); }
+                    } else {
+                        g_storeCoverFailed.insert(key);
+                        storeLogCover(g, "rede-falha", status, 0);
+                    }
+                    break; // uma capa (ou uma tentativa) por iteração
                 }
             }
         } else if (view == View::Detail) {
             if (list.empty()) { view = View::Grid; continue; }
             const int idx = std::min(sel, int(list.size()) - 1);
-            const sfm::store::StoreIndexEntry* entry =
-                idx < int(g_storeListEntries.size()) ? g_storeListEntries[idx] : nullptr;
-            haveDetail = storeDetailGame(entry, *list[idx], detailFull);
+            const std::string dk = cachedQuerySig + ":" + std::to_string(idx);
+            if (dk != detailKey) { // lê o registro completo só quando a seleção muda
+                detailKey = dk;
+                const sfm::store::StoreIndexEntry* entry =
+                    idx < int(g_storeListEntries.size()) ? g_storeListEntries[idx] : nullptr;
+                detailLoaded = storeDetailGame(entry, *list[idx], detailFull);
+                // Capa do detalhe: se ainda não está em cache (o usuário abriu
+                // antes de a grade baixá-la), tenta uma vez com diagnóstico.
+                if (detailLoaded && !detailFull.cover.empty()) {
+                    const std::string key = storeCoverKey(detailFull);
+                    const std::string path = storeCoverPath(key);
+                    if (!storeFileExists(path) && !g_storeCoverFailed.count(key)) {
+                        std::string body, cerr;
+                        int status = 0;
+                        if (sfm::store::httpFetch(detailFull.cover, body, cerr, 5000, &status) &&
+                            !body.empty()) {
+                            std::ofstream f(path, std::ios::binary);
+                            f.write(body.data(), std::streamsize(body.size()));
+                            if (f) storeLogCover(detailFull, "rede", status, body.size());
+                            else g_storeCoverFailed.insert(key);
+                        } else {
+                            g_storeCoverFailed.insert(key);
+                            storeLogCover(detailFull, "rede-falha", status, 0);
+                        }
+                    }
+                }
+            }
+            haveDetail = detailLoaded;
             if (!haveDetail) { view = View::Grid; continue; }
             if (d & HidNpadButton_B) view = View::Grid;
-            else if (d & HidNpadButton_A) storeDownload(detailFull);
-            else if (d & HidNpadButton_X) storeToggleFav(detailFull.id, detailFull.title);
-            else if (d & HidNpadButton_Y) {
+            else if (d & HidNpadButton_A) {
+                if (detailFull.magnet.empty())
+                    message("Detalhe indisponível", "Não deu para ler o registro deste jogo no catálogo.");
+                else storeDownload(detailFull);
+            } else if (d & HidNpadButton_X) {
+                storeToggleFav(detailFull.id, detailFull.title);
+                lastDrawn.clear();
+            } else if (d & HidNpadButton_Y) {
                 std::string serr;
                 sfm::store::InstalledGame inst;
                 inst.id = detailFull.id;
@@ -6154,6 +6335,7 @@ static void storeScreen() {
                 inst.version = sfm::store::latestVersion(detailFull);
                 if (sfm::store::registryRecord(g_storeRegistry, inst))
                     sfm::store::registrySave(storeDir() + "/installed.json", g_storeRegistry, serr);
+                lastDrawn.clear();
             }
         } else { // Filtros
             const std::vector<Tile> tiles = {
@@ -6208,7 +6390,7 @@ static void storeScreen() {
                     if (g_storeSizeMax == kSizes[i]) { si = i; break; }
                 g_storeSizeMax = kSizes[(si + 1) % 5];
             } else if (choice == 5) g_storeSortIdx = (g_storeSortIdx + 1) % kStoreSortCount;
-            else if (choice == 6) storeOpenFlow(); // atualiza catálogo + índice
+            else if (choice == 6) { storeOpenFlow(); view = View::Grid; } // catálogo + índice
             else if (choice < 0 && g_quit) return;
             else view = View::Grid;
             lastDrawn.clear(); // filtros desenharam a própria tela
@@ -6218,19 +6400,17 @@ static void storeScreen() {
         // ---- desenho (cache por assinatura, como nas outras telas)
         int coverCount = 0;
         for (int i = 0; i < perPage && first + i < int(list.size()); ++i)
-            if (storeFileExists(storeCachedImage(list[first + i]->cover, list[first + i]->id,
-                                                 "covers")))
+            if (storeFileExists(storeCoverPath(storeCoverKey(*list[first + i]))))
                 ++coverCount;
-        const std::string sig = std::to_string(int(view)) + ":" + std::to_string(sel) + ":" +
-                                std::to_string(g_storeSortIdx) + ":" + g_storeSearch + ":" +
-                                g_storeGenre + ":" + g_storeFormat + ":" + g_storeLanguage + ":" +
-                                std::to_string(g_storeYearMin) + ":" + std::to_string(g_storeSizeMax) +
-                                ":" + std::to_string(list.size()) + ":" + std::to_string(coverCount);
-        if (sig == lastDrawn) { svcSleepThread(10000000ULL); continue; }
+        const std::string sig = std::to_string(int(view)) + ":" + cachedQuerySig + ":" +
+                                std::to_string(sel) + ":" + std::to_string(coverCount);
+        if (sig == lastDrawn) { svcSleepThread(10000000LL); continue; }
         lastDrawn = sig;
 
         if (view == View::Grid) {
-            std::string sub = "Catálogo: " + std::to_string(list.size()) + " jogos";
+            std::string sub = std::string(sfm::store::storeCategoryName(g_storeCategory)) +
+                              ": " + std::to_string(list.size()) + " de " +
+                              std::to_string(g_storeCatCounts[0]);
             if (!g_storeSearch.empty()) sub += " · busca: " + g_storeSearch;
             if (!g_storeGenre.empty()) sub += " · " + g_storeGenre;
             if (!g_storeFormat.empty()) sub += " · " + g_storeFormat;
@@ -6322,6 +6502,7 @@ static void storeScreen() {
                     (detailFull.interfaceLang.empty() ? detailFull.languages : detailFull.interfaceLang));
             if (!detailFull.multiplayer.empty()) add(sfm::i18n::tr("Multijogador") + ": " + detailFull.multiplayer);
             if (!detailFull.performance.empty()) add(sfm::i18n::tr("Desempenho") + ": " + detailFull.performance);
+            add(sfm::i18n::tr("Favorito") + ": " + (storeIsFav(detailFull.id) ? sfm::i18n::tr("Sim") : sfm::i18n::tr("Não")));
             if (!detailFull.titles.empty()) {
                 add(sfm::i18n::tr("Inclui") + ":");
                 for (size_t t = 0; t < detailFull.titles.size() && t < 4; ++t) {
@@ -6385,10 +6566,28 @@ static void homeScreen() {
             {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
         // 9 cartões em 3 colunas × 3 linhas (layout wide: ícone à esquerda,
         // texto à direita) — cabe acima do rodapé sem mexer no drawTiles.
+        int backKey = 0; // 1 = B, 2 = − (ver tileScreen)
         const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 164, 14,
-                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true, true);
-        if (choice <= 0 || g_quit) return;
-        if (g_session.menuPending) return;
+                                      selected, {{"A", "Abrir"}, {"B", "Meus arquivos"}, {"+", "Menu"}}, true, true,
+                                      &backKey);
+        if (g_quit) return;
+        if (choice < 0) {
+            if (g_session.menuPending) {
+                // '+' abriu o menu principal: fechá-lo (B) volta para o Início,
+                // não cai na lista de arquivos. Antes o menu era aberto pelo
+                // laço principal e o retorno passava por baixo do Início.
+                g_session.menuPending = false;
+                g_session.homeTarget = false;
+                globalMenu();
+                continue;
+            }
+            // Piso da navegação: B na tela Início não sai dela (consome o
+            // botão e redesenha o Início). Antes o B "desempilhava" para a
+            // lista de arquivos.
+            if (backKey == 1) continue;
+            return; // − : mantém o retorno à tela de arquivos
+        }
+        if (choice == 0) return; // "Meus arquivos" desce para a lista de arquivos
         const bool busy = g_progressVisible || g_operationDepth > 0;
         if (choice == 1) { if (addFilesWizard()) return; } // Drive liberado: mostra o painel
         else if (choice == 2) storeScreen();
