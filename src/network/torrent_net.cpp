@@ -705,6 +705,8 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
     const uint64_t stallLimit = uint64_t(ioTimeout) * 6;
     int reconnectRetries = 0;
     bool allDone = pieceCount == 0;
+    // Trace opcional (SFM_TORRENT_TRACE=1): comportamento do ciclo a ciclo.
+    const bool trace = getenv("SFM_TORRENT_TRACE") != nullptr;
     while (!allDone) {
         ++cycles;
         bool anyLive = false;
@@ -716,12 +718,17 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
             const size_t rxBefore = sp.rx.size();
             sp.conn->recv(sp.rx, 60);
             if (sp.rx.size() > rxBefore) ++nRecvs;
+            if (trace) fprintf(stderr, "[c%llu] recv rx %zu->%zu head=%s\n",
+                               (unsigned long long)cycles, rxBefore, sp.rx.size(),
+                               hexHead(sp.rx, 16).c_str());
             for (;;) {
                 size_t consumed = 0;
                 Message msg;
                 std::string derr;
                 if (!decodeMessage(sp.rx, consumed, msg, derr)) {
                     ++nDecodeFails;
+                    if (trace) fprintf(stderr, "[c%llu] decode FAIL '%s' rx=%zu\n",
+                                       (unsigned long long)cycles, derr.c_str(), sp.rx.size());
                     if (derr != "incompleta") sp.rx.clear();
                     lastDecodeErr = derr;
                     break;
@@ -730,6 +737,9 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 ++nMsgs;
                 lastMsgId = msg.id;
                 if (msg.id == 17) ++nPieceMsgs;
+                if (trace) fprintf(stderr, "[c%llu] msg id=%d payload=%zu consumed=%zu rx=%zu\n",
+                                   (unsigned long long)cycles, int(msg.id), msg.payload.size(),
+                                   consumed, sp.rx.size());
                 if (msg.id == 255) continue; // keepalive
                 if (msg.id == 4 && !msg.payload.empty()) { // bitfield
                     for (size_t i = 0; i < msg.payload.size() && i < pieceCount; ++i) {
@@ -745,8 +755,10 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                     continue;
                 }
                 if (msg.id == 5 && msg.payload.size() >= 4) { // have
-                    const uint32_t idx = (uint32_t(msg.payload[0]) << 24) | (uint32_t(msg.payload[1]) << 16) |
-                                         (uint32_t(msg.payload[2]) << 8) | uint32_t(msg.payload[3]);
+                    const uint32_t idx = (uint32_t(uint8_t(msg.payload[0])) << 24) |
+                                         (uint32_t(uint8_t(msg.payload[1])) << 16) |
+                                         (uint32_t(uint8_t(msg.payload[2])) << 8) |
+                                         uint32_t(uint8_t(msg.payload[3]));
                     if (idx < pieceCount && idx < sp.haveSet.size() && !sp.haveSet[idx]) {
                         sp.haveSet[idx] = 1;
                         sched.addAvailability(idx, +1);
@@ -754,10 +766,14 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                     continue;
                 }
                 if (msg.id == 17 && msg.payload.size() >= 9) { // piece
-                    const uint32_t idx = (uint32_t(msg.payload[0]) << 24) | (uint32_t(msg.payload[1]) << 16) |
-                                         (uint32_t(msg.payload[2]) << 8) | uint32_t(msg.payload[3]);
-                    const uint32_t begin = (uint32_t(msg.payload[4]) << 24) | (uint32_t(msg.payload[5]) << 16) |
-                                           (uint32_t(msg.payload[6]) << 8) | uint32_t(msg.payload[7]);
+                    const uint32_t idx = (uint32_t(uint8_t(msg.payload[0])) << 24) |
+                                         (uint32_t(uint8_t(msg.payload[1])) << 16) |
+                                         (uint32_t(uint8_t(msg.payload[2])) << 8) |
+                                         uint32_t(uint8_t(msg.payload[3]));
+                    const uint32_t begin = (uint32_t(uint8_t(msg.payload[4])) << 24) |
+                                           (uint32_t(uint8_t(msg.payload[5])) << 16) |
+                                           (uint32_t(uint8_t(msg.payload[6])) << 8) |
+                                           uint32_t(uint8_t(msg.payload[7]));
                     if (idx >= pieceCount) continue;
                     const uint32_t want = uint32_t(std::min<uint64_t>(
                         meta.pieceLength, meta.totalSize - uint64_t(idx) * meta.pieceLength));
@@ -781,6 +797,8 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                             done[idx] = true;
                             ++nPiecesDone;
                             lastProgressMs = nowMs();
+                            if (trace) fprintf(stderr, "[c%llu] piece %u DONE (%zu bytes)\n",
+                                               (unsigned long long)cycles, idx, piece.size());
                         } else {
                             // peça corrompida: volta para a fila (será pedida de novo)
                             ++nSha1Bad;
@@ -800,6 +818,8 @@ bool download(const MetaInfo& metaIn, const Options& opts, Observer* obs, std::s
                 const uint32_t want = uint32_t(std::min<uint64_t>(
                     meta.pieceLength, meta.totalSize - uint64_t(pick) * meta.pieceLength));
                 const auto req = encodeRequest(uint32_t(pick), 0, want);
+                if (trace) fprintf(stderr, "[c%llu] request piece=%d want=%u\n",
+                                   (unsigned long long)cycles, pick, want);
                 if (!sp.conn->send(std::string(req.begin(), req.end()))) {
                     sp.conn.reset();
                     break;

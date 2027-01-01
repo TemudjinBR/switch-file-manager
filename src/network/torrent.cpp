@@ -418,8 +418,11 @@ std::vector<uint8_t> encodeInterested() { return encodeMessage(2, {}); }
 
 bool decodeMessage(const std::string& buf, size_t& consumed, Message& out, std::string& err) {
     if (buf.size() < 4) { err = "incompleta"; consumed = 0; return false; }
-    const uint32_t len = (uint32_t(buf[0]) << 24) | (uint32_t(buf[1]) << 16) |
-                         (uint32_t(buf[2]) << 8) | uint32_t(buf[3]);
+    // uint8_t antes do shift: em x86_64 o char é assinado e uint32_t(char)
+    // estendia o sinal (byte 0x91 → 0xFFFFFF91), fazendo len passar de 8MiB
+    // em mensagens válidas e descartando mensagens boas no rx.clear().
+    const uint32_t len = (uint32_t(uint8_t(buf[0])) << 24) | (uint32_t(uint8_t(buf[1])) << 16) |
+                         (uint32_t(uint8_t(buf[2])) << 8) | uint32_t(uint8_t(buf[3]));
     if (len == 0) { // keepalive
         out = Message{255, {}};
         consumed = 4;
