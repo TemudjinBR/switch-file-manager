@@ -1,10 +1,20 @@
 // Switch File Manager — testes de host do ecossistema de loja/conteúdo
-// (ver src/store/catalog.cpp). Fixture no schema real do i3sey/catalog-data.
+// (ver src/store/catalog.cpp + catalog_net.cpp). Fixture no schema real do
+// i3sey/catalog-data; testes de rede usam servidor HTTP local (sem internet).
 #include "store/catalog.h"
+#include "store/catalog_net.h"
 
+#include <arpa/inet.h>
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <netinet/in.h>
 #include <string>
+#include <sys/socket.h>
+#include <thread>
+#include <atomic>
+#include <unistd.h>
 
 using namespace sfm::store;
 
@@ -351,6 +361,179 @@ static void testMirrors() {
     puts("espelhos ok");
 }
 
+static std::string slurpFile(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+
+// ---- servidor HTTP local (porta efêmera, 127.0.0.1): manifest + catálogo
+struct TinyServer {
+    int fd = -1;
+    unsigned port = 0;
+    std::thread th;
+    std::atomic<int> requests{0};
+    std::string manifestBody = "{\"version\":\"v1\",\"files\":{}}";
+    std::string catalogBody = "[]";
+    bool redirectCatalog = false;
+    bool running = true;
+
+    int start() {
+        fd = socket(AF_INET, SOCK_STREAM, 0);
+        assert(fd >= 0);
+        int one = 1;
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+        sockaddr_in addr{};
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = inet_addr("127.0.0.1");
+        addr.sin_port = 0; // porta efêmera
+        assert(bind(fd, (sockaddr*)&addr, sizeof addr) == 0);
+        socklen_t len = sizeof addr;
+        assert(getsockname(fd, (sockaddr*)&addr, &len) == 0);
+        port = ntohs(addr.sin_port);
+        assert(listen(fd, 4) == 0);
+        th = std::thread([this] { loop(); });
+        return int(port);
+    }
+    void stop() {
+        running = false;
+        shutdown(fd, SHUT_RDWR);
+        close(fd);
+        if (th.joinable()) th.join();
+    }
+    static std::string respond(const std::string& status, const std::string& body,
+                               const std::string& location) {
+        std::string r = "HTTP/1.1 " + status + "\r\n";
+        if (!location.empty()) r += "Location: " + location + "\r\n";
+        r += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) +
+             "\r\nConnection: close\r\n\r\n" + body;
+        return r;
+    }
+    void loop() {
+        while (running) {
+            const int c = accept(fd, nullptr, nullptr);
+            if (c < 0) break;
+            handle(c);
+            close(c);
+        }
+    }
+    void handle(int c) {
+        std::string req;
+        char buf[4096];
+        for (;;) {
+            const ssize_t n = read(c, buf, sizeof buf);
+            if (n <= 0) break;
+            req.append(buf, size_t(n));
+            if (req.find("\r\n\r\n") != std::string::npos) break;
+        }
+        if (req.empty()) return;
+        ++requests;
+        const size_t sp = req.find(' ');
+        const size_t sp2 = sp == std::string::npos ? std::string::npos : req.find(" HTTP", sp);
+        if (sp == std::string::npos || sp2 == std::string::npos) return;
+        const std::string path = req.substr(sp + 1, sp2 - sp - 1);
+        std::string out;
+        if (path == "/manifest.json") out = respond("200 OK", manifestBody, "");
+        else if (path == "/PT_BR_catalog.json") {
+            if (redirectCatalog) out = respond("302 Found", "", "/redirected-catalog.json");
+            else out = respond("200 OK", catalogBody, "");
+        } else if (path == "/redirected-catalog.json") out = respond("200 OK", catalogBody, "");
+        else out = respond("404 Not Found", "{\"error\":\"nao encontrado\"}", "");
+        const char* p = out.data();
+        size_t left = out.size();
+        while (left) {
+            const ssize_t w = ::write(c, p, left);
+            if (w <= 0) break;
+            p += w;
+            left -= size_t(w);
+        }
+    }
+};
+
+static void testStoreNet() {
+    // sha256 do vetor conhecido ("abc")
+    assert(sha256Hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+
+    const std::string dir = "/tmp/sfm-store-test-cache";
+    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
+
+    TinyServer srv;
+    const int port = srv.start();
+    // Catálogo v1 = fixture (4 jogos); manifest aponta pro sha256 dele
+    srv.catalogBody = kFixture;
+    srv.manifestBody = std::string("{\"version\":\"v1\",\"files\":{\"PT_BR_catalog.json\":\"") +
+                       sha256Hex(srv.catalogBody) + "\"}}";
+
+    NetOptions opts;
+    opts.language = "pt";
+    opts.cacheDir = dir;
+    opts.timeoutMs = 5000;
+    opts.mirrors = {"http://127.0.0.1:" + std::to_string(port) + "/"};
+    int calls = 0; // fetcher que conta chamadas por cima do httpFetch real
+    opts.fetch = [&](const std::string& url, std::string& body, std::string& e) {
+        ++calls;
+        return httpFetch(url, body, e, 5000);
+    };
+
+    // 1) Primeiro refresh: baixa manifest + catálogo, grava cache, parseia
+    CatalogState st;
+    std::string err;
+    if (!refreshCatalog(opts, st, err)) {
+        fprintf(stderr, "FALHOU refresh #1: %s (requests no servidor: %d)\n",
+                err.c_str(), srv.requests.load());
+        assert(false);
+    }
+    assert(err.empty());
+    assert(!st.fromCache);
+    assert(st.games.size() == 4);
+    assert(st.catalogFile == "PT_BR_catalog.json");
+    assert(st.manifestVersion == "v1");
+    assert(calls == 2); // manifest + catálogo
+    assert(slurpFile(dir + "/PT_BR_catalog.json") == kFixture);
+    assert(slurpFile(dir + "/manifest.json").find("\"v1\"") != std::string::npos);
+
+    // 2) Refresh igual: manifest só (catálogo inalterado não baixa de novo)
+    calls = 0;
+    assert(refreshCatalog(opts, st, err));
+    assert(st.games.size() == 4 && st.manifestVersion == "v1");
+    assert(calls == 1);
+
+    // 3) Catálogo mudou (novo hash no manifest): re-download
+    srv.catalogBody = "[{\"title\":\"Novo Jogo\",\"size\":\"1 GB\",\"year\":\"2027\","
+                      "\"genre\":\"RPG\",\"rating\":90,\"title_id\":\"0100NOVO0000001\"}]";
+    srv.manifestBody = "{\"version\":\"v2\",\"files\":{\"PT_BR_catalog.json\":\"" +
+                       sha256Hex(srv.catalogBody) + "\"}}";
+    calls = 0;
+    assert(refreshCatalog(opts, st, err));
+    assert(st.games.size() == 1 && st.manifestVersion == "v2");
+    assert(st.games[0].id == "0100NOVO0000001");
+    assert(calls == 2); // manifest + catálogo novo
+
+    // 4) Redirecionamento 302 → Location seguido pelo httpFetch
+    srv.redirectCatalog = true;
+    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
+    calls = 0;
+    assert(refreshCatalog(opts, st, err));
+    assert(st.games.size() == 1);
+    assert(calls == 2);
+
+    // 5) Offline com cache: fromCache=true, mesmo conteúdo
+    srv.redirectCatalog = false;
+    NetOptions off = opts;
+    off.allowNetwork = false;
+    CatalogState st2;
+    assert(refreshCatalog(off, st2, err));
+    assert(st2.fromCache && st2.games.size() == 1 && st2.manifestVersion == "v2");
+
+    // 6) Offline sem cache: erro claro
+    assert(system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str()) == 0);
+    CatalogState st3;
+    assert(!refreshCatalog(off, st3, err));
+    assert(!err.empty());
+
+    srv.stop();
+    puts("loja rede ok");
+}
+
 int main() {
     testParseCatalog();
     testParseSize();
@@ -360,6 +543,7 @@ int main() {
     testFavorites();
     testRegistry();
     testMirrors();
+    testStoreNet();
     puts("store host tests OK");
     return 0;
 }

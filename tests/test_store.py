@@ -12,7 +12,7 @@ class StoreHostTests(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="sfm-store-build-")
         cls.binary = Path(cls.build.name) / "store"
-        files = ["tests/host/store.cpp", "src/store/catalog.cpp"]
+        files = ["tests/host/store.cpp", "src/store/catalog.cpp", "src/store/catalog_net.cpp"]
         subprocess.run(["g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-pthread",
                         "-DHOST_TEST", "-I" + str(ROOT / "include"),
                         *[str(ROOT / p) for p in files], "-o", str(cls.binary)],
@@ -27,7 +27,7 @@ class StoreHostTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + "\n" + result.stdout[-3000:])
         for marker in ["parse catálogo ok", "parse tamanho ok", "parse manifest ok",
                        "consulta ok", "coleções ok", "favoritos ok", "registro ok",
-                       "espelhos ok", "store host tests OK"]:
+                       "espelhos ok", "loja rede ok", "store host tests OK"]:
             self.assertIn(marker, result.stdout)
 
 
