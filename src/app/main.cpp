@@ -6260,7 +6260,7 @@ static void storeScreen() {
                     const std::string key = storeCoverKey(g);
                     const std::string path = storeCoverPath(key);
                     if (!g.cover.empty() && storeFileExists(path) && !g_storeCoverFailed.count(key))
-                        storeLogCover(g, "cache", 0, storeFileBytes(path));
+                        storeLogCover(g, "disco", 0, storeFileBytes(path));
                 }
             }
             const bool moved = d != 0 || dir.x != 0 || dir.y != 0;
