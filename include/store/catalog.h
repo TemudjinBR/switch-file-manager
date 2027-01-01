@@ -60,10 +60,12 @@ std::string stableId(const std::string& titleId, const std::string& title);
 enum class SortKey { Name, Size, Year, Genre, Rating };
 
 struct StoreQuery {
-    std::string search;   // subcadena no título (case-insensitive)
+    std::string search;   // subcadena no título (caixa e acentos ignorados)
     std::string genre;    // "" = todos os gêneros
     std::string language; // "" = todos; casa interfaceLang/languages
-    int minRating = 0;    // nota mínima (0 = qualquer)
+    std::string format;   // "" = todos; "NSP"/"NSZ"/"XCI"/"XCZ"/"NRO"
+    int yearMin = 0;      // 0 = qualquer ano
+    uint64_t sizeMax = 0; // 0 = qualquer tamanho
     SortKey sort = SortKey::Name;
     bool ascending = true;
 };
@@ -77,6 +79,44 @@ std::vector<std::string> genreList(const std::vector<StoreGame>& games);
 // Coleções client-side (mesma ideia das listas curadas do TorrentShopNX).
 std::vector<const StoreGame*> collectionNewest(const std::vector<StoreGame>& games, size_t limit);
 std::vector<const StoreGame*> collectionTopRated(const std::vector<StoreGame>& games, size_t limit);
+
+// ---- índice leve (performance): 7.000+ jogos parseados uma vez só.
+// Lista/filtro/ordenação operam sobre o índice; o detalhe lê o registro
+// completo sob demanda (offset no arquivo do catálogo). Índice é invalidado
+// pelo sha256 do arquivo que o gerou (hash do manifest).
+struct StoreIndexEntry {
+    std::string title, genre, year, size, topicId, cover, format, interfaceLang;
+    uint64_t sizeBytes = 0;
+    int yearValue = 0;
+    uint64_t offset = 0; // posição do objeto do jogo no arquivo do catálogo
+};
+
+struct StoreIndex {
+    std::string catalogFile; // arquivo que gerou o índice (PT_BR_catalog.json…)
+    std::string catalogHash;  // sha256 desse arquivo (invalidação)
+    std::vector<StoreIndexEntry> entries;
+};
+
+// Offsets de cada objeto da lista raiz (contagem de chaves considerando
+// strings/escapes). Combina com parseCatalogJson: mesma ordem, objetos apenas.
+bool scanGameOffsets(const std::string& text, std::vector<uint64_t>& offsets, std::string& err);
+
+// Emparelha jogos e offsets (mesma ordem) em entradas leves do índice.
+StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uint64_t>& offsets,
+                      const std::string& catalogFile, const std::string& catalogHash);
+
+bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err);
+bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err);
+
+// Lê UM registro completo no offset (seek + contagem de chaves + parse).
+bool readGameRecord(const std::string& path, uint64_t offset, StoreGame& game, std::string& err);
+
+// Normaliza o formato do release: "NSP"/"NSZ"/"XCI"/"XCZ"/"NRO" (ou "" quando
+// não dá para saber). Olha image_format primeiro, depois tags do título.
+std::string extractFormat(const std::string& imageFormat, const std::string& title);
+
+// Dobra maiúsculas/minúsculas e acentos UTF-8 para busca: "Ação" ≡ "acao".
+std::string foldAccents(std::string s);
 
 // ---- favoritos (arquivo local JSON): id + título + tags do usuário
 struct Favorite {

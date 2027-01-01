@@ -242,6 +242,59 @@ std::vector<std::string> splitOn(const std::string& s, char sep) {
     return out;
 }
 
+// Mapeia um objeto JVal do catálogo para StoreGame — usado pelo parse
+// completo e pela leitura sob demanda de um registro (readGameRecord).
+void fillGameFromJson(const JVal& j, StoreGame& g) {
+    g = StoreGame{};
+    g.title = j.str("title");
+    g.titleId = j.str("title_id");
+    g.size = j.str("size");
+    g.magnet = j.str("magnet");
+    g.url = j.str("url");
+    g.topicId = j.str("topic_id");
+    g.year = j.str("year");
+    g.genre = j.str("genre");
+    g.developer = j.str("developer");
+    g.publisher = j.str("publisher");
+    g.imageFormat = j.str("image_format");
+    g.interfaceLang = j.str("interface_lang");
+    g.voiceLang = j.str("voice_lang");
+    g.languages = j.str("languages");
+    g.performance = j.str("performance");
+    g.multiplayer = j.str("multiplayer");
+    g.cover = j.str("cover");
+    g.description = j.str("description");
+    g.rating = int(j.integer("rating"));
+    if (g.rating < 0) g.rating = 0;
+    if (g.rating > 100) g.rating = 100;
+    const JVal& shots = j.get("screenshots");
+    if (shots.type == JVal::Array)
+        for (const JVal& shot : shots.array)
+            if (shot.type == JVal::String) g.screenshots.push_back(shot.value);
+    // "titles": "ID:update:versão;ID:update:versão" (base/update/DLCs).
+    const std::string titles = j.str("titles");
+    for (const std::string& part : splitOn(titles, ';')) {
+        if (trim(part).empty()) continue;
+        const std::vector<std::string> f = splitOn(part, ':');
+        StoreTitle t;
+        if (!f.empty()) t.titleId = trim(f[0]);
+        if (f.size() > 1) {
+            uint64_t n = 0;
+            for (char c : f[1]) {
+                if (c < '0' || c > '9') { n = 0; break; }
+                n = n * 10 + uint64_t(c - '0');
+                if (n > 0xFFFFFFFF) { n = 0; break; }
+            }
+            t.updateVersion = uint32_t(n);
+        }
+        if (f.size() > 2) t.version = trim(f[2]);
+        if (!t.titleId.empty()) g.titles.push_back(t);
+    }
+    g.sizeBytes = parseSizeBytes(g.size);
+    g.yearValue = firstInt(g.year);
+    g.id = stableId(g.titleId, g.title);
+}
+
 bool readWholeFile(const std::string& path, std::string& text, std::string& err) {
     std::ifstream f(path, std::ios::binary);
     if (!f.is_open()) { err = "arquivo: não dá para ler " + path; return false; }
@@ -325,6 +378,52 @@ std::string latestVersion(const StoreGame& game) {
     return best;
 }
 
+// Normaliza o formato do release ("NSZ (compactado…)" → "NSZ"). Olha
+// image_format primeiro; sem sinal lá, caça tags no título ([XCI]…).
+std::string extractFormat(const std::string& imageFormat, const std::string& title) {
+    static const char* kKnown[] = {"NSZ", "NSP", "XCI", "XCZ", "NRO"};
+    for (int pass = 0; pass < 2; ++pass) {
+        const std::string& src = pass == 0 ? imageFormat : title;
+        std::string up;
+        for (char ch : src) up += char(std::toupper((unsigned char)(ch)));
+        for (const char* k : kKnown)
+            if (up.find(k) != std::string::npos) return k;
+    }
+    return "";
+}
+
+// Dobras UTF-8 p/ busca sem acento: letras latinas acentuadas são 2 bytes
+// (0xC3 XX) e caem na letra base (À→A, ç→c, ñ→n, ß→s…).
+std::string foldAccents(std::string s) {
+    for (size_t i = 0; i + 1 < s.size();) {
+        if (uint8_t(s[i]) != 0xC3) { ++i; continue; }
+        char folded = 0;
+        switch (uint8_t(s[i + 1])) {
+            case 0x80: case 0x81: case 0x82: case 0x83: case 0x84: case 0x85: folded = 'A'; break;
+            case 0x87: folded = 'C'; break;
+            case 0x88: case 0x89: case 0x8A: case 0x8B: folded = 'E'; break;
+            case 0x8C: case 0x8D: case 0x8E: case 0x8F: folded = 'I'; break;
+            case 0x91: folded = 'N'; break;
+            case 0x92: case 0x93: case 0x94: case 0x95: case 0x96: folded = 'O'; break;
+            case 0x99: case 0x9A: case 0x9B: case 0x9C: folded = 'U'; break;
+            case 0x9D: folded = 'Y'; break;
+            case 0x9F: folded = 's'; break;
+            case 0xA0: case 0xA1: case 0xA2: case 0xA3: case 0xA4: case 0xA5: folded = 'a'; break;
+            case 0xA7: folded = 'c'; break;
+            case 0xA8: case 0xA9: case 0xAA: case 0xAB: folded = 'e'; break;
+            case 0xAC: case 0xAD: case 0xAE: case 0xAF: folded = 'i'; break;
+            case 0xB1: folded = 'n'; break;
+            case 0xB2: case 0xB3: case 0xB4: case 0xB5: case 0xB6: folded = 'o'; break;
+            case 0xB9: case 0xBA: case 0xBB: case 0xBC: folded = 'u'; break;
+            case 0xBD: case 0xBF: folded = 'y'; break;
+            default: break;
+        }
+        if (folded) { s[i] = folded; s.erase(i + 1, 1); } // i não avança: o
+        else i += 2;                                      // caractere dobrado é relido
+    }
+    return s;
+}
+
 bool parseCatalogJson(const std::string& text, std::vector<StoreGame>& games, std::string& err) {
     JVal root;
     if (!parseStoreJson(text, root, err)) return false;
@@ -334,54 +433,7 @@ bool parseCatalogJson(const std::string& text, std::vector<StoreGame>& games, st
     for (const JVal& j : root.array) {
         if (j.type != JVal::Object) continue; // ruído tolerado
         StoreGame g;
-        g.title = j.str("title");
-        g.titleId = j.str("title_id");
-        g.size = j.str("size");
-        g.magnet = j.str("magnet");
-        g.url = j.str("url");
-        g.topicId = j.str("topic_id");
-        g.year = j.str("year");
-        g.genre = j.str("genre");
-        g.developer = j.str("developer");
-        g.publisher = j.str("publisher");
-        g.imageFormat = j.str("image_format");
-        g.interfaceLang = j.str("interface_lang");
-        g.voiceLang = j.str("voice_lang");
-        g.languages = j.str("languages");
-        g.performance = j.str("performance");
-        g.multiplayer = j.str("multiplayer");
-        g.cover = j.str("cover");
-        g.description = j.str("description");
-        g.rating = int(j.integer("rating"));
-        if (g.rating < 0) g.rating = 0;
-        if (g.rating > 100) g.rating = 100;
-        const JVal& shots = j.get("screenshots");
-        if (shots.type == JVal::Array)
-            for (const JVal& shot : shots.array)
-                if (shot.type == JVal::String) g.screenshots.push_back(shot.value);
-        // "titles": "ID:update:versão;ID:update:versão" (base/update/DLCs).
-        const std::string titles = j.str("titles");
-        for (const std::string& part : splitOn(titles, ';')) {
-            if (trim(part).empty()) continue;
-            const std::vector<std::string> f = splitOn(part, ':');
-            StoreTitle t;
-            if (!f.empty()) t.titleId = trim(f[0]);
-            if (f.size() > 1) {
-                // update vem como decimal em f[1]
-                uint64_t n = 0;
-                for (char c : f[1]) {
-                    if (c < '0' || c > '9') { n = 0; break; }
-                    n = n * 10 + uint64_t(c - '0');
-                    if (n > 0xFFFFFFFF) { n = 0; break; }
-                }
-                t.updateVersion = uint32_t(n);
-            }
-            if (f.size() > 2) t.version = trim(f[2]);
-            if (!t.titleId.empty()) g.titles.push_back(t);
-        }
-        g.sizeBytes = parseSizeBytes(g.size);
-        g.yearValue = firstInt(g.year);
-        g.id = stableId(g.titleId, g.title);
+        fillGameFromJson(j, g);
         if (g.title.empty() && g.titleId.empty()) continue; // entrada sem nada útil
         games.push_back(std::move(g));
     }
@@ -403,18 +455,21 @@ bool parseCatalogManifest(const std::string& text, CatalogManifest& man, std::st
 
 std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, const StoreQuery& q) {
     std::vector<const StoreGame*> out;
-    const std::string needle = lower(trim(q.search));
+    const std::string needle = foldAccents(lower(trim(q.search)));
     const std::string genre = lower(q.genre);
-    const std::string lang = lower(q.language);
+    const std::string lang = foldAccents(lower(q.language));
+    const std::string format = lower(trim(q.format));
     for (const StoreGame& g : games) {
-        if (!needle.empty() && lower(g.title).find(needle) == std::string::npos) continue;
+        if (!needle.empty() && foldAccents(lower(g.title)).find(needle) == std::string::npos) continue;
         if (!genre.empty() && lower(g.genre) != genre) continue;
         if (!lang.empty()) {
-            const bool hit = lower(g.interfaceLang).find(lang) != std::string::npos ||
-                             lower(g.languages).find(lang) != std::string::npos;
+            const bool hit = foldAccents(lower(g.interfaceLang)).find(lang) != std::string::npos ||
+                             foldAccents(lower(g.languages)).find(lang) != std::string::npos;
             if (!hit) continue;
         }
-        if (q.minRating > 0 && g.rating < q.minRating) continue;
+        if (!format.empty() && lower(extractFormat(g.imageFormat, g.title)) != format) continue;
+        if (q.yearMin > 0 && g.yearValue < q.yearMin) continue;
+        if (q.sizeMax > 0 && g.sizeBytes > q.sizeMax) continue;
         out.push_back(&g);
     }
     const auto byName = [](const StoreGame* a, const StoreGame* b) {
@@ -658,6 +713,144 @@ std::vector<std::string> mirrorUrls(const std::string& file) {
 std::string mirrorBaseUrl(int index) {
     if (index == 1) return "https://gitverse.ru/api/repos/i3sey/catalog-data/raw/branch/main/";
     return "https://gitlab.com/i3sey/catalog-data/-/raw/main/";
+}
+
+// ---- índice leve / offsets / registro sob demanda
+
+bool scanGameOffsets(const std::string& text, std::vector<uint64_t>& offsets, std::string& err) {
+    offsets.clear();
+    JParser parser{text};
+    parser.ws();
+    if (parser.p >= text.size() || text[parser.p] != '[') {
+        err = "catálogo: raiz não é uma lista";
+        return false;
+    }
+    ++parser.p;
+    for (;;) {
+        parser.ws();
+        if (parser.p >= text.size()) { err = "catálogo: lista incompleta"; return false; }
+        if (text[parser.p] == ']') break;
+        const size_t before = parser.p;
+        JVal v;
+        if (!parser.value(v, 0)) { err = "catálogo: elemento inválido na lista"; return false; }
+        if (v.type == JVal::Object) offsets.push_back(before);
+        parser.ws();
+        if (parser.p < text.size() && text[parser.p] == ',') { ++parser.p; continue; }
+        if (parser.p < text.size() && text[parser.p] == ']') break;
+        err = "catálogo: lista mal formada";
+        return false;
+    }
+    return true;
+}
+
+StoreIndex buildIndex(const std::vector<StoreGame>& games, const std::vector<uint64_t>& offsets,
+                      const std::string& catalogFile, const std::string& catalogHash) {
+    StoreIndex idx;
+    idx.catalogFile = catalogFile;
+    idx.catalogHash = catalogHash;
+    const size_t n = std::min(games.size(), offsets.size());
+    idx.entries.reserve(n);
+    for (size_t i = 0; i < n; ++i) {
+        const StoreGame& g = games[i];
+        StoreIndexEntry e;
+        e.title = g.title;
+        e.genre = g.genre;
+        e.year = g.year;
+        e.size = g.size;
+        e.topicId = g.topicId;
+        e.cover = g.cover;
+        e.interfaceLang = g.interfaceLang;
+        e.format = extractFormat(g.imageFormat, g.title);
+        e.sizeBytes = g.sizeBytes;
+        e.yearValue = g.yearValue;
+        e.offset = offsets[i];
+        idx.entries.push_back(std::move(e));
+    }
+    return idx;
+}
+
+bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err) {
+    std::string out = "{\"catalogFile\":" + jsonQuote(idx.catalogFile) +
+                      ",\"catalogHash\":" + jsonQuote(idx.catalogHash) + ",\"entries\":[";
+    bool first = true;
+    for (const StoreIndexEntry& e : idx.entries) {
+        if (!first) out += ",";
+        first = false;
+        out += "{\"title\":" + jsonQuote(e.title) + ",\"genre\":" + jsonQuote(e.genre) +
+               ",\"year\":" + jsonQuote(e.year) + ",\"size\":" + jsonQuote(e.size) +
+               ",\"topicId\":" + jsonQuote(e.topicId) + ",\"cover\":" + jsonQuote(e.cover) +
+               ",\"format\":" + jsonQuote(e.format) + ",\"interfaceLang\":" + jsonQuote(e.interfaceLang) +
+               ",\"sizeBytes\":" + std::to_string(e.sizeBytes) +
+               ",\"yearValue\":" + std::to_string(e.yearValue) +
+               ",\"offset\":" + std::to_string(e.offset) + "}";
+    }
+    out += "]}";
+    return writeWholeFile(path, out, err);
+}
+
+bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err) {
+    std::string text;
+    if (!readWholeFile(path, text, err)) { idx = StoreIndex{}; return false; }
+    JVal root;
+    if (!parseStoreJson(text, root, err)) { idx = StoreIndex{}; return false; }
+    idx = StoreIndex{};
+    idx.catalogFile = root.str("catalogFile");
+    idx.catalogHash = root.str("catalogHash");
+    const JVal& entries = root.get("entries");
+    if (entries.type != JVal::Array) { err = "índice: formato inválido"; return false; }
+    idx.entries.reserve(entries.array.size());
+    for (const JVal& j : entries.array) {
+        if (j.type != JVal::Object) continue;
+        StoreIndexEntry e;
+        e.title = j.str("title");
+        e.genre = j.str("genre");
+        e.year = j.str("year");
+        e.size = j.str("size");
+        e.topicId = j.str("topicId");
+        e.cover = j.str("cover");
+        e.format = j.str("format");
+        e.interfaceLang = j.str("interfaceLang");
+        e.sizeBytes = j.integer("sizeBytes");
+        e.yearValue = int(j.integer("yearValue"));
+        e.offset = j.integer("offset");
+        if (e.title.empty()) continue;
+        idx.entries.push_back(std::move(e));
+    }
+    return true;
+}
+
+bool readGameRecord(const std::string& path, uint64_t offset, StoreGame& game, std::string& err) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) { err = "arquivo: não dá para ler " + path; return false; }
+    f.seekg(std::streamoff(offset), std::ios::beg);
+    if (!f) { err = "registro: offset inválido"; return false; }
+    // Lê até as chaves do objeto balancearem (strings e escapes considerados).
+    int depth = 0;
+    bool inStr = false, esc = false;
+    std::string rec;
+    char c;
+    while (f.get(c)) {
+        rec += c;
+        if (inStr) {
+            if (esc) esc = false;
+            else if (c == '\\') esc = true;
+            else if (c == '"') inStr = false;
+        } else {
+            if (c == '"') inStr = true;
+            else if (c == '{') ++depth;
+            else if (c == '}') {
+                --depth;
+                if (depth == 0) break;
+            }
+        }
+        if (rec.size() > (8u << 20)) { err = "registro grande demais"; return false; }
+    }
+    if (depth != 0 || rec.empty()) { err = "registro incompleto no offset"; return false; }
+    JVal root;
+    if (!parseStoreJson(rec, root, err)) return false;
+    if (root.type != JVal::Object) { err = "registro não é objeto"; return false; }
+    fillGameFromJson(root, game);
+    return true;
 }
 
 } // namespace sfm::store

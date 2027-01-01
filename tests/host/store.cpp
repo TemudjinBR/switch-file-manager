@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <netinet/in.h>
 #include <string>
@@ -195,9 +196,9 @@ static void testApplyQuery() {
     q = StoreQuery{};
     q.language = "ing";
     assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1, g3})));
-    // Nota mínima
+    // Ano mínimo (2025 pega 2026 e 2025)
     q = StoreQuery{};
-    q.minRating = 80;
+    q.yearMin = 2025;
     assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1, g3})));
     // Ordenação por nome asc (padrão): Arcade, Cozy, Elements, Metroidvania
     q = StoreQuery{};
@@ -359,6 +360,128 @@ static void testMirrors() {
     assert(stableId("", "Hello, World! 42") == "t-hello-world-42");
     assert(stableId("", "???") == "t-jogo"); // slug vazio → fallback
     puts("espelhos ok");
+}
+
+static void testIndex() {
+    std::vector<StoreGame> games;
+    std::string err;
+    assert(parseCatalogJson(kFixture, games, err));
+    assert(games.size() == 4);
+
+    // Offsets: um por objeto (o string de ruído não gera offset)
+    std::vector<uint64_t> offsets;
+    assert(scanGameOffsets(kFixture, offsets, err));
+    assert(offsets.size() == 4);
+    const size_t len = strlen(kFixture);
+    for (size_t i = 0; i < offsets.size(); ++i) {
+        assert(offsets[i] < len && kFixture[offsets[i]] == '{');
+        if (i) assert(offsets[i] > offsets[i - 1]);
+    }
+
+    // Índice: formato extraído de image_format/título + campos leves
+    StoreIndex idx = buildIndex(games, offsets, "PT_BR_catalog.json", "sha256demo");
+    assert(idx.entries.size() == 4);
+    assert(idx.entries[0].format == "NSZ"); // ".NSZ (compactado ~79%…)"
+    assert(idx.entries[0].sizeBytes == 3290000000ull);
+    assert(idx.entries[0].yearValue == 2026);
+    assert(idx.entries[1].format == ""); // sem image_format nem tag no título
+    assert(idx.catalogFile == "PT_BR_catalog.json");
+    assert(idx.catalogHash == "sha256demo");
+
+    // Roundtrip save/load do índice
+    const std::string path = "/tmp/sfm-store-test-index.json";
+    ::remove(path.c_str());
+    assert(indexSave(path, idx, err));
+    StoreIndex loaded;
+    assert(indexLoad(path, loaded, err));
+    assert(loaded.catalogFile == idx.catalogFile);
+    assert(loaded.catalogHash == idx.catalogHash);
+    assert(loaded.entries.size() == 4);
+    for (size_t i = 0; i < 4; ++i) {
+        assert(loaded.entries[i].title == idx.entries[i].title);
+        assert(loaded.entries[i].format == idx.entries[i].format);
+        assert(loaded.entries[i].offset == idx.entries[i].offset);
+        assert(loaded.entries[i].sizeBytes == idx.entries[i].sizeBytes);
+        assert(loaded.entries[i].yearValue == idx.entries[i].yearValue);
+    }
+
+    // readGameRecord: registro completo no offset == parse completo
+    const std::string catPath = "/tmp/sfm-store-test-catalog.json";
+    {
+        std::ofstream f(catPath, std::ios::binary);
+        f << kFixture;
+    }
+    StoreGame g;
+    assert(readGameRecord(catPath, offsets[0], g, err));
+    assert(g.title == "Elements Destiny [NSZ][ENG]");
+    assert(g.magnet.find("btih:375E67F5") != std::string::npos);
+    assert(g.screenshots.size() == 2);
+    assert(g.titles.size() == 2);
+    assert(g.titles[1].updateVersion == 655360 && g.titles[1].version == "1.1.0");
+    assert(g.id == "010066200E1E6000");
+    assert(readGameRecord(catPath, offsets[2], g, err));
+    assert(g.title == "Metroidvania Depths" && g.titles.size() == 1);
+    assert(!readGameRecord(catPath, 999999999ull, g, err));
+    assert(!scanGameOffsets("[", offsets, err));
+    ::remove(path.c_str());
+    ::remove(catPath.c_str());
+    puts("índice ok");
+}
+
+static void testFormatAndFolds() {
+    assert(extractFormat(".NSZ (compactado ~79%, tamanho instalado 15.48 GB)", "") == "NSZ");
+    assert(extractFormat("NRO", "") == "NRO");
+    assert(extractFormat("NSP,", "") == "NSP");
+    assert(extractFormat("xci", "") == "XCI"); // minúsculas normalizam
+    assert(extractFormat("", "Jogo [XCI] Edition") == "XCI");
+    assert(extractFormat("", "Sem formato algum") == "");
+    assert(foldAccents("Ação") == "Acao");
+    assert(foldAccents("Çedilha Ñandú Ýpsilon ß") == "Cedilha Nandu Ypsilon s");
+    assert(foldAccents("Índice ção") == "Indice cao");
+    assert(foldAccents("already plain") == "already plain");
+    assert(foldAccents("") == "");
+    puts("formato/acentos ok");
+}
+
+static void testQueryExtended() {
+    std::vector<StoreGame> games;
+    std::string err;
+    assert(parseCatalogJson(kFixture, games, err));
+    const std::string g1 = "010066200E1E6000", g2 = "t-arcade-racer-turbo",
+                      g3 = "0100ABCDEF123456", g4 = "t-cozy-farm-days";
+    // Formato
+    StoreQuery q;
+    q.format = "NSZ";
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1})));
+    // Ano mínimo
+    q = StoreQuery{};
+    q.yearMin = 2025;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1, g3})));
+    // Tamanho máximo
+    q = StoreQuery{};
+    q.sizeMax = 700000000ull;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g2, g4})));
+    // Nome Z-A
+    q = StoreQuery{};
+    q.sort = SortKey::Name;
+    q.ascending = false;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g3, g1, g4, g2})));
+    // Mais recentes (ano desc)
+    q = StoreQuery{};
+    q.sort = SortKey::Year;
+    q.ascending = false;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1, g3, g2, g4})));
+    // Menor tamanho (size asc)
+    q = StoreQuery{};
+    q.sort = SortKey::Size;
+    q.ascending = true;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g4, g2, g3, g1})));
+    // Combinação formato + ano (formato minúsculo casa)
+    q = StoreQuery{};
+    q.format = "nsz";
+    q.yearMin = 2020;
+    assert(samePtrs(applyQuery(games, q), idsToPtrs(games, {g1})));
+    puts("consulta estendida ok");
 }
 
 static std::string slurpFile(const std::string& path) {
@@ -555,6 +678,9 @@ int main() {
     testParseSize();
     testParseManifest();
     testApplyQuery();
+    testQueryExtended();
+    testIndex();
+    testFormatAndFolds();
     testCollections();
     testFavorites();
     testRegistry();
