@@ -198,7 +198,9 @@ std::string urlDecode(const std::string& s) {
     out.reserve(s.size());
     for (size_t i = 0; i < s.size(); ++i) {
         if (s[i] == '%' && i + 2 < s.size() && isxdigit(uint8_t(s[i + 1])) && isxdigit(uint8_t(s[i + 2]))) {
-            const char h[2] = {s[i + 1], s[i + 2]};
+            // h PRECISA de NUL: strtol lê até o terminador; sem ele, bytes
+            // adjacentes da pilha entravam no parse (resultado flaky).
+            const char h[3] = {s[i + 1], s[i + 2], '\0'};
             out += char(strtol(h, nullptr, 16));
             i += 2;
         } else if (s[i] == '+') {

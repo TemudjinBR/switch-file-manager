@@ -71,7 +71,8 @@ struct FakePeer : PeerConn {
                 hs[25] = 0x10; // BEP 10
                 hs[27] = 0x01; // BEP 5
                 if (infoHash20.size() == 20) memcpy(&hs[28], infoHash20.data(), 20);
-                const char* pid = "-FK0001-fakepeer0";
+                // 19 chars + NUL = exatamente 20 bytes (memcpy sem overread)
+                const char* pid = "-FK0001-fakepeer000";
                 memcpy(&hs[48], pid, 20);
                 outQ.push_back(hs);
                 handshaked = true;
@@ -483,7 +484,10 @@ static void testDownloadSingleFile() {
     ::remove(dest.c_str());
     RecordingObs obs;
     Options opts = baseOpts(dest, &peer);
-    assert(download(m, opts, &obs, err));
+    if (!download(m, opts, &obs, err)) {
+        fprintf(stderr, "FALHOU download single-file: %s\n", err.c_str());
+        assert(false);
+    }
     assert(err.empty());
     assert(slurp(dest) == content);
     // Statuses: viu as fases e terminou completo com os bytes certos.
@@ -533,7 +537,10 @@ static void testDownloadMagnet() {
     ::remove(dest.c_str());
     RecordingObs obs;
     Options opts = baseOpts(dest, &peer);
-    assert(download(m, opts, &obs, err));
+    if (!download(m, opts, &obs, err)) {
+        fprintf(stderr, "FALHOU download magnet: %s\n", err.c_str());
+        assert(false);
+    }
     assert(slurp(dest) == content);
     // Viu a fase de metadados antes do download.
     bool sawMetadata = false;
@@ -569,7 +576,10 @@ static void testDownloadMultiFile() {
     assert(system(rm.c_str()) == 0);
     RecordingObs obs;
     Options opts = baseOpts(dir, &peer);
-    assert(download(m, opts, &obs, err));
+    if (!download(m, opts, &obs, err)) {
+        fprintf(stderr, "FALHOU download multi-file: %s\n", err.c_str());
+        assert(false);
+    }
     // Peças atravessam a fronteira dos arquivos (a.bin 0-3000, b.bin 3000-5000).
     assert(slurp(dir + "/pasta/a.bin") == content.substr(0, 3000));
     assert(slurp(dir + "/b.bin") == content.substr(3000, 2000));
@@ -696,9 +706,16 @@ static void testAnnounceTrackers() {
     err.clear();
     auto peers2 = announceTrackers(m2, "-SF0001-testpeer", 3000, err);
     udpServer.join();
-    assert(err.empty());
-    assert(peers2.size() == 1);
-    assert(peers2[0].ip == "127.8.9.11" && peers2[0].port == 7000);
+    if (!(err.empty() && peers2.size() == 1 &&
+          peers2[0].ip == "127.8.9.11" && peers2[0].port == 7000)) {
+        fprintf(stderr, "UDP FALHOU: err=%s peers=%zu", err.c_str(), peers2.size());
+        for (const auto& pp : peers2) fprintf(stderr, " [%s:%u]", pp.ip.c_str(), pp.port);
+        fprintf(stderr, " magic=%02x%02x%02x%02x%02x%02x%02x%02x action=%02x%02x%02x%02x\n",
+                udpSeen.magic[0], udpSeen.magic[1], udpSeen.magic[2], udpSeen.magic[3],
+                udpSeen.magic[4], udpSeen.magic[5], udpSeen.magic[6], udpSeen.magic[7],
+                udpSeen.action[0], udpSeen.action[1], udpSeen.action[2], udpSeen.action[3]);
+        assert(false);
+    }
     // O connect saiu com o magic 0x4172710198 (BE64) e o announce com action=1.
     static const uint8_t kMagic[8] = {0x00, 0x00, 0x00, 0x41, 0x72, 0x71, 0x01, 0x98};
     for (int i = 0; i < 8; ++i) assert(udpSeen.magic[i] == kMagic[i]);
