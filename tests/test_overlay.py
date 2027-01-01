@@ -25,7 +25,8 @@ bool g_extractionProgressVisible=true,g_pCountFiles=false,g_dlActive=false,g_dlP
 int g_operationPage=0,g_operationControls=0;
 std::string g_pName="Teste multi-arquivo.zip",g_pTitle="Extraindo...";
 ExtractionProgress g_extractionProgress;
-std::string rendered;
+std::string rendered, renderedTitle;
+size_t g_phoneItem=0, g_phoneTotal=0;
 int pct=-1;
 u64 barTotal=0;
 bool cancelButton=false;
@@ -36,7 +37,7 @@ struct OperationPanel {
  u64 done=0,total=0;
  bool cancellable=false,quick=false,download=false,paused=false;
  std::vector<double> sparkline;
- OperationPanel(const std::string&,const std::string& text){rendered=text;}
+ OperationPanel(const std::string& title,const std::string& text){renderedTitle=title; rendered=text;}
  void turn(int i){page=i;}
  struct Layout {int controls;};
  Layout layout(){return {1};}
@@ -59,7 +60,11 @@ int main() {
  assert(pct==-1 && barTotal==0 && rendered.find("Extraído: 94 B")==0);
  g_extractionProgressVisible=false; g_pTotal=1000; drawProgressOverlay();
  assert(barTotal==1000 && pct==-1 && rendered.find("Extraído:")==std::string::npos);
- puts("7 overlay assertions passed; B capture remains before UI throttling");
+ assert(renderedTitle==g_pTitle);
+ g_phoneItem=2; g_phoneTotal=5; g_pTitle="Torrente"; drawProgressOverlay();
+ assert(renderedTitle.find("Downloads")==0 && renderedTitle.find("2/5")!=std::string::npos &&
+        renderedTitle.find("Torrente")!=std::string::npos);
+ puts("9 overlay assertions passed; B capture remains before UI throttling");
 }
 '''
 with tempfile.TemporaryDirectory() as d:
