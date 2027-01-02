@@ -123,15 +123,27 @@ static bool uninstallParts(std::uint64_t appId, UninstallScope scope, std::uint6
     if (!ns.ok || !ns.ext || !ncm.ok) { error = "Serviços do console indisponíveis."; return false; }
     std::vector<ContentStorageRecord> records;
     if (!listRecords(appId, records, error)) return false;
-    std::vector<GamePartInfo> parts;
-    for (const ContentStorageRecord& rec : records)
-        parts.push_back({rec.metaRecord.titleId, unsigned(rec.metaRecord.kind), rec.metaRecord.version});
+    // Cada registro vira uma parte: id (titleId), tipo (0 jogo, 1 atualização,
+    // 2 DLC) e versão. Campos reais de NcmContentMetaKey: id/version/type,
+    // com type em NcmContentMetaType (Application 0x80, Patch 0x81,
+    // AddOnContent 0x82) — mesma leitura de installed_titles.cpp.
+    std::vector<GamePartInfo> parts(records.size());
+    for (size_t i = 0; i < records.size(); ++i) {
+        std::uint32_t kind = 0;
+        switch (records[i].metaRecord.type) {
+            case NcmContentMetaType_Patch: kind = 1; break;
+            case NcmContentMetaType_AddOnContent: kind = 2; break;
+            default: kind = 0; break; // Application e os demais: o jogo
+        }
+        parts[i] = {records[i].metaRecord.id, kind, records[i].metaRecord.version};
+    }
     const std::vector<GamePartInfo> chosen = partsForScope(parts, scope, dlcTitleId);
     if (chosen.empty()) { error = "A parte pedida não está instalada neste jogo."; return false; }
     bool ok = true;
     std::string firstError;
-    for (const ContentStorageRecord& rec : records) {
-        const GamePartInfo info{rec.metaRecord.titleId, unsigned(rec.metaRecord.kind), rec.metaRecord.version};
+    for (size_t i = 0; i < records.size(); ++i) {
+        const ContentStorageRecord& rec = records[i];
+        const GamePartInfo& info = parts[i];
         bool picked = false;
         for (const GamePartInfo& part : chosen)
             if (part.titleId == info.titleId && part.kind == info.kind && part.version == info.version)
