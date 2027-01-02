@@ -88,7 +88,7 @@ void Guide::touch(int px, int py) {
     }
 }
 void Guide::draw() const {
-    fillRect(0, 0, W, H, C_BG);
+    fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
     fillRound(40, 36, 6, 62, 3, C_ACC);
     const auto chapters = help::chapters();
     drawText(fL, chapter < 0 ? "Ajuda e atalhos" : chapters[chapter].first, 80, 38, C_TXT, 1040);

@@ -62,6 +62,7 @@ class FrontendTests(unittest.TestCase):
             "src/ui/operation_panel.cpp",
             "src/ui/about_view.cpp",
             "src/ui/splash_view.cpp",
+            "src/ui/home_led.cpp",
             "src/core/paths.cpp",
             "src/storage/filesystem.cpp",
             "src/storage/operations.cpp",
@@ -72,6 +73,14 @@ class FrontendTests(unittest.TestCase):
             "src/archives/sevenz.cpp",
             "src/network/socket_runtime.cpp",
             "src/network/wifi_transfer.cpp",
+            "src/network/torrent.cpp",
+            "src/network/torrent_net.cpp",
+            "src/store/catalog.cpp",
+            "src/store/catalog_net.cpp",
+            "src/store/images.cpp",
+            "src/store/library.cpp",
+            "src/store/cover_queue.cpp",
+            "src/store/download_queue.cpp",
             "src/cloud/gdrive.cpp",
             "src/cloud/session_preparation.cpp",
             "src/cloud/download_manager.cpp", "src/storage/big_file.cpp",
@@ -213,8 +222,29 @@ class FrontendTests(unittest.TestCase):
     def test_zip_with_password_through_the_screens(self):
         self.run_archive_case("ux-zip-senha", "aes256.zip")
 
+    def test_store_opens_from_saved_index_and_browses_nine_per_page(self):
+        self.run_case("store-library")
+
+    def test_torrent_errors_return_to_the_screen_and_retry(self):
+        self.run_case("torrent-screen")
+
+    def test_file_screen_b_goes_home_at_top_level(self):
+        self.run_case("file-b-root")
+
+    def test_installed_games_granular_uninstall(self):
+        self.run_case("installed-games")
+
+    def test_home_sair_button_exits_app(self):
+        self.run_case("home-sair")
+
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")
+
+    def test_home_button_light_follows_option_and_exit(self):
+        self.run_case("home-light")
+
+    def test_b_on_home_is_consumed_navigation_floor(self):
+        self.run_case("home-b-floor")
 
     def test_back_returns_one_level_in_actual_menu_chain(self):
         self.run_case("hierarchy")

@@ -1,5 +1,6 @@
 #include "ui/renderer.h"
 #include "ui/cat_icon.h"
+#include "ui/menu_icons.h"
 #include "ui/i18n.h"
 #include "sfm_diag.h"
 #ifndef HOST_TEST
@@ -31,6 +32,14 @@ static int clipX0 = 0, clipY0 = 0, clipX1 = W, clipY1 = H;
 void setClip(int x, int y, int w, int h) {
     clipX0 = std::max(0, x); clipY0 = std::max(0, y);
     clipX1 = std::min(W, x + w); clipY1 = std::min(H, y + h);
+}
+void (*presentHook)(bool waiting) = nullptr;
+static bool waitingFrame = false;
+void markWaiting() { waitingFrame = true; }
+static void notifyPresent() {
+    const bool waiting = waitingFrame;
+    waitingFrame = false;
+    if (presentHook) presentHook(waiting);
 }
 void resetClip() { clipX0 = 0; clipY0 = 0; clipX1 = W; clipY1 = H; }
 
@@ -130,6 +139,29 @@ void blitRgbaDown(int x, int y, int size, int srcSize, const uint8_t* rgba) {
             const unsigned orr = (cr * alpha + dr * (255 - alpha)) / 255;
             const unsigned og = (cg * alpha + dg * (255 - alpha)) / 255;
             const unsigned ob = (cb * alpha + db * (255 - alpha)) / 255;
+            dst = 0xff000000u | ob << 16 | og << 8 | orr;
+        }
+    }
+}
+
+// Blit RGBA8888 1:1 com blend de alfa no canvas (0xAABBGGRR) e o mesmo clip
+// de blitRgbaDown. Sem escala — quem decodificou já dimensionou a imagem.
+void blitRgba(int x, int y, int w, int h, int stride, const uint8_t* rgba) {
+    if (!canvas || !rgba || w <= 0 || h <= 0 || stride <= 0) return;
+    for (int dy = 0; dy < h; ++dy) {
+        const int yy = y + dy;
+        if (yy < clipY0 || yy >= clipY1) continue;
+        for (int dx = 0; dx < w; ++dx) {
+            const int xx = x + dx;
+            if (xx < clipX0 || xx >= clipX1) continue;
+            const uint8_t* p = rgba + size_t(dy) * size_t(stride) + size_t(dx) * 4;
+            const unsigned a = p[3];
+            if (a == 0) continue;
+            uint32_t& dst = canvas[yy * W + xx];
+            const unsigned dr = dst & 255, dg = (dst >> 8) & 255, db = (dst >> 16) & 255;
+            const unsigned orr = (p[0] * a + dr * (255 - a)) / 255;
+            const unsigned og = (p[1] * a + dg * (255 - a)) / 255;
+            const unsigned ob = (p[2] * a + db * (255 - a)) / 255;
             dst = 0xff000000u | ob << 16 | og << 8 | orr;
         }
     }
@@ -250,6 +282,54 @@ void fillCircle(int cx, int cy, int r, Col c) {
     }
 }
 
+void drawSpinner(int cx, int cy, int radius, uint64_t frame, Col c) {
+    constexpr int kDots = 10;
+    for (int i = 0; i < kDots; ++i) {
+        const float angle = float(i) * 6.2831853f / kDots - 1.5707963f;
+        const int age = int((frame + kDots - unsigned(i)) % kDots); // 0 = o mais recente
+        Col dot = c;
+        dot.a = uint8_t(c.a * (kDots - age) / kDots);
+        fillCircle(cx + int(std::lround(cosf(angle) * float(radius))), cy + int(std::lround(sinf(angle) * float(radius))),
+                   std::max(3, radius / 7), dot);
+    }
+}
+
+void fillRoundGradientH(int x, int y, int w, int h, int r, Col left, Col right) {
+    for (int i = 0; i < w; ++i) {
+        const Col c = mix(left, right, i * 255 / std::max(1, w - 1));
+        const int edge = std::min(i, w - 1 - i);
+        float inset = 0;
+        if (edge < r) {
+            const float dx = float(r - edge) - 0.5f;
+            inset = float(r) - sqrtf(std::max(0.f, float(r * r) - dx * dx));
+        }
+        const int whole = int(std::ceil(inset));
+        fillRect(x + i, y + whole, 1, h - 2 * whole, c);
+        Col soft = c; // borda suave nos cantos
+        soft.a = uint8_t(c.a * (float(whole) - inset));
+        if (soft.a) { fillRect(x + i, y + whole - 1, 1, 1, soft); fillRect(x + i, y + h - whole, 1, 1, soft); }
+    }
+}
+
+void drawStar(int cx, int cy, int r, Col c) {
+    // Cinco pontas: cada ponto compara o raio com a borda da estrela naquele ângulo.
+    constexpr float kTip = 6.2831853f / 5, kInner = 0.5f;
+    for (int j = -r; j <= r; ++j)
+        for (int i = -r; i <= r; ++i) {
+            const float dist = sqrtf(float(i * i + j * j));
+            float angle = atan2f(float(i), float(-j));
+            angle = std::fabs(angle - kTip * std::round(angle / kTip)); // 0 na ponta, kTip/2 no vale
+            // Reta entre a ponta (raio r) e o vale (raio r*kInner), em coordenadas polares.
+            const float half = kTip / 2, a = float(r), b = float(r) * kInner;
+            const float edge = a * b * sinf(half) / (a * sinf(angle) + b * sinf(half - angle));
+            const float cover = std::clamp(edge - dist + 0.5f, 0.f, 1.f);
+            if (cover <= 0) continue;
+            Col dot = c;
+            dot.a = uint8_t(c.a * cover);
+            fillRect(cx + i, cy + j, 1, 1, dot);
+        }
+}
+
 void drawLine(int x0, int y0, int x1, int y1, int thick, Col c) {
     const float dx = float(x1 - x0), dy = float(y1 - y0);
     const float len = std::max(1.f, sqrtf(dx * dx + dy * dy));
@@ -257,22 +337,6 @@ void drawLine(int x0, int y0, int x1, int y1, int thick, Col c) {
     const int r = std::max(1, thick / 2);
     for (int i = 0; i <= steps; ++i)
         fillCircle(x0 + int(dx * i / len + 0.5f), y0 + int(dy * i / len + 0.5f), r, c);
-}
-
-static void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, Col c) {
-    // Varredura por linhas horizontais; suficiente para ícones pequenos.
-    const int top = std::min({y0, y1, y2}), bottom = std::max({y0, y1, y2});
-    for (int yy = top; yy <= bottom; ++yy) {
-        float xs[3];
-        int n = 0;
-        const int px[3] = {x0, x1, x2}, py[3] = {y0, y1, y2};
-        for (int e = 0; e < 3; ++e) {
-            const int a = e, b = (e + 1) % 3;
-            if ((py[a] <= yy && py[b] > yy) || (py[b] <= yy && py[a] > yy))
-                xs[n++] = px[a] + float(yy - py[a]) * (px[b] - px[a]) / float(py[b] - py[a]);
-        }
-        if (n >= 2) hspan(yy, int(std::min(xs[0], xs[1]) + 0.5f), int(std::max(xs[0], xs[1]) + 0.5f), c);
-    }
 }
 
 void fillGradientV(int x, int y, int w, int h, Col top, Col bottom) {
@@ -318,6 +382,7 @@ Icon iconForName(const std::string &name, bool dir) {
         return false;
     };
     if (in({"nsp", "nsz", "xci", "xcz"})) return Icon::Game;
+    if (in({"torrent"})) return Icon::Torrent;
     if (in({"zip", "rar", "7z", "tar", "gz", "sfm-part"})) return Icon::Archive;
     if (in({"nro", "ovl"})) return Icon::App;
     if (in({"png", "jpg", "jpeg", "bmp", "gif", "webp"})) return Icon::Image;
@@ -337,153 +402,82 @@ Col iconColor(Icon icon) {
     case Icon::Video: return Col{255, 128, 74, 255};
     case Icon::Audio: return Col{240, 96, 184, 255};
     case Icon::Text: return Col{150, 166, 192, 255};
-    case Icon::Cloud: case Icon::Drive: return Col{66, 160, 255, 255};
+    case Icon::Cloud: case Icon::Drive: case Icon::DriveRemove: return Col{66, 160, 255, 255};
     case Icon::Add: case Icon::Phone: case Icon::Link: return Col{52, 199, 120, 255};
     case Icon::Clean: return Col{255, 170, 40, 255};
     case Icon::Wifi: return Col{0, 200, 210, 255};
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
+    case Icon::Exit: return Col{236, 92, 88, 255};
     case Icon::Cat: return Col{246, 176, 92, 255};
+    case Icon::Torrent: return Col{70, 215, 170, 255};
+    case Icon::Star: return Col{250, 196, 50, 255};
+    case Icon::Store: return Col{255, 170, 64, 255}; // laranja "vitrine" da loja
     default: return Col{125, 137, 163, 255};
     }
 }
 
+// Arte do ícone em RGBA (menu_icons.h guarda em paleta); aberta no 1º uso.
+// Só a tela principal desenha, então o cache não precisa de trava.
+static const uint8_t* iconArt(Icon icon) {
+    static std::map<Icon, std::vector<uint8_t>> cache;
+    const auto found = cache.find(icon);
+    if (found != cache.end()) return found->second.data();
+    for (const auto& art : menu_icons::kArt) {
+        if (art.icon != icon) continue;
+        std::vector<uint8_t> rgba(sizeof(menu_icons::kFolderPixels) * 4);
+        for (size_t i = 0; i < rgba.size() / 4; ++i) std::memcpy(&rgba[i * 4], art.palette + art.pixels[i] * 4, 4);
+        return cache.emplace(icon, std::move(rgba)).first->second.data();
+    }
+    return nullptr;
+}
+
 void drawIcon(Icon icon, int x, int y, int size) {
+    if (const uint8_t* art = iconArt(icon)) {
+        blitRgbaDown(x, y, size, menu_icons::kSize, art);
+        return;
+    }
     const Col c = iconColor(icon);
     const Col white{255, 255, 255, 255};
     const float s = size / 32.f;
     auto S = [s](float v) { return int(v * s + 0.5f); };
     switch (icon) {
-    case Icon::Folder:
-        fillRound(x + S(1), y + S(4), S(13), S(8), S(2), mix(c, Col{0, 0, 0, 255}, 40));
-        fillRound(x + S(1), y + S(8), S(30), S(21), S(4), c);
-        fillRound(x + S(1), y + S(11), S(30), S(18), S(4), mix(c, white, 40));
-        return;
-    case Icon::Cloud: case Icon::Drive:
-        fillCircle(x + S(11), y + S(18), S(7), c);
-        fillCircle(x + S(18), y + S(13), S(9), c);
-        fillCircle(x + S(24), y + S(19), S(6), c);
-        fillRound(x + S(4), y + S(18), S(26), S(9), S(4), c);
-        return;
-    case Icon::Add:
-        fillCircle(x + S(16), y + S(16), S(15), c);
-        fillRound(x + S(14), y + S(8), S(4), S(16), S(2), white);
-        fillRound(x + S(8), y + S(14), S(16), S(4), S(2), white);
-        return;
-    case Icon::Install:
-        fillRound(x + S(4), y + S(22), S(24), S(7), S(3), c);
-        fillRound(x + S(14), y + S(2), S(4), S(16), S(2), c);
-        drawLine(x + S(9), y + S(12), x + S(16), y + S(19), std::max(2, S(4)), c);
-        drawLine(x + S(23), y + S(12), x + S(16), y + S(19), std::max(2, S(4)), c);
-        return;
-    case Icon::Clean:
-        fillRound(x + S(7), y + S(8), S(18), S(22), S(3), c);
-        fillRound(x + S(4), y + S(5), S(24), S(4), S(2), c);
-        fillRound(x + S(12), y + S(2), S(8), S(4), S(2), c);
-        for (int i = 0; i < 3; ++i) fillRound(x + S(11 + i * 4), y + S(12), S(2), S(14), S(1), mix(c, white, 120));
-        return;
-    case Icon::Wifi:
-        for (int ring = 1; ring <= 3; ++ring)
-            for (int deg = -135; deg <= -45; deg += 3) {
-                const float a = deg * 3.14159f / 180.f;
-                fillCircle(x + S(16 + ring * 8 * cosf(a)), y + S(27 + ring * 8 * sinf(a)), std::max(1, S(2)), c);
-            }
-        fillCircle(x + S(16), y + S(26), S(3), c);
-        return;
-    case Icon::Settings:
-        fillCircle(x + S(16), y + S(16), S(11), c);
-        for (int i = 0; i < 8; ++i) {
-            const float a = 3.14159f * i / 4;
-            fillCircle(x + S(16 + 12 * cosf(a)), y + S(16 + 12 * sinf(a)), S(3.5f), c);
-        }
-        fillCircle(x + S(16), y + S(16), S(5), white);
-        return;
-    case Icon::Installed:
-        fillRound(x + S(2), y + S(9), S(28), S(16), S(8), c);
-        fillRound(x + S(7), y + S(15), S(8), S(3), S(1), white);
-        fillRound(x + S(9), y + S(13), S(3), S(8), S(1), white);
-        fillCircle(x + S(22), y + S(15), S(2), white);
-        fillCircle(x + S(25), y + S(19), S(2), white);
-        return;
     case Icon::Cat: // o gatinho escolhido pelo autor (assets/branding/gatinho-cafezinho.png)
         blitRgbaDown(x, y, size, cat::kSize, cat::kRgba);
         return;
-    case Icon::Help: {
-        fillCircle(x + S(16), y + S(16), S(15), c);
-        const Fnt &f = size >= 48 ? fL : size >= 28 ? fM : fS;
-        drawText(f, "?", x + S(16), y + S(16) - f.asc * 6 / 10, white, 0, 2);
+    case Icon::Star: drawStar(x + S(16), y + S(17), S(15), c); return;
+    case Icon::Store: // lojinha: toldo listrado, fachada, porta e vitrines
+        fillRound(x + S(3), y + S(13), S(26), S(16), S(3), c);
+        fillRound(x + S(2), y + S(6), S(28), S(8), S(3), mix(c, white, 30));
+        fillRound(x + S(6), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(14), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(22), y + S(6), S(4), S(8), S(1), mix(c, Col{0, 0, 0, 255}, 45));
+        fillRound(x + S(13), y + S(20), S(7), S(9), S(2), mix(c, white, 55));
+        fillRound(x + S(6), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
+        fillRound(x + S(22), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
         return;
-    }
-    case Icon::Home:
-        drawLine(x + S(3), y + S(15), x + S(16), y + S(3), std::max(2, S(4)), c);
-        drawLine(x + S(29), y + S(15), x + S(16), y + S(3), std::max(2, S(4)), c);
-        fillRound(x + S(7), y + S(14), S(18), S(16), S(3), c);
-        fillRound(x + S(13), y + S(20), S(6), S(10), S(2), white);
-        return;
-    case Icon::Phone:
-        fillRound(x + S(8), y + S(1), S(17), S(30), S(4), c);
-        fillRound(x + S(10), y + S(5), S(13), S(20), S(2), white);
-        fillCircle(x + S(16), y + S(28), S(1.5f), white);
-        return;
-    case Icon::Link:
-        fillRound(x + S(2), y + S(10), S(18), S(12), S(6), c);
-        fillRound(x + S(6), y + S(14), S(10), S(4), S(2), white);
-        fillRound(x + S(12), y + S(10), S(18), S(12), S(6), c);
-        fillRound(x + S(16), y + S(14), S(10), S(4), S(2), white);
-        fillRound(x + S(10), y + S(14), S(12), S(4), S(2), c);
-        return;
-    default: break;
-    }
-    // Documento com canto dobrado e um símbolo do tipo (formas, sem texto).
-    fillRound(x + S(4), y + S(1), S(24), S(30), S(4), c);
-    fillRound(x + S(19), y + S(1), S(9), S(9), S(2), mix(c, white, 110));
-    const int cx = x + S(16), cy = y + S(19);
-    switch (icon) {
-    case Icon::Game:
-        fillRound(cx - S(8), cy - S(4), S(16), S(9), S(4), white);
-        fillCircle(cx - S(4), cy, std::max(1, S(1.6f)), c);
-        fillCircle(cx + S(4), cy, std::max(1, S(1.6f)), c);
-        break;
-    case Icon::Archive:
-        for (int i = 0; i < 4; ++i) fillRect(cx - S(2) + (i % 2) * S(2), cy - S(8) + i * S(3), S(2), S(2), white);
-        fillRound(cx - S(3), cy + S(4), S(6), S(5), S(1), white);
-        break;
-    case Icon::App:
-        for (int i = 0; i < 4; ++i)
-            fillRound(cx - S(6) + (i % 2) * S(7), cy - S(6) + (i / 2) * S(7), S(5), S(5), S(1), white);
-        break;
-    case Icon::Image:
-        fillTriangle(cx - S(8), cy + S(6), cx - S(2), cy - S(3), cx + S(4), cy + S(6), white);
-        fillTriangle(cx - S(1), cy + S(6), cx + S(4), cy - S(1), cx + S(8), cy + S(6), mix(white, c, 60));
-        fillCircle(cx + S(5), cy - S(6), std::max(1, S(2)), white);
-        break;
-    case Icon::Video:
-        fillTriangle(cx - S(4), cy - S(6), cx - S(4), cy + S(6), cx + S(6), cy, white);
-        break;
-    case Icon::Audio:
-        fillCircle(cx - S(3), cy + S(4), S(3), white);
-        fillRect(cx - S(1), cy - S(7), std::max(1, S(2)), S(11), white);
-        fillRound(cx - S(1), cy - S(7), S(7), S(3), S(1), white);
-        break;
-    case Icon::Text:
-        for (int i = 0; i < 3; ++i) fillRound(cx - S(7), cy - S(5) + i * S(5), i == 2 ? S(9) : S(14), S(2), S(1), white);
-        break;
-    default: break;
+    default: return;
     }
 }
 
+// Uma ou duas letras cabem no círculo; "L/R" pede uma pílula.
+static int keyBadgeWidth(const std::string &key) {
+    return key.size() < 3 || key == "−" ? 34 : std::max(34, textWidth(fS, key) + 18);
+}
 int keyHintWidth(const std::string &key, const std::string &label) {
-    return 34 + 8 + textWidth(fS, sfm::i18n::trExact(label)) + 18;
+    return keyBadgeWidth(key) + 8 + textWidth(fS, sfm::i18n::trExact(label)) + 18;
 }
 
 int drawKeyHint(const std::string &key, const std::string &label, int x, int y, Col text) {
-    fillCircle(x + 17, y + 17, 17, C_PAN2);
+    const int badge = keyBadgeWidth(key);
+    if (badge == 34) fillCircle(x + 17, y + 17, 17, C_PAN2);
+    else fillRound(x, y, badge, 34, 17, C_PAN2);
     if (key == "−" || key == "+") { // desenhados: a fonte do Switch não tem o "−"
         fillRound(x + 17 - 7, y + 17 - 2, 14, 3, 1, C_ACC);
         if (key == "+") fillRound(x + 17 - 1, y + 17 - 7, 3, 14, 1, C_ACC);
     } else {
-        drawText(fS, key, x + 17, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
+        drawText(fS, key, x + badge / 2, y + 17 - fS.px * 2 / 3 + 1, C_ACC, 0, 2);
     }
-    drawText(fS, label, x + 42, y + 17 - fS.px * 2 / 3 + 1, text);
+    drawText(fS, label, x + badge + 8, y + 17 - fS.px * 2 / 3 + 1, text);
     return keyHintWidth(key, label);
 }
 
@@ -572,6 +566,7 @@ void present() {
     uint32_t* fb = (uint32_t*)framebufferBegin(&g_fb, &stride);
     for (int y = 0; y < H; y++) memcpy((uint8_t*)fb + (size_t)y * stride, canvas + (size_t)y * W, W * 4);
     framebufferEnd(&g_fb);
+    notifyPresent();
 }
 
 bool initialize() {
@@ -613,7 +608,7 @@ bool initializePreview(const std::string& fontPath) {
     return g_fontOk=canvas!=nullptr;
 }
 const uint32_t* previewPixels() { return canvas; }
-void present() {}
+void present() { notifyPresent(); }
 #endif
 void shutdown() {
     for (auto& entry : g_glyphs) stbtt_FreeBitmap(entry.second.bmp, nullptr);

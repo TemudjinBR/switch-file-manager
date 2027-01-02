@@ -47,10 +47,27 @@ bool usbDrivesOpen(std::vector<UsbDrive>&, const std::function<bool(const std::s
     return false;
 }
 void usbDrivesClose() {}
+// Registro de desinstalações para os cenários de host (frontend.cpp lê):
+// "game:<id>", "dlc:<id>" e "update:<id>".
+std::vector<std::string> uninstallCalls;
+
 bool listInstalledGames(std::map<std::uint64_t, InstalledGame>& out, std::string& error) {
+    // Fixture: um jogo com atualização e 2 DLCs, outro jogo simples.
     out.clear();
-    error = "Jogos instalados indisponíveis no teste de host.";
-    return false;
+    InstalledGame exemplo;
+    exemplo.appId = 0x0100000000010000ull;
+    exemplo.name = "Jogo Exemplo";
+    exemplo.baseVersion = 65536;
+    exemplo.hasUpdate = true;
+    exemplo.updateVersion = 131072;
+    exemplo.dlcs = {0x0100000000010001ull, 0x0100000000010002ull};
+    InstalledGame outro;
+    outro.appId = 0x0100000000020000ull;
+    outro.name = "Outro Jogo";
+    outro.baseVersion = 0;
+    out[exemplo.appId] = exemplo;
+    out[outro.appId] = outro;
+    return true;
 }
 bool listSaves(std::vector<SaveEntry>& out, std::string& error) {
     out.clear();
@@ -63,12 +80,29 @@ bool mountSave(const SaveEntry&, bool, const char*, std::string& error) {
 }
 bool commitSave(const char*) { return false; }
 void unmountSave(const char*) {}
-bool gamePlacement(std::uint64_t, GamePlacement& out, std::string& error) {
+bool gamePlacement(std::uint64_t appId, GamePlacement& out, std::string& error) {
     out = {};
-    error = "Indisponível no teste de host.";
-    return false;
+    out.sizeSd = appId == 0x0100000000010000ull ? 3221225472ull : 1073741824ull;
+    out.sizeConsole = 1073741824ull;
+    out.partsSd = 2;
+    out.partsConsole = 1;
+    return true;
 }
-bool uninstallGame(std::uint64_t, std::string& error) { error = "Indisponível no teste de host."; return false; }
+bool uninstallGame(std::uint64_t appId, std::string& error) {
+    uninstallCalls.push_back("game:" + std::to_string(appId));
+    error.clear();
+    return true;
+}
+bool uninstallDlc(std::uint64_t, std::uint64_t dlcTitleId, std::string& error) {
+    uninstallCalls.push_back("dlc:" + std::to_string(dlcTitleId));
+    error.clear();
+    return true;
+}
+bool uninstallUpdate(std::uint64_t appId, std::string& error) {
+    uninstallCalls.push_back("update:" + std::to_string(appId));
+    error.clear();
+    return true;
+}
 bool moveGame(std::uint64_t, bool, const std::function<bool(std::uint64_t, std::uint64_t)>&, std::string& error) {
     error = "Indisponível no teste de host.";
     return false;
@@ -78,7 +112,7 @@ bool freeSpace(bool, std::uint64_t& bytes) { bytes = 0; return false; }
 
 namespace sfm::web {
 bool receiveGames(const std::string&, const std::function<bool(const ReceiveStatus&)>&, std::vector<std::string>& received,
-                  std::string& error, bool, std::vector<std::string>*) {
+                  std::string& error, bool, std::vector<std::string>*, bool) {
     received.clear();
     error = "Rede indisponível no teste de host.";
     return false;

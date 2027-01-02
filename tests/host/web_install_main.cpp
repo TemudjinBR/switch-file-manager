@@ -15,6 +15,17 @@ bool localAddress(unsigned& address, std::string&) { address = inet_addr("127.0.
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--queue") {
+        std::vector<std::string> queue;
+        const std::string magnet = "magnet:?xt=urn:btih:" + std::string(40, 'a');
+        const std::string url = "https://example.org/file";
+        if (!sfm::web::enqueueLinks(magnet + "\r\n" + url, queue) ||
+            queue != std::vector<std::string>{magnet, url}) return 1;
+        if (sfm::web::enqueueLinks(url + "\nmagnet:?bad", queue) || queue.size() != 2) return 2;
+        queue.clear();
+        if (sfm::web::enqueueLinks(magnet, queue, true) || !sfm::web::enqueueLinks(url, queue, true)) return 3;
+        return 0;
+    }
     if (argc < 2) {
         // Modo de nomes: lê linhas da entrada e imprime o nome aceito.
         char line[1024];

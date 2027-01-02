@@ -252,6 +252,8 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora; A salva e confirma."},
         {"Idioma: ", "Português, inglês ou espanhol. Automático segue o idioma do console."},
         {"Começar pela tela Início", "Abre o aplicativo na tela Início, com os botões grandes, em vez de Meus arquivos."},
+        {"Luz do botão Home nas telas de espera", "Com a opção ligada, o anel do botão Home pulsa em toda tela de espera. "
+                                                  "Desligada, pulsa só ao sair pelo botão Sair da tela Início."},
         {"Ver de novo o tour", "Mostra outra vez os quatro cartões de boas-vindas."},
         {"Sistema, atualizações e diagnósticos", "Atualizações, versão, migração, logs e avisos de instalação."},
     };
@@ -329,7 +331,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (Sair no rodapé). ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "

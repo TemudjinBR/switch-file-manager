@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  Canal estável: v0.16.0 · Versão de teste: v0.17.5 (repaginada) ·
+  Canal estável: v0.16.0 · Versão de teste: v0.18.0 (torrente P2P + loja de jogos + polimento) ·
   <a href="https://github.com/TemudjinBR/switch-file-manager/releases">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/README.md">Documentação</a> ·
@@ -48,6 +48,8 @@ Configurações, favoritos, logs e downloads ficam em
 
 - Tela Início (−) com botões grandes; Meus arquivos numa tela só, com copiar e colar (duas listas lado a lado como opção em Configurações), microSD e/ou Google Drive, botões e toque.
 - Adicionar arquivos pelo celular (QR Code, sem instalar nada), Google Drive, link ou FTP (0.17.0).
+- Download por torrente (0.18.0): links magnet ou arquivo `.torrent` do cartão — P2P com trackers HTTP/UDP, verificação SHA-1 peça a peça e sugestão de instalação para jogos.
+- Loja de jogos (0.18.0): catálogo de jogos em **grade de capas** (separado por categoria: Todos, Jogos, Mods, Ports, Homebrew) para baixar por torrente e instalar — busca por nome, filtros (gênero/formato/idioma/ano mínimo/tamanho máximo), ordenação, favoritos e verificação de atualização; índice leve em cache + capas baixadas sob demanda por jogo (catálogo de 22 MB não é reparseado a cada abertura).
 - Copiar, mover, renomear, apagar e criar pastas, em lote, com progresso e cancelamento.
 - Busca, ordenação, favoritos, histórico e fila de transferências.
 - Compactar e extrair ZIP; extrair RAR, com e sem senha e em várias partes.
@@ -70,6 +72,7 @@ Configurações, favoritos, logs e downloads ficam em
 - Google Drive em Acesso simplificado, FTP na rede local.
 - Atualização pelo próprio app.
 - 10 temas de cores, 3 idiomas (inglês e espanhol parciais) e som ao terminar a instalação (0.17.0; a 0.16.0 tem 5 temas).
+- Polimento da interface (0.18.0, inspirado no TorrentShopNX): sparkline de velocidade no painel de progresso, badges de conta nos cartões do Início (clientes FTP, fila de transferências) e halo de foco no cartão selecionado.
 
 **Não suportados:** 7z e ZIP com senha.
 

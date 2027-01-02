@@ -144,10 +144,13 @@ int main(int argc, char **argv) {
             if (first[i] != previewPixels()[i]) {
                 ++changed;
                 const int x = i % W, y = i / W;
-                assert(x >= box.card.x + 32 && x <= box.card.x + 82 && y >= box.indicatorY &&
-                       y <= box.indicatorY + 14);
+                // Só o selo girando e a barra mudam entre quadros: texto e botões ficam parados.
+                const bool badge = x >= box.card.x + 32 && x <= box.card.x + 92 && std::abs(y - box.titleY - 18) <= 30;
+                const bool bar = x >= box.card.x + 32 && x < box.card.x + box.card.w - 32 && y >= box.indicatorY &&
+                                 y < box.indicatorY + 16;
+                assert(badge || bar);
             }
-        assert(changed > 0 && changed < 256);
+        assert(changed > 0);
     } else if (mode == "controls-geometry") {
         for (bool cancel : {false, true})
             for (bool download : {false, true})

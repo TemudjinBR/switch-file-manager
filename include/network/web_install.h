@@ -25,8 +25,10 @@ struct ReceiveStatus {
 // pedidos sem ela recebem 403.
 bool receiveGames(const std::string& folder, const std::function<bool(const ReceiveStatus&)>& keepWaiting,
                   std::vector<std::string>& received, std::string& error, bool gamesOnly = true,
-                  std::vector<std::string>* links = nullptr);
-// Link aceito da página: http(s), sem espaços nem caracteres de controle, até 4 KiB.
+                  std::vector<std::string>* links = nullptr, bool listing = false);
+// Insere o lote inteiro ou nenhum item. Até 20 links por sessão.
+bool enqueueLinks(const std::string& body, std::vector<std::string>& queue, bool listing = false);
+// Link aceito da página: http(s) ou magnet, sem espaços nem caracteres de controle, até 4 KiB.
 bool safeLink(const std::string& raw);
 
 // Nome seguro para gravar: só o último componente, sem caracteres de controle,
