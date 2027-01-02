@@ -1,6 +1,9 @@
 #include "app_input.h"
 #define main sfm_application_main
 #include "../../src/app/main.cpp"
+
+// Registro de desinstalações dos stubs de host (game_install_host.cpp).
+namespace sfm::games { extern std::vector<std::string> uninstallCalls; }
 #undef main
 #include "updates/update_http.h"
 #include <cassert>
@@ -152,8 +155,11 @@ static const std::string kStore = "sdmc:/switch/SwitchFileManager/cache/store";
 // Catálogo de exemplo com capas em PPM (o decodificador aceita pelo conteúdo).
 static void seedStore(int games, int covers) {
     assert(system(("mkdir -p '" + kStore + "/covers'").c_str()) == 0);
+    // Nomes cobrindo as quatro classificações: jogo comum, port real (tag
+    // "(port ...)"), homebrew real (tag "(homebrew)") e mod real ("Mod" no
+    // título) — o painel de categorias dinâmico precisa das quatro cheias.
     const char *names[] = {"Aventura nas Ilhas", "Corrida Estelar Deluxe", "Fazenda do Vale Tranquilo: edição completa com todos os pacotes",
-                           "Port do Clássico Espacial", "Quebra-cabeça Noturno", "Tênis de Mesa", "Mod de texturas em alta resolução"};
+                           "Clássico Espacial (port nativo)", "Quebra-cabeça Noturno (homebrew)", "Tênis de Mesa", "Mod de texturas em alta resolução"};
     std::ofstream out(kStore + "/PT_BR_catalog.json", std::ios::binary);
     std::string description;
     for (int i = 0; i < 9; ++i) description += "Texto de exemplo para a tela de detalhes, com o resumo do jogo em algumas linhas. ";
@@ -293,14 +299,16 @@ static void storeLibraryTest() {
     assert(stat(index.c_str(), &second) == 0 && first.st_mtim.tv_nsec == second.st_mtim.tv_nsec && first.st_ino == second.st_ino);
 
     // Navegação na grade 3×3: direita, baixo (uma linha), R (uma página), B volta.
+    // Escolher uma categoria abre o submenu de exibição ("Exibir tudo" ou gênero).
     Script script;
-    script.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_Right}, {"Página 1/5", HidNpadButton_Down},
+    script.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Exibição", HidNpadButton_A},
+                    {"Página 1/5", HidNpadButton_Right}, {"Página 1/5", HidNpadButton_Down},
                     {"Página 1/5", HidNpadButton_R}, {"Página 2/5", HidNpadButton_A}, {"Loja  /  Detalhes", HidNpadButton_B},
                     {"Página 2/5", HidNpadButton_L}, {"Página 1/5", HidNpadButton_Up}, {"Página 1/5", HidNpadButton_B},
                     {"Atualizar catálogo", HidNpadButton_B}};
     int titles = 0;
     script.onStep = [&](size_t step) {
-        if (step == 1) for (const auto &text : shownTexts()) titles += text.find(".5 GB") != std::string::npos;
+        if (step == 2) for (const auto &text : shownTexts()) titles += text.find(".5 GB") != std::string::npos;
     };
     script.run();
     storeScreen();
@@ -316,9 +324,10 @@ static void storeLibraryTest() {
         Script pick;
         std::string chosen;
         pick.steps = {{"Atualizar catálogo", HidNpadButton_Right}, {"Mais recentes", HidNpadButton_Right}, {"Mais recentes", HidNpadButton_A},
+                      {"Exibição", HidNpadButton_A},
                       {"Loja  /  Detalhes", HidNpadButton_X}, {"Loja  /  Detalhes", HidNpadButton_B}, {"Loja  /  Catálogo", HidNpadButton_B},
                       {"Atualizar catálogo", HidNpadButton_B}};
-        pick.onStep = [&](size_t step) { if (step == 4) { assert(g_storeFavs.size() == 1); chosen = g_storeFavs[0].title; } };
+        pick.onStep = [&](size_t step) { if (step == 5) { assert(g_storeFavs.size() == 1); chosen = g_storeFavs[0].title; } };
         pick.run();
         storeScreen();
         assert(pick.finished() && !g_quit && !chosen.empty() && g_storeSearch.empty());
@@ -326,16 +335,16 @@ static void storeLibraryTest() {
         Script fav;
         for (const char* section : {"Explore a biblioteca", "Jogos para Nintendo", "Modificações para", "Adaptações para", "Aplicativos e projetos"})
             fav.steps.push_back({section, HidNpadButton_Down});
-        fav.steps.insert(fav.steps.end(), {{"Os títulos que você guardou", HidNpadButton_A},
+        fav.steps.insert(fav.steps.end(), {{"Os títulos que você guardou", HidNpadButton_A}, {"Exibição", HidNpadButton_A},
             {"Favoritos: 1", HidNpadButton_A}, {"Loja  /  Detalhes", HidNpadButton_X}, {"Loja  /  Detalhes", HidNpadButton_B},
             {"Loja  /  Catálogo", HidNpadButton_B}, {"Os títulos que você guardou", HidNpadButton_B}});
-        fav.onStep = [&](size_t step) { if (step == 7 || step == 8) assert(shows(chosen)); };
+        fav.onStep = [&](size_t step) { if (step == 8 || step == 9) assert(shows(chosen)); };
         fav.run();
         storeScreen();
         assert(fav.finished() && !g_quit && g_storeFavs.empty());
         // O detalhe rola até o fim da descrição longa.
         Script scroll;
-        scroll.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Página 1/5", HidNpadButton_A}};
+        scroll.steps = {{"Atualizar catálogo", HidNpadButton_A}, {"Exibição", HidNpadButton_A}, {"Página 1/5", HidNpadButton_A}};
         for (int i = 0; i < 5; ++i) scroll.steps.push_back({"Loja  /  Detalhes", HidNpadButton_Down});
         scroll.steps.insert(scroll.steps.end(), {{"FIM-DO-TEXTO", HidNpadButton_B}, {"Página 1/5", HidNpadButton_B}, {"Atualizar catálogo", HidNpadButton_B}});
         scroll.run();
@@ -351,6 +360,17 @@ static void storeLibraryTest() {
         downloads.run();
         storeScreen();
         assert(downloads.finished() && !g_quit);
+        // Item 4: com busca ativa, "Limpar busca" aparece na tela inicial da
+        // loja e zera o termo (catálogo completo de volta).
+        g_storeSearch = "aventura";
+        Script search;
+        search.steps = {{"Explore a biblioteca", HidNpadButton_Down}, {"Jogos para Nintendo", HidNpadButton_Down},
+                        {"Modificações para", HidNpadButton_Down}, {"Adaptações para", HidNpadButton_Down},
+                        {"Aplicativos e projetos", HidNpadButton_Down}, {"Os títulos que você guardou", HidNpadButton_Down},
+                        {"Limpar busca", HidNpadButton_A}, {"Receba links", HidNpadButton_B}};
+        search.run();
+        storeScreen();
+        assert(search.finished() && !g_quit && g_storeSearch.empty());
     }
 
     // Atualizar sem internet: a tela responde, a biblioteca fica, o motivo aparece.
@@ -475,6 +495,93 @@ static void torrentScreenTest() {
     host_input::mutation = {};
     g_torrentTestHook = {};
     assert(system("rm -rf sdmc:/fixtures/baixados") == 0);
+}
+
+// Botão B em "Meus arquivos": sobe uma pasta; no nível mais alto (raiz do
+// cartão e topo do Drive) volta para a tela Início, igual aos outros menus.
+static void fileBackRootTest() {
+    assert(system("mkdir -p sdmc:/fixtures/b-root") == 0);
+    panes[0].path = "sdmc:/fixtures/b-root";
+    panes[0].reload();
+    // B em pasta não raiz: sobe um nível (comportamento existente).
+    goUp();
+    assert(panes[0].path == "sdmc:/fixtures");
+    // B na raiz do cartão: vai ao Início; − volta de lá sem fechar o app.
+    panes[0].path = "sdmc:/";
+    panes[0].reload();
+    host_input::reset();
+    host_input::frames.assign(300, 0);
+    host_input::frames[10] = HidNpadButton_Minus;
+    goUp();
+    assert(panes[0].path == "sdmc:/" && !g_quit);
+    // Painel do Drive no topo (sem histórico): B também vai ao Início.
+    panes[0].drive = true;
+    panes[0].dstack.clear();
+    host_input::reset();
+    host_input::frames.assign(300, 0);
+    host_input::frames[10] = HidNpadButton_Minus;
+    goUp();
+    assert(!g_quit);
+    panes[0].drive = false;
+    assert(system("rm -rf sdmc:/fixtures/b-root") == 0);
+}
+
+// "Jogos instalados" no estilo da Loja: desinstalação completa e granular
+// (tudo, uma DLC, a atualização), cada uma com confirmação mostrando o que
+// será removido. Stubs de host registram as chamadas em uninstallCalls.
+static void installedGamesTest() {
+    sfm::games::uninstallCalls.clear();
+    Script all;
+    all.steps = {
+        // Desinstalar tudo (jogo + atualização + DLCs), com confirmação.
+        {"Jogo Exemplo", HidNpadButton_A},
+        {"Jogo instalado", HidNpadButton_Down},
+        {"Desinstalar tudo", HidNpadButton_A},
+        {"Desinstalar tudo", HidNpadButton_Down},
+        {"Desinstalar", HidNpadButton_A},
+        {"Jogo desinstalado", HidNpadButton_A},
+        // Desinstalar UMA DLC específica.
+        {"Jogo Exemplo", HidNpadButton_A},
+        {"Jogo instalado", HidNpadButton_Down},
+        {"Desinstalar tudo", HidNpadButton_Down},
+        {"Desinstalar uma DLC", HidNpadButton_A},
+        {"DLC ", HidNpadButton_Down},
+        {"DLC ", HidNpadButton_A},
+        {"Desinstalar DLC", HidNpadButton_Down},
+        {"Desinstalar", HidNpadButton_A},
+        {"DLC desinstalada", HidNpadButton_A},
+        // Desinstalar UMA atualização específica.
+        {"Jogo Exemplo", HidNpadButton_A},
+        {"Jogo instalado", HidNpadButton_Down},
+        {"Desinstalar tudo", HidNpadButton_Down},
+        {"Desinstalar uma DLC", HidNpadButton_Down},
+        {"Desinstalar atualização", HidNpadButton_A},
+        {"Desinstalar atualização", HidNpadButton_Down},
+        {"Desinstalar", HidNpadButton_A},
+        {"Atualização desinstalada", HidNpadButton_A},
+        // Sai do painel (B no título).
+        {"Jogos instalados", HidNpadButton_B}};
+    all.run();
+    installedGamesMenu();
+    assert(all.finished() && !g_quit);
+    assert(sfm::games::uninstallCalls.size() == 3);
+    assert(sfm::games::uninstallCalls[0].rfind("game:", 0) == 0);
+    assert(sfm::games::uninstallCalls[1].rfind("dlc:", 0) == 0);
+    assert(sfm::games::uninstallCalls[2].rfind("update:", 0) == 0);
+}
+
+// Item 6: o botão "Sair" direto na tela Início fecha o aplicativo na hora.
+static void homeSairTest() {
+    g_quit = false;
+    host_input::reset();
+    host_input::frames.assign(200, 0);
+    host_input::frames[10] = HidNpadButton_Down; // desce 3 linhas de 3 colunas
+    host_input::frames[30] = HidNpadButton_Down; // até o 10º cartão ("Sair")
+    host_input::frames[50] = HidNpadButton_Down;
+    host_input::frames[70] = HidNpadButton_A;    // clica e sai na hora
+    homeScreen();
+    assert(g_quit);
+    g_quit = false;
 }
 
 static void storeShots(const std::string &out) {
@@ -688,6 +795,9 @@ int main(int argc, char **argv) {
     }
     if (mode == "store-library") { storeLibraryTest(); return 0; }
     if (mode == "torrent-screen") { torrentScreenTest(); return 0; }
+    if (mode == "file-b-root") { fileBackRootTest(); return 0; }
+    if (mode == "installed-games") { installedGamesTest(); return 0; }
+    if (mode == "home-sair") { homeSairTest(); return 0; }
     if (mode == "store-shots") { storeShots(argc == 3 ? argv[2] : "."); return 0; }
     if (mode == "scroll-visible") {
         // O destaque precisa estar dentro da área visível em qualquer posição,
@@ -825,33 +935,36 @@ int main(int argc, char **argv) {
         gd::testDir="legacy";gd::testPort=atoi(argv[2]);
         assert(gd::netInit() && gd::loadSavedLogin());
         host_input::frames.assign(10000,0);
+        // Rodada 2: B no topo do Drive volta ao Início. Cada goUp no nível
+        // mais alto abre o Início; um − o fecha sem fechar o app.
+        auto up = [&] { host_input::tap(HidNpadButton_Minus); goUp(); };
         auto mount = [&] { openFreshDrivePanel(mode=="ux21-navigation-shared"?"shared-root":"root");assert(panes[active].drive); };
         mount();
         auto &pane=panes[active];
         assert(pane.driveRootResolved && pane.dstack.empty());
         const auto root=pane.driveRootId;
         if(mode=="ux21-navigation-empty") {
-            assert(pane.items.empty());for(int i=0;i<8;++i)goUp();assert(pane.drive && pane.dstack.empty());
+            assert(pane.items.empty());for(int i=0;i<8;++i)up();assert(pane.drive && pane.dstack.empty());
         } else {
             assert(pane.items[0].id=="folder-A");openCur();assert(pane.dstack.size()==1);
             if(mode=="ux21-navigation-failure" || mode=="ux21-navigation-invalid") {
                 const auto before=pane.path;auto items=pane.items;
                 host_input::reset();host_input::tap(HidNpadButton_A);
-                goUp();assert(pane.path==before && pane.dstack.size()==1 && pane.items.size()==items.size());
-                goUp();assert(pane.dstack.empty());
+                up();assert(pane.path==before && pane.dstack.size()==1 && pane.items.size()==items.size());
+                up();assert(pane.dstack.empty());
             } else {
                 openCur();assert(pane.dstack.size()==2);
-                goUp();assert(pane.dstack.size()==1);
+                up();assert(pane.dstack.size()==1);
                 g_cancel=true;gd::setNetworkPump([] {return !g_cancel;});
-                goUp();gd::setNetworkPump({});assert(pane.dstack.empty() && !g_cancel);
+                up();gd::setNetworkPump({});assert(pane.dstack.empty() && !g_cancel);
             }
-            auto count=pane.items.size();for(int i=0;i<8;++i)goUp();
+            auto count=pane.items.size();for(int i=0;i<8;++i)up();
             assert(pane.driveRootId==root && pane.dstack.empty() && pane.items.size()==count);
             // Outra abertura e outro painel não herdam histórico/âncoras antigas.
-            toggleDrive();assert(!pane.drive);mount();goUp();assert(pane.driveRootId==root);
-            active=1;mount();openCur();goUp();goUp();assert(panes[1].dstack.empty());
+            toggleDrive();assert(!pane.drive);mount();up();assert(pane.driveRootId==root);
+            active=1;mount();openCur();up();up();assert(panes[1].dstack.empty());
             active=0;assert(panes[0].dstack.empty());
-            assert(gd::logout());assert(gd::reconnectSavedLogin());resetDrivePanels();mount();goUp();
+            assert(gd::logout());assert(gd::reconnectSavedLogin());resetDrivePanels();mount();up();
         }
         assert(!g_quit);gd::netExit();
     } else if (mode.rfind("ux21-startup",0)==0 && mode!="ux21-startup-blocked") {

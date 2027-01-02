@@ -420,7 +420,8 @@ StoreCategory classifyGame(const std::string& title, const std::string& genre,
     const std::string g = lower(genre);
     const std::string f = lower(imageFormat);
     // 1) Port: tag "(port ...)" (com fronteira de palavra — "(Portal)" não
-    // é port) ou "porty" (plural russo usado nos releases de порты).
+    // é port) ou "porty" (plural russo usado nos releases de порты), também
+    // com fronteira de palavra ("Reporty" não é port).
     {
         size_t at = 0;
         while ((at = t.find("(port", at)) != std::string::npos) {
@@ -428,7 +429,13 @@ StoreCategory classifyGame(const std::string& title, const std::string& genre,
             if (after >= t.size() || !std::isalnum((unsigned char)(t[after]))) return StoreCategory::Port;
             at += 5;
         }
-        if (t.find("porty") != std::string::npos) return StoreCategory::Port;
+        at = 0; // o laço anterior terminou em npos: recomeça a busca
+        while ((at = t.find("porty", at)) != std::string::npos) {
+            const bool before = at == 0 || !std::isalnum((unsigned char)(t[at - 1]));
+            const bool after = at + 5 >= t.size() || !std::isalnum((unsigned char)(t[at + 5]));
+            if (before && after) return StoreCategory::Port;
+            at += 5;
+        }
     }
     // 2) Homebrew: NRO no formato/título, gênero Homebrew ou tag "(homebrew)".
     {
@@ -463,6 +470,16 @@ const char* storeCategoryName(StoreCategory category) {
         case StoreCategory::Homebrew: return "Homebrew";
         default: return "Todos";
     }
+}
+
+std::vector<StoreCategory> panelCategories(const std::vector<StoreCategory>& wanted,
+                                           const std::vector<int>& counts) {
+    std::vector<StoreCategory> out;
+    for (const StoreCategory category : wanted) {
+        const int index = int(category);
+        if (index >= 0 && index < int(counts.size()) && counts[index] > 0) out.push_back(category);
+    }
+    return out;
 }
 
 std::string coverCacheKey(const std::string& topicId, const std::string& coverUrl) {
@@ -515,10 +532,29 @@ bool parseCatalogManifest(const std::string& text, CatalogManifest& man, std::st
     return true;
 }
 
+// O filtro de gênero casa o gênero inteiro OU um token dele ("Action,
+// Adventure" casa com "Action"). Jogo sem gênero só casa com filtro vazio
+// ("Exibir tudo") — não se inventa gênero para quem não tem.
+static bool genreMatches(const std::string& gameGenre, const std::string& wantedFolded) {
+    if (wantedFolded.empty()) return true; // filtro vazio = "Exibir tudo"
+    if (gameGenre.empty()) return false;   // jogo sem gênero não casa com gênero específico
+    if (foldAccents(lower(trim(gameGenre))) == wantedFolded) return true;
+    size_t start = 0;
+    for (;;) {
+        const size_t comma = gameGenre.find(',', start);
+        const std::string token = gameGenre.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+        const std::string folded = foldAccents(lower(trim(token)));
+        if (!folded.empty() && folded == wantedFolded) return true;
+        if (comma == std::string::npos) break;
+        start = comma + 1;
+    }
+    return false;
+}
+
 std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, const StoreQuery& q) {
     std::vector<const StoreGame*> out;
     const std::string needle = foldAccents(lower(trim(q.search)));
-    const std::string genre = lower(q.genre);
+    const std::string genre = foldAccents(lower(q.genre));
     const std::string lang = foldAccents(lower(q.language));
     const std::string format = lower(trim(q.format));
     for (const StoreGame& g : games) {
@@ -526,7 +562,7 @@ std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, co
             classifyGame(g.title, g.genre, g.imageFormat) != q.category)
             continue;
         if (!needle.empty() && foldAccents(lower(g.title)).find(needle) == std::string::npos) continue;
-        if (!genre.empty() && lower(g.genre) != genre) continue;
+        if (!genre.empty() && !genreMatches(g.genre, genre)) continue;
         if (!lang.empty()) {
             const bool hit = foldAccents(lower(g.interfaceLang)).find(lang) != std::string::npos ||
                              foldAccents(lower(g.languages)).find(lang) != std::string::npos;
@@ -582,6 +618,40 @@ std::vector<std::string> genreList(const std::vector<StoreGame>& games) {
         if (genre.empty()) continue;
         if (std::find(out.begin(), out.end(), genre) == out.end()) out.push_back(genre);
     }
+    std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+        return lower(a) < lower(b);
+    });
+    return out;
+}
+
+static void collectGenreTokens(const std::string& genre, std::vector<std::string>& out) {
+    size_t start = 0;
+    for (;;) {
+        const size_t comma = genre.find(',', start);
+        const std::string token = trim(genre.substr(start, comma == std::string::npos ? std::string::npos : comma - start));
+        if (!token.empty()) {
+            bool seen = false;
+            for (const std::string& existing : out)
+                if (lower(existing) == lower(token)) { seen = true; break; }
+            if (!seen) out.push_back(token);
+        }
+        if (comma == std::string::npos) break;
+        start = comma + 1;
+    }
+}
+
+std::vector<std::string> genreTokens(const std::vector<StoreGame>& games) {
+    std::vector<std::string> out;
+    for (const StoreGame& g : games) collectGenreTokens(g.genre, out);
+    std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+        return lower(a) < lower(b);
+    });
+    return out;
+}
+
+std::vector<std::string> genreTokens(const std::vector<const StoreGame*>& games) {
+    std::vector<std::string> out;
+    for (const StoreGame* g : games) collectGenreTokens(g->genre, out);
     std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
         return lower(a) < lower(b);
     });
@@ -819,6 +889,7 @@ bool buildIndex(const std::string& text, const std::string& catalogFile, StoreIn
     StoreIndex idx;
     idx.catalogFile = catalogFile;
     idx.catalogBytes = text.size();
+    idx.classV = kClassifyVersion; // índice novo carrega a versão das regras
     JParser parser{text};
     parser.ws();
     if (!parser.lit("[")) { err = "catálogo: esperada uma lista de jogos"; return false; }
@@ -866,7 +937,8 @@ bool indexSave(const std::string& path, const StoreIndex& idx, std::string& err)
     std::string out = "{\"catalogFile\":" + jsonQuote(idx.catalogFile) +
                       ",\"catalogHash\":" + jsonQuote(idx.catalogHash) +
                       ",\"version\":" + jsonQuote(idx.version) +
-                      ",\"catalogBytes\":" + std::to_string(idx.catalogBytes) + ",\"entries\":[";
+                      ",\"catalogBytes\":" + std::to_string(idx.catalogBytes) +
+                      ",\"classV\":" + std::to_string(idx.classV) + ",\"entries\":[";
     bool first = true;
     for (const StoreIndexEntry& e : idx.entries) {
         if (!first) out += ",";
@@ -912,6 +984,8 @@ static bool loadCanonicalIndex(const std::string& text, StoreIndex& idx) {
     // Índices gravados até a versão anterior não têm estes dois campos.
     if (text.compare(p.p, 11, ",\"version\":") == 0 &&
         (!field(",\"version\":", result.version) || !number(",\"catalogBytes\":", result.catalogBytes))) return false;
+    // Sem classV (índices anteriores): fica 0 e a abertura refaça o índice.
+    if (text.compare(p.p, 12, ",\"classV\":") == 0 && !number(",\"classV\":", result.classV)) return false;
     if (!p.lit(",\"entries\":[")) return false;
     result.entries.reserve(text.size() / 240);
     while (!p.lit("]}")) {
@@ -943,6 +1017,7 @@ bool indexLoad(const std::string& path, StoreIndex& idx, std::string& err) {
     idx.catalogHash = root.str("catalogHash");
     idx.version = root.str("version");
     idx.catalogBytes = root.integer("catalogBytes");
+    idx.classV = int(root.integer("classV"));
     const JVal& entries = root.get("entries");
     if (entries.type != JVal::Array) { err = "índice: formato inválido"; return false; }
     idx.entries.reserve(entries.array.size());

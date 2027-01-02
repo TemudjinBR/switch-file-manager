@@ -488,6 +488,38 @@ static void testCategories() {
     assert(applyQuery(v, q).size() == 1);
     q.search = "village"; // fora da categoria ativa → vazio
     assert(applyQuery(v, q).empty());
+
+    // Rodada 2: "porty" com fronteira de palavra — palavra maior não é port.
+    assert(classifyGame("Reporty Games [NSP][ENG]", "Adventure", "NSP") == StoreCategory::Game);
+    assert(classifyGame("Mystery porty release [NSP][RUS]", "Adventure", "NSP") == StoreCategory::Port);
+    // Categoria sem item legítimo não aparece no painel (contagem 0 some).
+    const std::vector<int> counts = {4, 2, 0, 1, 0}; // todos, jogos, mods, ports, homebrew
+    const std::vector<StoreCategory> shown = panelCategories(
+        {StoreCategory::Game, StoreCategory::Mod, StoreCategory::Port, StoreCategory::Homebrew}, counts);
+    const std::vector<StoreCategory> wantShown = {StoreCategory::Game, StoreCategory::Port};
+    assert(shown == wantShown);
+    // Submenu de exibição: tokens dos dados do catálogo (quebra, sem repetição
+    // ignorando caixa, ordenado); jogo sem gênero não ganha gênero inventado.
+    std::vector<StoreGame> gt(3);
+    gt[0].genre = "Action, Adventure";
+    gt[1].genre = "action, Puzzle";
+    gt[2].genre = "";
+    const std::vector<std::string> tokens = genreTokens(gt);
+    const std::vector<std::string> wantTokens = {"Action", "Adventure", "Puzzle"};
+    assert(tokens == wantTokens);
+    // Filtro de gênero: casa o gênero inteiro ou um token; sem gênero só
+    // aparece em "Exibir tudo".
+    std::vector<StoreGame> three(3);
+    three[0].title = "A"; three[0].genre = "Action, Adventure"; three[0].imageFormat = "NSP";
+    three[1].title = "B"; three[1].genre = "Puzzle"; three[1].imageFormat = "NSP";
+    three[2].title = "C"; three[2].genre = ""; three[2].imageFormat = "NSP";
+    StoreQuery gq;
+    gq.genre = "Action";
+    assert(titles(applyQuery(three, gq)) == std::vector<std::string>{"A"});
+    gq.genre = "adventure"; // minúscula também casa
+    assert(titles(applyQuery(three, gq)) == std::vector<std::string>{"A"});
+    gq.genre = ""; // "Exibir tudo": todos os três
+    assert(applyQuery(three, gq).size() == 3);
     puts("categorias ok");
 }
 
@@ -561,6 +593,8 @@ static void testIndex() {
     assert(loaded.catalogFile == idx.catalogFile);
     assert(loaded.catalogHash == idx.catalogHash);
     assert(loaded.version == idx.version && loaded.catalogBytes == idx.catalogBytes);
+    // A versão das regras de classifyGame viaja com o índice (classV).
+    assert(idx.classV == kClassifyVersion && loaded.classV == idx.classV);
     assert(loaded.entries.size() == 4);
     for (size_t i = 0; i < 4; ++i) {
         assert(loaded.entries[i].title == idx.entries[i].title);
@@ -604,6 +638,15 @@ static void testIndex() {
     for (int i = 0; i < 20000; ++i) large += std::string(i ? "," : "") + "{\"title\":\"Jogo de teste " + std::to_string(i) + "\"}";
     large += "]";
     assert(!buildIndex(large, "x", loaded, err, [](size_t, size_t) { return false; }) && err == "cancelado");
+    // Formato genérico (campos em outra ordem): classV também é lido.
+    {
+        std::ofstream f(path, std::ios::binary);
+        f << "{\"entries\":[],\"classV\":7,\"catalogBytes\":10,\"version\":\"v\","
+             "\"catalogHash\":\"h\",\"catalogFile\":\"c\"}";
+    }
+    StoreIndex generic;
+    assert(indexLoad(path, generic, err));
+    assert(generic.classV == 7);
     ::remove(path.c_str());
     ::remove(catPath.c_str());
     puts("índice ok");
@@ -875,24 +918,30 @@ static void testLibrary() {
     stop.progress = [](Stage s, uint64_t, uint64_t) { return s != Stage::Downloading; };
     assert(updateLibrary(stop, idx, err) == Update::Cancelled && slurpFile(indexPath) == before);
 
-    // Índice da versão anterior do aplicativo (sem versão/tamanho): é adotado.
+    // Índice da versão anterior do aplicativo (sem versão/tamanho/regras):
+    // é refeito uma vez com as regras atuais (classV novo), mesmo com o
+    // catálogo igual no cartão — categorias antigas não valem mais.
     std::string legacy = before;
     const size_t at = legacy.find(",\"version\":"), end = legacy.find(",\"entries\":");
     legacy.erase(at, end - at);
     { std::ofstream(indexPath, std::ios::binary) << legacy; }
     StoreIndex adopted;
-    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 2);
-    assert(adopted.version == "20270101T000000-1" && slurpFile(indexPath) == before);
+    assert(openLibrary(o, adopted, reason, err) && reason == "regras-classificacao" && indexed == 3);
+    assert(adopted.version == "20270101T000000-1" && adopted.classV == kClassifyVersion);
+    assert(slurpFile(indexPath) == before); // refeito igual ao índice atual
+    // Índice com classV atual é reaproveitado sem reconstruir.
+    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 3);
+    assert(adopted.classV == kClassifyVersion);
 
     // Reconstrução só com motivo: índice apagado, ilegível ou de outro arquivo.
     remove(indexPath.c_str());
-    assert(openLibrary(o, adopted, reason, err) && reason == "sem-indice" && indexed == 3);
+    assert(openLibrary(o, adopted, reason, err) && reason == "sem-indice" && indexed == 4);
     assert(adopted.version == "20270101T000000-1" && adopted.catalogHash == idx.catalogHash);
     { std::ofstream(indexPath, std::ios::binary) << "{\"catalogFile\":"; }
-    assert(openLibrary(o, adopted, reason, err) && reason == "indice-ilegivel" && indexed == 4);
+    assert(openLibrary(o, adopted, reason, err) && reason == "indice-ilegivel" && indexed == 5);
     { std::ofstream(catalogPath, std::ios::binary | std::ios::app) << "\n"; }
-    assert(openLibrary(o, adopted, reason, err) && reason == "catalogo-trocado" && indexed == 5);
-    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 5);
+    assert(openLibrary(o, adopted, reason, err) && reason == "catalogo-trocado" && indexed == 6);
+    assert(openLibrary(o, adopted, reason, err) && reason.empty() && indexed == 6);
     // Troca interrompida entre apagar e renomear: o arquivo novo é recuperado.
     assert(rename(catalogPath.c_str(), (catalogPath + ".novo").c_str()) == 0);
     std::string text;

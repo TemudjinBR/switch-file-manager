@@ -227,6 +227,15 @@ class FrontendTests(unittest.TestCase):
     def test_torrent_errors_return_to_the_screen_and_retry(self):
         self.run_case("torrent-screen")
 
+    def test_file_screen_b_goes_home_at_top_level(self):
+        self.run_case("file-b-root")
+
+    def test_installed_games_granular_uninstall(self):
+        self.run_case("installed-games")
+
+    def test_home_sair_button_exits_app(self):
+        self.run_case("home-sair")
+
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")
 

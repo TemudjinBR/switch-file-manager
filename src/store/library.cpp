@@ -64,6 +64,9 @@ bool openLibrary(const LibraryOptions& o, StoreIndex& index, std::string& reason
     std::string why;
     if (!indexLoad(files.index, loaded, why)) reason = fileBytes(files.index) ? "indice-ilegivel" : "sem-indice";
     else if (!complete(loaded, files.name)) reason = "indice-incompleto";
+    // Regras de classifyGame mudaram: o índice é refeito uma vez mesmo com o
+    // catálogo igual no cartão (as categorias antigas não valem mais).
+    else if (loaded.classV != kClassifyVersion) reason = "regras-classificacao";
     else if (!bytes) reason = "catalogo-ausente";
     else if (loaded.catalogBytes && loaded.catalogBytes != bytes) reason = "catalogo-trocado";
     else if (!loaded.catalogBytes) {

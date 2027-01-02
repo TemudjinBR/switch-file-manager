@@ -67,10 +67,20 @@ std::string stableId(const std::string& titleId, const std::string& title);
 //   3) Mod      — palavra "Mod" no título (inclui "(Mod.)" das traduções)
 //   4) Jogo     — o restante
 enum class StoreCategory { All = 0, Game = 1, Mod = 2, Port = 3, Homebrew = 4 };
+// Versão das regras de classifyGame. O índice guardado no cartão traz esta
+// versão; índice de outra versão é refeito uma vez (regras novas valem para
+// o catálogo que já está no cartão, sem depender de o catálogo ter mudado).
+// 1 = regras iniciais (50731c6); 2 = "porty" com fronteira de palavra.
+inline constexpr int kClassifyVersion = 2;
 StoreCategory classifyGame(const std::string& title, const std::string& genre,
                            const std::string& imageFormat);
 // Nome em pt da categoria ("Todos", "Jogos", "Mods", "Ports", "Homebrew").
 const char* storeCategoryName(StoreCategory category);
+// Categorias que aparecem no painel: as pedidas na ordem dada, sem as que
+// ficaram sem nenhum item (counts indexado por int(StoreCategory):
+// counts[0]=todos, [1]=jogos, [2]=mods, [3]=ports, [4]=homebrew; 0 não aparece).
+std::vector<StoreCategory> panelCategories(const std::vector<StoreCategory>& wanted,
+                                           const std::vector<int>& counts);
 
 // Chave (nome de arquivo) da capa em cache: topic_id do catálogo quando
 // existe — cada jogo tem capa única em covers/switch/<topic_id>.jpg — senão o
@@ -94,9 +104,17 @@ struct StoreQuery {
 
 // Devolve ponteiros para `games` (filtrados+ordenados); `games` precisa
 // sobreviver à lista devolvida (ordenação estável: empates = ordem do catálogo).
+// Filtro de gênero: casa o gênero inteiro OU um token dele ("Action, Adventure"
+// casa com "Action"). Jogo sem gênero só aparece com q.genre vazio ("Exibir tudo").
 std::vector<const StoreGame*> applyQuery(const std::vector<StoreGame>& games, const StoreQuery& q);
 // Gêneros distintos (não vazios), ordenados por nome (case-insensitive).
 std::vector<std::string> genreList(const std::vector<StoreGame>& games);
+// Gêneros quebrados por vírgula ("Action, Arcade" → "Action", "Arcade"):
+// tokens distintos, sem vazios, sem repetição (caixa ignorada), ordenados por
+// nome. Vem dos dados do catálogo — não inventa gênero. Duas formas de entrada
+// (registros e ponteiros devolvidos por applyQuery).
+std::vector<std::string> genreTokens(const std::vector<StoreGame>& games);
+std::vector<std::string> genreTokens(const std::vector<const StoreGame*>& games);
 
 // Coleções client-side (mesma ideia das listas curadas do TorrentShopNX).
 std::vector<const StoreGame*> collectionNewest(const std::vector<StoreGame>& games, size_t limit);
@@ -120,6 +138,7 @@ struct StoreIndex {
     std::string catalogHash;  // sha256 desse arquivo
     std::string version;      // versão do manifest que trouxe o arquivo
     uint64_t catalogBytes = 0; // tamanho do arquivo no cartão: os offsets só valem para ele
+    int classV = 0;            // versão das regras de classifyGame (kClassifyVersion)
     std::vector<StoreIndexEntry> entries;
 };
 

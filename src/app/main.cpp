@@ -104,6 +104,7 @@ static void quickMenu(bool operationActive = false);
 static u64 progressNowMs();
 static void helpMenu();
 static void homeScreen();
+static void installedGamesMenu(); // definida junto da UI da loja (StorePanel)
 static bool addFilesWizard();
 static void themePicker();
 static void languagePicker();
@@ -2884,6 +2885,9 @@ static void goUp() {
     if (p.drive) {
         if (p.dstack.empty()) {
             if (!p.rootBoundaryLogged) { sfm_diag::write("DRIVE_NAV", "etapa=limite-raiz profundidade=0 sem-requisicao=1"); p.rootBoundaryLogged = true; }
+            // B no topo do Drive volta ao Início, igual aos outros menus.
+            sfm_diag::write("ENTRADA", "acao=voltar-raiz tela=drive destino=inicio");
+            homeScreen();
             return;
         }
         Pane next = p;
@@ -2893,7 +2897,13 @@ static void goUp() {
         if (next.reload(was)) p = std::move(next);
         return;
     }
-    if (p.path == "sdmc:/") return;
+    if (p.path == "sdmc:/") {
+        // B na raiz do cartão volta ao Início, igual aos outros menus (antes
+        // o B não fazia nada na raiz e a tela de arquivos não tinha volta).
+        sfm_diag::write("ENTRADA", "acao=voltar-raiz tela=arquivos destino=inicio raiz=sdmc");
+        homeScreen();
+        return;
+    }
     std::string was = baseName(p.path);
     p.path = parentOf(p.path);
     p.filter.clear();
@@ -4644,67 +4654,7 @@ static void moveInstalledGame(const sfm::games::InstalledGame& game, const std::
     message(ok ? "Jogo movido" : "Mover jogo", wrapText(ok ? "\"" + name + "\" agora está no " + dest + "." : error, 52));
 }
 
-static void installedGamesMenu() {
-    nav::MenuScope level(g_menuStack, "Jogos instalados");
-    while (!g_quit && !g_session.menuPending) {
-        showBusy({"Jogos instalados", "Lendo os jogos do console...", ""});
-        std::map<std::uint64_t, sfm::games::InstalledGame> installed;
-        std::string error;
-        if (!sfm::games::listInstalledGames(installed, error)) { message("Jogos instalados", wrapText(error, 52)); return; }
-        std::vector<const sfm::games::InstalledGame*> games;
-        for (const auto& item : installed) games.push_back(&item.second);
-        auto shown = [](const sfm::games::InstalledGame& g) {
-            return g.name.empty() ? sfm::games::formatTitleId(g.appId) : g.name;
-        };
-        std::sort(games.begin(), games.end(), [&](auto* a, auto* b) { return lower(shown(*a)) < lower(shown(*b)); });
-        std::vector<std::string> options;
-        for (auto* g : games) {
-            std::string line = shown(*g) + " · " + titleVersionText(g->hasUpdate ? g->updateVersion : g->baseVersion);
-            if (!g->dlcs.empty()) line += " · " + std::to_string(g->dlcs.size()) + " DLC";
-            options.push_back(sfm::i18n::literal(line));
-        }
-        if (options.empty()) { message("Jogos instalados", "Nenhum jogo instalado foi encontrado."); return; }
-        const int choice = modal("Jogos instalados (" + std::to_string(games.size()) + ")",
-                                 "Escolha um jogo para ver tamanho, mover, salvar os saves ou desinstalar.", options,
-                                 std::min<int>(level.selection(), int(options.size()) - 1));
-        if (choice < 0) return;
-        level.selection(choice);
-        const auto& game = *games[size_t(choice)];
-        const std::string name = shown(game);
-        showBusy({"Jogos instalados", "Calculando o tamanho...", name});
-        sfm::games::GamePlacement where;
-        const bool known = sfm::games::gamePlacement(game.appId, where, error);
-        std::string text = name + "\nID " + sfm::games::formatTitleId(game.appId) + " · jogo " + titleVersionText(game.baseVersion);
-        if (game.hasUpdate) text += " · atualização " + titleVersionText(game.updateVersion);
-        text += "\nDLCs instaladas: " + std::to_string(game.dlcs.size());
-        if (known) {
-            text += "\nNo cartão: " + (where.partsSd ? fmtSize(where.sizeSd) : std::string("nada"));
-            text += "\nNa memória do console: " + (where.partsConsole ? fmtSize(where.sizeConsole) : std::string("nada"));
-        } else {
-            text += "\nTamanho indisponível: " + error;
-        }
-        std::vector<std::string> actions = {"Voltar", "Backup e restauração dos saves", "Desinstalar"};
-        const bool canToSd = known && where.partsConsole, canToConsole = known && where.partsSd;
-        if (canToSd) actions.push_back("Mover para o cartão microSD");
-        if (canToConsole) actions.push_back("Mover para a memória do console");
-        const int action = modal("Jogo instalado", wrapText(text, 52), actions, 0);
-        if (action == 1) savesForGame(game.appId, name);
-        else if (action == 2) {
-            if (modal("Desinstalar jogo", wrapText("Desinstalar \"" + name + "\"? Apaga do console o jogo, as atualizações e as DLCs. "
-                      "Esta opção não apaga os saves, mas faça o backup antes por segurança.", 52),
-                      {"Cancelar", "Desinstalar"}, 0) == 1) {
-                showBusy({"Desinstalar jogo", name, ""});
-                const bool ok = sfm::games::uninstallGame(game.appId, error);
-                sfm_diag::write("DESINSTALAR_JOGO", std::string("resultado=") + (ok ? "ok" : "erro"));
-                refreshSpace();
-                message(ok ? "Jogo desinstalado" : "Desinstalar jogo", wrapText(ok ? "\"" + name + "\" foi desinstalado." : error, 52));
-            }
-        } else if (action >= 3) {
-            const bool toSd = actions[size_t(action)] == "Mover para o cartão microSD";
-            moveInstalledGame(game, name, toSd, where);
-        }
-    }
-}
+//installedGamesMenu é definida junto da UI da loja (usa StorePanel/StoreArtwork).
 
 // ---------------------------------------------------------------- saves
 
@@ -7185,11 +7135,25 @@ static void storeScreen() {
 
         // ---- seletor de categoria (antes da grade)
         if (view == View::Category) {
-            static const sfm::store::StoreCategory kCats[6] = {
-                sfm::store::StoreCategory::All, sfm::store::StoreCategory::Game,
-                sfm::store::StoreCategory::Mod, sfm::store::StoreCategory::Port,
-                sfm::store::StoreCategory::Homebrew, sfm::store::StoreCategory::All};
-            constexpr int kFavorites = 5, kDownloads = 6, kUpdate = 7;
+            // Linhas dinâmicas: categoria sem item legítimo não aparece no
+            // painel (contagem 0 fica fora). Após a categoria vem o submenu
+            // de exibição (tudo ou gênero) antes da listagem.
+            const std::vector<sfm::store::StoreCategory> cats = sfm::store::panelCategories(
+                {sfm::store::StoreCategory::Game, sfm::store::StoreCategory::Mod,
+                 sfm::store::StoreCategory::Port, sfm::store::StoreCategory::Homebrew},
+                std::vector<int>(g_storeCatCounts, g_storeCatCounts + 5));
+            const int kFavorites = 1 + int(cats.size());
+            const bool searchActive = !g_storeSearch.empty();
+            const int kClearSearch = kFavorites + (searchActive ? 1 : 0);
+            const int kDownloads = kClearSearch + 1;
+            const int kUpdate = kDownloads + 1;
+            // Linha → categoria (0 = Todos; linhas de categoria; Favoritos =
+            // Todos com filtro de favoritos).
+            auto categoryForRow = [&](int row) -> sfm::store::StoreCategory {
+                if (row > 0 && row <= kFavorites)
+                    return row == kFavorites ? sfm::store::StoreCategory::All : cats[size_t(row - 1)];
+                return sfm::store::StoreCategory::All;
+            };
             // Prévia de cada seção, calculada uma vez por versão do catálogo.
             std::map<int, std::vector<const sfm::store::StoreGame*>> previews;
             unsigned previewGeneration = g_storeGeneration;
@@ -7198,18 +7162,30 @@ static void storeScreen() {
             panel.subtitle = "Biblioteca   /   Downloads   /   Configurações";
             panel.search = true;
             panel.groups = {{0, "Biblioteca"}, {kDownloads, "Gerenciar"}};
-            panel.cardsTitle = [](int row) { return std::string(row == kDownloads ? "Receber e acompanhar" : row == kUpdate ? "Resumo" : "O que dá para mudar"); };
-            panel.rows = {
-                {Icon::Store, "Todos", "Explore a biblioteca completa ou busque um título com X.", ""},
-                {Icon::Game, "Jogos", "Jogos para Nintendo Switch", ""},
-                {Icon::Image, "Mods", "Modificações para seus jogos", ""},
-                {Icon::Archive, "Ports", "Adaptações para o Switch", ""},
-                {Icon::App, "Homebrew", "Aplicativos e projetos da comunidade", ""},
-                {Icon::Star, "Favoritos", "Os títulos que você guardou com X.", ""},
-                {Icon::Torrent, "Downloads", "Receba links, abra arquivos .torrent ou acompanhe a fila de instalação.", ""},
-                {Icon::Cloud, "Atualizar catálogo", "Verifique se há novos títulos na internet.", ""},
-                {Icon::Settings, "Configurações", "Personalize o tema e o idioma do aplicativo.", ""}
+            panel.cardsTitle = [&](int row) {
+                if (row == kDownloads) return std::string("Receber e acompanhar");
+                if (row == kUpdate) return std::string("Resumo");
+                if (searchActive && row == kClearSearch) return std::string("Limpar busca");
+                return std::string("O que dá para mudar");
             };
+            panel.rows = {
+                {Icon::Store, "Todos", "Explore a biblioteca completa ou busque um título com X.", ""}};
+            for (const sfm::store::StoreCategory category : cats) {
+                if (category == sfm::store::StoreCategory::Game)
+                    panel.rows.push_back({Icon::Game, "Jogos", "Jogos para Nintendo Switch", ""});
+                else if (category == sfm::store::StoreCategory::Mod)
+                    panel.rows.push_back({Icon::Image, "Mods", "Modificações para seus jogos", ""});
+                else if (category == sfm::store::StoreCategory::Port)
+                    panel.rows.push_back({Icon::Archive, "Ports", "Adaptações para o Switch", ""});
+                else
+                    panel.rows.push_back({Icon::App, "Homebrew", "Aplicativos e projetos da comunidade", ""});
+            }
+            panel.rows.push_back({Icon::Star, "Favoritos", "Os títulos que você guardou com X.", ""});
+            if (searchActive) // busca ativa visível: opção de limpar na tela inicial da loja
+                panel.rows.push_back({Icon::Clean, "Limpar busca", "Busca ativa — apaga o termo e mostra o catálogo completo.", ""});
+            panel.rows.push_back({Icon::Torrent, "Downloads", "Receba links, abra arquivos .torrent ou acompanhe a fila de instalação.", ""});
+            panel.rows.push_back({Icon::Cloud, "Atualizar catálogo", "Verifique se há novos títulos na internet.", ""});
+            panel.rows.push_back({Icon::Settings, "Configurações", "Personalize o tema e o idioma do aplicativo.", ""});
             panel.games = [&](int row) -> const std::vector<const sfm::store::StoreGame*>* {
                 if (row > kFavorites) return nullptr;
                 if (previewGeneration != g_storeGeneration) { previews.clear(); previewGeneration = g_storeGeneration; }
@@ -7217,7 +7193,7 @@ static void storeScreen() {
                 if (known != previews.end()) return &known->second;
                 StoreTimer timer{"previa"};
                 sfm::store::StoreQuery q;
-                q.category = kCats[row];
+                q.category = categoryForRow(row);
                 q.sort = sfm::store::SortKey::Year;
                 q.ascending = false;
                 auto found = sfm::store::applyQuery(g_storeListGames, q);
@@ -7226,16 +7202,19 @@ static void storeScreen() {
                 if (found.size() > size_t(Shelf::previewColumns)) found.resize(size_t(Shelf::previewColumns));
                 return &(previews[row] = std::move(found));
             };
-            panel.empty = [](int row) -> std::pair<std::string, std::string> {
+            panel.empty = [&](int row) -> std::pair<std::string, std::string> {
                 if (row == kFavorites) return {"Nenhum favorito ainda", "Abra um jogo e aperte X para guardar aqui."};
                 return {"Nenhum jogo nesta seção", "Atualize o catálogo para conferir novos títulos."};
             };
             panel.pill = [&](int row) -> std::string {
-                if (row < kFavorites) return std::to_string(g_storeCatCounts[row]) + " títulos";
+                if (row == 0) return std::to_string(g_storeCatCounts[0]) + " títulos";
+                if (row > 0 && row < kFavorites)
+                    return std::to_string(g_storeCatCounts[int(categoryForRow(row))]) + " títulos";
                 if (row == kFavorites) return std::to_string(g_storeFavs.size()) + " títulos";
-                return row == kUpdate ? panel.rows[kUpdate].badge : std::string();
+                if (searchActive && row == kClearSearch) return g_storeSearch; // o termo ativo na faixa
+                return row == kUpdate ? panel.rows[size_t(kUpdate)].badge : std::string();
             };
-            panel.cards = [](int row) -> std::vector<Tile> {
+            panel.cards = [&](int row) -> std::vector<Tile> {
                 if (row == kDownloads) return {
                     {Icon::Phone, "Ligar servidor", "Envie links pelo celular.", ""},
                     {Icon::Torrent, "Abrir torrente", "Use um arquivo do cartão.", ""},
@@ -7245,17 +7224,22 @@ static void storeScreen() {
                     {Icon::Store, std::to_string(g_storeCatCounts[0]) + " títulos", "Salvos no cartão, abrem sem internet.", ""},
                     {Icon::Cloud, g_library.snapshot().running ? "Verificando" : g_storeNews.empty() ? "Pronto" : g_storeNews,
                      "A loja continua funcionando durante a atualização.", ""}};
+                if (searchActive && row == kClearSearch) return {
+                    {Icon::Clean, "Limpar busca", "Zera o termo e mostra o catálogo completo.", ""}};
                 return {{Icon::Settings, "Tema", "Cores claras ou escuras.", ""},
                         {Icon::Text, "Idioma", "Português, inglês ou espanhol.", ""}};
             };
-            panel.live = [](std::vector<Tile>& rows) {
+            panel.live = [&](std::vector<Tile>& rows) {
                 storePoll();
-                for (int i = 0; i < 5; ++i) rows[size_t(i)].badge = std::to_string(g_storeCatCounts[i]);
-                rows[kFavorites].badge = std::to_string(g_storeFavs.size());
+                for (int i = 0; i <= kFavorites && i < int(rows.size()); ++i) {
+                    if (i == 0) rows[size_t(i)].badge = std::to_string(g_storeCatCounts[0]);
+                    else if (i == kFavorites) rows[size_t(i)].badge = std::to_string(g_storeFavs.size());
+                    else rows[size_t(i)].badge = std::to_string(g_storeCatCounts[int(categoryForRow(i))]);
+                }
                 const auto now = g_library.snapshot();
-                rows[kUpdate].badge = !now.running ? g_storeNews
+                rows[size_t(kUpdate)].badge = !now.running ? g_storeNews
                     : now.total ? std::to_string(now.done * 100 / now.total) + "%" : "Verificando…";
-                rows[kUpdate].subtitle = now.running ? storeStageText(now) + ". Pode continuar usando a loja."
+                rows[size_t(kUpdate)].subtitle = now.running ? storeStageText(now) + ". Pode continuar usando a loja."
                     : !g_storeError.empty() ? "A biblioteca salva no cartão continua valendo. " + g_storeError
                     : "Verifique se há novos títulos na internet.";
             };
@@ -7267,6 +7251,13 @@ static void storeScreen() {
                 std::string text = g_storeSearch;
                 if (!storeSearchPrompt(text, text)) continue;
                 g_storeSearch = text;
+                sfm_diag::write("LOJA", "etapa=busca resultado=definida termo=" + g_storeSearch);
+            } else if (searchActive && pick.row == kClearSearch) {
+                // Opção visível de limpar busca: zera o termo e o catálogo
+                // completo volta a aparecer (a busca não fica "travada").
+                sfm_diag::write("LOJA", "etapa=busca resultado=limpa termo=" + g_storeSearch);
+                g_storeSearch.clear();
+                continue;
             } else if (pick.row == kDownloads) { storeDownloadsPanel(artwork); continue; }
             else if (pick.row == kUpdate) { storeStart(true); continue; } // em segundo plano: a linha mostra o andamento
             else if (pick.row > kUpdate) {
@@ -7274,9 +7265,21 @@ static void storeScreen() {
                 if (g_quit || g_session.menuPending || !storeWaitLibrary()) return; // o idioma pode ter mudado
                 continue;
             }
-            const int row = pick.row <= kFavorites ? pick.row : 0;
-            g_storeCategory = kCats[row];
-            onlyFavorites = row == kFavorites;
+            // Submenu de exibição antes da listagem: "Exibir tudo" ou um
+            // gênero dos dados do catálogo (não se inventa gênero).
+            const sfm::store::StoreCategory cat = categoryForRow(pick.row);
+            sfm::store::StoreQuery poolQuery;
+            poolQuery.category = cat;
+            const auto pool = sfm::store::applyQuery(g_storeListGames, poolQuery);
+            std::vector<std::string> options = {"Exibir tudo"};
+            for (const std::string& token : sfm::store::genreTokens(pool)) options.push_back(token);
+            const int display = modal("Exibição", "Como quer ver a listagem?", options, 0);
+            if (display < 0) continue; // B volta ao painel de categorias
+            g_storeGenre = display == 0 ? std::string() : options[size_t(display)];
+            sfm_diag::write("LOJA", std::string("etapa=exibicao categoria=") + storeCategoryName(cat) +
+                                    " genero=" + (g_storeGenre.empty() ? std::string("tudo") : g_storeGenre));
+            g_storeCategory = cat;
+            onlyFavorites = pick.row == kFavorites;
             sel = 0;
             view = View::Grid;
             openId = pick.game ? pick.game->id : std::string();
@@ -7695,6 +7698,170 @@ static void storeScreen() {
     }
 }
 
+// "Jogos instalados" no estilo da Loja: linhas com nome e versão, prévia com
+// capa quando o título casa com o catálogo, cartões com os dados organizados
+// e desinstalação completa ou granular (tudo, uma DLC, a atualização) — cada
+// uma com confirmação mostrando o que será removido. Erro vira tela de aviso;
+// o app continua aberto.
+static void installedGamesMenu() {
+    nav::MenuScope level(g_menuStack, "Jogos instalados");
+    while (!g_quit && !g_session.menuPending) {
+        showBusy({"Jogos instalados", "Lendo os jogos do console...", ""});
+        std::map<std::uint64_t, sfm::games::InstalledGame> installed;
+        std::string error;
+        if (!sfm::games::listInstalledGames(installed, error)) { message("Jogos instalados", wrapText(error, 52)); return; }
+        std::vector<const sfm::games::InstalledGame*> games;
+        for (const auto& item : installed) games.push_back(&item.second);
+        auto shown = [](const sfm::games::InstalledGame& g) {
+            return g.name.empty() ? sfm::games::formatTitleId(g.appId) : g.name;
+        };
+        std::sort(games.begin(), games.end(), [&](auto* a, auto* b) { return lower(shown(*a)) < lower(shown(*b)); });
+        if (games.empty()) {
+            resultScreen(StateKind::Empty, "Nenhum jogo instalado",
+                "Instale um jogo (cartão, Drive, celular, link ou HD) e ele aparece aqui, igual à Loja.", {{"B", "Voltar"}});
+            return;
+        }
+        // Capa igual à Loja quando o título casa com o catálogo (jogos
+        // instalados pelo SFM levam o nome do catálogo); sem casamento, ícone
+        // e cartões com os dados.
+        StoreArtwork artwork;
+        std::map<int, std::vector<const sfm::store::StoreGame*>> coverCache;
+        std::map<std::uint64_t, sfm::games::GamePlacement> placementCache;
+        std::set<std::uint64_t> placementTried;
+        auto placementFor = [&](std::uint64_t appId) -> const sfm::games::GamePlacement* {
+            if (placementTried.count(appId)) {
+                const auto hit = placementCache.find(appId);
+                return hit == placementCache.end() ? nullptr : &hit->second;
+            }
+            placementTried.insert(appId);
+            sfm::games::GamePlacement where;
+            std::string perr;
+            if (!sfm::games::gamePlacement(appId, where, perr)) return nullptr;
+            return &(placementCache[appId] = std::move(where));
+        };
+        StorePanel panel;
+        panel.title = "Jogos instalados";
+        panel.subtitle = "Ver, desinstalar, mover e salvar progresso";
+        panel.gamesTitle = "Do catálogo";
+        for (auto* g : games) {
+            std::string data = "Jogo " + titleVersionText(g->baseVersion);
+            data += g->hasUpdate ? " · atualização " + titleVersionText(g->updateVersion) : " · sem atualização";
+            if (!g->dlcs.empty()) data += " · " + std::to_string(g->dlcs.size()) + " DLCs";
+            panel.rows.push_back({Icon::Game, sfm::i18n::literal(shown(*g)), data, ""});
+        }
+        panel.games = [&](int row) -> const std::vector<const sfm::store::StoreGame*>* {
+            const auto known = coverCache.find(row);
+            if (known != coverCache.end()) return known->second.empty() ? nullptr : &known->second;
+            std::vector<const sfm::store::StoreGame*> found;
+            const std::string want = lower(shown(*games[size_t(row)]));
+            for (const auto& candidate : g_storeListGames)
+                if (lower(candidate.title) == want) { found.push_back(&candidate); break; }
+            if (!found.empty()) storeWantCovers(artwork, found, Shelf::previewWidth, Shelf::previewHeight);
+            coverCache[row] = std::move(found);
+            return coverCache[row].empty() ? nullptr : &coverCache[row];
+        };
+        panel.cards = [&](int row) -> std::vector<Tile> {
+            const auto& game = *games[size_t(row)];
+            std::vector<Tile> cards = {
+                {Icon::Game, shown(game), "Jogo " + titleVersionText(game.baseVersion) +
+                    (game.hasUpdate ? " · atualização " + titleVersionText(game.updateVersion) : " · sem atualização"), ""},
+                {Icon::Text, "ID " + sfm::games::formatTitleId(game.appId), "Registro no console.", ""},
+                {Icon::Archive, std::to_string(game.dlcs.size()) + (game.dlcs.size() == 1 ? " DLC instalada" : " DLCs instaladas"),
+                 game.dlcs.empty() ? "Sem DLCs: desinstale o jogo inteiro ou só a atualização."
+                                   : "Cada DLC pode ser desinstalada separadamente.", ""},
+            };
+            if (const auto* where = placementFor(game.appId))
+                cards.push_back({Icon::Drive, "No cartão: " + fmtSize(where->sizeSd) + " · na memória: " + fmtSize(where->sizeConsole),
+                                 "Onde os arquivos estão agora.", ""});
+            else
+                cards.push_back({Icon::Drive, "Tamanho indisponível", "O console não informou o tamanho.", ""});
+            return cards;
+        };
+        int sel = 0;
+        const StorePick pick = storePanel(panel, sel, artwork);
+        if (pick.row < 0) return; // B: volta ao Início
+        level.selection(pick.row);
+        const auto& game = *games[size_t(pick.row)];
+        const std::string name = shown(game);
+        showBusy({"Jogos instalados", "Calculando o tamanho...", name});
+        sfm::games::GamePlacement where;
+        std::string perr;
+        const bool known = sfm::games::gamePlacement(game.appId, where, perr);
+        std::string text = name + "\nID " + sfm::games::formatTitleId(game.appId) + " · jogo " + titleVersionText(game.baseVersion);
+        if (game.hasUpdate) text += " · atualização " + titleVersionText(game.updateVersion);
+        text += "\nDLCs instaladas: " + std::to_string(game.dlcs.size());
+        if (known) {
+            text += "\nNo cartão: " + (where.partsSd ? fmtSize(where.sizeSd) : std::string("nada"));
+            text += "\nNa memória do console: " + (where.partsConsole ? fmtSize(where.sizeConsole) : std::string("nada"));
+        } else {
+            text += "\nTamanho indisponível: " + perr;
+        }
+        std::vector<std::string> actions = {"Voltar", "Desinstalar tudo", "Desinstalar uma DLC",
+                                            "Desinstalar atualização", "Backup e restauração dos saves"};
+        const bool canToSd = known && where.partsConsole, canToConsole = known && where.partsSd;
+        if (canToSd) actions.push_back("Mover para o cartão microSD");
+        if (canToConsole) actions.push_back("Mover para a memória do console");
+        const int action = modal("Jogo instalado", wrapText(text, 52), actions, 0);
+        if (action == 1) { // Desinstalar tudo: jogo + atualização + todas as DLCs.
+            const std::string removes = std::string("o jogo") + (game.hasUpdate ? " e a atualização" : "") +
+                (game.dlcs.empty() ? std::string() : " e todas as " + std::to_string(game.dlcs.size()) + " DLCs");
+            if (modal("Desinstalar tudo", wrapText("Desinstalar \"" + name + "\"? Remove " + removes +
+                      ". Os saves não são apagados — faça backup por segurança.", 52),
+                      {"Cancelar", "Desinstalar"}, 0) == 1) {
+                showBusy({"Desinstalar jogo", name, ""});
+                const bool ok = sfm::games::uninstallGame(game.appId, perr);
+                sfm_diag::write("DESINSTALAR_JOGO", "parte=tudo resultado=" + std::string(ok ? "ok" : "erro"));
+                refreshSpace();
+                message(ok ? "Jogo desinstalado" : "Desinstalar jogo",
+                        wrapText(ok ? "\"" + name + "\" foi desinstalado." : perr, 52));
+            }
+        } else if (action == 2) { // Desinstalar uma DLC específica.
+            if (game.dlcs.empty()) {
+                message("Desinstalar uma DLC", "\"" + name + "\" não tem DLCs instaladas.");
+            } else {
+                std::vector<std::string> dlcOptions = {"Voltar"};
+                for (const std::uint64_t id : game.dlcs) dlcOptions.push_back("DLC " + sfm::games::formatTitleId(id));
+                const int dlc = modal("Desinstalar uma DLC", wrapText("Qual DLC desinstalar de \"" + name + "\"?", 52),
+                                      dlcOptions, 0);
+                if (dlc > 0 && dlc < int(dlcOptions.size())) {
+                    std::uint64_t id = 0;
+                    int index = dlc - 1;
+                    for (const std::uint64_t candidate : game.dlcs)
+                        if (index-- == 0) { id = candidate; break; }
+                    if (modal("Desinstalar DLC", wrapText("Desinstalar a DLC " + sfm::games::formatTitleId(id) +
+                              " de \"" + name + "\"? O jogo, a atualização e as outras DLCs continuam instalados.", 52),
+                              {"Cancelar", "Desinstalar"}, 0) == 1) {
+                        showBusy({"Desinstalar DLC", name, ""});
+                        const bool ok = sfm::games::uninstallDlc(game.appId, id, perr);
+                        sfm_diag::write("DESINSTALAR_JOGO", "parte=dlc id=" + sfm::games::formatTitleId(id) +
+                                                            " resultado=" + std::string(ok ? "ok" : "erro"));
+                        refreshSpace();
+                        message(ok ? "DLC desinstalada" : "Desinstalar DLC",
+                                wrapText(ok ? "A DLC " + sfm::games::formatTitleId(id) + " de \"" + name + "\" foi desinstalada." : perr, 52));
+                    }
+                }
+            }
+        } else if (action == 3) { // Desinstalar a atualização específica.
+            if (!game.hasUpdate) {
+                message("Desinstalar atualização", "\"" + name + "\" não tem atualização instalada.");
+            } else if (modal("Desinstalar atualização", wrapText("Desinstalar a atualização " + titleVersionText(game.updateVersion) +
+                      " de \"" + name + "\"? O jogo base e as DLCs continuam instalados.", 52),
+                      {"Cancelar", "Desinstalar"}, 0) == 1) {
+                showBusy({"Desinstalar atualização", name, ""});
+                const bool ok = sfm::games::uninstallUpdate(game.appId, perr);
+                sfm_diag::write("DESINSTALAR_JOGO", "parte=atualizacao resultado=" + std::string(ok ? "ok" : "erro"));
+                refreshSpace();
+                message(ok ? "Atualização desinstalada" : "Desinstalar atualização",
+                        wrapText(ok ? "A atualização " + titleVersionText(game.updateVersion) + " de \"" + name + "\" foi desinstalada." : perr, 52));
+            }
+        } else if (action == 4) savesForGame(game.appId, name);
+        else if (action >= 5) {
+            const bool toSd = actions[size_t(action)] == "Mover para o cartão microSD";
+            moveInstalledGame(game, name, toSd, where);
+        }
+    }
+}
+
 static void homeScreen() {
     if (g_startupBusy) return;
     static int selected = 0;
@@ -7710,16 +7877,19 @@ static void homeScreen() {
             {Icon::Store, "Loja de jogos", "Catálogo para baixar e instalar no cartão.",
              storeBadgeCount()},
             {Icon::Install, "Instalar jogos", "Do cartão, Drive, celular, link ou HD."},
-            {Icon::Installed, "Jogos instalados", "Ver, mover, apagar e salvar progresso."},
+            {Icon::Installed, "Jogos instalados", "Ver, desinstalar, mover e salvar progresso."},
             {Icon::Drive, "Google Drive", gd::isLoggedIn() ? "Conectado. Abrir seus arquivos." : "Conectar sua conta."},
             {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi.",
              wifi::running() ? std::to_string(wifi::activeClients()) : std::string()},
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
-            {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
-        // 9 cartões em 3 colunas × 3 linhas (layout wide: ícone à esquerda,
+            {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."},
+            // Botão direto de saída na tela inicial: clica e sai na hora, sem
+            // menu (as Configurações continuam como estão).
+            {Icon::Home, "Sair", "Fecha o aplicativo na hora."}};
+        // 10 cartões em 3 colunas (3+3+3+1, layout wide: ícone à esquerda,
         // texto à direita) — cabe acima do rodapé sem mexer no drawTiles.
         int backKey = 0; // 1 = B, 2 = − (ver tileScreen)
-        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 164, 14,
+        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 130, 14,
                                       selected, {{"A", "Abrir"}, {"+", "Menu"}}, true, true,
                                       &backKey);
         if (g_quit) return;
@@ -7753,6 +7923,13 @@ static void homeScreen() {
         } else if (choice == 6) wifiMenu();
         else if (choice == 7) { if (freeSpaceMenu()) return; }
         else if (choice == 8) settingsMenu();
+        else if (choice == 9) {
+            // "Sair": fecha o aplicativo na hora (o laço principal faz a saída
+            // limpa: wake lock, biblioteca, índice, rede e diagnóstico).
+            sfm_diag::write("APP", "acao=sair origem=tela-inicial");
+            g_quit = true;
+            return;
+        }
         if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
         if (g_session.menuPending) return;
     }
