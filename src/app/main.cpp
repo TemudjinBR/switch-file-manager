@@ -85,6 +85,7 @@ using namespace sfm::ui;
 #include "store/images.h"
 #include "store/library.h"
 #include "store/cover_queue.h"
+#include "store/download_queue.h"
 #include <mutex>
 
 #include <sys/stat.h>
@@ -1049,6 +1050,8 @@ static u64 g_pStartMs = 0;
 static u64 g_pFilesDone = 0, g_pFilesTotal = 0;
 static bool g_pCountFiles = false;
 static bool g_dlActive = false, g_dlPaused = false;
+// Download por torrente em andamento: X pausa sem perder o que já foi baixado.
+static bool g_torrentActive = false, g_torrentPauseRequested = false;
 static bool g_extractionProgressVisible = false;
 static ExtractionProgress g_extractionProgress;
 static int g_operationPage = 0;
@@ -1368,6 +1371,7 @@ static void tickProgress(bool force = false) {
     if (down & HidNpadButton_Right) ++g_operationPage;
     operationTouch();
     if (g_dlActive && (down & HidNpadButton_X)) g_dlPaused = !g_dlPaused;
+    if (g_torrentActive && (down & HidNpadButton_X)) g_torrentPauseRequested = true;
     // Trabalho em outra thread: animação fluida. Aqui dentro, cada quadro atrasa a cópia.
     const u64 pace = g_transfer.smooth ? 120 : 300;
     if (!force && now - g_lastUI < pace) return;
@@ -5760,19 +5764,48 @@ static std::string fileExtension(const std::string& path) {
 static std::function<void(sfm::net::torrent::Options&)> g_torrentTestHook; // peers e prazos dos testes
 #endif
 
+// Fila de downloads da loja (torrentes). Os helpers que gravam/lêem o estado
+// (storeLoadDlQueue/storeSaveDlQueue) ficam definidos junto dos demais globals
+// da loja, mais abaixo; a fila sobrevive a reiniciar o app.
+static sfm::store::DownloadQueue g_storeDl;
+namespace {
+std::string storeDlQueuePath();
+void storeLoadDlQueue();
+bool storeSaveDlQueue();
+} // namespace
+
 // Espaço livre → download em segundo plano → instalação. automatic: jogos vão
 // direto para o microSD; na loja a pessoa escolhe o destino.
+// source: magnet ou caminho do .torrent (identifica o item na fila);
+// queueId: item existente a retomar (vazio = cria um novo na fila).
 static bool downloadTorrentMeta(const sfm::net::torrent::MetaInfo& meta,
-                                const std::string& suggestedName, bool automatic = false) {
+                                const std::string& suggestedName, bool automatic = false,
+                                const std::string& source = std::string(),
+                                const std::string& queueId = std::string()) {
     using sfm::net::torrent::Failure;
     std::string name = safeName(suggestedName.empty()
         ? (meta.name.empty() ? std::string("torrent") : meta.name) : suggestedName);
     if (name.empty() || !validName(name)) name = "torrent";
     const std::string dest = receiveFolder();
-    std::string outPath = uniqueName(join(dest, name));
-    if (sfm::storage::pathExists(outPath)) {
+    // Retomar mantém o mesmo caminho: o parcial que já está no cartão é
+    // reaproveitado (o motor confere por hash e continua daí).
+    const sfm::store::DlItem* reuse = queueId.empty() ? nullptr : g_storeDl.find(queueId);
+    std::string outPath = reuse ? reuse->destination : uniqueName(join(dest, name));
+    if (!reuse && sfm::storage::pathExists(outPath)) {
         message("Downloads", "Não há um nome disponível nesta pasta.");
         return false;
+    }
+    // Entrada na fila de downloads da loja: estado + progresso são gravados em
+    // disco, então pausar e retomar sobrevivem a reiniciar o app.
+    std::string queueItem = queueId;
+    if (!reuse) {
+        queueItem = g_storeDl.add(name, source.empty() ? std::string("torrente:") + name : source, outPath);
+        if (!queueItem.empty()) {
+            sfm_diag::write("TORRENTE", "etapa=fila resultado=adicionado id=" + queueItem + " nome=" + name);
+            storeSaveDlQueue();
+        }
+    } else {
+        sfm_diag::write("TORRENTE", "etapa=fila resultado=reaproveitado id=" + queueItem);
     }
     refreshSpace();
     if (g_total > 0 && meta.totalSize > g_free) {
@@ -5782,6 +5815,7 @@ static bool downloadTorrentMeta(const sfm::net::torrent::MetaInfo& meta,
     }
     sfm::net::torrent::MetaInfo resolved;
     for (bool finished = false; !finished;) {
+        if (!queueItem.empty()) g_storeDl.markRunning(queueItem);
         TorrentWorker worker;
         worker.meta = meta;
         // Single-file: outPath é o arquivo completo; multi-file: pasta base
@@ -5818,28 +5852,63 @@ static bool downloadTorrentMeta(const sfm::net::torrent::MetaInfo& meta,
                 sfm_diag::write("TORRENTE", std::string("etapa=erro codigo=") +
                     sfm::net::torrent::failureCode(Failure::Memory) + " detalhe=thread");
             }
+            bool pausedByUser = false;
+            g_torrentActive = true;
+            g_torrentPauseRequested = false;
             while (!worker.done) {
                 if (!appletMainLoop()) g_quit = true;
                 if (g_cancel || g_quit) worker.cancel = true;
                 showTorrentStatus(worker.status());
+                if (!queueItem.empty())
+                    g_storeDl.setProgress(queueItem, worker.status().doneBytes,
+                                          worker.status().totalBytes ? worker.status().totalBytes : meta.totalSize);
                 if (worker.cancel) {
                     g_transfer.stage = "Encerrando";
                     g_transfer.note = "Fechando as conexões";
                 }
                 tickProgress();
+                // Pausar: X guarda o que já foi baixado; retomar continua daí.
+                if (g_torrentPauseRequested && !pausedByUser) {
+                    pausedByUser = true;
+                    worker.cancel = true;
+                    sfm_diag::write("TORRENTE", "etapa=fila resultado=pausando id=" + queueItem);
+                }
                 svcSleepThread(8000000ULL);
             }
+            g_torrentActive = false;
             worker.join();
             g_progressVisible = false;
+            if (pausedByUser && !g_cancel && !g_quit) {
+                // Pausa preserva o arquivo parcial: retomar continua daí (o motor
+                // confere por hash e reaproveita o que já está no cartão).
+                if (!queueItem.empty()) {
+                    g_storeDl.pause(queueItem);
+                    storeSaveDlQueue();
+                    sfm_diag::write("TORRENTE", "etapa=fila resultado=pausado id=" + queueItem +
+                                                " bytes=" + std::to_string(worker.status().doneBytes));
+                }
+                message("Downloads", name + " " +
+                        sfm::i18n::tr("está pausado. Retome em Loja › Downloads › Fila de downloads."));
+                return false;
+            }
         }
         refreshSpace();
         if (worker.ok) {
             resolved = worker.resolved;
+            if (!queueItem.empty()) {
+                g_storeDl.markDone(queueItem, worker.status().doneBytes, worker.status().totalBytes);
+                storeSaveDlQueue();
+                sfm_diag::write("TORRENTE", "etapa=fila resultado=concluido id=" + queueItem);
+            }
             break;
         }
         const u64 kept = worker.status().doneBytes;
         if (g_cancel || g_quit || worker.failure == Failure::Cancelled) {
             discardPartial(outPath);
+            if (!queueItem.empty()) {
+                g_storeDl.markFailed(queueItem, 0, meta.totalSize, "cancelado");
+                storeSaveDlQueue();
+            }
             reloadBoth();
             return false;
         }
@@ -5850,6 +5919,11 @@ static bool downloadTorrentMeta(const sfm::net::torrent::MetaInfo& meta,
             std::string("Código ") + sfm::net::torrent::failureCode(worker.failure));
         if (choice != 0 || g_quit) {
             discardPartial(outPath);
+            if (!queueItem.empty()) {
+                g_storeDl.markFailed(queueItem, kept, meta.totalSize,
+                                     sfm::net::torrent::failureCode(worker.failure));
+                storeSaveDlQueue();
+            }
             reloadBoth();
             return false;
         }
@@ -5887,7 +5961,7 @@ static void addLinkUrl(const std::string& link, const std::string& dest) {
         sfm::net::torrent::MetaInfo meta;
         std::string error;
         if (!sfm::net::torrent::parseMagnet(link, meta, error)) { message("Downloads", error); return; }
-        downloadTorrentMeta(meta, meta.name.empty() ? meta.infoHashHex : meta.name, true);
+        downloadTorrentMeta(meta, meta.name.empty() ? meta.infoHashHex : meta.name, true, link);
         return;
     }
     const auto url = sfm::games::normalizeLink(link);
@@ -5915,7 +5989,7 @@ static void openTorrentFile(const std::string& path) {
         message("Downloads", error.empty() ? "Falha ao ler o arquivo." : wrapText(error, 52));
         return;
     }
-    downloadTorrentMeta(meta, meta.name, true);
+    downloadTorrentMeta(meta, meta.name, true, path);
 }
 
 static void addFromTorrent() {
@@ -6289,15 +6363,44 @@ std::string storeCachedImage(const std::string& url, const std::string& fallback
     return storeDir() + "/" + subdir + "/" + safe;
 }
 
+// Fila de downloads da loja (torrentes): pausa, retomada e a fila sobrevivem a
+// reiniciar o app — o estado é gravado em cache/store/downloads.txt.
+std::string storeDlQueuePath() { return storeDir() + "/downloads.txt"; }
+
+void storeLoadDlQueue() {
+    std::string err;
+    if (!g_storeDl.load(storeDlQueuePath(), err))
+        sfm_diag::write("TORRENTE", "etapa=fila resultado=aviso detalhe=" + err);
+    else
+        sfm_diag::write("TORRENTE", "etapa=fila resultado=carregado itens=" + std::to_string(g_storeDl.size()));
+}
+
+bool storeSaveDlQueue() {
+    std::string err;
+    if (!g_storeDl.save(storeDlQueuePath(), err)) {
+        sfm_diag::write("TORRENTE", "etapa=fila resultado=erro detalhe=" + err);
+        return false;
+    }
+    return true;
+}
+
 void storeEnsureLoaded() {
     if (g_storeLoaded) return;
     g_storeLoaded = true;
-    ::mkdir(storeDir().c_str(), 0777);
+    // Cada prefixo da pasta da loja: no cartão o cache ainda pode não existir,
+    // e a fila de downloads (downloads.txt) precisa de um lugar pra ficar.
+    for (size_t pos = 0; pos < storeDir().size();) {
+        const size_t slash = storeDir().find('/', pos);
+        const std::string level = storeDir().substr(0, slash);
+        if (!level.empty()) ::mkdir(level.c_str(), 0777);
+        pos = slash == std::string::npos ? storeDir().size() : slash + 1;
+    }
     ::mkdir((storeDir() + "/covers").c_str(), 0777);
     ::mkdir((storeDir() + "/screenshots").c_str(), 0777);
     std::string err;
     sfm::store::favoritesLoad(storeDir() + "/favorites.json", g_storeFavs, err);
     sfm::store::registryLoad(storeDir() + "/installed.json", g_storeRegistry, err);
+    storeLoadDlQueue();
 }
 
 bool storeIsFav(const std::string& id) {
@@ -6489,7 +6592,7 @@ static void storeDownload(const sfm::store::StoreGame& game) {
     sfm_diag::write("TORRENTE", "etapa=pedido origem=loja topic_id=" + game.topicId);
     const auto* art = storeCell(storeCoverKey(game), Shelf::detailWidth, Shelf::detailHeight);
     if (art) g_transferArt = *art;
-    const bool downloaded = downloadTorrentMeta(meta, game.title);
+    const bool downloaded = downloadTorrentMeta(meta, game.title, false, game.magnet);
     g_transferArt = {};
     g_cancel = false; // cancelar um jogo não cancela a próxima operação
     if (downloaded) {
@@ -6882,6 +6985,82 @@ static StorePick storePanel(StorePanel panel, int& selected, StoreArtwork& artwo
     }
 }
 
+// Fila de downloads da loja: pausar, retomar e remover. A fila fica salva no
+// cartão (cache/store/downloads.txt), então itens pausados sobrevivem a
+// reiniciar o app; retomar continua do que já foi baixado.
+static void storeQueuePanel() {
+    using sfm::store::DlState;
+    while (!g_quit && !g_session.menuPending) {
+        if (g_storeDl.empty()) {
+            resultScreen(StateKind::Empty, "A fila de downloads está vazia",
+                "Inicie um download por torrente (magnet ou .torrent) e ele aparece aqui — com pausa, "
+                "retomada e progresso salvos no cartão.", {{"B", "Voltar"}});
+            return;
+        }
+        std::vector<std::string> options = {"Voltar", "Pausar tudo", "Retomar tudo"};
+        for (const auto& item : g_storeDl.items()) {
+            std::string line = item.name + " — " + sfm::i18n::tr(sfm::store::dlStateName(item.state));
+            if (item.totalBytes && item.state != DlState::Done)
+                line += " · " + std::to_string(item.doneBytes * 100 / item.totalBytes) + "%";
+            if (!item.note.empty()) line += " · " + item.note;
+            options.push_back(line);
+            options.push_back(sfm::i18n::tr("Remover da fila: ") + item.name);
+        }
+        const int choice = modal("Fila de downloads",
+            "Torrentes baixando, pausados ou aguardando. Durante um download, X pausa sem perder o que já foi baixado.",
+            options, 1);
+        if (choice <= 0) return;
+        if (choice == 1) {
+            g_storeDl.pauseAll();
+            storeSaveDlQueue();
+            sfm_diag::write("TORRENTE", "etapa=fila resultado=pausou-tudo itens=" + std::to_string(g_storeDl.size()));
+            continue;
+        }
+        if (choice == 2) {
+            g_storeDl.resumeAll();
+            storeSaveDlQueue();
+            sfm_diag::write("TORRENTE", "etapa=fila resultado=retomou-tudo itens=" + std::to_string(g_storeDl.size()));
+            continue;
+        }
+        const size_t slot = size_t(choice) - 3;
+        const size_t index = slot / 2;
+        if (index >= g_storeDl.items().size()) continue;
+        const sfm::store::DlItem item = g_storeDl.items()[index]; // cópia: a fila muda durante a ação
+        if (slot % 2 == 1) {
+            g_storeDl.remove(item.id);
+            storeSaveDlQueue();
+            sfm_diag::write("TORRENTE", "etapa=fila resultado=removido id=" + item.id);
+            continue;
+        }
+        // Ação do item: retomar/iniciar o download. A origem guardada decide
+        // como reler: magnet direto ou arquivo .torrent do cartão.
+        sfm::net::torrent::MetaInfo meta;
+        std::string err;
+        bool parsed = false;
+        if (item.source.compare(0, 8, "magnet:?") == 0) {
+            parsed = sfm::net::torrent::parseMagnet(item.source, meta, err);
+        } else if (!item.source.empty() && item.source.rfind("torrente:", 0) != 0) {
+            std::ifstream f(item.source, std::ios::binary | std::ios::ate);
+            const auto size = f.tellg();
+            if (size > 0 && size <= (32 << 20)) {
+                std::string bytes(size_t(size), ' ');
+                f.seekg(0);
+                parsed = f.read(bytes.data(), size) && sfm::net::torrent::parseTorrentBytes(bytes, meta, err);
+            }
+        }
+        if (!parsed) {
+            message("Fila de downloads", sfm::i18n::tr("A origem de ") + item.name + " " +
+                    sfm::i18n::tr("não pôde ser lida") + " (" +
+                    (err.empty() ? sfm::i18n::tr("arquivo indisponível") : wrapText(err, 48)) + "). " +
+                    sfm::i18n::tr("Abra o torrente de novo para baixá-lo."));
+            continue;
+        }
+        sfm_diag::write("TORRENTE", "etapa=fila resultado=retomando id=" + item.id + " nome=" + item.name);
+        downloadTorrentMeta(meta, item.name, false, item.source, item.id);
+        g_cancel = false; // retomar um item não cancela a próxima operação
+    }
+}
+
 static void storeDownloadsPanel(StoreArtwork& artwork) {
     StorePanel panel;
     panel.title = "Loja  /  Downloads";
@@ -6891,8 +7070,9 @@ static void storeDownloadsPanel(StoreArtwork& artwork) {
         {Icon::Phone, "Ligar servidor", "Envie um magnet ou link pelo celular. Jogos serão instalados no microSD.", ""},
         {Icon::Torrent, "Abrir torrente", "Escolha um arquivo no cartão ou envie pelo celular.", ""},
         {Icon::Install, "Fila de instalação", "Veja os jogos aguardando instalação.", std::to_string(g_installQueue.size())},
-        {Icon::Drive, "Google Drive", "Retome downloads interrompidos.", ""}};
-    panel.cardsTitle = [](int row) { return std::string(row < 2 ? "Como funciona" : row == 2 ? "Próximos da fila" : "Resumo"); };
+        {Icon::Drive, "Google Drive", "Retome downloads interrompidos.", ""},
+        {Icon::Torrent, "Fila de downloads", "Pausar, retomar e remover torrentes. A fila fica salva no cartão.", std::to_string(g_storeDl.size())}};
+    panel.cardsTitle = [](int row) { return std::string(row < 2 ? "Como funciona" : row == 2 ? "Próximos da fila" : row == 4 ? "Pausar e retomar" : "Resumo"); };
     panel.cards = [](int row) -> std::vector<Tile> {
         if (row == 0) return {{Icon::Wifi, "Ligue", "O Switch mostra um código QR.", "1"},
                               {Icon::Phone, "Abra no celular", "Aponte a câmera para o código.", "2"},
@@ -6908,6 +7088,9 @@ static void storeDownloadsPanel(StoreArtwork& artwork) {
                 queued.push_back({Icon::Game, sfm::i18n::literal(g_installQueue[i].name), "Aguardando instalação", std::to_string(i + 1)});
             return queued;
         }
+        if (row == 4) return {{Icon::Torrent, "Pausar", "X durante o download, ou Pausar tudo aqui.", "1"},
+                              {Icon::Install, "Retomar", "Continua do que já foi baixado.", "2"},
+                              {Icon::Cloud, "Persiste", "A fila fica salva no cartão e volta ao reiniciar o app.", "3"}};
         return {{Icon::Drive, "Downloads interrompidos", "Escolha um para continuar.", ""},
                 {Icon::File, "Arquivos", "São salvos no microSD.", ""}};
     };
@@ -6917,6 +7100,7 @@ static void storeDownloadsPanel(StoreArtwork& artwork) {
     if (action == 1) addFromTorrent();
     if (action == 2) installQueueMenu();
     if (action == 3) downloadsMenu();
+    if (action == 4) storeQueuePanel();
 }
 
 // Espera a primeira biblioteca com a tela viva. false = voltou ou não há biblioteca.

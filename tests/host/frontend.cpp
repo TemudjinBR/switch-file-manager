@@ -435,6 +435,43 @@ static void torrentScreenTest() {
         assert(!downloadTorrentMeta(meta, "Jogo de Teste") && g_quit);
         g_quit = false; g_cancel = false;
     }
+    // Pausar com X durante o download: o item fica na fila como pausado, a
+    // fila é gravada no cartão e retomar continua com o MESMO item.
+    {
+        storeEnsureLoaded(); // cria a pasta da loja no cartão
+        mode = 2;            // peer que nunca responde: dá tempo de apertar X
+        Script pause;
+        pause.steps = {{"Conectar", HidNpadButton_X}, {"está pausado", HidNpadButton_A}};
+        pause.run();
+        assert(!downloadTorrentMeta(meta, "Jogo Pausável", true,
+                                    "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567") && !g_quit);
+        const sfm::store::DlItem* paused = nullptr;
+        for (const auto& item : g_storeDl.items())
+            if (item.name == "Jogo Pausável") paused = &item;
+        assert(paused && paused->state == sfm::store::DlState::Paused);
+        const std::string pausedId = paused->id;
+        assert(sfm::storage::pathExists(storeDlQueuePath()));
+        // Retomar reaproveita o mesmo item; peer bom conclui o download.
+        mode = 1;
+        Script resume;
+        resume.steps = {{"Download concluído", HidNpadButton_B}};
+        resume.run();
+        assert(downloadTorrentMeta(meta, "Jogo Pausável", false,
+                                   "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567", pausedId) && !g_quit);
+        bool done = false;
+        for (const auto& item : g_storeDl.items())
+            if (item.id == pausedId) { done = item.state == sfm::store::DlState::Done; }
+        assert(done);
+        // A fila sobrevive a reiniciar o app: salvar + recarregar preserva o item.
+        std::string err;
+        assert(g_storeDl.save("/tmp/sfm-frontend-dlq.txt", err));
+        sfm::store::DownloadQueue reloaded;
+        assert(reloaded.load("/tmp/sfm-frontend-dlq.txt", err));
+        bool kept = false;
+        for (const auto& item : reloaded.items()) if (item.id == pausedId) kept = true;
+        assert(kept);
+        std::remove("/tmp/sfm-frontend-dlq.txt");
+    }
     host_input::mutation = {};
     g_torrentTestHook = {};
     assert(system("rm -rf sdmc:/fixtures/baixados") == 0);
