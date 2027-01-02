@@ -754,7 +754,8 @@ int main(int argc, char **argv) {
                      inferTone("Sem rede", "Não foi possível", 1, false));
             drawMain(); d.draw(); shot("04-erro");
         }
-        auto frames = [](std::vector<u64> f) { host_input::reset(); host_input::frames = std::move(f); };
+        // O Início consome o B e só termina no fim dos quadros (g_quit): cada print recomeça limpo.
+        auto frames = [](std::vector<u64> f) { g_quit = false; host_input::reset(); host_input::frames = std::move(f); };
         frames({0, 0, HidNpadButton_B}); homeScreen(); shot("05-inicio");
         frames({0, HidNpadButton_Right, 0, HidNpadButton_Down, 0, 0, HidNpadButton_B}); homeScreen(); shot("06-inicio-selecao");
         frames({0, 0, HidNpadButton_B}); addFilesWizard(); shot("07-adicionar");

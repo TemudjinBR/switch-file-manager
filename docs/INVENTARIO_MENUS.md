@@ -514,12 +514,11 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 506 | src/ui/operation_panel.cpp:158 | OperationPanel::draw | drawText | text |
 | 507 | src/ui/operation_panel.cpp:165 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
 | 508 | src/ui/operation_panel.cpp:169 | OperationPanel::draw | drawText | "ZR — Detalhes" |
-| 509 | src/ui/renderer.cpp:518 | drawIcon | drawText | "?" |
-| 510 | src/ui/renderer.cpp:595 | drawKeyHint | drawText | key |
-| 511 | src/ui/renderer.cpp:597 | drawKeyHint | drawText | label |
-| 512 | src/ui/renderer.cpp:675 | drawWrapped | drawText | lines\[i\] |
-| 513 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
-| 514 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
-| 515 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
-| 516 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
-| 517 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |
+| 509 | src/ui/renderer.cpp:486 | drawKeyHint | drawText | key |
+| 510 | src/ui/renderer.cpp:488 | drawKeyHint | drawText | label |
+| 511 | src/ui/renderer.cpp:566 | drawWrapped | drawText | lines\[i\] |
+| 512 | src/ui/splash_view.cpp:10 | drawSplash | drawText | "Switch File Manager" |
+| 513 | src/ui/splash_view.cpp:11 | drawSplash | drawWrapped | fM |
+| 514 | src/ui/splash_view.cpp:14 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
+| 515 | src/ui/splash_view.cpp:15 | drawSplash | drawText | std::to_string(std::min(completed,total)*100/total)+"% — "+std::to_string(completed)+" de "+std::to_string(total)+" itens" |
+| 516 | src/ui/splash_view.cpp:16 | drawSplash | drawWrapped | fM |

@@ -1,5 +1,6 @@
 #include "ui/renderer.h"
 #include "ui/cat_icon.h"
+#include "ui/menu_icons.h"
 #include "ui/i18n.h"
 #include "sfm_diag.h"
 #ifndef HOST_TEST
@@ -409,7 +410,7 @@ Col iconColor(Icon icon) {
     case Icon::Video: return Col{255, 128, 74, 255};
     case Icon::Audio: return Col{240, 96, 184, 255};
     case Icon::Text: return Col{150, 166, 192, 255};
-    case Icon::Cloud: case Icon::Drive: return Col{66, 160, 255, 255};
+    case Icon::Cloud: case Icon::Drive: case Icon::DriveRemove: return Col{66, 160, 255, 255};
     case Icon::Add: case Icon::Phone: case Icon::Link: return Col{52, 199, 120, 255};
     case Icon::Clean: return Col{255, 170, 40, 255};
     case Icon::Wifi: return Col{0, 200, 210, 255};
@@ -423,83 +424,33 @@ Col iconColor(Icon icon) {
     }
 }
 
+// Arte do ícone em RGBA (menu_icons.h guarda em paleta); aberta no 1º uso.
+// Só a tela principal desenha, então o cache não precisa de trava.
+static const uint8_t* iconArt(Icon icon) {
+    static std::map<Icon, std::vector<uint8_t>> cache;
+    const auto found = cache.find(icon);
+    if (found != cache.end()) return found->second.data();
+    for (const auto& art : menu_icons::kArt) {
+        if (art.icon != icon) continue;
+        std::vector<uint8_t> rgba(sizeof(menu_icons::kFolderPixels) * 4);
+        for (size_t i = 0; i < rgba.size() / 4; ++i) std::memcpy(&rgba[i * 4], art.palette + art.pixels[i] * 4, 4);
+        return cache.emplace(icon, std::move(rgba)).first->second.data();
+    }
+    return nullptr;
+}
+
 void drawIcon(Icon icon, int x, int y, int size) {
+    if (const uint8_t* art = iconArt(icon)) {
+        blitRgbaDown(x, y, size, menu_icons::kSize, art);
+        return;
+    }
     const Col c = iconColor(icon);
     const Col white{255, 255, 255, 255};
     const float s = size / 32.f;
     auto S = [s](float v) { return int(v * s + 0.5f); };
     switch (icon) {
-    case Icon::Folder:
-        fillRound(x + S(1), y + S(4), S(13), S(8), S(2), mix(c, Col{0, 0, 0, 255}, 40));
-        fillRound(x + S(1), y + S(8), S(30), S(21), S(4), c);
-        fillRound(x + S(1), y + S(11), S(30), S(18), S(4), mix(c, white, 40));
-        return;
-    case Icon::Cloud: case Icon::Drive:
-        fillCircle(x + S(11), y + S(18), S(7), c);
-        fillCircle(x + S(18), y + S(13), S(9), c);
-        fillCircle(x + S(24), y + S(19), S(6), c);
-        fillRound(x + S(4), y + S(18), S(26), S(9), S(4), c);
-        return;
-    case Icon::Add:
-        fillCircle(x + S(16), y + S(16), S(15), c);
-        fillRound(x + S(14), y + S(8), S(4), S(16), S(2), white);
-        fillRound(x + S(8), y + S(14), S(16), S(4), S(2), white);
-        return;
-    case Icon::Install:
-        fillRound(x + S(4), y + S(22), S(24), S(7), S(3), c);
-        fillRound(x + S(14), y + S(2), S(4), S(16), S(2), c);
-        drawLine(x + S(9), y + S(12), x + S(16), y + S(19), std::max(2, S(4)), c);
-        drawLine(x + S(23), y + S(12), x + S(16), y + S(19), std::max(2, S(4)), c);
-        return;
-    case Icon::Clean:
-        fillRound(x + S(7), y + S(8), S(18), S(22), S(3), c);
-        fillRound(x + S(4), y + S(5), S(24), S(4), S(2), c);
-        fillRound(x + S(12), y + S(2), S(8), S(4), S(2), c);
-        for (int i = 0; i < 3; ++i) fillRound(x + S(11 + i * 4), y + S(12), S(2), S(14), S(1), mix(c, white, 120));
-        return;
-    case Icon::Wifi:
-        for (int ring = 1; ring <= 3; ++ring)
-            for (int deg = -135; deg <= -45; deg += 3) {
-                const float a = deg * 3.14159f / 180.f;
-                fillCircle(x + S(16 + ring * 8 * cosf(a)), y + S(27 + ring * 8 * sinf(a)), std::max(1, S(2)), c);
-            }
-        fillCircle(x + S(16), y + S(26), S(3), c);
-        return;
-    case Icon::Settings:
-        fillCircle(x + S(16), y + S(16), S(11), c);
-        for (int i = 0; i < 8; ++i) {
-            const float a = 3.14159f * i / 4;
-            fillCircle(x + S(16 + 12 * cosf(a)), y + S(16 + 12 * sinf(a)), S(3.5f), c);
-        }
-        fillCircle(x + S(16), y + S(16), S(5), white);
-        return;
-    case Icon::Installed:
-        fillRound(x + S(2), y + S(9), S(28), S(16), S(8), c);
-        fillRound(x + S(7), y + S(15), S(8), S(3), S(1), white);
-        fillRound(x + S(9), y + S(13), S(3), S(8), S(1), white);
-        fillCircle(x + S(22), y + S(15), S(2), white);
-        fillCircle(x + S(25), y + S(19), S(2), white);
-        return;
     case Icon::Cat: // o gatinho escolhido pelo autor (assets/branding/gatinho-cafezinho.png)
         blitRgbaDown(x, y, size, cat::kSize, cat::kRgba);
-        return;
-    case Icon::Torrent: // peers P2P ligados a uma seta de download
-        fillCircle(x + S(5), y + S(6), S(3), mix(c, white, 60));
-        fillCircle(x + S(27), y + S(6), S(3), mix(c, white, 60));
-        fillCircle(x + S(16), y + S(3), S(2), mix(c, white, 60));
-        drawLine(x + S(7), y + S(8), x + S(13), y + S(11), std::max(1, S(2)), mix(c, white, 60));
-        drawLine(x + S(25), y + S(8), x + S(19), y + S(11), std::max(1, S(2)), mix(c, white, 60));
-        fillRound(x + S(14), y + S(10), S(4), S(10), S(2), c);
-        drawLine(x + S(9), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
-        drawLine(x + S(23), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
-        fillRound(x + S(6), y + S(26), S(20), S(4), S(2), c);
-        return;
-    case Icon::Exit: // porta aberta com seta para fora
-        fillRound(x + S(3), y + S(3), S(15), S(26), S(3), c);
-        fillRound(x + S(6), y + S(6), S(9), S(20), S(1), mix(c, Col{0, 0, 0, 255}, 110));
-        fillRound(x + S(11), y + S(14), S(14), S(4), S(2), white);
-        drawLine(x + S(22), y + S(10), x + S(28), y + S(16), std::max(2, S(3)), white);
-        drawLine(x + S(22), y + S(22), x + S(28), y + S(16), std::max(2, S(3)), white);
         return;
     case Icon::Star: drawStar(x + S(16), y + S(17), S(15), c); return;
     case Icon::Store: // lojinha: toldo listrado, fachada, porta e vitrines
@@ -512,67 +463,7 @@ void drawIcon(Icon icon, int x, int y, int size) {
         fillRound(x + S(6), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
         fillRound(x + S(22), y + S(17), S(5), S(4), S(1), mix(c, white, 40));
         return;
-    case Icon::Help: {
-        fillCircle(x + S(16), y + S(16), S(15), c);
-        const Fnt &f = size >= 48 ? fL : size >= 28 ? fM : fS;
-        drawText(f, "?", x + S(16), y + S(16) - f.asc * 6 / 10, white, 0, 2);
-        return;
-    }
-    case Icon::Home:
-        drawLine(x + S(3), y + S(15), x + S(16), y + S(3), std::max(2, S(4)), c);
-        drawLine(x + S(29), y + S(15), x + S(16), y + S(3), std::max(2, S(4)), c);
-        fillRound(x + S(7), y + S(14), S(18), S(16), S(3), c);
-        fillRound(x + S(13), y + S(20), S(6), S(10), S(2), white);
-        return;
-    case Icon::Phone:
-        fillRound(x + S(8), y + S(1), S(17), S(30), S(4), c);
-        fillRound(x + S(10), y + S(5), S(13), S(20), S(2), white);
-        fillCircle(x + S(16), y + S(28), S(1.5f), white);
-        return;
-    case Icon::Link:
-        fillRound(x + S(2), y + S(10), S(18), S(12), S(6), c);
-        fillRound(x + S(6), y + S(14), S(10), S(4), S(2), white);
-        fillRound(x + S(12), y + S(10), S(18), S(12), S(6), c);
-        fillRound(x + S(16), y + S(14), S(10), S(4), S(2), white);
-        fillRound(x + S(10), y + S(14), S(12), S(4), S(2), c);
-        return;
-    default: break;
-    }
-    // Documento com canto dobrado e um símbolo do tipo (formas, sem texto).
-    fillRound(x + S(4), y + S(1), S(24), S(30), S(4), c);
-    fillRound(x + S(19), y + S(1), S(9), S(9), S(2), mix(c, white, 110));
-    const int cx = x + S(16), cy = y + S(19);
-    switch (icon) {
-    case Icon::Game:
-        fillRound(cx - S(8), cy - S(4), S(16), S(9), S(4), white);
-        fillCircle(cx - S(4), cy, std::max(1, S(1.6f)), c);
-        fillCircle(cx + S(4), cy, std::max(1, S(1.6f)), c);
-        break;
-    case Icon::Archive:
-        for (int i = 0; i < 4; ++i) fillRect(cx - S(2) + (i % 2) * S(2), cy - S(8) + i * S(3), S(2), S(2), white);
-        fillRound(cx - S(3), cy + S(4), S(6), S(5), S(1), white);
-        break;
-    case Icon::App:
-        for (int i = 0; i < 4; ++i)
-            fillRound(cx - S(6) + (i % 2) * S(7), cy - S(6) + (i / 2) * S(7), S(5), S(5), S(1), white);
-        break;
-    case Icon::Image:
-        fillTriangle(cx - S(8), cy + S(6), cx - S(2), cy - S(3), cx + S(4), cy + S(6), white);
-        fillTriangle(cx - S(1), cy + S(6), cx + S(4), cy - S(1), cx + S(8), cy + S(6), mix(white, c, 60));
-        fillCircle(cx + S(5), cy - S(6), std::max(1, S(2)), white);
-        break;
-    case Icon::Video:
-        fillTriangle(cx - S(4), cy - S(6), cx - S(4), cy + S(6), cx + S(6), cy, white);
-        break;
-    case Icon::Audio:
-        fillCircle(cx - S(3), cy + S(4), S(3), white);
-        fillRect(cx - S(1), cy - S(7), std::max(1, S(2)), S(11), white);
-        fillRound(cx - S(1), cy - S(7), S(7), S(3), S(1), white);
-        break;
-    case Icon::Text:
-        for (int i = 0; i < 3; ++i) fillRound(cx - S(7), cy - S(5) + i * S(5), i == 2 ? S(9) : S(14), S(2), S(1), white);
-        break;
-    default: break;
+    default: return;
     }
 }
 

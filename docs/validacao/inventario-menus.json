@@ -7716,21 +7716,7 @@
   {
     "id": 509,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 518,
-    "funcao": "drawIcon",
-    "tipo": "drawText",
-    "titulo_expr": "\"?\"",
-    "corpo_expr": "",
-    "textos_estaticos": [
-      "?"
-    ],
-    "opcoes_estaticas": [],
-    "conteudo_dinamico": false
-  },
-  {
-    "id": 510,
-    "arquivo": "src/ui/renderer.cpp",
-    "linha": 595,
+    "linha": 486,
     "funcao": "drawKeyHint",
     "tipo": "drawText",
     "titulo_expr": "key",
@@ -7740,9 +7726,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 511,
+    "id": 510,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 597,
+    "linha": 488,
     "funcao": "drawKeyHint",
     "tipo": "drawText",
     "titulo_expr": "label",
@@ -7752,9 +7738,9 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 512,
+    "id": 511,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 675,
+    "linha": 566,
     "funcao": "drawWrapped",
     "tipo": "drawText",
     "titulo_expr": "lines[i]",
@@ -7764,7 +7750,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 513,
+    "id": 512,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 10,
     "funcao": "drawSplash",
@@ -7778,7 +7764,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 514,
+    "id": 513,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 11,
     "funcao": "drawSplash",
@@ -7790,7 +7776,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 515,
+    "id": 514,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 14,
     "funcao": "drawSplash",
@@ -7807,7 +7793,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 516,
+    "id": 515,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 15,
     "funcao": "drawSplash",
@@ -7823,7 +7809,7 @@
     "conteudo_dinamico": false
   },
   {
-    "id": 517,
+    "id": 516,
     "arquivo": "src/ui/splash_view.cpp",
     "linha": 16,
     "funcao": "drawSplash",

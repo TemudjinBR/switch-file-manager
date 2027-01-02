@@ -5294,7 +5294,7 @@ static void drawTiles(const std::vector<Tile>& tiles, int cols, int x0, int y0, 
         const int iconR = wide ? 40 : 38;
         const int icx = tx + 24 + iconR, icy = wide ? ty + h / 2 : ty + 26 + iconR;
         fillCircle(icx, icy, iconR, mix(C_PANEL, tint, 70));
-        drawIcon(tiles[i].icon, icx - 26, icy - 26, 52);
+        drawIcon(tiles[i].icon, icx - 32, icy - 32, 64);
         const int textX = wide ? tx + 24 + 2 * iconR + 24 : tx + 24;
         const int textY = wide ? ty + 32 : ty + 26 + 2 * iconR + 16;
         drawText(fM, tiles[i].title, textX, textY, C_TXT, tx + w - 20 - textX);
@@ -5988,7 +5988,7 @@ static bool addFilesWizard() {
             {Icon::Link, "Por link da internet", "Envie pelo celular. Jogos vão para o microSD."},
             {Icon::Torrent, "Por torrente", "Magnet ou .torrent: baixa P2P direto no cartão."},
             {Icon::Wifi, "Pelo computador (FTP)", "Use um programa de FTP no computador, na mesma rede Wi-Fi."},
-            {Icon::Cloud, "Tirar arquivos do Drive daqui", "Tira só deste app; continua no seu Google Drive."},
+            {Icon::DriveRemove, "Tirar arquivos do Drive daqui", "Tira só deste app; continua no seu Google Drive."},
             {Icon::Clean, "Apagar do cartão", "Marque com Y e escolha X › Excluir."}};
         // 7 cartões em 2 colunas: 4 linhas de 118 px com gap 14 (cabe acima do rodapé).
         const int choice = tileScreen("Adicionar arquivos", "Os arquivos vão para: " + friendlyFolder(receiveFolder()),
