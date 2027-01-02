@@ -414,6 +414,7 @@ Col iconColor(Icon icon) {
     case Icon::Clean: return Col{255, 170, 40, 255};
     case Icon::Wifi: return Col{0, 200, 210, 255};
     case Icon::Settings: case Icon::Help: case Icon::Home: return Col{150, 160, 190, 255};
+    case Icon::Exit: return Col{236, 92, 88, 255};
     case Icon::Cat: return Col{246, 176, 92, 255};
     case Icon::Torrent: return Col{70, 215, 170, 255};
     case Icon::Star: return Col{250, 196, 50, 255};
@@ -492,6 +493,13 @@ void drawIcon(Icon icon, int x, int y, int size) {
         drawLine(x + S(9), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
         drawLine(x + S(23), y + S(16), x + S(16), y + S(23), std::max(2, S(4)), c);
         fillRound(x + S(6), y + S(26), S(20), S(4), S(2), c);
+        return;
+    case Icon::Exit: // porta aberta com seta para fora
+        fillRound(x + S(3), y + S(3), S(15), S(26), S(3), c);
+        fillRound(x + S(6), y + S(6), S(9), S(20), S(1), mix(c, Col{0, 0, 0, 255}, 110));
+        fillRound(x + S(11), y + S(14), S(14), S(4), S(2), white);
+        drawLine(x + S(22), y + S(10), x + S(28), y + S(16), std::max(2, S(3)), white);
+        drawLine(x + S(22), y + S(22), x + S(28), y + S(16), std::max(2, S(3)), white);
         return;
     case Icon::Star: drawStar(x + S(16), y + S(17), S(15), c); return;
     case Icon::Store: // lojinha: toldo listrado, fachada, porta e vitrines

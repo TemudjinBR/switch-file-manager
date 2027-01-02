@@ -329,7 +329,7 @@ inline std::vector<std::pair<std::string, std::string>> chapters() {
          "três estruturas não são uma fila unificada."},
         {"Botões e toque",
          "A: abrir/confirmar. B: voltar um nível; na lista de arquivos, subir uma pasta. Y: marcar. X: ações da pasta, mesmo vazia; ações "
-         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (sair fica no +). ZL+Y: "
+         "contextuais. L/R: alternar lista, quando as duas listas estão ligadas em Configurações.\n+: menu principal. −: tela Início (Sair no rodapé). ZL+Y: "
          "opções de seleção. ZL+X: propriedades. ZL/ZR: páginas de lista.\nNos menus, direcionais ou qualquer "
          "analógico escolhem opções; esquerda/direita ou ZL/ZR mudam páginas quando houver. O rodapé oferece "
          "toque. Durante operações, siga somente os controles indicados na tela; sair sempre pede "

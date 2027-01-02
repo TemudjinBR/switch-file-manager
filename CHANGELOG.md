@@ -22,7 +22,7 @@
   - *Submenu de exibição:* antes da listagem, "Exibir tudo" ou um gênero dos dados do catálogo (tokens reais, sem inventar); jogo sem gênero aparece só em "Exibir tudo".
   - *Busca:* com busca ativa, a opção visível "Limpar busca" aparece na tela inicial da Loja (zera o termo e mostra o catálogo completo; a busca não fica mais "travada" entre menus).
   - *Jogos instalados no estilo da Loja:* linhas com nome e versão, prévia com capa quando o título casa com o catálogo, cartões organizados (ID, DLCs, tamanho no cartão/memória) e desinstalação granular — jogo inteiro (jogo + atualização + todas as DLCs), uma DLC específica ou a atualização específica — cada uma com confirmação mostrando o que será removido (saves não são apagados).
-  - *Botão "Sair" direto na tela Início:* clica e sai do aplicativo na hora, sem menu (Configurações inalteradas).
+  - *Botão "Sair" na tela Início:* pequeno, no rodapé, na mesma fileira de "Me pague um cafezinho!" e "Ajuda" (deixou de ser um cartão da grade). Um toque fecha o aplicativo na hora, sem confirmação; no controle, baixo a partir da última linha de cartões e A.
   - Testes novos: cenários file-b-root, installed-games e home-sair (frontend), tests/test_title_manage_parts.py (seleção de partes pura) e casos em testCategories/testLibrary (categorias, classV, tokens de gênero, filtro por gênero, índice legado refeito).
 - **Loja reorganizada (comparação com a referência visual TorrentShopNX, código próprio):**
   - *Entrada:* duas colunas. À esquerda, Biblioteca (Todos, Jogos, Mods, Ports, Homebrew e a seção nova Favoritos) e Gerenciar (Downloads, Atualizar catálogo, Configurações), com contagem. À direita, faixa da seção e prévia de cinco capas; a capa abre direto no detalhe.

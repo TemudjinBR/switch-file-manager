@@ -5358,17 +5358,31 @@ static void drawCoffeeButton() {
     fillCircle(kCoffee.x + kCoffee.w - 22, kCoffee.y + kCoffee.h / 2, 13, C_PAN2);
     drawText(fXS, "Y", kCoffee.x + kCoffee.w - 22, kCoffee.y + 12, C_ACC, 0, 2, false);
 }
-static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys, bool coffee = false) {
+// Sair, pequeno, na mesma fileira (só no Início): um toque fecha o aplicativo
+// na hora. No controle, baixo a partir da última linha de cartões e A.
+static const nav::HeaderButton kHomeExit{690, 650, 118, 46, "Sair", nav::Action::Exit};
+static void drawHomeExitButton(bool focus) {
+    if (focus) fillRound(kHomeExit.x - 3, kHomeExit.y - 3, kHomeExit.w + 6, kHomeExit.h + 6, kHomeExit.h / 2 + 3, C_ACC);
+    fillRound(kHomeExit.x, kHomeExit.y, kHomeExit.w, kHomeExit.h, kHomeExit.h / 2, focus ? mix(C_PANEL, C_ACC, 28) : C_PANEL);
+    drawIcon(Icon::Exit, kHomeExit.x + 12, kHomeExit.y + 9, 28);
+    drawText(fXS, kHomeExit.label, kHomeExit.x + 50, kHomeExit.y + 12, C_READ, kHomeExit.w - 60);
+}
+static void drawScreenFooter(const std::vector<std::pair<std::string, std::string>>& keys, bool coffee = false,
+                             bool exitFocus = false) {
     int x = 36;
     for (const auto& k : keys) x += drawKeyHint(k.first, k.second, x, 656, C_TXT) + 22;
-    if (coffee) drawCoffeeButton();
+    if (coffee) {
+        drawHomeExitButton(exitFocus);
+        drawCoffeeButton();
+    }
     drawHeaderButton(kScreenHelp);
 }
 
 // Laço comum das telas de cartões. Devolve o cartão escolhido ou -1 (B).
 // `minusCloses`: − fecha a tela (é a mesma tecla que abre o Início).
 // `backKey` (opcional): motivo do retorno -1 — 1 = B (ou toque no B do
-// rodapé), 2 = − (minusCloses). A tela Início usa isso para consumir o B
+// rodapé), 2 = − (minusCloses), 3 = botão Sair do rodapé (só com `coffee`,
+// a fileira de atalhos do Início). A tela Início usa isso para consumir o B
 // (piso da navegação: B no Início não sai do Início).
 static int tileScreen(const std::string& title, const std::string& subtitle, const std::vector<Tile>& tiles, int cols,
                       int x0, int y0, int w, int h, int gap, int& selected,
@@ -5376,6 +5390,7 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
                       bool coffee = false, int* backKey = nullptr) {
     DirectionRepeat repeat;
     std::string lastDrawn;
+    bool exitFocus = false; // foco no Sair do rodapé, abaixo da última linha
     selected = std::max(0, std::min(selected, int(tiles.size()) - 1));
     for (;;) {
         if (g_quit) return -1;
@@ -5396,14 +5411,19 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
             return -1;
         }
         const auto dir = readDirection(repeat);
-        if (dir.x) { // anda só dentro da linha, sem pular para a próxima
+        if (dir.x && !exitFocus) { // anda só dentro da linha, sem pular para a próxima
             const int col = selected % cols + dir.x;
             if (col >= 0 && col < cols && selected + dir.x < int(tiles.size())) selected += dir.x;
         }
         if (dir.y) {
             const int next = selected + dir.y * cols;
-            if (next >= 0 && next < int(tiles.size())) selected = next;
+            if (exitFocus) exitFocus = dir.y > 0;
+            else if (next >= 0 && next < int(tiles.size())) selected = next;
+            else if (coffee && dir.y > 0) exitFocus = true;
         }
+        const bool exitTouch = coffee && tp.released && !tp.moved &&
+                               inRect(tp.x, tp.y, kHomeExit.x, kHomeExit.y, kHomeExit.w, kHomeExit.h);
+        if (exitTouch || (exitFocus && (d & HidNpadButton_A))) { if (backKey) *backKey = 3; return -1; }
         if (d & HidNpadButton_A) return selected;
         if (coffee && (d & HidNpadButton_Y)) { coffeeScreen(); lastDrawn.clear(); continue; }
         if (tp.released && !tp.moved) {
@@ -5431,14 +5451,14 @@ static int tileScreen(const std::string& title, const std::string& subtitle, con
                 kx += kw + 22;
             }
         }
-        const std::string signature = title + std::to_string(selected) + std::to_string(g_free) + g_hint +
+        const std::string signature = title + std::to_string(exitFocus ? -1 : selected) + std::to_string(g_free) + g_hint +
                                       std::to_string(wifi::running());
         if (signature != lastDrawn) {
             lastDrawn = signature;
             drawScreenHeader(title, subtitle);
-            drawTiles(tiles, cols, x0, y0, w, h, gap, selected);
+            drawTiles(tiles, cols, x0, y0, w, h, gap, exitFocus ? -1 : selected);
             if (!g_hint.empty()) drawText(fS, g_hint, W / 2, 610, C_YEL, W - 80, 2);
-            drawScreenFooter(keys, coffee);
+            drawScreenFooter(keys, coffee, exitFocus);
             present();
         } else {
             svcSleepThread(10000000ULL);
@@ -7882,18 +7902,22 @@ static void homeScreen() {
             {Icon::Wifi, "Computador (FTP)", wifi::running() ? "Ligado. Ver o endereço." : "Transferir pela rede Wi-Fi.",
              wifi::running() ? std::to_string(wifi::activeClients()) : std::string()},
             {Icon::Clean, "Liberar espaço", "Achar o que ocupa o cartão."},
-            {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."},
-            // Botão direto de saída na tela inicial: clica e sai na hora, sem
-            // menu (as Configurações continuam como estão).
-            {Icon::Home, "Sair", "Fecha o aplicativo na hora."}};
-        // 10 cartões em 3 colunas (3+3+3+1, layout wide: ícone à esquerda,
-        // texto à direita) — cabe acima do rodapé sem mexer no drawTiles.
-        int backKey = 0; // 1 = B, 2 = − (ver tileScreen)
-        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 130, 14,
+            {Icon::Settings, "Configurações", "Tema, idioma, atualizações e mais."}};
+        // 9 cartões em 3 colunas (layout wide: ícone à esquerda, texto à
+        // direita). O Sair fica no rodapé, junto do cafezinho e da Ajuda.
+        int backKey = 0; // 1 = B, 2 = −, 3 = Sair (ver tileScreen)
+        const int choice = tileScreen("Switch File Manager", "O que você quer fazer?", tiles, 3, 60, 118, 360, 164, 14,
                                       selected, {{"A", "Abrir"}, {"+", "Menu"}}, true, true,
                                       &backKey);
         if (g_quit) return;
         if (choice < 0) {
+            if (backKey == 3) {
+                // Fecha na hora, sem pergunta (o laço principal faz a saída
+                // limpa: wake lock, biblioteca, índice, rede e diagnóstico).
+                sfm_diag::write("APP", "acao=sair origem=tela-inicial-rodape");
+                g_quit = true;
+                return;
+            }
             if (g_session.menuPending) {
                 // '+' abriu o menu principal: fechá-lo (B) volta para o Início,
                 // não cai na lista de arquivos. Antes o menu era aberto pelo
@@ -7923,13 +7947,6 @@ static void homeScreen() {
         } else if (choice == 6) wifiMenu();
         else if (choice == 7) { if (freeSpaceMenu()) return; }
         else if (choice == 8) settingsMenu();
-        else if (choice == 9) {
-            // "Sair": fecha o aplicativo na hora (o laço principal faz a saída
-            // limpa: wake lock, biblioteca, índice, rede e diagnóstico).
-            sfm_diag::write("APP", "acao=sair origem=tela-inicial");
-            g_quit = true;
-            return;
-        }
         if (g_session.menuPending && g_session.homeTarget) g_session.menuPending = g_session.homeTarget = false;
         if (g_session.menuPending) return;
     }

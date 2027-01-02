@@ -570,18 +570,37 @@ static void installedGamesTest() {
     assert(sfm::games::uninstallCalls[2].rfind("update:", 0) == 0);
 }
 
-// Item 6: o botão "Sair" direto na tela Início fecha o aplicativo na hora.
+// O Sair é um botão pequeno no rodapé do Início (não é cartão): um toque
+// fecha na hora, sem pergunta; no controle, baixo depois da última linha e A.
 static void homeSairTest() {
-    g_quit = false;
-    host_input::reset();
-    host_input::frames.assign(200, 0);
-    host_input::frames[10] = HidNpadButton_Down; // desce 3 linhas de 3 colunas
-    host_input::frames[30] = HidNpadButton_Down; // até o 10º cartão ("Sair")
-    host_input::frames[50] = HidNpadButton_Down;
-    host_input::frames[70] = HidNpadButton_A;    // clica e sai na hora
-    homeScreen();
-    assert(g_quit);
-    g_quit = false;
+    auto run = [](std::vector<std::pair<int, u64>> keys, std::vector<host_input::Touch> touches) {
+        g_quit = false;
+        host_input::reset();
+        host_input::frames.assign(300, 0);
+        for (const auto& k : keys) host_input::frames[size_t(k.first)] = k.second;
+        host_input::touches = std::move(touches);
+        clearPreviewText();
+        homeScreen();
+        const bool quit = g_quit;
+        g_quit = false;
+        host_input::reset();
+        // Nenhum diálogo no caminho: a saída não pede confirmação.
+        for (const auto& row : previewText()) assert(row.original != "Sair do aplicativo?");
+        // Fora da grade: o rótulo só existe no rodapé, menor que os cartões.
+        for (const auto& row : previewText())
+            if (row.original == "Sair") assert(row.y >= 640);
+        return quit;
+    };
+    const int ex = kHomeExit.x + kHomeExit.w / 2, ey = kHomeExit.y + kHomeExit.h / 2;
+    assert(run({}, {{true, ex, ey}, {false, ex, ey}}));
+    // Mesma fileira do cafezinho e da Ajuda, sem encostar neles.
+    assert(kHomeExit.y == kCoffee.y && kHomeExit.h == kCoffee.h && kHomeExit.y == kScreenHelp.y);
+    assert(kHomeExit.x + kHomeExit.w < kCoffee.x && kHomeExit.w < 130);
+    // 1ª → 3ª linha (dois passos), rodapé (terceiro), A.
+    const u64 down = HidNpadButton_Down, up = HidNpadButton_Up, a = HidNpadButton_A;
+    assert(run({{10, down}, {30, down}, {50, down}, {70, down}, {90, a}}, {}));
+    // Subir do rodapé devolve o foco aos cartões: − sai da tela sem fechar o app.
+    assert(!run({{10, down}, {30, down}, {50, down}, {70, up}, {90, HidNpadButton_Minus}}, {}));
 }
 
 static void storeShots(const std::string &out) {

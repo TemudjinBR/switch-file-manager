@@ -10,7 +10,7 @@ Inicialização 0.10.21: splash e verificação bem-sucedida não pedem A/B. Pre
 | --- | --- |
 | + | Menu global, sempre: Painel atual, Transferências, Organização, Configurações, Sobre, Sair do aplicativo. Não altera seleção. |
 | X | Menu único de ações: do item/seleção (Copiar, Mover, Renomear, Compactar/Extrair ZIP, Propriedades, Desmarcar tudo, Excluir por último) seguidas das ações da pasta (Nova pasta, Ordenar e buscar, Propriedades da pasta atual, Ver o que ocupa espaço, Atualizar lista e tamanhos, Selecionar tudo, Estado do índice), sempre presentes. |
-| − | Tela Início, de qualquer menu (sair fica no +). Durante uma cópia ou instalação, abre "Durante a operação" sem cancelar nada. |
+| − | Tela Início, de qualquer menu (com o botão Sair no rodapé). Durante uma cópia ou instalação, abre "Durante a operação" sem cancelar nada. |
 | A / B | Abrir item / subir à pasta superior. Na raiz, B permanece nela. |
 | Y | Marcar/desmarcar item e avançar foco, quando possível. |
 | ZL + Y | Opções de seleção: todos, arquivos, pastas, inverter, limpar. Também em + → Organização → Opções de seleção. |
@@ -27,7 +27,7 @@ Rodapé tátil: **A Abrir, B Voltar, Y Marcar, X Ações, + Menu, − Início** 
 - ↑/↓ ou analógico vertical navegam entre opções/páginas; ←/→ ou ZL/ZR mudam página. A avança páginas do corpo antes de confirmar uma opção visível. O indicador informa a página; os botões permanecem visíveis.
 - **B retorna exatamente um nível** do menu global. B na raiz fecha para os painéis. O foco/seleção de cada nível permanece; abrir o menu não desmarca arquivos. Diálogo de uma ação pode cancelar somente essa ação.
 - **+** fecha a cadeia de modais e solicita o menu global; nunca equivale a sair.
-- − abre a tela Início, sem Sair — sair fica no +, com confirmação e Cancelar padrão.
+- − abre a tela Início. No rodapé dela, o botão pequeno **Sair** fecha o aplicativo na hora, sem confirmação (toque, ou baixo a partir da última linha de cartões e A). **+ → Sair do aplicativo** continua com confirmação e Cancelar padrão.
 - Sobre: A/B/X ou botão Voltar retornam; + retorna ao menu global; − abre a tela Início.
 - Toque em opção executa; fora do modal cancela. Arrastar rola listas longas.
 - Primeiro toque atribui foco/ativa painel; tocar novamente no mesmo item focado abre. Arrastar a lista não altera automaticamente o foco. Não há temporizador de duplo clique.
