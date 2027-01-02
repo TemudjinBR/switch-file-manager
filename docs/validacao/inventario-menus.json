@@ -7734,7 +7734,7 @@
   {
     "id": 510,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 494,
+    "linha": 478,
     "funcao": "drawKeyHint",
     "tipo": "drawText",
     "titulo_expr": "key",
@@ -7746,7 +7746,7 @@
   {
     "id": 511,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 496,
+    "linha": 480,
     "funcao": "drawKeyHint",
     "tipo": "drawText",
     "titulo_expr": "label",
@@ -7758,7 +7758,7 @@
   {
     "id": 512,
     "arquivo": "src/ui/renderer.cpp",
-    "linha": 574,
+    "linha": 558,
     "funcao": "drawWrapped",
     "tipo": "drawText",
     "titulo_expr": "lines[i]",

@@ -339,22 +339,6 @@ void drawLine(int x0, int y0, int x1, int y1, int thick, Col c) {
         fillCircle(x0 + int(dx * i / len + 0.5f), y0 + int(dy * i / len + 0.5f), r, c);
 }
 
-static void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, Col c) {
-    // Varredura por linhas horizontais; suficiente para ícones pequenos.
-    const int top = std::min({y0, y1, y2}), bottom = std::max({y0, y1, y2});
-    for (int yy = top; yy <= bottom; ++yy) {
-        float xs[3];
-        int n = 0;
-        const int px[3] = {x0, x1, x2}, py[3] = {y0, y1, y2};
-        for (int e = 0; e < 3; ++e) {
-            const int a = e, b = (e + 1) % 3;
-            if ((py[a] <= yy && py[b] > yy) || (py[b] <= yy && py[a] > yy))
-                xs[n++] = px[a] + float(yy - py[a]) * (px[b] - px[a]) / float(py[b] - py[a]);
-        }
-        if (n >= 2) hspan(yy, int(std::min(xs[0], xs[1]) + 0.5f), int(std::max(xs[0], xs[1]) + 0.5f), c);
-    }
-}
-
 void fillGradientV(int x, int y, int w, int h, Col top, Col bottom) {
     for (int j = 0; j < h; ++j) hspan(y + j, x, x + w, mix(top, bottom, h > 1 ? j * 255 / (h - 1) : 0));
 }

@@ -1,8 +1,9 @@
 """Ícones próprios: todo valor de Icon tem arte, e a arte gerada está em dia."""
 from pathlib import Path
-import importlib.util
 import re
+import struct
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "include/ui/menu_icons.h"
@@ -18,13 +19,22 @@ class MenuIconTests(unittest.TestCase):
         self.assertEqual(names - SPECIAL, art)
         self.assertEqual(len(art), len(list((ROOT / "assets/icons").glob("*.png"))))
 
-    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow ausente")
     def test_source_art_is_square_and_transparent(self):
-        from PIL import Image
+        # Só biblioteca padrão: o contêiner de build não tem Pillow e o CI não aceita teste pulado.
         for path in sorted((ROOT / "assets/icons").glob("*.png")):
-            with self.subTest(path.name), Image.open(path) as image:
-                self.assertEqual((image.size, image.mode), ((256, 256), "RGBA"))
-                self.assertEqual(image.getpixel((0, 0))[3], 0)
+            with self.subTest(path.name):
+                data = path.read_bytes()
+                self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+                chunks, at = [], 8
+                while at < len(data):
+                    size = struct.unpack(">I", data[at:at + 4])[0]
+                    chunks.append((data[at + 4:at + 8], data[at + 8:at + 8 + size]))
+                    at += size + 12
+                # 256x256, 8 bits, RGBA (tipo 6), sem entrelaçamento.
+                self.assertEqual(struct.unpack(">IIBBBBB", chunks[0][1]), (256, 256, 8, 6, 0, 0, 0))
+                pixels = zlib.decompress(b"".join(body for kind, body in chunks if kind == b"IDAT"))
+                # Byte 0 é o filtro da linha; no primeiro pixel todo filtro devolve o valor cru.
+                self.assertEqual(pixels[4], 0, "canto precisa ser transparente")
 
 
 if __name__ == "__main__":

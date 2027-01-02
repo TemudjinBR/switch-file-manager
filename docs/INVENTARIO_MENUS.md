@@ -515,9 +515,9 @@ Todos os `modal`/`message` usam `Dialog`: largura medida, páginas, seleção l�
 | 507 | src/ui/operation_panel.cpp:159 | OperationPanel::draw | drawText | text |
 | 508 | src/ui/operation_panel.cpp:166 | OperationPanel::draw | drawText | std::to_string(page + 1) + "/" + std::to_string(pages.size()) |
 | 509 | src/ui/operation_panel.cpp:170 | OperationPanel::draw | drawText | "ZR — Detalhes" |
-| 510 | src/ui/renderer.cpp:494 | drawKeyHint | drawText | key |
-| 511 | src/ui/renderer.cpp:496 | drawKeyHint | drawText | label |
-| 512 | src/ui/renderer.cpp:574 | drawWrapped | drawText | lines\[i\] |
+| 510 | src/ui/renderer.cpp:478 | drawKeyHint | drawText | key |
+| 511 | src/ui/renderer.cpp:480 | drawKeyHint | drawText | label |
+| 512 | src/ui/renderer.cpp:558 | drawWrapped | drawText | lines\[i\] |
 | 513 | src/ui/splash_view.cpp:11 | drawSplash | drawText | "Switch File Manager" |
 | 514 | src/ui/splash_view.cpp:12 | drawSplash | drawWrapped | fM |
 | 515 | src/ui/splash_view.cpp:15 | drawSplash | drawText | "Tempo decorrido: "+std::to_string(elapsed/60)+":"+(elapsed%60<10?"0":"")+std::to_string(elapsed%60) |
