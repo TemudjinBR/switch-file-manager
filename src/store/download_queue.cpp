@@ -47,6 +47,18 @@ static bool unesc(const std::string& s, std::string& out, std::string& err) {
     return true;
 }
 
+// Inteiro sem exceção: o build do Switch compila com -fno-exceptions.
+static bool parseU64(const std::string& text, uint64_t& out) {
+    if (text.empty()) return false;
+    uint64_t value = 0;
+    for (char c : text) {
+        if (c < '0' || c > '9') return false;
+        value = value * 10 + static_cast<uint64_t>(c - '0');
+    }
+    out = value;
+    return true;
+}
+
 static bool stateFromText(const std::string& text, DlState& out) {
     if (text == "pendente") { out = DlState::Pending; return true; }
     if (text == "baixando") { out = DlState::Running; return true; }
@@ -214,10 +226,7 @@ bool DownloadQueue::load(const std::string& path, std::string& err) {
             items_.clear();
             return false;
         }
-        try {
-            item.doneBytes = std::stoull(fields[5]);
-            item.totalBytes = std::stoull(fields[6]);
-        } catch (const std::exception&) {
+        if (!parseU64(fields[5], item.doneBytes) || !parseU64(fields[6], item.totalBytes)) {
             err = "linha " + std::to_string(lineNo) + ": progresso inválido";
             items_.clear();
             return false;
