@@ -63,6 +63,10 @@ void drawIcon(Icon icon, int x, int y, int size);
 // Botão de tecla (círculo com a letra + rótulo). Retorna a largura desenhada.
 int drawKeyHint(const std::string &key, const std::string &label, int x, int y, Col text);
 int keyHintWidth(const std::string &key, const std::string &label);
+// Tela de espera: quem a desenha marca o quadro; present() avisa o gancho se o
+// quadro mostrado era de espera (usado pela luz do botão HOME).
+extern void (*presentHook)(bool waiting);
+void markWaiting();
 void blitRgb24(int x, int y, int w, int h, const uint8_t* rgb, int scale = 1);
 // Reduz uma imagem quadrada RGB888 (média por área) para size x size, com
 // cantos arredondados (raio radius). Usado para o logotipo oficial.

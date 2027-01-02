@@ -4,6 +4,7 @@
 #include <algorithm>
 namespace sfm::ui {
 void drawSplash(const std::string &phase, uint64_t completed, uint64_t total, uint64_t frame, uint64_t elapsed) {
+    markWaiting();
     fillGradientV(0, 0, W, H, C_BG, mix(C_BG, Col{0, 0, 0, 255}, 70));
     // O mesmo RGB derivado do JPEG NACP, em 256x256 nativos: sem ampliar/reinventar a marca.
     blitRgb24((W - brand::kIconSize) / 2, 116, brand::kIconSize, brand::kIconSize, brand::kRgb);

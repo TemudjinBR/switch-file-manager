@@ -252,6 +252,8 @@ inline std::string description(const std::string &title, const std::string &opti
         {"Tema: ", "Escolha as cores do aplicativo. A prévia aparece na hora; A salva e confirma."},
         {"Idioma: ", "Português, inglês ou espanhol. Automático segue o idioma do console."},
         {"Começar pela tela Início", "Abre o aplicativo na tela Início, com os botões grandes, em vez de Meus arquivos."},
+        {"Luz do botão Home nas telas de espera", "Com a opção ligada, o anel do botão Home pulsa em toda tela de espera. "
+                                                  "Desligada, pulsa só ao sair pelo botão Sair da tela Início."},
         {"Ver de novo o tour", "Mostra outra vez os quatro cartões de boas-vindas."},
         {"Sistema, atualizações e diagnósticos", "Atualizações, versão, migração, logs e avisos de instalação."},
     };

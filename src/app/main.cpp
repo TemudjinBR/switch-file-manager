@@ -69,6 +69,7 @@ using namespace sfm::ui;
 #include "ui/install_sound.h"
 #include "ui/theme.h"
 #include "ui/i18n.h"
+#include "ui/home_led.h"
 #include "qrcodegen.h"
 #include "storage/big_file.h"
 #ifdef SFM_WITH_RAR
@@ -1405,6 +1406,7 @@ static PanelRect stateButton(const StateView& view) {
     return {(W - width) / 2, 510, width, 54};
 }
 static void drawStateScreen(const StateView& view) {
+    if (view.kind == StateKind::Busy) markWaiting();
     const u64 frame = progressNowMs() / 120;
     const Col tone = view.kind == StateKind::Error ? C_RED : view.kind == StateKind::Done ? C_GRN : C_ACC;
     drawScreenHeader(view.header, view.place);
@@ -6141,6 +6143,18 @@ static void loadLanguage() {
     sfm::i18n::set(lines.empty() ? sfm::i18n::Lang::Pt : sfm::i18n::fromCode(lines.front()));
 }
 
+// Luz do botão HOME: ligada, pulsa em toda tela de espera; desligada (padrão),
+// só ao sair pelo botão Sair do Início. Durante a saída o gancho não mexe nela.
+static bool g_homeLight = false;
+static void loadHomeLight() {
+    const auto lines = loadLines("luz-home.txt");
+    g_homeLight = !lines.empty() && lines.front() == "sim";
+    presentHook = [](bool waiting) {
+        if (!g_homeLight || g_quit) return;
+        if (waiting) home_led::pulse(); else home_led::off();
+    };
+}
+
 static bool startOnHome() {
     const auto lines = loadLines("abrir-no-inicio.txt");
     return lines.empty() || lines.front() != "nao";
@@ -6217,6 +6231,7 @@ static void settingsMenu() {
                                   std::string("Idioma: ") + sfm::i18n::languageName(sfm::i18n::current()),
                                   std::string("Começar pela tela Início: ") + (home ? "sim" : "não"),
                                   std::string("Meus arquivos: ") + (g_singlePane ? "uma tela" : "duas listas lado a lado"),
+                                  std::string("Luz do botão Home nas telas de espera: ") + (g_homeLight ? "sim" : "não"),
                                   "Ver de novo o tour de boas-vindas", "Sistema, atualizações e diagnósticos"},
                                  level.selection());
         if (choice < 0) return;
@@ -6240,8 +6255,16 @@ static void settingsMenu() {
                                   : "Meus arquivos com duas listas: L e R trocam de lado.";
             if (!stored) g_hint += " (vale até fechar o app)";
         }
-        else if (choice == 4) welcomeTour();
-        else if (choice == 5) systemMenu();
+        else if (choice == 4) {
+            g_homeLight = !g_homeLight;
+            const bool stored = saveLines("luz-home.txt", {g_homeLight ? "sim" : "nao"});
+            sfm_diag::write("LED", std::string("opcao=") + (g_homeLight ? "sim" : "nao") + " gravada=" + (stored ? "1" : "0"));
+            // Confere na hora se há luz, com um pulso; o próximo quadro apaga.
+            if (g_homeLight && !home_led::pulse())
+                message("Luz do botão Home nas telas de espera", "Este aparelho ou controle não oferece a luz do botão Home.");
+        }
+        else if (choice == 5) welcomeTour();
+        else if (choice == 6) systemMenu();
     }
 }
 
@@ -7915,6 +7938,7 @@ static void homeScreen() {
                 // Fecha na hora, sem pergunta (o laço principal faz a saída
                 // limpa: wake lock, biblioteca, índice, rede e diagnóstico).
                 sfm_diag::write("APP", "acao=sair origem=tela-inicial-rodape");
+                home_led::pulse(); // pulsa durante o fechamento; main() apaga
                 g_quit = true;
                 return;
             }
@@ -8272,6 +8296,7 @@ static void initializeLocalUi() {
     }
     if (g_quit) { g_startupBusy = false; return; }
     gd::setNetworkPump(driveNetworkPump);
+    loadHomeLight();
     drawSplash("Carregando pastas locais"); present();
     if (sfm::paths::storageReady) {
         g_updates.initialize(g_executable,SFM_VERSION,SFM_BUILD_ID);
@@ -8409,6 +8434,7 @@ int main(int argc, char** argv) {
             message("Atualização não iniciada","O Switch não deixou abrir o auxiliar de atualização.\nO app instalado continua igual. Detalhes no log.");
         }
     }
+    home_led::off();
     sfm_diag::endSession();
     shutdown();
     return graphicsReady ? 0 : 1;

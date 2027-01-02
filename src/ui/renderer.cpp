@@ -33,6 +33,14 @@ void setClip(int x, int y, int w, int h) {
     clipX0 = std::max(0, x); clipY0 = std::max(0, y);
     clipX1 = std::min(W, x + w); clipY1 = std::min(H, y + h);
 }
+void (*presentHook)(bool waiting) = nullptr;
+static bool waitingFrame = false;
+void markWaiting() { waitingFrame = true; }
+static void notifyPresent() {
+    const bool waiting = waitingFrame;
+    waitingFrame = false;
+    if (presentHook) presentHook(waiting);
+}
 void resetClip() { clipX0 = 0; clipY0 = 0; clipX1 = W; clipY1 = H; }
 
 static inline void blendPx(uint32_t* p, Col c, int a) {
@@ -574,6 +582,7 @@ void present() {
     uint32_t* fb = (uint32_t*)framebufferBegin(&g_fb, &stride);
     for (int y = 0; y < H; y++) memcpy((uint8_t*)fb + (size_t)y * stride, canvas + (size_t)y * W, W * 4);
     framebufferEnd(&g_fb);
+    notifyPresent();
 }
 
 bool initialize() {
@@ -615,7 +624,7 @@ bool initializePreview(const std::string& fontPath) {
     return g_fontOk=canvas!=nullptr;
 }
 const uint32_t* previewPixels() { return canvas; }
-void present() {}
+void present() { notifyPresent(); }
 #endif
 void shutdown() {
     for (auto& entry : g_glyphs) stbtt_FreeBitmap(entry.second.bmp, nullptr);

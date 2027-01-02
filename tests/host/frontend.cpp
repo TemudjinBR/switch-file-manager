@@ -603,6 +603,56 @@ static void homeSairTest() {
     assert(!run({{10, down}, {30, down}, {50, down}, {70, up}, {90, HidNpadButton_Minus}}, {}));
 }
 
+// Luz do botão HOME: opção desligada por padrão, liga só em tela de espera,
+// apaga no quadro seguinte, e pulsa na saída pelo botão Sair.
+static void homeLightTest() {
+    using home_led::host;
+    g_quit = false;
+    sfm::paths::storageReady = true;
+    remove(cfgFile("luz-home.txt").c_str());
+    loadHomeLight();
+    assert(!g_homeLight);
+    drawSplash("Preparando o aplicativo"); present();
+    showBusy({"Saves", "Lendo os saves do console...", ""});
+    assert(host.started == 0); // desligada: nenhuma tela de espera acende
+
+    assert(saveLines("luz-home.txt", {"sim"}));
+    loadHomeLight();
+    assert(g_homeLight);
+    drawSplash("Preparando o aplicativo"); present(); present();
+    assert(host.started == 1 && host.stopped == 1); // espera acende, tela comum apaga
+    showBusy({"Saves", "Lendo os saves do console...", ""});
+    showBusy({"Saves", "Lendo os saves do console...", "2"});
+    assert(host.started == 2 && host.stopped == 1); // esperas seguidas: um pulso só
+    drawMain(); present();
+    assert(host.stopped == 2);
+    StateView view; view.title = "Abrindo"; drawStateScreen(view); present();
+    view.kind = StateKind::Empty; drawStateScreen(view); present();
+    assert(host.started == 3 && host.stopped == 3);
+
+    // Saída pelo botão, com a opção desligada: pulsa e fica até main() apagar.
+    g_homeLight = false;
+    const int ex = kHomeExit.x + kHomeExit.w / 2, ey = kHomeExit.y + kHomeExit.h / 2;
+    host_input::reset();
+    host_input::frames.assign(50, 0);
+    host_input::touches = {{true, unsigned(ex), unsigned(ey)}, {false, unsigned(ex), unsigned(ey)}};
+    homeScreen();
+    assert(g_quit && host.started == 4 && host.stopped == 3);
+    present();
+    assert(host.stopped == 3);
+    home_led::off();
+    home_led::off(); // repetir não faz nada
+    assert(host.stopped == 4);
+
+    // Sem LED no aparelho: falha uma vez, sem insistir e sem afetar o resto.
+    g_quit = false; g_homeLight = true; host.available = false;
+    drawSplash("Preparando o aplicativo"); present();
+    host.available = true;
+    drawSplash("Preparando o aplicativo"); present();
+    assert(host.started == 4 && !home_led::pulse());
+    g_homeLight = false;
+}
+
 static void storeShots(const std::string &out) {
     auto shot = [&](const std::string &name) { snapshot(out + "/" + name + ".ppm"); };
     g_free = 10ULL * 1024 * 1024 * 1024; g_total = 63864569856ULL;
@@ -818,6 +868,7 @@ int main(int argc, char **argv) {
     if (mode == "file-b-root") { fileBackRootTest(); return 0; }
     if (mode == "installed-games") { installedGamesTest(); return 0; }
     if (mode == "home-sair") { homeSairTest(); return 0; }
+    if (mode == "home-light") { homeLightTest(); return 0; }
     if (mode == "store-shots") { storeShots(argc == 3 ? argv[2] : "."); return 0; }
     if (mode == "scroll-visible") {
         // O destaque precisa estar dentro da área visível em qualquer posição,

@@ -62,6 +62,7 @@ class FrontendTests(unittest.TestCase):
             "src/ui/operation_panel.cpp",
             "src/ui/about_view.cpp",
             "src/ui/splash_view.cpp",
+            "src/ui/home_led.cpp",
             "src/core/paths.cpp",
             "src/storage/filesystem.cpp",
             "src/storage/operations.cpp",
@@ -238,6 +239,9 @@ class FrontendTests(unittest.TestCase):
 
     def test_cursor_stays_visible_when_scrolling_down(self):
         self.run_case("scroll-visible")
+
+    def test_home_button_light_follows_option_and_exit(self):
+        self.run_case("home-light")
 
     def test_b_on_home_is_consumed_navigation_floor(self):
         self.run_case("home-b-floor")

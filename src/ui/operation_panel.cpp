@@ -101,6 +101,7 @@ PanelLayout OperationPanel::layout() const {
     return out;
 }
 void OperationPanel::draw(uint64_t frame) const {
+    if (active && !paused) markWaiting();
     const auto box = layout();
     const auto &r = box.card;
     if (backdrop) backdrop(r.y >= 96); // cartão alto cobriria o cabeçalho: só o fundo
